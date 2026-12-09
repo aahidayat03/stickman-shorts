@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V204 — Arah tatapan saat berputar
+
+- Pertahankan arah tatapan di layar saat badan berputar atau tampak depan beralih ke samping. `melirik_kiri` dan `melirik_kanan` selalu menuju sisi yang ditulis.
+- Sinkronkan Panduan AI V183 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan uji arah pupil, batas mata, serta seek.
+
 ## V203 — Tiga cerita siap putar
 
 - Tambahkan **Pesan dari Ibu**, **Bangku buat bertiga**, dan **Kotak P3K buat teman** di pilihan contoh naskah. Ketiganya memakai akting tanpa dialog, reaksi kelompok, dan kelanjutan kontak benda dalam adegan lengkap.

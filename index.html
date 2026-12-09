@@ -1186,7 +1186,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V203</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V204</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="1000" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -8850,7 +8850,8 @@ function setupEyeDetails(R){if(R.eyeClips)return;var front=!!R.F,X=front?[-9,9]:
 
 function faceExpression(R,e,t,bk,fx,fy){
  setupEyeDetails(R);
- var p=R.faceIdentity||FACE_PROFILES.oval,F=!!R.F,eyes=F?R.fs:R.sc,pupils=F?R.fp:R.pp,tears=F?R.ft:R.te,brows=F?R.fb:R.br,X=F?[-9,9]:[2,14],open=clamp(e.op,0,1.55)*(1-bk),height=Math.max(.5,p.eyeRY*open*(1-clamp(e.sq,0,1)*.62)),pupil=clamp(e.pu,.45,1.45),browY=p.eyeY-9+clamp(e.by,-5,4),tilt=clamp(e.ba,-5.5,5.5)*.46,eyeAlpha=ex(open,.2),gaze=eyePupilGeometry(p,height,pupil,e.lk,e.lookY);
+ var p=R.faceIdentity||FACE_PROFILES.oval,F=!!R.F,eyes=F?R.fs:R.sc,pupils=F?R.fp:R.pp,tears=F?R.ft:R.te,brows=F?R.fb:R.br,X=F?[-9,9]:[2,14],open=clamp(e.op,0,1.55)*(1-bk),height=Math.max(.5,p.eyeRY*open*(1-clamp(e.sq,0,1)*.62)),pupil=clamp(e.pu,.45,1.45),browY=p.eyeY-9+clamp(e.by,-5,4),tilt=clamp(e.ba,-5.5,5.5)*.46,eyeAlpha=ex(open,.2),gaze=eyePupilGeometry(p,height,pupil,e.lk*(e.worldGaze?(R.headMirror||1):1),e.lookY);
+ R.worldGaze=e.worldGaze;
  sa(R.ff,{transform:'translate('+fx+' '+(fy||0)+')'});
  for(var i=0;i<2;i++){var x=X[i],sign=i?1:-1;sa(eyes[i],{cx:x,cy:p.eyeY,rx:p.eyeRX,ry:height,'fill-opacity':eyeAlpha});sa(R.eyeClips[i],{cx:x,cy:p.eyeY,rx:p.eyeRX,ry:height});sa(pupils[i],{cx:x+gaze.dx,cy:p.eyeY+gaze.dy,rx:gaze.rx,ry:gaze.ry,'fill-opacity':eyeAlpha});sa(R.lids[i],{d:'M'+(x-p.eyeRX*.85)+' '+p.eyeY+'Q'+x+' '+(p.eyeY+1.3)+' '+(x+p.eyeRX*.85)+' '+p.eyeY,'stroke-opacity':1-eyeAlpha});sa(tears[i],{cx:x,cy:p.eyeY+height*.62,rx:p.eyeRX*.8,ry:2*e.te,'fill-opacity':Math.min(1,e.te*1.2)*.75});sa(brows[i],{x1:x+sign*p.span,y1:browY-tilt+(i?e.bz:0),x2:x-sign*p.span*.88,y2:browY+tilt+(i?e.bz:0),'stroke-width':p.brow});if(F)sa(R.fl[i],{'fill-opacity':clamp(e.bl,0,1)*.48})}
  var mouth=F?R.fm:R.mo,mask=F?R.fmc:R.mc,tooth=F?R.ftt:R.tt,tongue=F?R.ftg:R.tg,cx=F?0:10,cy=F?14:11,w=clamp(e.w*p.mouth,2.2,7.4),curve=clamp(e.c*.58,-2.7,2.7),opening=clamp(e.o,0,1),j=Math.sin(t*25)*e.mg*.18,leftY=cy-curve*.2+j,rightY=cy-curve*.2-j,top=cy+curve-opening*6,bottom=cy+curve+opening*9,d='M'+(cx-w)+' '+leftY+'Q'+cx+' '+top+' '+(cx+w)+' '+rightY+'Q'+cx+' '+bottom+' '+(cx-w)+' '+leftY+'Z';
@@ -11486,9 +11487,9 @@ function expressionFor(sc,q,t,state){
  }
  if(!q.inner)e=SpeechTrack.mouth(q,sc.s+t,e);e=actorExpression(sc,q,t,state,e);e=listenerFace(q,state,e,t);e=dialogueFace(q,state,e,t);
  var silent=state.silentBeat;if(silent){e.lk=clamp(e.lk+silent.look,-1,1);e.lookY=clamp(e.lookY+silent.down,-1,1)}
- e=manualFaceLook(q,t,e);
+ e.lk*=q.v?1:state.dir;e=manualFaceLook(q,t,e);
  if(q.stage.previous&&t<.5){var old=q.stage.previous,previousScene=q.stage.previousScene,previousState=actorState(previousScene,old,previousScene.d,sc.s),before=expressionFor(previousScene,old,previousScene.d,previousState),blend=faceTransitionWeight(t,.5);for(var key in e)if(key!=='blink')e[key]=mixNumber(before[key]||0,e[key],blend)}
- e.blink=sceneBlink(sc,q,t,state);return e;
+ e.blink=sceneBlink(sc,q,t,state);e.worldGaze=true;return e;
 }
 function restKind(q){return q.stage.support?q.stage.support.type==='bed'?'bed':'seat':/duduk/.test(q.m)?'seat':null}
 function restProgress(q,t){var st=q.stage,kind=restKind(q);if(st.ride)return 1;if(!kind)return 0;return clamp((t-st.ready)/st.restDuration,0,1)}
@@ -11685,7 +11686,12 @@ function projectOneBody(from,to,w,headYaw,headProgress,pivot){
  renderClothing(R);renderShoeDetails(R);
  s.hands.forEach(function(node,i){var line=lines[8+i],wrist=line.b,ang=Math.atan2(-(wrist[0]-line.a[0]),wrist[1]-line.a[1])*180/Math.PI,handScale=(node.sc||1)*s.scale;viewMatrix(node,inv.multiply(new DOMMatrix().translate(wrist[0],wrist[1]).rotate(ang).scale(handScale)))});
  var headMatrix=new DOMMatrix().translate(center[0],center[1]).rotate(angle*180/Math.PI).scale(hs);viewMatrix(R.hg,inv.multiply(headMatrix));
- var yaw=headYaw===undefined?mixNumber(a.yaw,b.yaw,headProgress===undefined?w:headProgress):headYaw,fx=mixNumber(a.fx*(a.front?1:a.dir),b.fx*(b.front?1:b.dir),w),fy=mixNumber(a.fy,b.fy,w);R.headMirror=1;renderHeadFacing(R,yaw,fx,fy);var mouthX=R.headFacing.mouth[0],mouthY=R.headFacing.mouth[1];
+ var yaw=headYaw===undefined?mixNumber(a.yaw,b.yaw,headProgress===undefined?w:headProgress):headYaw,fx=mixNumber(a.fx*(a.front?1:a.dir),b.fx*(b.front?1:b.dir),w),fy=mixNumber(a.fy,b.fy,w);R.headMirror=1;renderHeadFacing(R,yaw,fx,fy);
+ // The projected head has a positive horizontal axis even when its body rig is mirrored.
+ if(R.worldGaze&&!s.front&&s.dir<0)R.pp.forEach(function(pupil,i){
+  pupil.setAttribute('cx',2*Number(R.sc[i].getAttribute('cx'))-Number(pupil.getAttribute('cx')));
+ });
+ var mouthX=R.headFacing.mouth[0],mouthY=R.headFacing.mouth[1];
  var nativeA=s.lines[8].b,targetA=lines[8].b,warp;
  if(R.pk){if(s.drink){warp=viewAxisWarp(nativeA,s.lip,targetA,viewPoint(headMatrix,[mouthX,mouthY]))}else if(s.personal&&R.two&&s.grips[1]){warp=viewAxisWarp(nativeA,s.lines[9].b,targetA,lines[9].b)}else if(s.personal&&s.focus&&a.focus&&b.focus){warp=viewAxisWarp(nativeA,s.focus,targetA,viewMix(a.focus,b.focus,w))}else{warp=viewSimilarity(s.lines[8].a,nativeA,lines[8].a,targetA)}viewMatrix(R.pr,inv.multiply(warp).multiply(s.prop));[R.gp,R.gp2].forEach(function(n,i){if(n&&s.grips[i]){viewMatrix(n,inv.multiply(warp).multiply(s.grips[i]));if(R.palms&&R.palms[i])viewMatrix(R.palms[i],inv.multiply(warp).multiply(s.grips[i]))}})}
  if(R.tools){var tool=R.tools.transform.baseVal.numberOfItems?R.tools.transform.baseVal.consolidate().matrix:new DOMMatrix(),toolWarp=viewAxisWarp(s.lines[8].b,s.lines[9].b,lines[8].b,lines[9].b),m=inv.multiply(toolWarp).multiply(s.world).multiply(tool);viewAttrs(R,R.tools,{transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'})}
@@ -11723,9 +11729,9 @@ function renderActor(q,R,state,E,T,main){
  if(frontWeight>0&&!q.v){
   var key=q.id+'T',F=RC[key]||(RC[key]=buildF(q.id,key));resetFootwear(F);resetArmFinish(F);restoreViewProjection(F);resetSocialArms(F);(F.palms||[]).forEach(function(n){n.style.display='none'});F.propHandAdjusted=0;F.ordinaryRigid=false;F.renderSpec=Object.assign({},q,{v:1});F.renderState=Object.assign({},state,{heldPlan:null});F.angleView=R.angleView;F.g.style.display='';F.g.style.filter=R.g.style.filter;F.g.style.opacity=String(frontWeight);F.turnWidth=.78+.22*Math.sin(Math.PI*progress);F.hf=R.hf;F.hb=R.hb;F.h1.curl=R.h.curl;F.h2.curl=R.bh.curl;F.two=R.two;F.pk=R.pk;F.po=R.po;F.gs=R.gs;F.support=R.support;F.supportWeight=R.supportWeight;F.action=R.action;F.actionTime=R.actionTime;F.xn=R.xn;F.xl=R.xl;
   var turnProp=R.pk+'|'+(q.carriedAsset?q.carriedAsset.id:'');if(F.turnProp!==turnProp){F.turnProp=turnProp;F.pr.innerHTML=R.pr.innerHTML}
-  var P=state.P,front=convertViewPose(P,false,true,q.id),eye={};front.fx=front.fy=0;front.handDir=heldHand(q)?-1:1;for(var k in E)eye[k]=E[k];eye.lk*=sideDir;
+  var P=state.P,front=convertViewPose(P,false,true,q.id);front.fx=front.fy=0;front.handDir=heldHand(q)?-1:1;
   F.groundY=R.groundY;var turnState=groundActorFeet({bg:st.bg},{id:q.id,v:1,m:q.m,stage:st},Object.assign({},state,{P:front,head:state.head.slice()}));F.rootY=turnState.y;F.motion=front;F.renderState.P=front;
-  drawF(q.id,F,state.x,1,state.scale/(CH[q.id].tinggi||1),front,eye,T,T,false);if(q.carriedAsset){renderCarriedProp(F.renderSpec,F,F.renderState,t)}
+  drawF(q.id,F,state.x,1,state.scale/(CH[q.id].tinggi||1),front,E,T,T,false);if(q.carriedAsset){renderCarriedProp(F.renderSpec,F,F.renderState,t)}
  }
 }
 
@@ -12459,7 +12465,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:182,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:183,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -12525,6 +12531,7 @@ function scriptGuide(characters){
   characterCustomization:{temperament:{values:Object.keys(TEMPERAMENTS),note:'Ubah nama & penampilan > Pembawaan. Simpan; bukan token naskah.'},professions:{presets:Object.keys(PROFESSION_PRESETS),note:'Karakter > Variasi siap pakai > Profesi > Tambah/ganti ID. Unduh panduan setelah mengubah karakter; bukan token naskah.'},styles:['kartun','stick','chibi'],styleNote:'Karakter > Gaya karakter: chibi berkepala besar, badan pendek. Gaya global tersimpan di proyek/HTML/SVG; bukan token naskah.',faceShapes:FACE_SHAPES.slice(),faceNote:'Karakter: wajah/mata/rahang/usia; ciri mengikuti ekspresi/menoleh.',hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),rules:['Karakter > Ubah nama & penampilan > rambut/motif/warna/garis > Simpan karakter.','Rambut mengikuti kepala; hijab menutupnya. Peci/topi/botak tersedia.','Pakaian: kerah/kantong/kancing/resleting, motif batik/garis/sport.','Tampilan di panel Karakter, disimpan di proyek/HTML/database. Naskah memakai nama/ID.']},
   subtitles:{enabledIn:'Simpan, buka & panduan AI > Tampilkan subtitle',styleSetting:'Gaya subtitle',styles:{shorts:'Potongan singkat hingga lima kata, maksimal dua baris; teks putih dengan garis luar gelap, kata penting kuning, pop singkat.',kotak:'Kotak gelap klasik dengan teks utuh bergantian, maksimal dua baris.'},emphasis:'Tandai **kata penting** di kolom narasi. Penanda tidak tampil. Jika potongan tidak memiliki penanda, satu kata dipilih otomatis dari kata isi/angka.',timing:'Waktu mengikuti bobot baca dan tanda baca selama scene asli. Rangkaian aksi tidak mengulang halaman. Bukan sinkron kata terhadap voice-over. Potongan tidak diselingi layar kosong.',authoring:'Gunakan kalimat ringkas dan durasi cukup. Panel memberi tahu jika rata-rata potongan terlalu singkat; semua kata tetap dipertahankan.',position:'Atas/tengah/bawah adalah preferensi; posisi menyesuaikan agar mengurangi tertutupnya wajah/kaki dan menjaga area aman.',motion:'Pop memakai waktu proyek yang sama untuk preview/ekspor; Kurangi gerakan atau mode hemat menampilkan teks stabil.',persistence:'Pilihan gaya/posisi disimpan dalam proyek dan HTML portabel.'},
   naturalLocomotion:{version:175,automatic:true,motions:['jalan','lari','langkah_kecil','jalan_mundur','langkah_samping'],rules:['Ayun kaki berbasis jarak dengan awal/akhir halus; langkah pendek/mundur/samping mempertahankan titik tujuan.','Jalan tampak samping: pinggul merendah ringan saat menerima berat; lengan/siku mengikuti fase dengan sedikit keterlambatan, kepala mengimbangi. Rute kedalaman tetap memakai solver sebelumnya.','Tempo, ekspresi, beban, jalur dan format naskah lama dipertahankan. Tidak ada ID atau token baru.','Preview, seek dan ekspor memakai waktu deterministik yang sama.']},
+  gazeContinuity:{version:204,automatic:true,rules:['Tatapan memakai arah layar saat berpindah tampak samping dan depan atau saat badan berputar. melirik_kiri dan melirik_kanan tetap menuju sisi layar yang ditulis.','Tatapan otomatis mengikuti target. Kontak mata dan ekspresi tetap memakai waktu naskah saat diputar, digeser, atau diekspor.']},
   shotContinuity:{version:202,automatic:true,rules:['Pada latar yang sama, shot halus yang diikuti aksi membuka bingkai sebelum aksi dimulai. Kamera berangkat dari bingkai tersebut pada awal scene berikutnya.','Gunakan :cut pada scene tujuan untuk bingkai baru seketika. statis:cut juga membuat bingkai tersendiri.','Pecahan rangkaian aksi dalam satu scene tetap memakai bingkai yang sama. Pengaturan Kurangi gerakan meniadakan pelebaran tambahan.']},
   contactLayers:{version:201,automatic:true,rules:['Tangan, benda yang diserahkan, dan lengan saat berpelukan mengikuti kedalaman tiap kontak. Karakter atau furnitur yang berada di depan dapat menutupi kontak di belakang.','Saat mengambil atau menaruh barang, kedalaman gambar barang beralih antara permukaan dan tangan. Opsi depan pada objek tetap menaruhnya di lapisan terdepan.']},
   physicalContinuity:{version:200,automatic:true,rules:['Benda yang masih dibawa tetap berada di tangan yang sama saat karakter tampak depan mendekati kursi atau mengubah arah badan.','Gelas atau cangkir yang dipegang saat duduk tetap dibawa saat bangun dan berjalan di latar yang sama, dengan bentuk dan ukuran yang sama. Gunakan tanpa_properti untuk melepas.','mengambil lalu jalan mempertahankan ukuran barang dan titik genggam dari scene sebelumnya.']},
