@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V202 — Kontinuitas antarshot
+
+- Lebarkan shot penutup secara halus sebelum aksi di scene berikutnya pada latar yang sama. Pakai posisi dan zoom yang sama di awal scene berikutnya.
+- Hormati `:cut` pada pergantian scene. `statis:cut` mendapat bingkai sendiri dan potongan internal rangkaian aksi mempertahankan bingkai bersama.
+- Sinkronkan Panduan AI V181 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan uji transisi halus, cut eksplisit, rangkaian aksi, seek, serta Kurangi gerakan.
+
 ## V201 — Lapisan benda dan kontak
 
 - Urutkan tangan yang meraih, benda yang diserahkan, dan lengan saat berpelukan sesuai kedalaman masing-masing kontak.
