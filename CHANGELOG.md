@@ -1,5 +1,14 @@
 # Riwayat perubahan Stickman Shorts
 
+## V179 — Advanced Facial Animation
+
+- Tambahkan tiga tingkat intensitas untuk 40 preset. Gunakan `~halus`, `~normal`, atau `~kuat` pada cue ekspresi. Naskah lama memakai intensitas normal.
+- Campurkan dua ekspresi dengan `+`, misalnya `bingung+cemas~halus`. Ekspresi pertama menentukan perilaku karakter dan simbol. Ekspresi kedua memberi nuansa pada wajah.
+- Koordinasikan transisi mata, alis, dan mulut. Tambahkan aksen singkat berbasis waktu naskah dengan dukungan pengaturan Kurangi gerakan.
+- Sinkronkan database aset V1 dan Panduan AI V158. ID aset dan format naskah lama tetap kompatibel.
+- Uji 87 naskah resmi dan 8 skenario tambahan di Chromium dengan 944 sampel frame per versi. Uji 240 kombinasi preset, intensitas, dan sudut wajah serta sinkron mulut dengan WAV lokal. Safari iPhone belum diuji langsung.
+- Simpan V178 sebagai versi pembanding pada commit `4dce26a4af8d65e84d4b0071ff92f6346b537ac4`.
+
 ## V178 — Living Idle System
 
 - Tambahkan variasi napas, kedipan, perubahan tumpuan lewat kemiringan tubuh, serta gerakan kecil kepala dan bahu saat karakter diam, berdiri, atau duduk.
