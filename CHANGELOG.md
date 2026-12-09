@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V201 — Lapisan benda dan kontak
+
+- Urutkan tangan yang meraih, benda yang diserahkan, dan lengan saat berpelukan sesuai kedalaman masing-masing kontak.
+- Alihkan kedalaman gambar barang antara permukaan dan tangan saat diambil atau ditaruh. Pertahankan opsi objek di depan.
+- Sinkronkan Panduan AI V180 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan uji furnitur, dua kontak serentak, peralihan pemilik, serta seek.
+
 ## V200 — Kontinuitas genggaman
 
 - Pertahankan tangan yang memegang benda saat karakter tampak depan mengubah arah badan. Gelas tetap di tangan penerima ketika ia bergerak ke kursi setelah serah-terima.
