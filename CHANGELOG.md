@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V185 — Kendaraan dan Interaksi Hewan
+
+- Tambahkan gerak dan putaran roda pada taksi, motor skuter, dan sepeda BMX. Karakter dapat mengendarai skuter atau BMX. Pintu taksi dapat dibuka dan ditutup.
+- Tambahkan opsi elus pada kucing, anjing, dan kelinci yang diam. Hewan bereaksi dengan gerakan kepala dan ekor.
+- Sinkronkan Panduan AI V164 dan database aset V1. Chromium lulus 87 naskah lama, 8 skenario tambahan, serta uji perjalanan, status pintu, dan reaksi hewan.
+
 ## V184 — Object Physics & States
 
 - Tambahkan opsi benda jatuh, memantul, terangkat, terdorong, dan tertarik. Gerak mendatar dibatasi tepi panggung dan benda padat yang sejalur.
