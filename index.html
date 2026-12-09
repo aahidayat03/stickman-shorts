@@ -1183,7 +1183,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V175</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V176</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="1000" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -9049,6 +9049,7 @@ var CARRIED_PERSONAL_PROPS={hp_besar:{kind:'phone',center:[0,-85],right:[60,-52]
 var CARRY_LOADS={hp_besar:['light',.08],buku_terbuka:['wide',.18],kopi_besar:['fragile',.15],kotak_perkakas:['handle',.85],kotak_p3k:['handle',.4],kunci_besar:['handle',.06],tumpukan_buku:['wide',.65],bantal_meditasi:['wide',.2],pot_monstera:['wide',.65],bola_dunia:['wide',.5],tumpukan_kertas:['wide',.08],uang:['light',.02],koin_emas:['light',.02],bunga_besar:['light',.02]},PROP_LOADS={payung:['handle',.15],hp:['light',.04],hp_pegang:['light',.04],buku:['wide',.12],buku_baca:['wide',.12],gelas:['fragile',.12],kopi:['fragile',.12],teh_cangkir:['fragile',.12],es_teh:['fragile',.12],botol:['light',.14],botol_air:['light',.14],tas:['handle',.3],tas_belanja:['handle',.4],kantong_plastik:['handle',.25],keranjang:['handle',.5],koper_kecil:['handle',.65],ember:['handle',.55]};
 function carryLoad(q){var asset=q.carriedAsset,p=asset?CARRY_LOADS[asset.id]:PROP_LOADS[q.p],seatedWide=asset&&p&&p[0]==='wide'&&q.stage&&(!q.stage.support&&q.m==='duduk'||q.stage.support&&q.stage.support.type==='seat');if(!q.p||q.m==='duduk'&&!heldHand(q)&&!seatedWide||!HAND_SWAP_MOTIONS.test(q.m)&&!workingBack(q)&&(! /^(jalan|lari|langkah_kecil|jalan_mundur|langkah_samping|diam|berdiri|menoleh|jongkok|duduk)$/.test(q.m)||q.stage&&(q.stage.activity||q.stage.partner||q.stage.support&&!heldHand(q)&&!seatedWide)))return null;if(!p)return null;var reference=asset?objectBaseScale(asset.id):1,size=asset?clamp(asset.sx*asset.sy/(.25*reference*reference),.4,2):1,load=clamp(p[1]*size/(CH[q.id].tinggi||1),0,1);return {kind:p[0],load:load,two:!!(asset&&p[0]==='wide')};}
 function carryPose(q,P,t){var c=carryLoad(q);if(!c)return P;var sample=motionSample(q,t),clock=((q.stage.stepOffset||0)+sample.distance/Math.max(1,gaitProfile(q).cycle))*Math.PI*2,wave=Math.sin(clock),sway=(c.kind==='fragile'?.55:c.kind==='handle'?1.8:1.1)*sample.weight,heavy=c.load;
+ if(!c.two)sway*=1-.42*heavy;
  if(q.v){var pose=c.kind==='handle'?[15,20]:[8,20];if(c.two){var a=q.carriedAsset,b=fullObjectBounds(a.id),grab=carriedAnchor(q),flip=q.transferVisual?q.transferVisual.flipX||1:a.flipX||1,scale=q.stage.scale*(CH[q.id].tinggi||1),g=frontSkeleton(q.id,P),side=P.handDir<0?-1:1,x=-(b.x+b.width*.5-grab[0])*a.sx*flip/scale,y=-24+wave*sway*.35;pose=solveLimb((x-g.x1)*side,y-g.sy1,44,40,true)}P.s1=pose[0]+(c.two?0:wave*sway);P.e1=pose[1]-(c.two?0:wave*sway*.4);if(!c.two)P.s2*=1-heavy*.25;P.tl-=q.stage.dir*heavy*2.2;P.ht+=q.stage.dir*heavy*1.2}
  else{var pose=c.kind==='handle'?[18,22]:c.two?[12,62]:[18,38];P.ua=pose[0]+wave*sway;P.fa=pose[1]-wave*sway*.4;if(!c.two)P.ub*=1-heavy*.25;if(heldHand(q)){P.ua=-P.ua;P.fa=-P.fa}P.ph-=heavy*3;P.ht+=heavy*2}
  return workHoldPose(q,P,t);}
@@ -9161,9 +9162,9 @@ MV.jongkok=function(t){var p=M({ph:22,ht:-9,ua:20,fa:-20,ub:16,fb:-14,crouch:1})
 MVF.jongkok=function(t){return LP(MF(),MF({k1x:-40,k1y:18,a1x:-27,a1y:58,k2x:40,k2y:18,a2x:27,a2y:58,bend:.18,s1:10,e1:4,s2:10,e2:4,ht:-3,crouch:1}),ex(t,.8))};
 
 /* Floor actions: anticipation, bracing, impact and a controlled recovery. */
-function poseKeys(t,keys){if(t<=keys[0][0])return Object.assign({},keys[0][1]);for(var i=1;i<keys.length;i++){if(t<=keys[i][0]){var u=(t-keys[i-1][0])/(keys[i][0]-keys[i-1][0]);return LP(keys[i-1][1],keys[i][1],keys[i][2]==='accelerate'?u*u:ease(u))}}return Object.assign({},keys[keys.length-1][1])}
+function poseKeys(t,keys){if(t<=keys[0][0])return Object.assign({},keys[0][1]);for(var i=1;i<keys.length;i++){if(t<=keys[i][0]){var u=(t-keys[i-1][0])/(keys[i][0]-keys[i-1][0]);return LP(keys[i-1][1],keys[i][1],keys[i][2]==='accelerate'?u*u:naturalSwing(u))}}return Object.assign({},keys[keys.length-1][1])}
 function floorLying(front){return front?MF({lie:1,ht:18,s1:0,e1:0,s2:0,e2:0,k1x:-10,k1y:58,a1x:-12,a1y:116,k2x:10,k2y:58,a2x:12,a2y:116}):M({ph:-88,ht:18,th:78,sh:8,tb:82,sb:4,ua:-105,fa:155,ub:-100,fb:145})}
-function floorFall(t,front){var final=floorLying(front),ready=front?MF({tl:-5,ht:5,s1:30,e1:30,s2:22,e2:35,k1x:-15,k1y:57,a1x:-14,a1y:113,k2x:16,k2y:58,a2x:16,a2y:116}):M({ph:-8,ht:6,ua:30,fa:35,ub:18,fb:25,th:12,sh:-18,tb:-4,sb:-4}),brace=front?MF({lie:.86,ht:15,s1:-8,e1:18,s2:8,e2:18,k1x:-17,k1y:54,a1x:-16,a1y:105,k2x:20,k2y:54,a2x:18,a2y:108}):M({ph:-78,ht:12,ua:-10,fa:20,ub:-16,fb:25,th:82,sh:-6,tb:88,sb:-4}),p=poseKeys(t,[[0,front?MF():M()],[.17,ready],[.7,brace,'accelerate'],[1.08,final]]),age=Math.max(0,t-.7),ring=age<1.2?Math.exp(-6*age)*Math.sin(age*17):0;
+function floorFall(t,front){var final=floorLying(front),ready=front?MF({tl:-5,ht:5,s1:30,e1:30,s2:22,e2:35,k1x:-15,k1y:57,a1x:-14,a1y:113,k2x:16,k2y:58,a2x:16,a2y:116}):M({ph:-8,ht:6,ua:30,fa:35,ub:18,fb:25,th:12,sh:-18,tb:-4,sb:-4}),brace=front?MF({lie:.86,ht:15,s1:-8,e1:18,s2:8,e2:18,k1x:-17,k1y:54,a1x:-16,a1y:105,k2x:20,k2y:54,a2x:18,a2y:108}):M({ph:-78,ht:12,ua:-10,fa:20,ub:-16,fb:25,th:82,sh:-6,tb:88,sb:-4}),p=poseKeys(t,[[0,front?MF():M()],[.17,ready],[.7,brace,'accelerate'],[1.08,final]]),age=Math.max(0,t-.7),ring=age<.95?Math.exp(-6*age)*Math.sin(age*17)*(1-naturalSwing((age-.65)/.3)):0;
  if(front){p.ht+=3*ring;p.lie=clamp(p.lie+ring*.025,0,1)}else{p.ht+=3*ring;p.ph-=2*ring}return p}
 function floorRise(t,front){var lying=floorLying(front),rolled=front?MF({lie:.55,bend:.35,ht:10,s1:-10,e1:35,s2:10,e2:45,k1x:-22,k1y:39,a1x:-18,a1y:78,k2x:25,k2y:38,a2x:22,a2y:75}):M({ph:-38,ht:12,ua:-35,fa:75,ub:-30,fb:85,th:110,sh:-85,tb:120,sb:-90}),crouch=front?MF({bend:.5,ht:7,s1:15,e1:45,s2:20,e2:55,k1x:-30,k1y:37,a1x:-23,a1y:76,k2x:30,k2y:37,a2x:23,a2y:76}):M({ph:26,ht:-6,ua:-15,fa:45,ub:-20,fb:50,th:65,sh:-105,tb:58,sb:-95}),up=front?MF({bend:.1,ht:1,s1:16,e1:15,s2:14,e2:16,k1x:-13,k1y:59,a1x:-13,a1y:119,k2x:13,k2y:59,a2x:13,a2y:119}):M({ph:5,ht:-2,ua:10,fa:18,ub:-8,fb:16,th:13,sh:-20,tb:9,sb:-15});return poseKeys(t,[[0,lying],[.48,rolled],[1.02,crouch],[1.7,up],[2,front?MF():M()]])}
 MV.jatuh=function(t){return floorFall(t,false)};MV.bangun=function(t){return floorRise(t,false)};MVF.jatuh=function(t){return floorFall(t,true)};MVF.bangun=function(t){return floorRise(t,true)};
@@ -10288,13 +10289,15 @@ function freeActionPair(q,old){var st=q.stage,ps=old&&old.stage,allowed=/^(diam|
 /* Preserve only free arms/head on departure. Contact, view and turn solvers keep authority. */
 function freeDeparturePair(q,old){var st=q.stage,ps=old&&old.stage,previous=st.previousScene,free=/^(diam|berdiri|melambai|menunjuk|angkat_tangan|mengangguk|menggeleng|tertawa)$/,dialogue=old&&(old.b||old.inner||old.monologue||old.response!=='pasif'&&previous&&previous.cs.some(function(p){return p!==old&&p.b&&!p.inner&&!p.monologue}));return !!(old&&ps&&st.duration>=.6&&ps.duration>=.6&&free.test(old.m)&&(isLocomotion(q)||/^(diam|berdiri)$/.test(q.m)&&/^(diam|berdiri)$/.test(old.m)&&dialogue)&&q.v===old.v&&st.dir===ps.dir&&!q.p&&!old.p&&!old.a&&!ps.move&&!st.turn&&!st.viewTurn&&!st.activity&&!ps.activity&&!st.partner&&!ps.partner&&!st.handover&&!ps.handover&&!st.selfTransfer&&!ps.selfTransfer&&!st.support&&!ps.support&&!st.seatRise&&!st.preparationOnly)}
 function smoothFreeAction(q,P,target,before,t,duration){var st=q.stage,keys=st.departCarry?(q.v?['s1','e1','s2','e2','ht']:['ua','fa','ub','fb','ht']):q.v?['s1','e1','s2','e2','ht','tl','shrug']:['ua','fa','ub','fb','ht','ph','shrug'];if(!(st.freeCarry||st.departCarry)||t<=0||t>=duration)return;if(st.freePhase){keys.forEach(function(k){P[k]=target[k]});return}var old=st.previous,dt=st.departCarry?.0001:.001,prior=actorState(st.previousScene,old,old.stage.duration-dt,st.sceneStart-dt),tail=t*Math.pow(1-t/duration,2);keys.forEach(function(k){var speed=(before.P[k]-prior.P[k])/dt,limit=/^(ht|ph|tl|shrug)$/.test(k)?90:360;P[k]+=clamp(speed,-limit,limit)*tail})}
+/* V176: integrate quintic speed to retain exact path and endpoint. */
+function rampDistance176(u){u=clamp(u,0,1);return u*u*u*u*(2.5+u*(-3+u))}
 function motionSample(q,t){
  var m=q.stage.move;if(!m)return {distance:0,speed:0,progress:1,weight:0,active:false};
  var clock=yieldClock(m,clamp(t-m.start,0,m.duration)),elapsed=clock.elapsed,D=m.duration,a=m.rampIn,b=m.rampOut,area=D-(a+b)/2,integral,velocity;
- if(a&&elapsed<a){var u=elapsed/a;integral=a*(u*u*u-u*u*u*u/2);velocity=smoothUnit(u)}
- else if(b&&elapsed>D-b){var tail=(D-elapsed)/b;integral=area-b*(tail*tail*tail-tail*tail*tail*tail/2);velocity=smoothUnit(tail)}
+ if(a&&elapsed<a){var u=elapsed/a;integral=a*rampDistance176(u);velocity=naturalSwing(u)}
+ else if(b&&elapsed>D-b){var tail=(D-elapsed)/b;integral=area-b*rampDistance176(tail);velocity=naturalSwing(tail)}
  else{integral=elapsed-a/2;velocity=1}
- var progress=clamp(integral/Math.max(.001,area),0,1),weight=(a?ex(elapsed,Math.min(.18,a)):1)*(b?ex(D-elapsed,Math.min(.22,b)):1)*clock.weight,mapped=tempoDistance(m,progress);
+ var progress=clamp(integral/Math.max(.001,area),0,1),weight=(a?naturalSwing(elapsed/Math.min(.18,a)):1)*(b?naturalSwing((D-elapsed)/Math.min(.22,b)):1)*clock.weight,mapped=tempoDistance(m,progress);
  return {distance:mapped.distance,speed:mapped.derivative/Math.max(.001,area)*velocity*clock.rate,progress:progress,weight:weight,active:t>=m.start&&t<m.start+D&&clock.weight>1e-8};
 }
 function finalizeMotion(sc,next){
@@ -11332,29 +11335,11 @@ function motionSampleAsset(id,front,characters){var previous=CH;try{CH=character
 function scriptGuide(characters){
  var ids=Object.keys(characters),a=ids.indexOf('A')>=0?'A':ids[0],b=ids.filter(function(id){return id!==a})[0],examples=[];
  function sample(id,title,script,note){script=script.split(/\r?\n/).map(function(line){return formatScriptColumns(scriptColumns(line))}).join('\n');var parsed=parse(script);if(parsed.er.length)throw Error('Contoh panduan '+id+' tidak valid: '+parsed.er[0]);var entry={id:id,title:title,script:script,sceneCount:parsed.S.length,totalDurationSeconds:parsed.tot};if(note)entry.note=note;examples.push(entry)}
- sample('pakai_perkakas','Memakai palu, gunting dan gitar',[
- '9 | taman | siang | '+a+':serius:memukul_palu:pakai_meja_belajar | statis | meja_belajar:kanan:sedang | Memaku kayu.',
- '5 | taman | siang | '+a+':netral:menggunting:gunting:depan | statis | | Menggunting kertas.',
- '5 | taman | siang | '+a+':senang:bermain_gitar:gitar:depan | statis | | Memetik gitar.',
- '5 | taman | siang | '+a+':senang:bermain_gitar:ukulele | statis | | Memetik ukulele.'
- ].join('\n'),'Default palu/gunting/gitar; ukulele opsional. Paku turun 4 pukulan; kertas lepas setelah 4 guntingan. Aksi beruntun meneruskan hasil. Depan/samping; SFX terpisah.');
- sample('paket_aset_baru','Demo rumah pintar dan titik ambil paket',[
-  '4 | ruang_demo_rumah_pintar | siang | '+a+':senang:menunjuk | statis | | Rumahnya makin praktis.',
-  '4 | titik_ambil_paket | siang | '+a+':netral:berdiri | statis | troli_lipat_barang:kiri:kecil | Paket sudah sampai.'
- ].join('\n'));
- sample('paket_aset_10','Contoh latar tambahan terbaru','4 | laboratorium_pemisahan_sampel | siang | '+a+':senang:menunjuk | statis | | Yuk lihat tempat ini.');
+
  sample('rangkaian_aksi','Jalan, duduk, mengetik, berdiri','12 | taman | siang | '+a+':netral:jalan+kanan@2>duduk+pakai_kursi_kantor@3>mengetik_komputer+pakai_komputer_desktop@4>berdiri@3 | zoom_masuk | meja_belajar:kanan:besar, komputer_desktop:kanan:sedang, kursi_kantor:tengah:besar | Mulai kerja, lalu istirahat.','Satu scene; kamera/narasi berlanjut selama rangkaian.');
  sample('jalan_sesuai_emosi','Jalan panik, sedih, tenang, dan bangga',['3 | taman | siang | '+a+':panik:jalan | statis | | Terburu-buru.','3 | taman | siang | '+a+':sedih:jalan | statis | | Langkah lesu.','3 | taman | siang | '+a+':tenang:jalan | statis | | Lebih santai.','3 | taman | siang | '+a+':bangga:jalan | statis | | Tegak percaya diri.'].join('\n'),'Ekspresi awal memilih tempo; perubahan berikutnya membaurkan postur. Pisah aksi untuk tempo baru.');
  sample('membawa_beban','Ambil kotak, bawa, lalu taruh','14 | taman | siang | '+a+':netral:mengambil+pakai_kotak_perkakas@4>jalan+kiri@3>berdiri@2>meletakkan+pakai_kotak_perkakas@5 | statis | kotak_perkakas:kanan:kecil | Bawa perkakas lalu kembalikan.','Beban mengikuti jenis dan ukuran objek; tidak perlu token tambahan.');
- sample('ambil_taruhkan_satu_scene','Buku bawaan tetap sama saat ditaruh dan diambil','12 | taman | siang | '+a+':netral:membaca+buku_baca@4>meletakkan+pakai_buku_terbuka@4>mengambil+pakai_buku_terbuka@4 | statis | meja_belajar:kanan:sedang, buku_terbuka:kanan:kecil | Taruh buku lalu ambil lagi.');
- if(b)sample('kamera_momen','Lebar saat melambai lalu kembali dekat','12 | taman | siang | '+a+':netral:berdiri+bicara@4>melambai@3>berdiri+bicara@5, '+b+':netral:diam | dialog_sinematik | | Ada kabar penting.');
- sample('benda_bergerak','Kincir dan mesin bergerak otomatis','4 | taman | siang | '+a+':senang:berdiri:depan | statis | kipas_berdiri:kiri:kecil, mesin_cuci:kanan:kecil | Lihat, bendanya bergerak!');
- sample('depan_interaksi','Duduk dan mengetik dari depan','9 | taman | siang | '+a+':senang:duduk+pakai_kursi_kantor@3>mengetik_komputer+pakai_komputer_desktop@4>berdiri@2:depan | statis | meja_belajar:kanan:besar, komputer_desktop:kanan:sedang, kursi_kantor:tengah:besar | Kerja dulu.');
- sample('lemari_laci','Buka dan tutup lemari','8 | taman | siang | '+a+':netral:membuka_lemari+pakai_lemari_besi@4>menutup_lemari+pakai_lemari_besi@4:depan | statis | lemari_besi:kanan:sedang | Buka lalu tutup.');
- sample('laci','Buka dan tutup laci','8 | taman | siang | '+a+':netral:membuka_laci+pakai_meja_samping@4>menutup_laci+pakai_meja_samping@4 | statis | meja_samping:kanan:besar | Ambil dari laci.');
- sample('sakelar_mesin','Matikan dan hidupkan kipas','10 | taman | siang | '+a+':netral:mematikan+pakai_kipas_berdiri@3>berdiri@2>menyalakan+pakai_kipas_berdiri@3>berdiri@2 | statis | kipas_berdiri:kanan:sedang | Kipas berhenti lalu berputar lagi.');
- sample('benda_portabel','Bawa kotak perkakas lalu taruh kembali','9 | taman | siang | '+a+':senang:mengambil+pakai_kotak_perkakas@3>berdiri@2>meletakkan+pakai_kotak_perkakas@4:depan | statis | kotak_perkakas:kanan:kecil | Bawa lalu kembalikan.');
- sample('audio_unggahan','Karakter mengikuti suara unggahan','5 | taman | siang | '+a+':netral:berdiri:depan:bicara | zoom_wajah | | Halo semuanya!','Unggah audio di Suara & efek. Naskah tidak membuat suara; bicara mengikuti volume audio.');
+
  var names=characterAliases(characters),named=Object.keys(names)[0];if(named)sample('nama_karakter','Memakai nama karakter','4 | taman | siang | '+named+':senang:melambai:depan | statis | | Halo, semuanya!');
  sample('scene_dasar','Satu scene tanpa objek','3 | taman | siang | '+a+':senang:berdiri | statis | | Halo semuanya!');
  sample('cerita_pendek','Cerita tiga scene',[
@@ -11362,118 +11347,20 @@ function scriptGuide(characters){
   '3 | ruang_tamu | siang | '+a+':bingung:diam | zoom_masuk | ide:atas:kecil | Gue harus cari ide dulu.',
   '3 | kedai_dim_sum | siang | '+a+':senang:melambai | zoom_keluar | kukusan_dim_sum:kanan:kecil | Akhirnya bisa makan!'
  ].join('\n'),'Tiga scene, 9 detik; teks tanpa suara.');
- sample('properti_dan_arah','Berjalan ke kanan sambil membawa tas','4 | jalan_kota | siang,angin | '+a+':senang:jalan:kanan:tas | geser_kanan | | Berangkat dulu!');
+
  sample('ekspresi_berubah','Tiga ekspresi dengan waktu peralihan','5 | kamar | malam,lampu_hangat | '+a+':kaget@1.5>bingung@3>lega:diam | zoom_wajah | tanya:atas:kecil | Oh, ternyata cuma salah lihat.','Kaget sampai 1.5 detik, bingung sampai 3 detik, lalu lega sampai akhir scene.');
- sample('beberapa_objek','Dua objek dengan posisi dan ukuran','3 | ruang_tamu | siang | '+a+':senang:berdiri | statis | meja_bulat:kanan:sedang, ide:atas:kecil | Ini ide gue.');
+
  sample('duduk_furnitur','Duduk dan bangun bertumpu','8 | taman | siang | '+a+':netral:duduk+pakai_kursi_makan@5>bangun@3 | statis | kursi_makan:kanan:sedang | Duduk lalu berdiri.');
- sample('tidur_furnitur','Berbaring di kasur','5 | taman | siang | '+a+':tidur:tidur:pakai_kasur_double | statis | kasur_double:tengah:raksasa | Waktunya istirahat.');
- sample('mengetik_meja','Komputer di meja dan kursi','5 | taman | siang | '+a+':netral:mengetik_komputer:pakai_komputer_desktop | statis | meja_belajar:kanan:besar, komputer_desktop:kanan:sedang, kursi_kantor:tengah:besar | Lagi kerja.');
- sample('masak','Mengaduk panci di atas kompor','5 | taman | siang | '+a+':senang:memasak:pakai_panci_sup | statis | kompor_oven:kanan:sedang, panci_sup:kanan:kecil | Masak dulu.');
- sample('menyapu','Sapu menyentuh lantai','4 | taman | siang | '+a+':netral:menyapu | statis | | Bersih-bersih dulu.');
- sample('ambil_simpan','Mengambil, membawa, dan meletakkan HP',[
-  '5 | taman | siang | '+a+':senang:mengambil:pakai_hp_besar | statis | hp_besar:kanan:kecil | Ambil HP.',
-  '2 | taman | siang | '+a+':netral:berdiri | statis | hp_besar:kanan:kecil | HP masih dibawa.',
-  '5 | taman | siang | '+a+':netral:meletakkan:pakai_hp_besar | statis | hp_besar:kanan:kecil | Taruh kembali.'
- ].join('\n'),'Pertahankan latar serta ID, posisi, ukuran, dan urutan benda agar statusnya berlanjut.');
- sample('pintu','Membuka dan menutup pintu',[
-  '5 | taman | siang | '+a+':netral:membuka_pintu:pakai_pintu | statis | pintu:kanan:sedang | Buka pintunya.',
-  '5 | taman | siang | '+a+':netral:menutup_pintu:pakai_pintu | statis | pintu:kanan:sedang | Tutup lagi.'
- ].join('\n'));
- sample('putaran_tubuh_utuh','Menoleh, berbalik, lalu kembali menghadap depan','8 | taman | siang | '+a+':netral:berdiri+depan@1>menoleh+depan@2>berdiri@1>berdiri+berbalik@2>berdiri+depan@2 | statis | | Lihat sekeliling dahulu.','menoleh: kepala/sedikit bahu. berbalik: badan dan pijakan.');
- sample('mengetik_lihat_layar','Mengetik sambil melihat layar','8 | taman | siang | '+a+':netral:mengetik_komputer:depan:pakai_komputer_desktop | statis | meja_belajar:kanan:besar, komputer_desktop:kanan:sedang, kursi_kantor:tengah:besar | Fokus mengerjakan tugas.','Tatapan ke layar; susun meja/komputer di sisi target.');
- sample('menoleh_kepala','Menoleh tanpa membalik badan','6 | taman | siang | '+a+':netral:berdiri+depan@1>menoleh+depan@3>berdiri+depan@2 | statis | | Ada suara dari samping.','menoleh: kepala/sedikit bahu; badan tetap. berbalik: opsi diam/berdiri/jongkok.');
- sample('tampak_depan','Monolog dan dalam hati',monologueDemoScript(a),'depan untuk frontal; kamera tidak memutar badan. monolog: mulut bicara. dalam_hati: gestur, tanpa mulut bicara; tanpa pendengar.');
+
  if(b){
-  sample('gestur_naskah','Bertanya, berpikir, menolak, mendukung',actingDemoScript(a,b),'gestur_tolak hanya gestur bicara; berbeda dari respons tolak pada ajakan kontak.');
-  sample('bawa_sambil_aksi','Pegang HP sambil memakai kipas dan pintu',[
- '5 | taman | siang | '+a+':netral:mematikan:hp_pegang:pakai_kipas_berdiri:depan | statis | kipas_berdiri:kanan:sedang, pintu:kiri:sedang | Matikan kipas dulu.',
- '5 | taman | siang | '+a+':netral:membuka_pintu:pakai_pintu:depan | statis | kipas_berdiri:kanan:sedang, pintu:kiri:sedang | HP tetap dipegang.',
- '3 | taman | siang | '+a+':senang:berdiri:bicara:depan | statis | kipas_berdiri:kanan:sedang, pintu:kiri:sedang | Ayo berangkat.'
- ].join('\n'),'HP boleh diganti gelas/kopi/tas. Tangan kosong bekerja; barang berlanjut ke scene berikutnya. Benda besar/lebar hasil mengambil harus diletakkan dulu.');
- sample('pindah_pegangan','Pindah HP lalu ngobrol','10 | taman | siang | '+a+':netral:berdiri+hp_pegang@2>pindah_tangan@4>berdiri+bicara@4 | statis | | Biar tangan satunya bebas.');
+
  sample('serah_terima','Terima HP, ngobrol sambil memegang, lalu baca',['5 | taman | siang | '+a+':netral:memberikan:hp_pegang:ke_'+b+', '+b+':senang:menerima | statis | | Ini HP-nya.','4 | taman | siang | '+a+':netral:berdiri, '+b+':senang:berdiri:bicara | statis | | Terima kasih, gue pegang dulu.','3 | taman | siang | '+a+':netral:berdiri, '+b+':senang:pegang_hp | statis | | Terima kasih.'].join('\n'));
   sample('dialog_bergantian','Lebar, penekanan emosi, kembali lebar',conversationDemoScript(a,b),'Obrolan: statis. Pengakuan: dialog_sinematik. Kembali statis agar keduanya terlihat. Tanpa audio hanya gerakan.');
-  sample('pelukan_kontak','Pelukan dengan tumpuan badan dan tangan yang pas','6 | taman | siang | '+a+':senang:memeluk:ke_'+b+', '+b+':senang:diam | statis | | Senang ketemu kamu.','Jarak dan titik tangan menyesuaikan badan serta tinggi kedua karakter; penerima diam menerima ajakan otomatis.');
-  sample('dua_karakter','Dua karakter dalam satu scene','4 | ruang_tamu | siang | '+a+':bingung:duduk, '+b+':senang:berdiri:bicara | statis | | Tenang, gue punya ide!');
-  sample('interaksi_diterima','Bersalaman dengan target tertentu','5 | taman | siang | '+a+':senang:bersalaman:ke_'+b+', '+b+':senang:diam:terima | statis | | Senang ketemu lo!');
-  sample('interaksi_ditolak','Penerima menolak interaksi','5 | taman | siang | '+a+':senang:bersalaman:ke_'+b+', '+b+':netral:diam:tolak | statis | | Belum mau salaman.');
-  sample('interaksi_pasif','Penerima tetap pasif','5 | taman | siang | '+a+':senang:memeluk:ke_'+b+', '+b+':netral:berdiri:pasif | statis | | Dia masih diam.');
- }
- sample('proporsi_objek','Pintu dan kulkas dengan ukuran normal','4 | taman | siang | '+a+':netral:berdiri | statis | pintu:kanan:sedang, kulkas:kiri:sedang | Ukuran benda mengikuti jenisnya.','sedang mengikuti jenis dan proporsi dewasa. kecil/besar/raksasa mengubah ukuran normal.');
- sample('berhenti_kipas','Mendekati tombol kipas lalu berhenti stabil','8 | taman | siang | '+a+':netral:mematikan+pakai_kipas_berdiri@4>berdiri@4 | statis | kipas_berdiri:kanan:besar | Matikan kipas.','Jarak mengikuti bentuk/jangkauan; pertahankan objek pada langkah berikutnya.');
- sample('bangun_kontekstual','Bangun dari jongkok dan duduk','9 | taman | siang | '+a+':netral:jongkok@2>bangun@2>duduk@2>bangun@2>berdiri@1 | statis | | Bangun mengikuti posisi sebelumnya.','bangun memakai tumpuan scene sebelumnya. Jongkok/duduk langsung menuju berdiri; tidak perlu token baru.');
- sample('bangun_dari_kasur','Duduk dulu sebelum turun dari kasur',['3 | kamar | siang | '+a+':tidur:tidur | statis | | Tidur dulu.','3 | kamar | pagi | '+a+':netral:bangun | statis | | Saatnya bangun.'].join('\n'));
- sample('jongkok_berbalik','Jongkok, berbalik di tempat, lalu menghadap depan','8 | taman | siang | '+a+':netral:jongkok@2>jongkok+berbalik@2>jongkok+depan@2>berdiri+depan@2 | statis | | Tetap jongkok saat berganti arah.','berbalik, hadap_kiri dan hadap_kanan adalah opsi untuk diam, berdiri, atau jongkok tanpa berpindah tempat; jangan digabung dengan depan.');
- sample('raih_dan_lepas','Ambil lewat gagang, tahan, lalu letakkan','8 | taman | siang | '+a+':netral:mengambil+pakai_kotak_perkakas@3>berdiri@1>meletakkan+pakai_kotak_perkakas@3>berdiri@1:depan | statis | kotak_perkakas:kanan:kecil | Angkat lalu kembalikan.','Tatapan mendahului raihan; jari menutup setelah kontak gagang, membuka sebelum melepas.');
- sample('tangan_dan_tombol','Gagang cangkir dan ujung telunjuk',['4 | taman | siang | '+a+':netral:minum:kopi:depan | statis | | Minum dari cangkir.','6 | taman | siang | '+a+':netral:mematikan:pakai_kipas_berdiri:depan | statis | kipas_berdiri:kanan:sedang | Tekan tombol kipas.'].join('\n'),'Genggaman dan ujung telunjuk mengikuti titik kontak otomatis; gunakan kopi atau teh_cangkir untuk cangkir bergagang.');
- sample('langkah_terarah','Mundur, langkah kecil, lalu bergeser','13 | taman | siang | '+a+':netral:jalan_mundur@4>langkah_kecil+kanan@2>langkah_samping+kiri+depan@4>jalan_mundur+depan@3 | statis | | Beri ruang dulu.','langkah_kecil: satu langkah, sisa waktu diam. kiri/kanan memilih arah perpindahan. jalan_mundur tanpa arah mundur dari hadap sebelumnya; depan mundur ke kedalaman. langkah_samping:depan membuka lalu merapatkan kaki. Koreksi pendek ke objek otomatis.');
- sample('aksi_hp','Ketik, gulir, baca pesan lalu ngobrol',[
-  '4 | taman | siang | '+a+':netral:mengetik_hp | statis | | Mengetik pesan.',
-  '4 | taman | siang | '+a+':netral:menggulir_hp | statis | | Menggulir layar.',
-  '3 | taman | siang | '+a+':netral@1.2>kaget:membaca_hp | statis | | Ada kabar baru!',
-  '2 | taman | siang | '+a+':senang:menurunkan_hp, '+b+':netral:berdiri | statis | |',
-  '3 | taman | siang | '+a+':senang:berdiri:bicara:ke_'+b+', '+b+':netral:berdiri | statis | | Aku dapat kabar baik.'
- ].join('\n'),'duduk_ untuk duduk. Ketik: jempol bergantian/jeda; gulir: sapu–angkat–baca. Reaksi dari waktu ekspresi, bukan isi pesan. HP tetap dibawa; tanpa_properti melepasnya. Ukuran hasil mengambil tetap.');
- sample('isi_dan_halaman','Isi berkurang dan halaman berbalik',[
- '8 | taman | siang | '+a+':netral:minum:gelas | statis | | Minum perlahan.',
- '6 | taman | siang | '+a+':netral:membaca:buku_baca | statis | | Membaca halaman berikutnya.'
- ].join('\n'),'Otomatis saat minum/membaca. Isi hanya berkurang saat menyeruput; habis lalu berhenti. Halaman dibalik setelah jeda; depan menampilkan tepi halaman.');
- sample('kontak_properti','Pegang HP lalu minum','8 | taman | siang | '+a+':netral:pegang_hp@4>minum+gelas@4 | statis | | Baca pesan lalu minum. | sfx:buka_hp@0.7:55, sfx:minum@5.2:55');
- sample('jatuh_bangun','Jatuh lalu bangun bertahap','6 | taman | siang | '+a+':kaget@2>lega:jatuh@2>bangun@3>berdiri@1 | statis | | Hati-hati jalannya. | sfx:jatuh@0.75:55');
- sample('efek_keramaian','Keramaian dan lalu lintas','6 | jalan_kota | siang | '+a+':netral:jalan:kanan | statis | | Jalanan mulai ramai. | sfx:lalu_lintas@0:25, sfx:keramaian_orang@0:20, sfx:klakson_mobil@2:45');
- sample('efek_keseharian','Hujan, buka HP, dan minum','7 | kamar | siang | '+a+':netral:pegang_hp+hp_pegang@3>minum+gelas@4 | statis | | Menunggu hujan reda. | sfx:hujan@0:25, sfx:buka_hp@0.6:65, sfx:minum@4:70');
 
- sample('objek_detail_lengkap','Objek detail untuk rumah dan kedai',[
- '6 | ruangan_dalam | pagi | '+a+':senang:duduk:pakai_sofa_satu_dudukan_lengan_kayu | statis | sofa_satu_dudukan_lengan_kayu:kiri:sedang,meja_konsol_laci:kanan:sedang | Duduk sebentar.',
- '6 | ruangan_dalam | siang | '+a+':netral:berdiri | statis | meja_konsol_laci:kanan:sedang,nampan_sarapan_lengkap:kanan:sedang | Sarapan sudah siap.',
- '6 | taman | siang | '+a+':netral:jalan:kanan | statis | kotak_surat_bertiang:kiri:sedang,pot_ficus_berdaun:kanan:sedang | Jalan pagi.'
- ].join('\n'),'Kelompok objek adalah katalog, bukan token naskah. Ukuran sedang sudah dikalibrasi. Aksi tambahan hanya untuk kemampuan yang tercantum pada assetInteractions.');
- sample('pilih_denah_ruang','Pilih denah untuk momen cerita',[
- '6 | dapur_bentuk_l | pagi | '+a+':senang:minum:kopi | statis | | Pagi dimulai dari dapur. | sfx:musik_happy_pagi@0:18',
- '6 | ruang_diskusi_meja_bundar | siang | '+a+':serius:berdiri:bicara,'+b+':netral:duduk | dialog_sinematik | | Mari kita bahas bersama.',
- '6 | perpustakaan_lorong_rak | siang | '+a+':netral:jalan:kanan | statis | | Mencari buku berikutnya. | sfx:perpustakaan@0:15'
- ].join('\n'),'Denah sudah digambar pada ID latar; bukan token baru. Tangga/mezanin adalah dekorasi; gerak aktor memakai lantai utama.');
- sample('detail_kota_kecil','Kos, klinik dan perjalanan detail',[
- '6 | ruang_tamu_rumah_petakan | pagi | '+a+':senang:berdiri:bicara,'+b+':netral:duduk | dialog_sinematik | | Kita berangkat sekarang. | sfx:musik_happy_pagi@0:18',
- '6 | ruang_tunggu_klinik_kecil | siang | '+a+':cemas:berdiri | zoom_wajah | | Menunggu giliran. | sfx:ruang_tunggu@0:15',
- '6 | peron_kereta_kecil | siang | '+a+':netral:berdiri | statis | | Keretanya sebentar lagi tiba. | sfx:stasiun@0:20'
- ].join('\n'),'Latar memiliki furnitur bawaan. ID objek tambahan tersedia di allowedValues.objects; pilih ukuran sesuai adegan.');
- sample('detail_kampung','Latar dan objek keseharian detail',[
- '6 | serambi_rumah_kampung | pagi | '+a+':senang:berdiri:bicara,'+b+':netral:duduk | dialog_sinematik | | Pagi, sudah sarapan? | sfx:musik_happy_pagi@0:18',
- '6 | warung_kopi_kampung | siang | '+a+':netral:minum:kopi | statis | | Menikmati kopi di warung. | sfx:kafe@0:15',
- '6 | kebun_sayur_belakang_rumah | siang | '+a+':senang:berdiri | statis | keranjang_sayur_rotan:kanan:kecil | Sayurnya segar. | sfx:kebun_pagi@0:20'
- ].join('\n'),'Furnitur latar sudah terpasang; jangan menggandakan objek yang sama tanpa kebutuhan. Gunakan ukuran sedang sebagai acuan; benda meja dipasang pada permukaan yang sesuai.');
- sample('hewan_animasi','Hewan bergerak, beristirahat dan bersuara',[
- '6 | taman | siang | '+a+':senang:berdiri | statis | kucing_kampung:kiri:sedang:jalan_kanan | Kucing itu mendekat. | sfx:kucing_meong@1:45',
- '5 | taman | siang | '+a+':senang:diam | statis | kucing_kampung:kiri:sedang:duduk | Ia duduk dengan tenang.',
- '6 | taman | pagi | '+a+':senang:berdiri | statis | burung_pipit:kiri:sedang:terbang_kanan, ayam_betina:kanan:sedang:makan | Pagi yang ramai. | sfx:burung@0:22',
- '5 | taman | siang | '+a+':netral:berdiri | statis | kambing_putih:kanan:sedang:makan | Kambing sedang makan. | sfx:kambing_mengembik@1:45'
- ].join('\n'),'Hewan di kolom objek. Ulangi ID/posisi/ukuran/lapisan yang sama untuk melanjutkan posisi; gerakan boleh berubah. Pilih satu gerakan per scene.');
- sample('kamera_objek_cerita','Tempat → objek → reaksi',[
- '6 | ruang_tamu | senja,lampu_hangat | '+a+':netral@4>kaget:berdiri:depan | cerita_objek:kalender:'+a+':cut | kalender:kanan:sedang | Lihat tanggal itu. Ada sesuatu yang **aneh**. | sfx:pop@1.2:35, sfx:pop@4.02:30',
- '6 | ruang_tamu | malam | '+a+':cemas:berdiri:depan | cerita_objek:uang:'+a+':halus | uang:kiri:kecil | Uangnya tinggal **segini**.'
- ].join('\n'),'Default cerita memakai cut terarah: tempat, objek, reaksi. Versi halus memakai pan. Suasana berubah pada latar yang sama tanpa voice-over. Reaksi frontal memerlukan depan.');
- sample('kamera_objek_manual','Waktu cut ditentukan per baris',[
- '1.5 | ruang_tamu | siang | '+a+':netral:berdiri:depan | luas:cut | kalender:kanan:sedang | Kita tiba di ruang tamu.',
- '2 | ruang_tamu | siang | '+a+':netral:berdiri:depan | fokus_objek:kalender:cut | kalender:kanan:sedang | Tanggal itu **penting**.',
- '2.5 | ruang_tamu | siang | '+a+':kaget:berdiri:depan | reaksi:'+a+':cut | kalender:kanan:sedang | Kok bisa begitu?!'
- ].join('\n'),'Durasi setiap baris mengatur pacing cut. Benda/karakter yang masih diperlukan tetap ditulis. Sesuaikan cue SFX dari detik awal baris, bukan mengira kamera membaca ketukan musik.');
- sample('kamera_barang_genggam','Sorot barang milik karakter',[
- '4 | taman | siang | '+a+':netral:berdiri:payung, '+b+':netral:diam | fokus_objek:'+a+'.payung:halus | | Payung ini masih **bagus**.',
- '4 | taman | siang | '+a+':senang:berdiri:depan, '+b+':netral:diam:depan | reaksi:'+a+':cut | | Bisa kita pakai bersama.'
- ].join('\n'),'PEMILIK.ID memilih barang genggam bila ada beberapa barang sejenis. Pilih statis untuk aksi kontak tubuh yang perlu terlihat utuh.');
- sample('detail_barang_umum','Detail dokumen, minuman dan alat kerja',[
- '4 | ruang_tamu | siang | '+a+':netral:berdiri:papan_jalan | dekati_objek:'+a+'.papan_jalan:halus | | Dokumennya sudah **siap**.',
- '4 | taman | siang | '+a+':senang:berdiri:es_teh | dekati_objek:'+a+'.es_teh:halus | | Istirahat dulu **sebentar**.',
- '4 | kantor | siang | '+a+':serius:diam | fokus_objek:tumpukan_kertas:cut | meja_belajar:kanan:sedang, tumpukan_kertas:kanan:sedang:meja | Berkas ini harus **rapi**.'
- ].join('\n'),'Semua properti genggam sekarang memiliki lapisan detail. Tulisan dan isinya ilustratif, bukan data pribadi atau teks narasi otomatis. ID/ukuran/grip tetap.');
- sample('kamera_dekati_barang','Kamera mendekati barang yang sedang dipegang',[
- '5 | ruang_tamu | siang | '+a+':netral:mengetik_hp | dekati_objek:'+a+'.hp:halus | | Ada **pesan** masuk.',
- '5 | ruang_tamu | siang | '+a+':bingung:pindah_tangan | dekati_objek:'+a+'.hp:halus | | Coba lihat **lagi**.'
- ].join('\n'),'A.hp mencakup keluarga HP yang sedang dipegang. Kamera mengikuti barang saat berpindah tangan; bentuk/ukuran dan genggaman tetap.');
- sample('kamera_dekati_minuman','Kamera mendekati minuman tanpa kehilangan kontak',
- '5 | taman | siang | '+a+':senang:minum | dekati_objek:'+a+'.gelas:halus | | Minum dulu **sebentar**.',
- 'Barang lain memakai ID properti aktual. Saat minum, kepala ikut dibingkai sepanjang aksi agar framing stabil.');
+ }
+
+ sample('jatuh_bangun','Jatuh lalu bangun bertahap','6 | taman | siang | '+a+':kaget@2>lega:jatuh@2>bangun@3>berdiri@1 | statis | | Hati-hati jalannya. | sfx:jatuh@0.75:55');
+
  sample('kamera_gaya_detail','Pembuka, eye-level, makro dan reaksi',[
  '4 | halaman_sekolah | pagi | '+a+':netral:berdiri, '+b+':netral:diam | establishing_tinggi:cut | | Pagi di **sekolah**.',
  '4 | halaman_sekolah | pagi | '+a+':serius:berdiri:bicara:ke_'+b+', '+b+':cemas:diam | sejajar_mata:'+a+':'+b+':halus | | Kita harus datang **tepat waktu**.',
@@ -11481,99 +11368,22 @@ function scriptGuide(characters){
  '3 | kebun_bunga | siang | '+a+':senang:diam | makro_objek:bunga_besar:bunga:halus | bunga_besar:kanan:sedang:lantai | Kuntum itu tampak **indah**.',
  '2 | kebun_bunga | siang | '+a+':kaget:berdiri:depan | reaksi:'+a+':cut | bunga_besar:kanan:sedang:lantai | Ternyata di sini!'
  ].join('\n'),'Kamera memilih framing; sudut tinggi memakai artwork 2D yang ada dan makro bunga tidak membuat animasi mekar. Pertahankan benda di kolom 6 bila masih dibutuhkan.');
- sample('kamera_makro_meja','Detail mengikuti posisi hasil penempatan meja',
- '4 | ruang_tamu | siang | '+a+':netral:diam | makro_objek:jam_weker:jarum:cut | meja_belajar:kanan:sedang, lampu_meja:kanan:sedang, jam_weker:kanan:sedang:meja | Waktunya sudah **dekat**.',
- 'Makro mengikuti jam walau digeser sedikit agar muat di meja. Bagian bernama hanya dari macroDetails; untuk barang genggam gunakan utuh.');
- sample('penempatan_dinding_meja','Dinding dan meja dengan penempatan otomatis',[
- '5 | ruang_tamu | siang | '+a+':netral:berdiri | luas | kalender:kiri:sedang:dinding, meja_belajar:kanan:sedang, laptop_besar:kanan:sedang:meja, printer:kanan:sedang:meja | Barang di meja sudah **rapi**.',
- '4 | ruang_tamu | siang | '+a+':senang:berdiri:depan | fokus_objek:kalender:halus | kalender:kiri:sedang:dinding, meja_belajar:kanan:sedang, laptop_besar:kanan:sedang:meja, printer:kanan:sedang:meja | Jadwalnya ada di **dinding**.'
- ].join('\n'),'Pilih posisi yang dekat dengan meja. Benda kecil berbagi ruang tanpa mengubah ukuran. Target kamera memakai posisi hasil penempatan.');
- sample('penempatan_lantai','Pilihan lantai untuk kebutuhan cerita',[
- '4 | taman | siang | '+a+':kaget:berdiri | fokus_objek:hp_besar:cut | meja_belajar:kanan:sedang, hp_besar:kanan:sedang:lantai | HP-nya tertinggal di **lantai**.'
- ].join('\n'),'lantai mencegah pemasangan otomatis pada meja dekat. atas khusus ilustrasi melayang.');
- sample('properti_saat_berbalik','Membawa payung sambil berbalik',[
- '3 | taman | siang | '+a+':netral:jalan:kanan:payung | statis | | Kita lewat sini dulu.',
- '3 | taman | siang | '+a+':netral:jalan:kiri:payung | statis | | Ternyata jalannya di sebelah sana.',
- '3 | taman | siang | '+a+':netral:berdiri:depan:payung | statis | | Sekarang sudah siap.'
- ].join('\n'),'Ukuran dan titik genggam properti tetap mengikuti barang saat karakter berputar. Ganti arah jalan dengan kanan/kiri; hadap_kiri/hadap_kanan hanya untuk diam, berdiri atau jongkok. Tidak perlu token ukuran khusus.');
- sample('dialog_ke_jalan','Habis mendengar lalu mulai berjalan',[
- '1.8 | taman | siang | '+a+':netral:berdiri:bicara:ke_'+b+':depan, '+b+':netral:diam:depan | statis | | Mungkin kita cari jalan lain.',
- '3.2 | taman | siang | '+a+':netral:diam:depan, '+b+':netral:jalan:depan | statis | | Kita berangkat sekarang.'
- ].join('\n'),'Tangan/kepala bebas menyambung kecepatannya saat mulai jalan. Hadap depan/samping. Putaran, perpindahan view, genggaman dan kontak memakai aturan tersendiri; tidak perlu token transisi baru.');
- sample('reaksi_pendengar_depan','Reaksi pendengar dan ekspresi hadap depan',[
- '4 | ruang_tamu | siang | '+a+':cemas:berdiri:bicara:ke_'+b+':depan, '+b+':netral:diam:depan | statis | | Mungkin kita cari jalan lain.',
- '4 | ruang_tamu | siang | '+a+':netral:diam:depan, '+b+':tenang:berdiri:bicara:gestur_dukung:ke_'+a+':depan | dialog_sinematik | | Tenang, kita coba bersama.',
- '4 | ruang_tamu | siang | '+a+':netral@1>kaget@2.5>lega:diam:depan, '+b+':senang:berdiri:bicara:ke_'+a+':depan | statis | | Ternyata ada jalan keluar!'
- ].join('\n'),'depan berlaku untuk seluruh pose; karakter tetap menoleh ke lawan bicara. Reaksi tangan pendengar otomatis mengikuti frasa/emosi; pasif menonaktifkannya. Ekspresi @ menandai waktu akhir ekspresi sebelumnya, bukan durasi ekspresi berikutnya.');
- sample('subtitle_shorts','Penekanan kata untuk subtitle Shorts',[
- '5 | taman | siang | '+a+':kaget:berdiri | zoom_wajah | | Duit gue tinggal **lima ribu**?!',
- '6 | taman | siang | '+a+':lega:berdiri | statis | | Ternyata solusinya **gampang banget**. Kita coba sekarang.'
- ].join('\n'),'Aktifkan Tampilkan subtitle dan pilih Shorts. **...** memilih kata kuning; tanpa penanda, penekanan dipilih otomatis. Kalimat dibagi potongan pendek sesuai durasi scene; tidak perlu menambahkan kolom atau token karakter.');
+
  sample('amati_panggil_hewan','Mengamati dan memanggil hewan kecil',[
  '5 | taman | pagi | '+a+':senang:berdiri:amati_hewan_kelinci_putih | statis | kelinci_putih:kiri:kecil:diam | Ada kelinci di taman.',
  '6 | taman | pagi | '+a+':senang:berdiri:panggil_hewan_kelinci_putih | statis | kelinci_putih:kiri:kecil:diam | Sini, kelinci kecil.',
  '5 | taman | pagi | '+a+':senang:jongkok:amati_hewan_kelinci_putih | zoom_wajah | kelinci_putih:kiri:kecil:diam | Melihatnya dari dekat.'
  ].join('\n'),'Tanpa sentuhan/suara otomatis. Panggil menunggu putaran; hewan mendekat jika jalur/ruang kosong.');
- sample('gestur_bertahap','Penjelasan, ragu, menahan dan mengajak',[
- '6 | taman | siang | '+a+':netral:berdiri:bicara:ke_'+b+','+b+':netral:diam | zoom_wajah | | Karena hujan, jalanannya basah.',
- '5 | taman | siang | '+a+':bingung:berdiri:bicara:ke_'+b+','+b+':netral:diam | zoom_wajah | | Apa kamu yakin?',
- '5 | taman | siang | '+a+':serius:berdiri:bicara:ke_'+b+','+b+':netral:diam | zoom_wajah | | Jangan lewat sini.',
- '5 | taman | siang | '+a+':senang:berdiri:bicara:ke_'+b+','+b+':netral:diam | zoom_wajah | | Ayo masuk.'
- ].join('\n'),'Artikulasi otomatis mengikuti frasa, ekspresi dan tangan bebas; gestur_ID tetap pilihan manual.');
- sample('benda_mereda','Kotak mereda setelah diletakkan',[
- '4 | taman | siang | '+a+':netral:mengambil:pakai_kotak_perkakas | statis | kotak_perkakas:kanan:kecil | Mengambil kotak perkakas.',
- '5 | taman | siang | '+a+':netral:meletakkan:pakai_kotak_perkakas | statis | kotak_perkakas:kanan:kecil | Meletakkan perlahan.'
- ].join('\n'),'Kotak yang didukung bergoyang kecil setelah tangan melepas lalu kembali diam. Ukuran tetap.');
- sample('pendengar_berempati','Reaksi pendengar mengikuti emosi pembicara',[
- '6 | ruang_tamu | siang | '+a+':sedih:berdiri:bicara:ke_'+b+','+b+':netral:diam | dialog_sinematik | | Aku sedih mendengar kabar dari rumah.',
- '6 | ruang_tamu | siang | '+a+':senang:berdiri:bicara:ke_'+b+','+b+':netral:diam | dialog_sinematik | | Sekarang semuanya sudah membaik.'
- ].join('\n'),'Pendengar netral mendapat aksen prihatin/hangat dari emosi pembicara setelah frasa. Mata/alis sedikit mendahului kepala. Tulis ekspresi pendengar sendiri untuk mengutamakannya; pasif menonaktifkan respons otomatis. Tanpa voice-over.');
- sample('gerak_berbobot','Mulai berjalan, berhenti dan berbalik',[
- '2 | taman | siang | '+a+':netral:berdiri | statis',
- '4 | taman | siang | '+a+':netral:jalan:kanan | statis',
- '4 | taman | siang | '+a+':netral:jalan:kiri | statis',
- '2 | taman | siang | '+a+':netral:berdiri | statis'
- ].join('\n'),'Perpindahan berat badan otomatis mengikuti persiapan, dorongan awal, pengereman dan pivot. Rangkaian jalan yang berlanjut tidak mengulang persiapan. Kaki/kontak aktif tetap diselesaikan oleh sistem kontak.');
- sample('hewan_kebun_ternak','Kelinci, bebek dan hewan ternak',[
- '6 | taman | pagi | '+a+':senang:berdiri | statis | kelinci_putih:kiri:sedang:lompat_kanan | Kelinci melompat di taman. | sfx:kelinci_mengunyah@4:28',
- '5 | taman | siang | '+a+':senang:berdiri | statis | bebek_cokelat:kiri:sedang:jalan_kanan | Bebek berjalan. | sfx:bebek_kwek@1:42',
- '5 | taman | siang | '+a+':netral:berdiri | statis | sapi_belang:kanan:sedang:makan | Sapi sedang merumput. | sfx:sapi_melenguh@1:40',
- '5 | taman | siang | '+a+':senang:berdiri | statis | domba_putih:kanan:sedang:tidur | Domba beristirahat.',
- '6 | taman | siang | '+a+':senang:berdiri | statis | kuda_cokelat:kiri:sedang:jalan_kanan | Kuda berjalan perlahan. | sfx:kuda_meringkik@1:40'
- ].join('\n'),'Lompat hanya untuk kelinci. Sapi, domba dan kuda tidak memiliki duduk; gunakan tidur untuk istirahat. Bebek tidak memiliki terbang/berenang. Makan adalah aksi mandiri; suara terpisah dari gerakan.');
- sample('landmark_dunia','Tempat ikonik dari berbagai negara',[
- '6 | '+Object.keys(WORLD_LANDMARKS_V143).find(function(id){return WORLD_LANDMARKS_V143[id].country==='Indonesia'})+' | pagi | '+a+':senang:berdiri | statis | | Menikmati Borobudur di pagi hari. | sfx:musik_takjub_dunia_baru@0:28, sfx:angin@0:15',
- '6 | '+Object.keys(WORLD_LANDMARKS_V143).find(function(id){return WORLD_LANDMARKS_V143[id].country==='Prancis'})+' | senja | '+a+':senang:melambai | zoom_keluar | | Sampai di Paris. | sfx:musik_happy_pagi@0:28',
- '6 | '+Object.keys(WORLD_LANDMARKS_V143).find(function(id){return WORLD_LANDMARKS_V143[id].country==='Selandia Baru'})+' | siang | '+a+':lega:diam | statis | | Pemandangannya menenangkan. | sfx:musik_damai_napas_lega@0:26'
- ].join('\n'),'Cari negara/tempat di worldLandmarks.locations dan gunakan ID lengkapnya. Kamera statis memberi ruang landmark; jalur depan untuk karakter. Tidak ada aksi mendaki/masuk monumen otomatis.');
+
  sample('volume_sesuai_scene','Volume video tanpa voice-over: suasana dan lapisan suara',[
  '6 | kamar | malam | '+a+':cemas:diam:bicara | zoom_wajah | | Aku mendengar sesuatu. | sfx:musik_takut_langkah_gelap@0:28, sfx:hujan_jendela@0:18, sfx:ketuk_pintu@3:50',
  '6 | kamar | malam | '+a+':cemas:diam | statis | | | sfx:musik_takut_langkah_gelap@0:28, sfx:hujan_jendela@0:18',
  '6 | taman | pagi | '+a+':lega:diam:monolog | zoom_wajah | | Untung semuanya selamat. | sfx:musik_damai_napas_lega@0:26, sfx:taman_kota@0:18'
  ].join('\n'),'Tanpa voice-over: musik tidak diturunkan hanya karena ada token bicara/monolog atau narasi teks. Ubah volume sesuai suasana, jarak kejadian dan lapisan suara. Setiap cue memiliki volume eksplisit.');
- sample('musik_suasana_lengkap','Musik takut, genting, lega dan kemenangan',[
- '8 | kamar | malam | '+a+':cemas:diam:dalam_hati | zoom_wajah | | Ada langkah di luar. | sfx:musik_takut_langkah_gelap@0:18, sfx:hujan_jendela@0:10, sfx:ketuk_pintu@4:40',
- '8 | taman | siang | '+a+':cemas:diam | zoom_wajah | | Bantuan harus segera datang. | sfx:musik_genting_menunggu_bantuan@0:20',
- '8 | taman | siang | '+a+':lega:berdiri | statis | | Sekarang kami aman. | sfx:musik_damai_napas_lega@0:20',
- '8 | taman | pagi | '+a+':senang:melambai | statis | | Akhirnya kami berhasil. | sfx:musik_menang_akhirnya_berhasil@0:22'
- ].join('\n'),'Pilih satu musik sesuai momen. Musik loop hingga akhir scene asal; tulis ulang cue di scene berikutnya jika ingin meneruskan. Narasi teks tidak otomatis bersuara.');
- sample('musik_cerita','Musik latar mengikuti emosi',[
- '6 | taman | pagi | '+a+':senang:melambai | statis | | Hari yang menyenangkan. | sfx:musik_happy_pagi@0:22, sfx:taman_kota@0:10',
- '6 | kamar | malam | '+a+':cemas:diam | zoom_wajah | | Ada yang mendekat. | sfx:musik_horor_bayang@0:20, sfx:ketuk_pintu@3:45',
- '6 | kamar | malam | '+a+':sedih:diam | zoom_wajah | | Aku merindukanmu. | sfx:musik_sedih_sendiri@0:20'
- ].join('\n'),'Semua musik_* loop sampai akhir scene. Tentukan mood dari cerita; suara tempat terpisah. Tidak perlu token musik/loop baru.');
- sample('latar_suara','Latar suara sesuai tempat',[
- '8 | taman | pagi | '+a+':netral:jalan:kanan | statis | | Pagi yang tenang. | sfx:taman_kota@0:20',
- '8 | kamar | malam,hujan | '+a+':cemas:diam | statis | | Hujannya belum reda. | sfx:hujan_jendela@0:18, sfx:petir@4:45'
- ].join('\n'),'Satu ambience utama; tambah aksen sesuai kejadian. Suara interior kendaraan: dalam_mobil, dalam_bus, dalam_kereta, pesawat_kabin.');
- sample('efek_emosi','Efek emosi',[
- '3 | kamar | malam | '+a+':cemas:diam | statis | | | sfx:horor_gelap@0:20, sfx:petir@1.5:55',
- '3 | taman | siang | '+a+':senang:melambai | statis | | Berhasil! | sfx:gembira_kejutan@0:40',
- '3 | taman | siang | '+a+':semangat:berdiri | statis | | Ayo! | sfx:semangat_aksi@0:25',
- '3 | kamar | malam | '+a+':sedih:diam | zoom_wajah | | Sedih. | sfx:sedih_piano@0:20'
- ].join('\n'),'Suasana visual tidak memutar suara. SFX di kolom 8; volume latar 15–35.');
+
+
  return {
-  guideVersion:154,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:155,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -11639,6 +11449,7 @@ function scriptGuide(characters){
   characterCustomization:{temperament:{values:Object.keys(TEMPERAMENTS),note:'Ubah nama & penampilan > Pembawaan. Simpan; bukan token naskah.'},professions:{presets:Object.keys(PROFESSION_PRESETS),note:'Karakter > Variasi siap pakai > Profesi > Tambah/ganti ID. Unduh panduan setelah mengubah karakter; bukan token naskah.'},styles:['kartun','stick','chibi'],styleNote:'Karakter > Gaya karakter: chibi berkepala besar, badan pendek. Gaya global tersimpan di proyek/HTML/SVG; bukan token naskah.',faceShapes:FACE_SHAPES.slice(),faceNote:'Karakter: wajah/mata/rahang/usia; ciri mengikuti ekspresi/menoleh.',hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),rules:['Karakter > Ubah nama & penampilan > rambut/motif/warna/garis > Simpan karakter.','Rambut mengikuti kepala; hijab menutupnya. Peci/topi/botak tersedia.','Pakaian: kerah/kantong/kancing/resleting, motif batik/garis/sport.','Tampilan di panel Karakter, disimpan di proyek/HTML/database. Naskah memakai nama/ID.']},
   subtitles:{enabledIn:'Simpan, buka & panduan AI > Tampilkan subtitle',styleSetting:'Gaya subtitle',styles:{shorts:'Potongan singkat hingga lima kata, maksimal dua baris; teks putih dengan garis luar gelap, kata penting kuning, pop singkat.',kotak:'Kotak gelap klasik dengan teks utuh bergantian, maksimal dua baris.'},emphasis:'Tandai **kata penting** di kolom narasi. Penanda tidak tampil. Jika potongan tidak memiliki penanda, satu kata dipilih otomatis dari kata isi/angka.',timing:'Waktu mengikuti bobot baca dan tanda baca selama scene asli. Rangkaian aksi tidak mengulang halaman. Bukan sinkron kata terhadap voice-over. Potongan tidak diselingi layar kosong.',authoring:'Gunakan kalimat ringkas dan durasi cukup. Panel memberi tahu jika rata-rata potongan terlalu singkat; semua kata tetap dipertahankan.',position:'Atas/tengah/bawah adalah preferensi; posisi menyesuaikan agar mengurangi tertutupnya wajah/kaki dan menjaga area aman.',motion:'Pop memakai waktu proyek yang sama untuk preview/ekspor; Kurangi gerakan atau mode hemat menampilkan teks stabil.',persistence:'Pilihan gaya/posisi disimpan dalam proyek dan HTML portabel.'},
   naturalLocomotion:{version:175,automatic:true,motions:['jalan','lari','langkah_kecil','jalan_mundur','langkah_samping'],rules:['Ayun kaki berbasis jarak dengan awal/akhir halus; langkah pendek/mundur/samping mempertahankan titik tujuan.','Jalan tampak samping: pinggul merendah ringan saat menerima berat; lengan/siku mengikuti fase dengan sedikit keterlambatan, kepala mengimbangi. Rute kedalaman tetap memakai solver sebelumnya.','Tempo, ekspresi, beban, jalur dan format naskah lama dipertahankan. Tidak ada ID atau token baru.','Preview, seek dan ekspor memakai waktu deterministik yang sama.']},
+  motionTimingWeight:{version:176,automatic:true,rules:['Ramp awal dan akhir memakai kecepatan quintic dengan integral jarak yang sama; tujuan, durasi, solver kontak dan format naskah tetap.','Blend bobot langkah lebih halus; pose jatuh/bangun memakai easing quintic pada fase non-impak, dan redaman jatuh selesai sebelum akhir siklus.','Ayunan barang satu tangan mereda menurut beban terdaftar; barang dua tangan mempertahankan solver sebelumnya. Tidak menambah ID atau token.']},
   animationBehavior:{sceneAtmosphere:'Ganti latar: suasana langsung. Latar sama membaur; rangkaian tidak mengulang transisi.',characterSpacing:'Dialog: jarak ikut tubuh/postur; mundur setelah kontak. Pendatang dari sisi kosong. Kursi/kontak aktif tetap.',carryingWork:'Bawa barang ringan: menyalakan/mematikan/membuka_pintu/menutup_pintu dengan tangan kosong; genggaman tetap, tatapan kembali ke partner.',freeHand:'diam/berdiri/duduk:bicara: tangan kosong menggestur; HP/gelas/tas tetap dipegang. Barang berat/aksi dua tangan fokus. Pendengar bereaksi. gestur_ID: tangan kosong.',contactPause:'Jeda setelah kontak padat memperhitungkan waktu tenang sebelumnya; audio tetap.',precisionTravel:'Koreksi pendek: langkah kecil bertumpu. Jalan menunggu putaran; mundur pelan; langkah_samping:depan membuka lalu merapat; berhenti di tujuan.',seatSupport:'Duduk/jongkok berdiri sebelum jalan; keluar depan kursi. Scene pendek: cukup berdiri. Tugas duduk tetap duduk; mengetik ke keyboard.',listenerActing:'Pendengar bereaksi setelah frasa; emosi eksplisit utama. Depan: anggukan vertikal, tangan kosong merespons. Tatapan ikut tinggi partner; pasif menonaktifkan.',facialTiming:'Mata/alis mendahului mulut; tatapan mendahului kepala. Pupil di mata; kelopak berkedip antar-scene. Mata/telinga jauh dan kacamata mengikuti putaran.',socialBody:'Badan/pinggul mengikuti raihan, kaki bertumpu. Penerima menyusul sesuai karakter; tangan kosong menyeimbangkan. Pelukan berlanjut tanpa mengulang.',emotionMotion:'Ekspresi awal memilih tempo. Pembawaan mengatur gestur/jeda. Sisa takut/sedih mereda di postur sekitar 3 detik; wajah tetap sesuai naskah. Pindah latar/emosi negatif baru menghentikan sisa.',carryMotion:'HP tetap dibawa setelah dipakai. Pose bawa/sudut menyambung scene pendek. Dua tangan di depan; siku payung turun.',carriedObjects:'Ambil/taruh/serah-terima menjaga ukuran. Benda lebar disangga dua tangan, termasuk duduk. Telapak belakang, jari depan.',listenerResponse:'Empati ikut pembicara; mata/alis mendahului kepala 80 ms. Pertanyaan/penolakan mengurangi anggukan. Ekspresi manual utama; pasif mematikan respons.',conversationSpace:'diam/berdiri/duduk mengikuti partner; ke_ID memilih target. Kursi/telapak tetap. Gestur menyambung antar-scene, batas raihan membaur; properti tetap.',reachAndRelease:'Tatapan mendahului kepala/badan/tangan. Raihan menyambung dari posisi berhenti. Jari menutup setelah kontak, membuka sebelum melepas. Kaki bertumpu.',hands:'Jari mengikuti kontak; telapak terbuka/santai/peluk berbeda. Lengan meruncing; lipatan mengikuti siku. Bayangan kulit mengikuti putaran.',headPitch:'Leher mengimbangi jongkok/raihan rendah; mata mengikuti target. Tidur/jatuh/bangun memakai sudut kepala sesuai pose.',headTurning:'menoleh: kepala; berbalik: badan. menggeleng depan memutar kepala. Tangan kosong: tutup_wajah ke mata, menangis ke pipi, mengikuti putaran.',objectProportions:'Ukuran per jenis; kecil/sedang/besar/raksasa tetap. Benda menapak; barang kecil bisa di meja. Payung melindungi area bawahnya.',doorContact:'Tangan ke pegangan saat membuka/menutup pintu, lalu melepas sebelum ayunan lanjut. Posisi mengikuti skala pintu.',approach:'Berhenti di luar jejak barang sesuai raihan; benda lebar dari depan. Posisi tetap saat melepas. Target: pakai_ID_OBJEK.',hug:'Pelukan ikut tinggi/badan; tangan di punggung, lengan berlapis, wajah terpisah; melepas bertahap.',crouch:'jongkok:depan atau jongkok:berbalik; telapak menapak. Setelah duduk, bangkit dan keluar area kursi dulu. Scene terlalu pendek menunda jongkok.',turning:'Kepala/bahu mendahului pinggul; kaki berpivot. Jongkok tetap rendah; menoleh hanya kepala/sedikit bahu. Wajah/rambut mengikuti.',groundContacts:'Telapak menapak; duduk tanpa furnitur memakai bangku. Celana masuk sepatu; sol/tumit ikut kaki, gaya ikut pakaian.',personalProps:'Kontak gelas/HP/buku terjaga. Minum depan: siku di sisi; cangkir miring ringan. Minum pendek dipercepat.',floorActions:'jatuh: antisipasi–mendarat–mereda. bangun: berdiri dari duduk/jongkok; duduk lalu turun dari kasur; mendorong dari lantai. Awal tanpa scene: di lantai.',dialogue:'Kata kunci/tanda baca memilih gestur. Solo bicara/monolog: ekspresif; dalam_hati: mulut diam, tanpa pendengar. pikir ke dagu, diri ke dada; gestur_ID manual, audio mengatur waktu.',gait:'Langkah mengikuti badan/jalur; awal/akhir berhenti halus, berat berpindah, kepala mengimbangi. Gerak beruntun meneruskan fase; kontak bertumpu, tikungan melambat, langkah akhir pendek.',viewChanges:'Depan/samping menyambung tubuh/pegangan. Properti kaku; tangan/bibir tetap kontak. Pindah tangan menjaga ukuran; benda lepas tetap di tempat.',dialogueCamera:'ke_ID memilih pendengar. Lebar menjelang aksi, dekat setelah tenang. Cue ekspresi/audio mengikuti waktu; cue awal berdua. Monolog tenang dekat.',departureBlend:'Dialog/gestur ke jalan menyambung laju tangan/kepala, kaki mengikuti langkah. Depan/samping; kecuali membawa, duduk/kontak atau ganti arah/view. Batas kontak tetap.',actionBlend:'Gestur bebas menyambung laju. Gerak sama berlanjut fasenya. Pegangan/kontak/putaran tetap bertumpu.',staticCamera:'statis tetap. Zoom/geser halus; close-up stabil. Aksi besar tetap lebar pada zoom_wajah/dialog_sinematik. Hujan di luar/jendela; lampu_hangat menguatkan cahaya lokal.'},
   objectUse:{actionAttention:'Antisipasi/pose mengikuti durasi aksi; tangan menyeimbang, telapak mengikuti lantai. Mata mengikuti barang/pintu/laci lalu netral; kepala/bahu menyusul. melirik_* utama.',itemTransitions:'Sudut barang mereda antar-scene; serah-terima/pakai lagi menyambung sudut terkini. Taruh–ambil HP/gelas/buku menjaga gambar, ukuran, grip dan isi/halaman.',useAttention:'Mata mengikuti halaman/fret, kepala menyusul. Bukan analisis teks/audio. melirik_*/tidur utama; Kurangi gerakan mematikan tambahan.',guitarPerformance:'bermain_gitar:gitar/ukulele: petikan/senar/fret/aksen badan. Aksi/barang/latar sama meneruskan frasa; hemat: sedikit getaran. SFX terpisah.',personalContents:{drink:'Gelas/botol: isi tetap datar terhadap gravitasi dan berkurang saat menyeruput. Cangkir buram: permukaan di mulut cangkir. Botol biru bergaya transparan. Habis: berhenti menyeruput.',book:'membaca/duduk_membaca membalik halaman setelah jeda. Buku depan berpenutup: tepi halaman; buku terbuka: lembaran.',persistence:'Isi/halaman mengikuti barang saat dibawa, dipindah tangan, diberikan, serta kopi_besar/buku_terbuka saat ditaruh lalu diambil. Ganti barang/tanpa_properti untuk mulai baru.'},responses:{memukul_palu:'Paku masuk 4 tahap, lalu palu berhenti. Kayu tetap di meja.',menggunting:'Empat guntingan memotong sudut kertas; potongan jatuh ke lantai.',continuity:'Aksi sama, barang/latar sama (palu: meja sama) meneruskan hasil. Aksi/target baru mulai benda kerja baru. Hasil prosedural selama aksi; bukan objek inventaris.'},motions:{memukul_palu:['palu'],menggunting:['gunting'],bermain_gitar:['gitar','ukulele']},rules:['Palu: pakai_ID_MEJA + objek meja. Gunting: kertas di tangan kedua. Gitar/ukulele: tangan di leher dan memetik.','minum: gelas/kopi/teh_cangkir/botol/botol_air/es_teh atau kopi_besar yang diambil. Buku/HP sesuai aksi.','memasak: spatula; menyapu: sapu; mengetik_komputer: tangan kosong. Barang salah ditolak, termasuk bawaan. Ganti eksplisit atau tanpa_properti.','Tidak semua properti punya gerak penggunaan khusus. Aksi visual tidak otomatis memutar SFX.']},
   cameraDirection:clone(CAMERA_DIRECTION),
