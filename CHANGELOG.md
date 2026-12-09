@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V206 — Pergantian giliran dialog
+
+- Teruskan respons atas frasa yang baru selesai saat pembicara mulai mengucapkan frasa berikutnya. Pertahankan maksud frasa yang didengar sampai respons selesai.
+- Pertahankan tatapan di antara lawan bicara saat giliran bertukar dan beri pembicara baru napas singkat sebelum frasa pertama. Pengaturan Kurangi gerakan meniadakan aksen napas.
+- Sinkronkan Panduan AI V185 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, serta uji respons lintas frasa, pergantian peran, mode pasif, dan seek.
+
 ## V205 — Tumpuan langkah pertama
 
 - Tahan telapak penopang di tempat saat kaki lain mulai melangkah pada awal jalan atau lari di lintasan datar. Sambungkan tumpuan ke ritme langkah biasa.
