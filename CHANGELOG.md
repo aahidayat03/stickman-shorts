@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V189 — Cinematic Director
+
+- Tambahkan kamera `sutradara[:KARAKTER[:KARAKTER_2]][:cut|halus]`. Shot pembuka membangun konteks, shot aksi mengantisipasi gerak, dan dialog bisa beralih dari pembicara ke reaksi lawan bicara. Benda bergerak dapat menjadi fokus cerita.
+- Sesuaikan framing dengan posisi subtitle. Simulasikan perpindahan fokus dengan pelunakan ringan pada Mode penuh dan potongan yang lebih stabil saat Kurangi gerakan aktif.
+- Sinkronkan Panduan AI V168 dan database aset V1. Uji Chromium mencakup 87 naskah resmi, 8 skenario tambahan, peralihan shot, framing subtitle, dan kestabilan saat timeline dilompat.
+
 ## V188 — Cinematic Lighting
 
 - Gunakan campuran cahaya sekitar, lampu, jendela, dan sorot untuk warna volume karakter. Kurangi gerakan meredam denyut sumber cahaya.
