@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V188 — Cinematic Lighting
+
+- Gunakan campuran cahaya sekitar, lampu, jendela, dan sorot untuk warna volume karakter. Kurangi gerakan meredam denyut sumber cahaya.
+- Arahkan bayangan lunak objek menjauhi sumber cahaya dan pertahankan bayangan kontak kaki saat menapak. Mode hemat memakai bayangan kontak dengan biaya render lebih rendah.
+- Sinkronkan Panduan AI V167 dan database aset V1. Uji Chromium mencakup 87 naskah resmi, 8 skenario tambahan, arah bayangan, objek bergerak, dan kestabilan saat timeline dilompat.
+
 ## V187 — Depth & Perspective
 
 - Tambahkan arah `menjauh` dan `mendekat` untuk jalan atau lari di taman, lapangan, jalan desa, sawah, dan gunung. Bidang tanah, skala, tumpuan, dan urutan penggambaran mengikuti kedalaman yang berlanjut antaradegan pada latar yang sama.
