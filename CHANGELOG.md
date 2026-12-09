@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V184 — Object Physics & States
+
+- Tambahkan opsi benda jatuh, memantul, terangkat, terdorong, dan tertarik. Gerak mendatar dibatasi tepi panggung dan benda padat yang sejalur.
+- Simpan posisi akhir benda pada latar yang sama. Gelas kopi besar mendukung kondisi pecah setelah menyentuh lantai.
+- Sinkronkan Panduan AI V163 dan database aset V1. Chromium lulus 87 naskah lama, 8 skenario tambahan, serta uji rintangan, pantulan, dan kontinuitas kondisi benda.
+
 ## V183 — Precision Interaction
 
 - Gunakan posisi bahu dari rig aktual untuk menyelesaikan kontak tangan depan, termasuk saat torso berputar dan tangan aktif berpindah sisi.
