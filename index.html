@@ -1186,7 +1186,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V204</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V205</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="1000" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -10793,7 +10793,7 @@ function planScenes(scenes){
  });
  var scrollOffset=0;scenes.forEach(function(sc){sc.off=scrollOffset;var leader=sc.cs[0],move=leader&&leader.stage.move;scrollOffset+=move&&move.virtual?move.distance:sc.sp*sc.d});
  AnimalActors.plan(scenes);
- scenes.forEach(function(sc){sc.cs.forEach(planRouteLanding)});
+ scenes.forEach(function(sc){sc.cs.forEach(function(q){planRouteLanding(q);planRouteDeparture(sc,q)})});
  planCameraFrames(scenes);
 }
 // Distance-driven steps and smooth velocity profiles share the same clock as SVG rendering and export.
@@ -10949,6 +10949,34 @@ function finishRouteLanding(sc,q,state,t){
  feet.forEach(function(foot){var dx=foot.x-state.x,dy=foot.y-state.y;lower=Math.max(lower,dy-Math.sqrt(Math.max(1,reach*reach-dx*dx)))});
  state.y+=Math.min(7*state.scale,lower)*blend;
  feet.forEach(function(foot,i){seatLeg(q,state,i,foot,blend)});
+}
+/* Anchor the first loaded foot in world space before joining the regular stride. */
+function routeFootPoint(state,back){
+ var p=groundLeg(state.P,back);
+ return {x:state.x+p[0]*state.dir*state.scale,y:state.y+p[1]*state.scale};
+}
+function planRouteDeparture(sc,q){
+ var st=q.stage,m=st.move,nav=st.nav;
+ if(!naturalGait(q)||!m||!m.rampIn||m.virtual||m.precision||st.continueIn||st.support||st.activity||
+    st.partner||st.ride||st.turn||st.viewTurn||st.seatRise||st.posturePause||!nav||nav.blocked||nav.length<16||
+    nav.points.some(function(p){return Math.abs(p.z-nav.points[0].z)>.1}))return;
+ var start=m.start,duration=Math.min(q.m==='lari'?.38:.46,m.duration*.45);
+ if(st.routeLanding)duration=Math.min(duration,st.routeLanding.start-start);
+ if(duration<.16)return;
+ var initial=positionedCore(sc,q,start,sc.s+start);
+ st.routeDeparture={start:start,end:start+duration,feet:[routeFootPoint(initial,false),routeFootPoint(initial,true)]};
+}
+function finishRouteDeparture(q,state,t){
+ var plan=q.stage.routeDeparture;
+ if(!plan||t<=plan.start||t>=plan.end)return;
+ var u=(t-plan.start)/(plan.end-plan.start),lift=(q.m==='lari'?12:7)*state.scale*motionEasePulse(u),
+  front=routeFootPoint(state,false),back=routeFootPoint(state,true),stride=smoothUnit(u),release=smoothUnit((u-.57)/.43),
+  first={x:mixNumber(plan.feet[0].x,front.x,stride),y:mixNumber(plan.feet[0].y,front.y,stride)-lift},
+  loaded={x:mixNumber(plan.feet[1].x,back.x,release),y:mixNumber(plan.feet[1].y,back.y,release)},reach=119.99*state.scale;
+ var reachY=loaded.y-Math.sqrt(Math.max(1,reach*reach-(loaded.x-state.x)**2));
+ state.y+=clamp(reachY-state.y,0,8*state.scale)*(1-release);
+ seatLeg(q,state,0,first,1);
+ seatLeg(q,state,1,loaded,1);
 }
 function routeShoeAngle(q,param){var scale=q.stage.scale*(CH[q.id].tinggi||1),a=routePoint(q.stage.nav,param-6*scale),b=routePoint(q.stage.nav,param+6*scale);return clamp(Math.atan2(b.z-a.z,Math.max(4*scale,Math.abs(b.x-a.x)))*180/Math.PI*.28,-14,14)}
 function routeStrideHeight(q,d,phase,stance,cycle,lift,scale,nominal){
@@ -11329,7 +11357,7 @@ function positionedCore(sc,q,t,globalTime){var state=actorCore(sc,q,t,globalTime
   seatLeg(q,state,1,{x:feet.x-state.dir*6*state.scale,y:feet.y-sole},1);
   return state;
  }
- restContacts(q,state,t);groundActorFeet(sc,q,state);finishRouteLanding(sc,q,state,t);finishSeatBraces(q,state);return state}
+ restContacts(q,state,t);groundActorFeet(sc,q,state);finishRouteDeparture(q,state,t);finishRouteLanding(sc,q,state,t);finishSeatBraces(q,state);return state}
 /* V162: task-focused eyes lead small head accents without moving held contacts. */
 function useAttention(q,state,t,lag){var p=state.heldPlan;if(!p||RM||!/^(membaca|duduk_membaca|bermain_gitar)$/.test(q.m))return null;lag=lag||0;var manual=expressionBlend(q,t,function(name){return {weight:/^(melirik_|tidur)/.test(name)?0:1}},function(){return .28}).weight,reading=q.m!=='bermain_gitar',run=reading?q.stage.personalRun:q.stage.guitarRun,ready=reading?personalReady(q):q.stage.ready,weight=manual*(run&&run.offset>.5?1:ex(t-ready-lag,.45)),clock=Math.max(0,(reading?personalUseClock(q,t):guitarClock(q,t))-lag),focus={x:p.focus.x,y:p.focus.y},scanX=0,scanY=0,yaw=0,pitch=0,mode='',anticipation=0;
  if(reading){var u=clock%6.4,scanAge=clock<4.15?clock:(clock-4.15)%6.4,line=Math.min(5,Math.floor(scanAge/.82)),sweep=(scanAge%.82)/.82,scan=sweep<.74?mixNumber(-1,1,ex(sweep,.74)):mixNumber(1,-1,ex(sweep-.74,.26)),turn=ex(u-2.45,.3)*(1-ex(u-3.8,.4)),progress=ex(u-3,.7),id=bookMaterialId(q),win=BOOK_WINDOWS[id],factor=q.carriedAsset?1:PROP_SIZE_INFO[id].factor,flip=q.transferVisual&&(q.transferVisual.flipX||1)*(q.v?1:state.dir)<0?-1:1,point=[win[0]+win[2]*(.5+scan*.28),win[1]+win[3]*(.2+line*.12)],leaf=bookLeaf(id,progress).tip;point=point.map(function(v,i){return mixNumber(v,leaf[i],turn)*factor*(i?1:flip)});focus=heldPoint(p.matrix,point);scanX=scan*.23*(1-turn);scanY=(-.08+line*.032)*(1-turn);yaw=(q.v?scan*.035:-scan*.012)*(1-turn)+(q.v?(leaf[0]>=0?.05:-.05):0)*turn;pitch=1.1+scanY*.8+turn*.45;mode=turn>.5?'halaman':'baris';anticipation=turn;
@@ -12465,7 +12493,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:183,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:184,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -12531,6 +12559,7 @@ function scriptGuide(characters){
   characterCustomization:{temperament:{values:Object.keys(TEMPERAMENTS),note:'Ubah nama & penampilan > Pembawaan. Simpan; bukan token naskah.'},professions:{presets:Object.keys(PROFESSION_PRESETS),note:'Karakter > Variasi siap pakai > Profesi > Tambah/ganti ID. Unduh panduan setelah mengubah karakter; bukan token naskah.'},styles:['kartun','stick','chibi'],styleNote:'Karakter > Gaya karakter: chibi berkepala besar, badan pendek. Gaya global tersimpan di proyek/HTML/SVG; bukan token naskah.',faceShapes:FACE_SHAPES.slice(),faceNote:'Karakter: wajah/mata/rahang/usia; ciri mengikuti ekspresi/menoleh.',hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),rules:['Karakter > Ubah nama & penampilan > rambut/motif/warna/garis > Simpan karakter.','Rambut mengikuti kepala; hijab menutupnya. Peci/topi/botak tersedia.','Pakaian: kerah/kantong/kancing/resleting, motif batik/garis/sport.','Tampilan di panel Karakter, disimpan di proyek/HTML/database. Naskah memakai nama/ID.']},
   subtitles:{enabledIn:'Simpan, buka & panduan AI > Tampilkan subtitle',styleSetting:'Gaya subtitle',styles:{shorts:'Potongan singkat hingga lima kata, maksimal dua baris; teks putih dengan garis luar gelap, kata penting kuning, pop singkat.',kotak:'Kotak gelap klasik dengan teks utuh bergantian, maksimal dua baris.'},emphasis:'Tandai **kata penting** di kolom narasi. Penanda tidak tampil. Jika potongan tidak memiliki penanda, satu kata dipilih otomatis dari kata isi/angka.',timing:'Waktu mengikuti bobot baca dan tanda baca selama scene asli. Rangkaian aksi tidak mengulang halaman. Bukan sinkron kata terhadap voice-over. Potongan tidak diselingi layar kosong.',authoring:'Gunakan kalimat ringkas dan durasi cukup. Panel memberi tahu jika rata-rata potongan terlalu singkat; semua kata tetap dipertahankan.',position:'Atas/tengah/bawah adalah preferensi; posisi menyesuaikan agar mengurangi tertutupnya wajah/kaki dan menjaga area aman.',motion:'Pop memakai waktu proyek yang sama untuk preview/ekspor; Kurangi gerakan atau mode hemat menampilkan teks stabil.',persistence:'Pilihan gaya/posisi disimpan dalam proyek dan HTML portabel.'},
   naturalLocomotion:{version:175,automatic:true,motions:['jalan','lari','langkah_kecil','jalan_mundur','langkah_samping'],rules:['Ayun kaki berbasis jarak dengan awal/akhir halus; langkah pendek/mundur/samping mempertahankan titik tujuan.','Jalan tampak samping: pinggul merendah ringan saat menerima berat; lengan/siku mengikuti fase dengan sedikit keterlambatan, kepala mengimbangi. Rute kedalaman tetap memakai solver sebelumnya.','Tempo, ekspresi, beban, jalur dan format naskah lama dipertahankan. Tidak ada ID atau token baru.','Preview, seek dan ekspor memakai waktu deterministik yang sama.']},
+  firstStep:{version:205,automatic:true,rules:['Pada awal jalan atau lari di lintasan datar, satu telapak menahan beban sementara kaki lainnya mulai melangkah.','Kontak pembuka beralih ke langkah biasa tanpa mengubah durasi, rute, atau tindakan yang sedang berlangsung.']},
   gazeContinuity:{version:204,automatic:true,rules:['Tatapan memakai arah layar saat berpindah tampak samping dan depan atau saat badan berputar. melirik_kiri dan melirik_kanan tetap menuju sisi layar yang ditulis.','Tatapan otomatis mengikuti target. Kontak mata dan ekspresi tetap memakai waktu naskah saat diputar, digeser, atau diekspor.']},
   shotContinuity:{version:202,automatic:true,rules:['Pada latar yang sama, shot halus yang diikuti aksi membuka bingkai sebelum aksi dimulai. Kamera berangkat dari bingkai tersebut pada awal scene berikutnya.','Gunakan :cut pada scene tujuan untuk bingkai baru seketika. statis:cut juga membuat bingkai tersendiri.','Pecahan rangkaian aksi dalam satu scene tetap memakai bingkai yang sama. Pengaturan Kurangi gerakan meniadakan pelebaran tambahan.']},
   contactLayers:{version:201,automatic:true,rules:['Tangan, benda yang diserahkan, dan lengan saat berpelukan mengikuti kedalaman tiap kontak. Karakter atau furnitur yang berada di depan dapat menutupi kontak di belakang.','Saat mengambil atau menaruh barang, kedalaman gambar barang beralih antara permukaan dan tangan. Opsi depan pada objek tetap menaruhnya di lapisan terdepan.']},
