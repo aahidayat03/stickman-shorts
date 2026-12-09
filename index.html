@@ -25,6 +25,9 @@ body>*{width:min(100%,420px)}
 button,select,input,textarea{font:inherit;color:var(--tx)}
 button{font-weight:800;background:var(--bt);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;min-height:46px;cursor:pointer}
 button.p{background:var(--ac);border-color:var(--ac);color:#0d1a08}button.on{outline:3px solid var(--ac)}
+.export-link{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 14px;border:1px solid var(--bd);border-radius:12px;background:var(--bt);color:var(--tx);font-weight:800;text-align:center;text-decoration:none;touch-action:manipulation}
+.export-link[download]{background:var(--ac);border-color:var(--ac);color:#0d1a08}
+#exportResult[hidden]{display:none}
 select,input[type=text]{background:var(--bt);border:1px solid var(--bd);border-radius:12px;padding:11px;min-height:46px;flex:1;min-width:0}
 textarea{width:100%;min-height:150px;background:var(--bt);border:1px solid var(--bd);border-radius:12px;padding:10px;font:500 13px/1.45 ui-monospace,Menlo,monospace}
 input[type=range]{width:100%}input[type=color]{width:46px;height:40px;padding:2px;border:1px solid var(--bd);border-radius:8px;background:var(--bt)}label{display:flex;align-items:center;gap:6px;font-size:13px}.cd{border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:var(--bt)}.ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ca{margin-left:auto;display:flex;gap:4px}.ca button{padding:6px 10px;min-height:38px}.cr{font:500 11px/1.4 ui-monospace,monospace;color:var(--mut);margin-top:4px;word-break:break-all}.ss{flex:1;min-width:0;min-height:38px;padding:4px 6px;font-size:13px}.dd{width:70px;min-height:38px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);padding:4px 6px}
@@ -1183,9 +1186,9 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V190</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V191</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="1000" value="0" aria-label="Geser timeline">
-<div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button></div>
+<div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
 <section id="scriptPanel" class="cd" aria-labelledby="scriptTitle">
 <h3 id="scriptTitle">Naskah</h3>
@@ -1204,8 +1207,11 @@ self.onmessage=async function(event){
 <div class="row"><button id="exportStart" class="p">Ekspor video</button><button id="exportCancel" hidden="">Batalkan</button><button id="exportCompat" hidden="">Coba mode kompatibel</button></div>
 <progress id="exportProgress" value="0" max="100" style="width:100%" hidden=""></progress>
 <p id="exportStatus" class="mut" role="status" aria-live="polite">Waktu ekspor mengikuti kemampuan perangkat. Audio dan efek suara ikut bila aktif.</p>
-<a id="exportDownload" hidden="">Unduh video</a>
-<button id="exportShare" hidden="">Bagikan / simpan video</button>
+<div id="exportResult" class="row" hidden="">
+<a id="exportDownload" class="export-link">Unduh video</a>
+<button id="exportShare" type="button" hidden="">Bagikan / Simpan</button>
+<a id="exportOpen" class="export-link" target="_blank" rel="noopener">Buka video</a>
+</div>
 <video id="exportPreview" controls="" playsinline="" preload="metadata" aria-label="Hasil ekspor video" style="width:100%;max-height:380px;object-fit:contain;margin-top:12px;border-radius:12px;background:#000" hidden=""></video>
 <details id="exportScreenHelp" hidden=""><summary>Cadangan: rekam layar</summary><p class="mut">Aktifkan Perekaman Layar di Pusat Kontrol, buka mode rekam, lalu ketuk animasi untuk hitungan mundur 3 detik. Potong awal/akhir video di Foto.</p><button id="exportScreen">Buka mode rekam</button><p><a id="exportRecoveryLink" href="./pulihkan.html">Pulihkan proyek jika ekspor terhenti</a></p></details>
 <details id="exportDetails" hidden=""><summary>Info ekspor</summary><pre id="exportLog" style="white-space:pre-wrap;word-break:break-word;font-size:11px"></pre></details>
@@ -12082,7 +12088,7 @@ function scriptGuide(characters){
 
 
  return {
-  guideVersion:169,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:170,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -12125,7 +12131,7 @@ function scriptGuide(characters){
   audioSync:{input:'Unggah MP3/WAV/M4A di panel Audio & sinkron mulut.',maximumFileBytes:8388608,maximumDurationSeconds:120,tracks:1,
    selection:'Pilih karakter atau Karakter bertoken bicara. Offset = detik mulai proyek; volume = keluaran.',
    behavior:'Mulut mengikuti volume dan menutup saat jeda; tanpa analisis fonem/TTS.',
-   export:'HP: MP4 bertahap 720p/30fps. Audio/SFX ikut; AAC/Opus bila tersedia. Cadangan: rekam layar.',
+   export:'HP: MP4 bertahap hingga 720p/30fps. Audio/SFX ikut; AAC/Opus bila tersedia. Setelah ekspor, Unduh MP4 tersedia di panel ekspor dan bawah pratinjau. Cadangan: rekam layar.',
    portability:'HTML/proyek menyertakan audio; database aset tanpa audio pribadi. Cache audio di IndexedDB.'},
   secondaryMotion:{automatic:true,shirtHem:true,styles:['rambut_panjang','kuncir','hijab','sorban','rok','dasi'],props:['tas','tas_belanja','kantong_plastik','keranjang','koper_kecil','tas_punggung','ember'],
    behavior:'Kain/rambut/tas ikut gerak/angin lalu mereda; kontak tetap.',accessibility:'Kurangi gerakan: beku. Mode hemat: amplitudo kecil.'},
@@ -12210,6 +12216,26 @@ document.addEventListener('click',function(e){var a=e.target.closest('a[href^="#
 (function(){
 var running=false,cancelled=false,cancelReason='',resultURL=null,resultFile=null;
 var select=$('exportFormat'),status=$('exportStatus'),progress=$('exportProgress'),download=$('exportDownload'),compat=$('exportCompat'),share=$('exportShare'),preview=$('exportPreview'),seen={},recorderFormats=[];
+var shortcut=$('exportShortcut'),resultActions=$('exportResult'),openVideo=$('exportOpen');
+function showVideoResult(result){
+ var mp4=result.mime.indexOf('mp4')>=0,label=mp4?'Unduh MP4':'Unduh WebM';
+ var filename='stickman-shorts-'+result.width+'p-'+result.fps+'fps-'+Date.now()+(mp4?'.mp4':'.webm');
+ resultURL=URL.createObjectURL(result.blob);
+ [download,shortcut].forEach(function(link){link.href=resultURL;link.download=filename;link.textContent=label});
+ openVideo.href=resultURL;preview.src=resultURL;preview.hidden=false;resultActions.hidden=false;
+ try{
+  resultFile=new File([result.blob],filename,{type:mp4?'video/mp4':'video/webm'});
+  share.hidden=!(navigator.canShare&&navigator.share&&navigator.canShare({files:[resultFile]}));
+ }catch(e){share.hidden=true}
+}
+function clearVideoResult(){
+ preview.pause();preview.removeAttribute('src');preview.load();preview.hidden=true;
+ resultActions.hidden=true;share.hidden=true;resultFile=null;
+ if(resultURL){URL.revokeObjectURL(resultURL);resultURL=null}
+ [download,openVideo].forEach(function(link){link.removeAttribute('href')});
+ [download,shortcut].forEach(function(link){link.removeAttribute('download')});
+ shortcut.href='#exportPanel';shortcut.textContent='Ekspor video';
+}
 $('exportScreenHelp').hidden=!StickmanRecovery.appleTouch;$('exportScreen').onclick=function(){if(running)return;SpeechTrack.unlock(true);StickmanRecovery.save();if(load())enterRecordMode()};if(!/^https?:$/.test(location.protocol)){$('exportRecoveryLink').href='#downloadProject';$('exportRecoveryLink').textContent='Unduh proyek (.json)';$('exportRecoveryLink').onclick=function(){$('downloadProject').click();return false}}
 if(window.Worker&&window.WebAssembly&&window.Mp4Muxer&&window.StickmanSoftwareExport){var software=document.createElement('option');software.value='software-mp4';software.textContent='MP4 bertahap (HP)';select.appendChild(software)}
 var formats=[['video/mp4','MP4'],['video/mp4;codecs=avc1.42E01E','MP4'],['video/webm;codecs=vp9','WebM'],['video/webm;codecs=vp8','WebM'],['video/webm','WebM']];
@@ -12223,7 +12249,7 @@ $('exportCancel').onclick=function(){cancelled=true;cancelReason='user';status.t
 compat.onclick=function(){if(running||!recorderFormats.length)return;select.value=recorderFormats[0];select.onchange();$('exportStart').click()};
 document.addEventListener('visibilitychange',function(){if(running&&document.hidden){cancelled=true;cancelReason='hidden'}});
 window.addEventListener('pagehide',function(){if(running){cancelled=true;cancelReason='hidden'}});
-share.onclick=async function(){if(!resultFile||!navigator.share)return;share.disabled=true;try{await navigator.share({files:[resultFile],title:'Video Stickman'})}catch(e){if(e.name!=='AbortError')status.textContent='Belum bisa membuka menu berbagi. Video tetap siap; ketuk Unduh video.'}finally{share.disabled=false}};
+share.onclick=async function(){if(!resultFile||!navigator.share)return;share.disabled=true;try{await navigator.share({files:[resultFile],title:'Video Stickman'})}catch(e){if(e.name!=='AbortError')status.textContent='Menu berbagi belum bisa dibuka. Gunakan tombol unduh atau Buka video.'}finally{share.disabled=false}};
 function videoBitrate(width,fps,audio){var desired=width>=1080?(fps>30?12000000:8000000):width>=720?(fps>30?7500000:5000000):(fps>30?3000000:1800000),budget=StickmanRecovery.byteBudget*8*.72/Math.max(1,TOT+.15)-(audio?64000:0);return Math.max(32000,Math.min(desired,Math.floor(budget)))}
 function failure(message,code){var e=Error(message);e.exportCode=code;return e}
 function checkCancel(){if(cancelled)throw failure(cancelReason==='hidden'?'Ekspor dibatalkan karena tab tidak terlihat. Biarkan layar ini tetap terbuka.':'Ekspor dibatalkan.','cancel')}
@@ -12234,7 +12260,7 @@ if(running)return;SpeechTrack.unlock(true);await SpeechTrack.ready();if(running)
 StickmanRecovery.start();running=true;cancelled=false;cancelReason='';play=false;
 var savedT=clamp(previousTime,0,TOT),locked=[],wake=null,directCanvas=select.value==='software-mp4'||StickmanRecovery.appleTouch||new URLSearchParams(location.search).get('renderer')==='canvas',canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',directCanvas?{alpha:false,willReadFrequently:true}:undefined),renderImage=null,serializer=new XMLSerializer(),result=null,diagnostics=[],lastFailure=null,audioConfig=null,audioMime=null,preparedAudio=null;
 window.__exportDiagnostics=diagnostics;
-preview.pause();preview.removeAttribute('src');preview.load();preview.hidden=true;share.hidden=true;resultFile=null;if(resultURL){URL.revokeObjectURL(resultURL);resultURL=null}download.hidden=true;download.removeAttribute('href');compat.hidden=true;$('exportDetails').hidden=true;$('exportLog').textContent='';
+clearVideoResult();compat.hidden=true;$('exportDetails').hidden=true;$('exportLog').textContent='';
 Array.from(document.body.children).forEach(function(el){if(el.id!=='exportPanel'&&el.tagName!=='SCRIPT'){locked.push([el,el.inert]);el.inert=true}});
 $('exportStart').disabled=true;$('exportSize').disabled=true;select.disabled=true;$('exportFps').disabled=true;$('exportCancel').hidden=false;progress.hidden=false;progress.value=0;
 function resize(width){canvas.width=width;canvas.height=Math.round(width*16/9)}
@@ -12357,8 +12383,8 @@ checkCancel();progress.value=0;
 try{result=await encodeAttempt(attempts[attempt][0],attempts[attempt][1],attempt);break}catch(e){checkCancel();if(e.audioFailure&&e.exportCode!=='memory'){var fallbackMime=SpeechTrack.compatibleFormat();if(!fallbackMime)throw e;status.textContent='Encoder audio berhenti. Beralih ke perekaman dengan suara…';result=await recordWithRecovery(attempts[attempt][0],fallbackMime);break}if(StickmanRecovery.appleTouch&&window.StickmanSoftwareExport&&window.Worker&&window.WebAssembly&&!e.audioFailure){status.textContent='Encoder bawaan berhenti. Mencoba MP4 bertahap…';result=await softwareAttempt(requestedWidth,Math.min(30,requestedFps));result.recovered=true;break}if(recorderFormats.length&&attempt===attempts.length-1){status.textContent='MP4 per frame gagal. Beralih otomatis ke mode rekam…';await new Promise(function(resolve){setTimeout(resolve,180)});result=await recordWithRecovery(requestedWidth,SpeechTrack.has()||SoundEffects.has()?SpeechTrack.compatibleFormat():recorderFormats[0]);result.recovered=true;break}if(attempt===attempts.length-1)throw e;status.textContent='Encoder berhenti. Mengulang dari awal dengan '+attempts[attempt+1][0]+'p / '+attempts[attempt+1][1]+' fps…';await new Promise(function(resolve){setTimeout(resolve,180)})}
 }
 }else result=await recordWithRecovery(requestedWidth,audioMime||select.value);
-checkCancel();resultURL=URL.createObjectURL(result.blob);download.href=resultURL;download.download='stickman-shorts-'+result.width+'p-'+result.fps+'fps-'+Date.now()+(result.mime.indexOf('mp4')>=0?'.mp4':'.webm');download.textContent='Unduh video ('+(result.blob.size/1048576).toFixed(1)+' MB)';download.hidden=false;preview.src=resultURL;preview.hidden=false;try{resultFile=new File([result.blob],download.download,{type:result.blob.type});share.hidden=!(navigator.canShare&&navigator.share&&navigator.canShare({files:[resultFile]}))}catch(e){share.hidden=true}if(result.compatible){var savedFormat=recorderFormats.find(function(m){return m.split(';')[0]===result.mime.split(';')[0]});if(savedFormat)select.value=savedFormat}progress.value=100;
-$('exportSize').value=String(result.width);$('exportFps').value=String(result.fps);status.textContent='Video siap · '+result.width+' × '+result.height+' · '+result.fps+' fps.'+(result.recovered?' Ekspor dipulihkan otomatis.':'')+(result.software?' MP4 bertahap.':result.compatible?' Mode waktu nyata.':'')+(SpeechTrack.has()||SoundEffects.has()?' Audio disertakan.':'')+' Putar hasil di bawah, lalu ketuk Unduh video'+(!share.hidden?' atau Bagikan / simpan video.':'.');
+checkCancel();showVideoResult(result);if(result.compatible){var savedFormat=recorderFormats.find(function(m){return m.split(';')[0]===result.mime.split(';')[0]});if(savedFormat)select.value=savedFormat}progress.value=100;
+$('exportSize').value=String(result.width);$('exportFps').value=String(result.fps);status.textContent='Video siap · '+result.width+' × '+result.height+' · '+result.fps+' fps · '+(result.blob.size/1048576).toFixed(1)+' MB.'+(result.recovered?' Ekspor dipulihkan otomatis.':'')+(SpeechTrack.has()||SoundEffects.has()?' Audio disertakan.':'')+(!share.hidden&&StickmanRecovery.appleTouch?' Untuk menyimpan ke Foto atau File, pilih Bagikan / Simpan.':'');
 }catch(e){
 lastFailure=e;
 if(cancelled||e.exportCode==='cancel')status.textContent=cancelReason==='hidden'?'Ekspor dibatalkan karena tab tidak terlihat. Biarkan layar ini tetap terbuka.':'Ekspor dibatalkan.';

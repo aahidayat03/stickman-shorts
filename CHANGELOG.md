@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V191 — Unduh hasil video dari pratinjau
+
+- Tambahkan akses Ekspor video di bawah pratinjau. Setelah render, tersedia tombol unduh langsung dari pratinjau dan panel ekspor.
+- Sediakan Buka video dan Bagikan / Simpan untuk perangkat yang mendukung berbagi file. Perbarui Panduan AI ke V170.
+
 ## V190 — Animation Master Polish
 
 - Percepat pencarian scene di timeline dan ubah urutan lapisan hanya ketika diperlukan. Kurangi perhitungan gradasi di Mode hemat. Pratinjau dan ekspor dengan profil iPhone/iPad memakai perubahan kontras latar untuk efek fokus.
