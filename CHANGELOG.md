@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V182 — Multi-Angle Character
+
+- Tambahkan sudut tiga perempat kiri dan kanan, tampak belakang, serta profil menoleh lewat bahu kiri dan kanan.
+- Baurkan perubahan sudut pada karakter yang berlanjut di latar sama. Tampilan baru memakai rig Stickman 2D, pakaian, dan properti dari definisi karakter yang sama.
+- Sertakan lima SVG sudut tambahan per karakter dalam database aset V1 dan paket SVG. Panduan AI V161 mendokumentasikan sintaks sudut dan pemakaiannya dalam rangkaian aksi.
+- Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan 25 sampel uji transisi khusus. Safari di iPhone belum diuji langsung.
+
 ## V181 — Advanced Dialogue Acting
 
 - Kenali petunjuk arah, pertanyaan, ajakan, penolakan, dan dukungan dari teks untuk memilih gestur.
