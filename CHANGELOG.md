@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V198 — Akting tanpa dialog
+
+- Beri reaksi heran, ragu, dan lega urutan mata, kepala, bahu, serta napas yang berbeda saat karakter diam tanpa aktivitas.
+- Cue mengikuti waktu naskah saat diputar atau digeser. Tatapan manual dan pengaturan Kurangi gerakan tetap berlaku.
+- Sinkronkan Panduan AI V177 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan uji timing wajah, postur, serta seek.
+
 ## V197 — Gerak susulan saat berhenti dan berputar
 
 - Beri kepala, lengan bebas, rambut, pakaian, dan tas waktu respons yang berbeda saat gerak utama berubah. Tas lebih berat berayun lebih lambat dan titik genggamnya tetap pada tempatnya.
