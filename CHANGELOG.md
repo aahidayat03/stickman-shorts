@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V199 — Fokus saat dialog kelompok
+
+- Jadikan lawan bicara yang dituju sebagai pendengar utama. Karakter di sekitarnya mengikuti pembicara dengan respons yang lebih kecil dan bergiliran.
+- Rapatkan barisan yang bebas bila masih ada ruang di atas jarak aman. Kamera dialog mengikuti lawan bicara utama.
+- Sinkronkan Panduan AI V178 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan uji arah tatapan, pergantian pembicara, jarak, dan framing empat karakter.
+
 ## V198 — Akting tanpa dialog
 
 - Beri reaksi heran, ragu, dan lega urutan mata, kepala, bahu, serta napas yang berbeda saat karakter diam tanpa aktivitas.
