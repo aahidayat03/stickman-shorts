@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V181 — Advanced Dialogue Acting
+
+- Kenali petunjuk arah, pertanyaan, ajakan, penolakan, dan dukungan dari teks untuk memilih gestur.
+- Bedakan penekanan tangan, jeda reflektif, dan waktu respons pendengar. Gestur manual dan sinkronisasi audio tetap berlaku.
+- Sinkronkan database aset V1 dan Panduan AI V160. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan uji akting dialog.
+
 ## V180 — Emotional Body Language
 
 - Bedakan bahasa tubuh sedih, bangga, gugup, dan marah pada pose, bahu, kepala, lengan, dan langkah. Intensitas ekspresi memengaruhi kekuatan postur.
