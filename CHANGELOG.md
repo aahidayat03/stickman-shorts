@@ -1,5 +1,14 @@
 # Riwayat perubahan Stickman Shorts
 
+## V178 — Living Idle System
+
+- Tambahkan variasi napas, kedipan, perubahan tumpuan lewat kemiringan tubuh, serta gerakan kecil kepala dan bahu saat karakter diam, berdiri, atau duduk.
+- Gunakan waktu naskah dan fase per karakter agar gerakan idle konsisten saat timeline dilompat dan saat video dirender.
+- Beri ruang untuk dialog, properti, dan interaksi yang sudah ada. Gerakan idle tambahan mengikuti preferensi perangkat untuk mengurangi gerakan.
+- Sinkronkan Panduan AI V157 dan sampel gerakan idle di database aset V1. Format naskah dan ID aset tetap kompatibel.
+- Uji 87 naskah resmi dan 8 skenario tambahan di Chromium, dengan 944 sampel frame. Uji khusus juga memeriksa tumpuan, kedipan, perpindahan timeline, dan pengaturan pengurangan gerakan. Safari iPhone belum diuji langsung.
+- Simpan V177 sebagai versi pembanding pada commit `80106385203809afad25eada88689b23192a4e84`.
+
 ## V177 — Seamless Transitions
 
 - Sesuaikan waktu transisi pose bebas untuk perubahan aksi dalam latar yang sama. Duduk ke berdiri dan perubahan menuju atau dari jongkok mendapat waktu tambahan. Potongan sangat pendek tetap menggunakan transisi lama.
