@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V192 — Ekspor Full HD di HP
+
+- Buka resolusi 1080 × 1920 pada 30 fps di iPhone dan iPad untuk format MP4 bertahap dan per frame. Jalur bertahap memproses Full HD dalam potongan satu detik.
+- Ulangi ekspor bertahap pada 720p atau 360p bila diperlukan, lalu tampilkan resolusi hasil yang sebenarnya. Pulihkan draf dan pilih resolusi ringan saat aplikasi dibuka lagi setelah ekspor terputus.
+- Perbarui Panduan AI ke V171. Unduhan Full HD dan pemulihan diuji di Chromium dengan profil iPhone, serta jalur Full HD dengan profil Android. Safari di iPhone fisik belum diuji langsung.
+
 ## V191 — Unduh hasil video dari pratinjau
 
 - Tambahkan akses Ekspor video di bawah pratinjau. Setelah render, tersedia tombol unduh langsung dari pratinjau dan panel ekspor.
