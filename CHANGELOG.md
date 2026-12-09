@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V196 — Ancang-ancang dan pemindahan beban
+
+- Perjelas tumpuan sebelum berlari dan saat mengerem. Tambahkan usaha bahu dan lutut sesuai beban saat mengambil benda berat.
+- Tambahkan perpindahan berat ke kaki saat bangun dari lantai. Pertahankan titik genggam melalui pemecah kontak benda.
+- Sinkronkan Panduan AI V175 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, serta uji pengereman, kontak barang, dan bangun.
+
 ## V195 — Tumpuan pada akhir langkah dan putaran
 
 - Atur langkah akhir pada lintasan datar sehingga satu kaki menahan beban saat kaki lain menyelesaikan langkah. Sambungkan posisi itu ke pose selanjutnya.
