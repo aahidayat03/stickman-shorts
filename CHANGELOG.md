@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V195 — Tumpuan pada akhir langkah dan putaran
+
+- Atur langkah akhir pada lintasan datar sehingga satu kaki menahan beban saat kaki lain menyelesaikan langkah. Sambungkan posisi itu ke pose selanjutnya.
+- Gunakan perpindahan tumpuan bergiliran saat karakter berdiri dan berbalik. Kontak kursi tetap memakai pemecah kontak furnitur.
+- Sinkronkan Panduan AI V174 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan uji jalan, berhenti, berbalik, lalu duduk.
+
 ## V194 — Ekspor video di perangkat
 
 - Hapus fitur render server dan konfigurasi hostingnya.
