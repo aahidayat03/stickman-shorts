@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V203 — Tiga cerita siap putar
+
+- Tambahkan **Pesan dari Ibu**, **Bangku buat bertiga**, dan **Kotak P3K buat teman** di pilihan contoh naskah. Ketiganya memakai akting tanpa dialog, reaksi kelompok, dan kelanjutan kontak benda dalam adegan lengkap.
+- Sinkronkan tiga naskah dengan Panduan AI V182 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan pemeriksaan hasil putar ketiga cerita.
+
 ## V202 — Kontinuitas antarshot
 
 - Lebarkan shot penutup secara halus sebelum aksi di scene berikutnya pada latar yang sama. Pakai posisi dan zoom yang sama di awal scene berikutnya.

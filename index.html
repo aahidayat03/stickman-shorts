@@ -1186,7 +1186,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V202</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V203</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="1000" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <textarea id="tx" spellcheck="false" aria-label="Naskah animasi" placeholder="Tempel naskah dari AI di sini…"></textarea><div id="err" role="status"></div>
 <div class="row"><button id="ld" class="p" style="flex:2">Muat naskah</button><button id="pst" style="flex:1">Tempel</button><button id="und" style="display:none">Urungkan</button></div>
 <details id="scriptTools"><summary>Contoh &amp; edit scene</summary>
-<div class="row"><select id="exampleChoice" aria-label="Pilih contoh naskah"><option value="story">Cerita pendek</option><option value="dialogue">Dialog · lebar &amp; close-up</option><option value="acting">Akting dialog · reaksi pendengar</option><option value="cinematic">Sinematik · kedalaman &amp; kamera otomatis</option><option value="monologue">Monolog &amp; dalam hati</option><option value="motion">Gerakan karakter</option><option value="motionPolish">Gerak berbobot · jalan, putar, duduk</option><option value="contactPolish">Kontak · serahkan gelas, duduk, bangun</option><option value="sequence">Rangkaian aksi</option><option value="objects">Benda bergerak</option><option value="interaction">Interaksi karakter</option><option value="advanced">Tampak depan &amp; benda</option></select><button id="eg">Isi contoh</button></div>
+<div class="row"><select id="exampleChoice" aria-label="Pilih contoh naskah"><option value="story">Cerita pendek</option><optgroup label="Cerita siap putar"><option value="pesan_ibu">Pesan dari Ibu</option><option value="bangku_bertiga">Bangku buat bertiga</option><option value="kotak_p3k_teman">Kotak P3K buat teman</option></optgroup><option value="dialogue">Dialog · lebar &amp; close-up</option><option value="acting">Akting dialog · reaksi pendengar</option><option value="cinematic">Sinematik · kedalaman &amp; kamera otomatis</option><option value="monologue">Monolog &amp; dalam hati</option><option value="motion">Gerakan karakter</option><option value="motionPolish">Gerak berbobot · jalan, putar, duduk</option><option value="contactPolish">Kontak · serahkan gelas, duduk, bangun</option><option value="sequence">Rangkaian aksi</option><option value="objects">Benda bergerak</option><option value="interaction">Interaksi karakter</option><option value="advanced">Tampak depan &amp; benda</option></select><button id="eg">Isi contoh</button></div>
 <details id="sceneEditor"><summary>Edit scene per kartu</summary><div id="cds"></div></details>
 <button id="clr">Hapus naskah</button></details>
 </section>
@@ -12188,6 +12188,35 @@ function enterRecordMode(){if(!SC.length&&!load())return;document.body.classList
 $('stage').onclick=function(){if(document.body.classList.contains('rec')&&armed){armed=false;T=-3;start()}};
 $('ex').onclick=function(){try{if(WK)WK.release();WK=null}catch(e){}play=false;armed=false;document.body.classList.remove('rec');try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}frame(T)};
 var EG='4 | jalan_kota | senja,gerimis | A:kaget>bingung:berdiri | zoom_wajah\n3.5 | jalan_kota | senja,gerimis | A:panik:lari:masuk_kiri | geser_kanan\n4 | tepi_laut | malam,kabut,vignette | A:sedih:duduk, B:diam:berdiri | zoom_masuk\n3 | hutan | pagi,debu,angin | A:lega:melambai | statis\n4 | ruangan_dalam | malam,hujan,kilat,lampu_hangat | C:curiga>ide:menoleh:hp, B:marah:menunjuk | guncang_halus';
+var FINISHED_STORIES={
+ pesan_ibu:{
+  title:'Pesan dari Ibu',cast:1,note:'Akting tanpa dialog. Tatapan dan postur menunjukkan perubahan dari heran, ragu, lalu lega.',
+  lines:[
+   '2.8 | ruang_tamu | malam,hujan,lampu_hangat | {0}:cemas:pegang_hp:depan | dekati_objek:{0}.hp:halus | | HP-nya bergetar. | sfx:hujan_jendela@0:24, sfx:dering_hp@0.65:32',
+   '4.4 | ruang_tamu | malam,hujan,lampu_hangat | {0}:heran@1.2>bingung@2.7>lega:diam:depan:tanpa_properti | reaksi:{0}:halus',
+   '2.6 | ruang_tamu | malam,hujan,lampu_hangat | {0}:lega:diam:depan | reaksi:{0}:halus | | Ibu sudah sampai rumah.'
+  ]
+ },
+ bangku_bertiga:{
+  title:'Bangku buat bertiga',cast:3,note:'Dialog kelompok. Seorang teman bertanya, kemudian yang lain mempersilakan temannya untuk duduk.',
+  lines:[
+   '3.5 | taman | jam_emas | {0}:serius:berdiri:bicara:ke_{2}, {1}:lelah:diam:depan, {2}:bingung:diam:depan | sejajar_mata:{0}:{2}:halus | bangku_taman:kanan:sedang:lantai | Siapa yang mau duduk dulu? | sfx:burung@0.15:22',
+   '3.6 | taman | jam_emas | {0}:netral:diam:depan, {1}:heran:diam:depan, {2}:tenang:berdiri:bicara:ke_{1} | sutradara:{2}:{1}:halus | bangku_taman:kanan:sedang:lantai | Kamu duduk dulu. Kita tunggu bareng.',
+   '3.7 | taman | jam_emas | {0}:senang:diam, {1}:lega:duduk:depan:pakai_bangku_taman, {2}:senang:diam | statis | bangku_taman:kanan:sedang:lantai | Akhirnya bisa istirahat.'
+  ]
+ },
+ kotak_p3k_teman:{
+  title:'Kotak P3K buat teman',cast:2,note:'Kotak diambil dan diserahkan. Penerima tetap menopang kotak ketika duduk.',
+  lines:[
+   '4.5 | taman | siang | {0}:serius:mengambil:pakai_kotak_p3k, {1}:cemas:diam:depan | sutradara:{0}:halus | kotak_p3k:kanan:kecil:lantai | Lututnya lecet. Kotak P3K ada di dekatnya.',
+   '4 | taman | siang | {0}:tenang:memberikan:ke_{1}, {1}:netral:menerima:depan | statis | | Ini, pegang dulu.',
+   '3.7 | taman | siang | {0}:netral:diam, {1}:lega:duduk:depan:pakai_kursi_makan | statis | kursi_makan:kanan:sedang | Duduk sini. Kita bersihkan lukanya.'
+  ]
+ }
+};
+function finishedStoryScript(story,ids){
+ return story.lines.map(function(line){return line.replace(/\{([0-2])\}/g,function(_,i){return ids[+i]})}).join('\n');
+}
 var SCRIPT_EXAMPLES={monologue:function(){$('tx').value=monologueDemoScript(Object.keys(CH)[0]);load()},story:function(){$('tx').value=EG;load()},dialogue:function(){var ids=Object.keys(CH),a=ids.indexOf('A')>=0?'A':ids[0],b=ids.find(function(id){return id!==a});if(!b){$('err').textContent='Tambahkan dua karakter untuk mencoba dialog.';return}$('tx').value=conversationDemoScript(a,b);load()},motion:function(){$('tx').value="3 | jalan_kota | pagi | A:netral:jalan:kanan | statis\n2 | jalan_kota | pagi | A:lega:berdiri | zoom_masuk\n2 | jalan_kota | pagi | A:netral:jalan:kiri | statis\n1 | jalan_kota | pagi | A:lega:berdiri | statis\n3 | ruang_tamu | siang | A:senang:bersalaman, B:senang:bersalaman | statis\n3 | ruang_tamu | siang | A:senang:memeluk, B:senang:memeluk | zoom_wajah\n3 | ruang_tamu | siang | A:serius:menunjuk:bicara, B:bingung:berdiri | statis\n3 | ruang_tamu | siang | A:senang:duduk, B:diam:berdiri | statis\n3 | kamar | malam,lampu_hangat | A:tidur:tidur | zoom_masuk";load()},sequence:function(){$('tx').value='12 | taman | siang | A:netral:jalan+kanan@2>duduk+pakai_kursi_kantor@3>mengetik_komputer+pakai_komputer_desktop@4>berdiri@3 | zoom_masuk | meja_belajar:kanan:besar, komputer_desktop:kanan:sedang, kursi_kantor:tengah:besar | Mulai kerja, lalu istirahat.';load()},objects:function(){$('tx').value='4 | taman | siang | A:senang:berdiri:depan | statis | kipas_berdiri:kiri:kecil, mesin_cuci:kanan:kecil | Benda bergerak otomatis.';load()},interaction:function(){$('tx').value="5 | kantor | siang | A:netral:jalan:kanan | statis\n4 | jalan_kota | siang | A:senang:bersalaman, B:netral:diam | statis\n4 | jalan_kota | siang | A:netral:bersalaman, B:serius:diam:tolak | statis\n5 | jalan_kota | siang | A:netral:jalan:kanan, B:netral:jalan:kiri | statis\n4 | ruang_tamu | siang | A:senang:memeluk, B:lega:diam | zoom_wajah";load()},advanced:function(){$('tx').value=[
 '9 | taman | siang | A:senang:duduk+pakai_kursi_kantor@3>mengetik_komputer+pakai_komputer_desktop@4>berdiri@2:depan | statis | meja_belajar:kanan:besar, komputer_desktop:kanan:sedang, kursi_kantor:tengah:besar | Kerja dulu.',
 '8 | taman | siang | A:netral:membuka_lemari+pakai_lemari_besi@4>menutup_lemari+pakai_lemari_besi@4:depan | statis | lemari_besi:kanan:sedang | Buka lalu tutup.',
@@ -12210,6 +12239,13 @@ SCRIPT_EXAMPLES.motionPolish=function(){
   '3 | taman | siang | '+actor+'duduk:tas:pakai_bangku_taman | statis | bangku_taman:kanan:sedang:lantai'].join('\n');
  load();
 };
+Object.keys(FINISHED_STORIES).forEach(function(id){
+ SCRIPT_EXAMPLES[id]=function(){
+  var story=FINISHED_STORIES[id],ids=Object.keys(CH);
+  if(ids.length<story.cast){$('err').textContent='Cerita ini memerlukan '+story.cast+' karakter.';return}
+  $('tx').value=finishedStoryScript(story,ids);load();
+ };
+});
 SCRIPT_EXAMPLES.contactPolish=function(){
  var ids=Object.keys(CH),a=ids[0],b=ids[1];
  if(!b){$('err').textContent='Contoh serah-terima memerlukan dua karakter.';return}
@@ -12419,8 +12455,11 @@ function scriptGuide(characters){
  ].join('\n'),'Tanpa voice-over: musik tidak diturunkan hanya karena ada token bicara/monolog atau narasi teks. Ubah volume sesuai suasana, jarak kejadian dan lapisan suara. Setiap cue memiliki volume eksplisit.');
 
 
+ Object.entries(FINISHED_STORIES).forEach(function(entry){
+  var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
+ });
  return {
-  guideVersion:181,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:182,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
