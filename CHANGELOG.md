@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V200 — Kontinuitas genggaman
+
+- Pertahankan tangan yang memegang benda saat karakter tampak depan mengubah arah badan. Gelas tetap di tangan penerima ketika ia bergerak ke kursi setelah serah-terima.
+- Pertahankan bentuk, ukuran, dan titik genggam gelas atau cangkir saat duduk, bangun, dan berjalan. Gunakan `tanpa_properti` untuk melepas. Tambahkan contoh **Kontak · serahkan gelas, duduk, bangun**.
+- Sinkronkan Panduan AI V179 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, serta uji serah-terima biasa dan singkat, ambil lalu jalan, dan gelas saat duduk atau berdiri.
+
 ## V199 — Fokus saat dialog kelompok
 
 - Jadikan lawan bicara yang dituju sebagai pendengar utama. Karakter di sekitarnya mengikuti pembicara dengan respons yang lebih kecil dan bergiliran.
