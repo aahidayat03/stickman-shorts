@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V190 — Animation Master Polish
+
+- Percepat pencarian scene di timeline dan ubah urutan lapisan hanya ketika diperlukan. Kurangi perhitungan gradasi di Mode hemat. Pratinjau dan ekspor dengan profil iPhone/iPad memakai perubahan kontras latar untuk efek fokus.
+- Tambahkan contoh **Sinematik · kedalaman & kamera otomatis** pada pilihan naskah. Sinkronkan Panduan AI V169 dan database aset V1.
+- Lulus 87 naskah resmi dan 8 skenario tambahan di Chromium. Uji gabungan mencakup dialog, kendaraan saat hujan, fisika benda, elusan hewan, pengambilan benda, serta kontinuitas perjalanan. Ekspor MP4 desktop dan ekspor bertahap dengan profil iPhone di Chromium masing-masing menghasilkan 180 frame. Safari di iPhone belum diuji langsung.
+
 ## V189 — Cinematic Director
 
 - Tambahkan kamera `sutradara[:KARAKTER[:KARAKTER_2]][:cut|halus]`. Shot pembuka membangun konteks, shot aksi mengantisipasi gerak, dan dialog bisa beralih dari pembicara ke reaksi lawan bicara. Benda bergerak dapat menjadi fokus cerita.
