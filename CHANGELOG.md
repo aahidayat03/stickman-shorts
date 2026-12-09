@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V187 — Depth & Perspective
+
+- Tambahkan arah `menjauh` dan `mendekat` untuk jalan atau lari di taman, lapangan, jalan desa, sawah, dan gunung. Bidang tanah, skala, tumpuan, dan urutan penggambaran mengikuti kedalaman yang berlanjut antaradegan pada latar yang sama.
+- Beri lapisan langit dan pemandangan jauh laju parallax berbeda. Kurangi gerakan dan Mode hemat menonaktifkan tambahan parallax dari kamera.
+- Sinkronkan Panduan AI V166 dan database aset V1. Uji Chromium mencakup 87 naskah resmi, 8 skenario tambahan, perjalanan jauh/dekat, kontinuitas, dan lapisan objek.
+
 ## V186 — Lingkungan Responsif
 
 - Tambahkan percikan hujan, jejak debu dan salju dari langkah serta roda, dan gerak dedaunan saat karakter lewat. Permukaan mengering secara bertahap saat cuaca berubah pada latar yang sama.
