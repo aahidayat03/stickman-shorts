@@ -1183,7 +1183,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V185</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V186</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="1000" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -10261,9 +10261,86 @@ function backgroundWeather(A,T,indoor,roomAlpha){
  BG_WINDOW_WEATHER.forEach(function(w){w.node.style.display=indoor?'':'none';sa(w.tint,{fill:rgb(A.oc),opacity:extra});var b=w.box,count=indoor?Math.min(24,Math.round((LITE?20:40)*A.rain*b[2]*b[3]/230400*2)):0,d='';for(var i=0;i<count;i++){var x=b[0]-12+(i*47+T*20)%(b[2]+24),y=b[1]-24+(i*(b[3]+48)/Math.max(1,count)+T*speed)%(b[3]+48);d+='M'+x+' '+y+'L'+(x-length*.25)+' '+(y+length)}sa(w.rain,{d:d})});
 }
 /* Deterministic, bounded leaf motion around a stable attachment point. */
-function updateFoliageWind(A,T,indoor){var strength=!indoor&&!LITE&&!RM?clamp(A.wind,0,2):0;BG_FOLIAGE_MOTION.forEach(function(leaf){if(!strength){if(leaf.node.hasAttribute('transform'))leaf.node.removeAttribute('transform');return}var wave=(Math.sin(T*.92+leaf.phase)+.28*Math.sin(T*1.63+leaf.phase*1.9))/1.28,gust=.7+.3*Math.sin(T*.41+leaf.phase*.5),angle=wave*gust*strength*Math.min(1.5,80/Math.max(12,leaf.span));leaf.node.setAttribute('transform','rotate('+angle.toFixed(4)+' '+leaf.x+' '+leaf.y+')')})}
+function updateFoliageWind(A,T,indoor,passing){var strength=!indoor&&!LITE&&!RM?clamp(A.wind,0,2):0;BG_FOLIAGE_MOTION.forEach(function(leaf){if(!strength){if(leaf.node.hasAttribute('transform'))leaf.node.removeAttribute('transform');return}var wave=(Math.sin(T*.92+leaf.phase)+.28*Math.sin(T*1.63+leaf.phase*1.9))/1.28,gust=.7+.3*Math.sin(T*.41+leaf.phase*.5),angle=wave*gust*strength*Math.min(1.5,80/Math.max(12,leaf.span));
+ if(passing&&leaf.y>300)for(var i=0;i<passing.length;i++){
+  var mover=passing[i],near=1-smoothUnit(Math.abs(leaf.x-mover.x)/74);
+  angle+=mover.dir*near*near*Math.min(1.6,mover.speed*.021)*Math.sin(T*3+leaf.phase);
+ }leaf.node.setAttribute('transform','rotate('+angle.toFixed(4)+' '+leaf.x+' '+leaf.y+')')})}
 /* Stateless time phases keep rain rings smooth and deterministic when scrubbing/exporting. */
-function updateRainSurfaces(A,T,indoor){var wet=!indoor&&!LITE?clamp(A.rain,0,1):0,speed=(RM?.35:1)*(1.1+wet*.7),reflection=viewColor(rgb(A.s1),'#b6c7cb',.65);BG_RAIN_SURFACES.forEach(function(surface){surface.node.setAttribute('opacity',wet.toFixed(4));if(!wet)return;surface.stops.forEach(function(stop){stop.setAttribute('stop-color',reflection)});surface.rings.forEach(function(ring){var phase=((T*speed+ring.index*.37+surface.seed*.001)%1+1)%1,scale=.55+ring.position[2]*1.4,rx=(2+phase*9)*scale,alpha=Math.sin(Math.PI*phase)*.5;sa(ring.node,{rx:rx.toFixed(3),ry:(rx*.24).toFixed(3),opacity:alpha.toFixed(4)})})})}
+function updateRainSurfaces(A,T,indoor,wetness){var wet=!indoor&&!LITE?clamp(wetness,0,1):0,speed=(RM?.35:1)*(1.1+wet*.7),reflection=viewColor(rgb(A.s1),'#b6c7cb',.65);BG_RAIN_SURFACES.forEach(function(surface){surface.node.setAttribute('opacity',wet.toFixed(4));if(!wet)return;surface.stops.forEach(function(stop){stop.setAttribute('stop-color',reflection)});surface.rings.forEach(function(ring){var phase=((T*speed+ring.index*.37+surface.seed*.001)%1+1)%1,scale=.55+ring.position[2]*1.4,rx=(2+phase*9)*scale,alpha=Math.sin(Math.PI*phase)*.5;sa(ring.node,{rx:rx.toFixed(3),ry:(rx*.24).toFixed(3),opacity:alpha.toFixed(4)})})})}
+/* Weather contact effects sampled on the same clock as the feet and wheels. */
+function outdoorWetness(sc,t,A,indoor){
+ if(indoor||!sc)return 0;
+ var elapsed=Math.max(0,t),wet=A.rain||0,previous=sc.previousScene;
+ while(previous&&elapsed<10){
+  if(previous.A.rain>.02)return Math.max(wet,previous.A.rain*Math.exp(-elapsed/3.6));
+  elapsed+=previous.d;previous=previous.previousScene;
+ }
+ return wet;
+}
+function passingWeatherActors(sc,t){
+ if(!sc)return [];
+ var actors=[];
+ sc.cs.forEach(function(q){var m=q.stage.move;
+  if(!m||q.stage.ride)return;
+  var sample=motionSample(q,t);
+  if(sample.active&&sample.speed>7)actors.push({q:q,x:actorPosition(q,t),dir:m.sign||q.stage.dir,speed:sample.speed,distance:sample.distance});
+ });
+ return actors;
+}
+function groundWeatherTrail(sc,t,A,wet,indoor,actors,shelters){
+ var group=$('weather-contact');
+ if(!sc||indoor||RM||Math.max(wet,A.dust||0,A.pk==='salju'?.4:0)<.04){
+  if(group)group.style.display='none';
+  return;
+ }
+ var snow=A.pk==='salju',water=wet>.16&&!snow,color=water?'#cae6f1':snow?'#eef5fb':'#cead7d';
+ var strength=water?wet:snow?.48:A.dust||0,paths=[],floor=BG[sc.bg].g;
+ if(strength<.08){if(group)group.style.display='none';return}
+ var camera=shelters.length&&$('sv').getCTM().inverse().multiply($('cam').getCTM());
+ function trail(x,y,age,direction,size){
+  if(paths.length>10||age<0||age>.24)return;
+  if(camera){var p=viewPoint(camera,[x,y-.5]);if(shelters.some(function(poly){return rainContains(p,poly)}))return}
+  var phase=age/.24,fade=(1-phase)*strength,span=(2+7*phase)*size,up=(2+9*Math.sin(Math.PI*phase))*size;
+  paths.push({d:'M'+x+' '+y+'q'+(direction*span)+' '+(-up)+' '+(direction*span*2)+' '+(-up*.26)+
+   'M'+(x-2*size)+' '+(y+1)+'q'+(-span*.7)+' '+(-up*.62)+' '+(-span*1.5)+' 0',opacity:fade*.82});
+ }
+ actors.forEach(function(entry){
+  var q=entry.q,st=q.stage,profile=gaitProfile(q),cycle=profile.cycle;
+  var phase=((entry.distance/cycle+(st.stepOffset||0))%1+1)%1,R=RC[q.id+(q.v?'F':'')];
+  if(!R||!R.renderState)return;
+  var state=R.renderState,P=state.P,sk=q.v?frontSkeleton(q.id,P):null;
+  for(var i=0;i<2;i++){
+   var foot=q.v?frontPoint(i?sk.A2:sk.A1,P):groundLeg(P,!!i);
+   var sole=q.v?(isCartoonStyle()?8:6):(isCartoonStyle()?6.5:4.5);
+   var y=state.y+(foot[1]+sole)*state.scale;
+   if(Math.abs(y-floor-state.groundDepth)>6*state.scale)continue;
+   var age=((phase+i*.5)%1)*cycle/Math.max(12,entry.speed);
+   trail(state.x+(q.v?1:state.dir)*foot[0]*state.scale,y,age,-entry.dir,(isLocomotion(q)&&q.m==='lari'?1.15:.78)*state.scale);
+  }
+ });
+ sc.assets.forEach(function(a){
+  var plan=a.physicsPlan;
+  if(!plan||!isVehicleMotion(plan.mode))return;
+  var state=sampleObjectPhysics(plan,sc.s+t),before=sampleObjectPhysics(plan,sc.s+t-.035);
+  var speed=Math.abs(state.x-before.x)/.035;
+  if(speed<8)return;
+  var phase=(Math.abs(state.travel)%19)/Math.max(18,speed);
+  var spec=VEHICLE_SPECS[a.id],wheel=spec.wheels[0],x=state.x+wheel[0]*a.sx*plan.facing;
+  trail(x,a.groundY,phase,-plan.facing,clamp(speed/45,.45,1.3));
+ });
+ if(!paths.length){if(group)group.style.display='none';return}
+ if(!group){
+  group=mk('g',{id:'weather-contact',fill:'none','stroke-width':'1.8','stroke-linecap':'round','pointer-events':'none'});
+  $('cam').insertBefore(group,$('chars'));
+ }
+ group.style.display='';sa(group,{stroke:color});
+ paths.slice(0,LITE?4:10).forEach(function(p,i){
+  var n=group.children[i]||mk('path',{},group);
+  sa(n,{d:p.d,opacity:p.opacity});
+ });
+ for(var i=Math.min(paths.length,LITE?4:10);i<group.children.length;i++)group.children[i].setAttribute('opacity',0);
+}
 /* Weather changes source strength, not geometry or the room exposure policy. */
 function updateLocalLighting(A,T,indoor){
  LOCAL_LIGHT_FIELD=[];var dark=clamp((A.oa-.16)/.35,0,1),weight=clamp(A.lamp*.9+dark*.6*(1-clamp(A.roomDark,0,1)),0,1)*(A.sil>.5?0:1),flicker=1-A.flk*.12*hs(Math.floor(T*13));
@@ -11343,9 +11420,11 @@ function finishSurface(node){
  if(!node)return;var mode=LITE?'lite':'full';if(node.visualSurfaceMode===mode)return;node.visualSurfaceMode=mode;
  node.querySelectorAll('rect').forEach(function(rect){var base=rect.getAttribute('data-material-base')||rect.getAttribute('fill');if(!/^#[0-9a-f]{6}$/i.test(base||'')||+rect.getAttribute('width')<12||+rect.getAttribute('height')<3)return;rect.setAttribute('data-material-base',base);if(LITE){rect.setAttribute('fill',base);return}var id='surface-'+base.slice(1).toLowerCase();if(!$(id)){var g=mk('linearGradient',{id:id,x1:'0%',y1:'0%',x2:'75%',y2:'100%'},$('sv').querySelector('defs'));mk('stop',{offset:'0%','stop-color':sh(base,.13)},g);mk('stop',{offset:'48%','stop-color':base},g);mk('stop',{offset:'100%','stop-color':sh(base,-.13)},g)}rect.setAttribute('fill','url(#'+id+')')});
 }
-function finishSceneVisuals(sc){
+function finishSceneVisuals(sc,t){
  var shadows=$('ground-shadows');if(!shadows){shadows=mk('g',{id:'ground-shadows'},$('chars'));$('chars').insertBefore(shadows,$('chars').firstChild)}var alive={};
- SOLID_NODES.forEach(finishSurface);sc.assets.forEach(function(a){var node=a.legacy?$('chars').querySelector('[data-solid="'+a.solidId+'"]'):assetNode(a);if(!node)return;if(/^(seat|bed|table|cabinet)$/.test(a.profile.role))finishSurface(node);if(!a.grounded||a.profile.role==='computer'||a.profile.role==='pot')return;var key=a.key,id='shadow-'+key,shadow=shadows.querySelector('[data-ground-shadow="'+key+'"]');if(!shadow)shadow=mk('ellipse',{'data-ground-shadow':key,fill:'url(#contact-soft)'},shadows);alive[key]=true;var b=a.bounds,w=b.width*Math.abs(a.sx),opacity=node.style.opacity===''?1:Number(node.style.opacity);sa(shadow,{cx:a.x+(b.x+b.width*.5)*a.sx,cy:(a.legacy?BG[sc.bg].g:a.groundY===undefined?a.y+(b.y+b.height)*a.sy:a.groundY)+2,rx:Math.min(110,Math.max(7,w*.48)),ry:clamp(w*.035,2.5,8),opacity:opacity*.8});});
+ SOLID_NODES.forEach(finishSurface);sc.assets.forEach(function(a){var node=a.legacy?$('chars').querySelector('[data-solid="'+a.solidId+'"]'):assetNode(a);if(!node)return;if(/^(seat|bed|table|cabinet)$/.test(a.profile.role))finishSurface(node);if(!a.grounded||a.profile.role==='computer'||a.profile.role==='pot')return;var key=a.key,id='shadow-'+key,shadow=shadows.querySelector('[data-ground-shadow="'+key+'"]');if(!shadow)shadow=mk('ellipse',{'data-ground-shadow':key,fill:'url(#contact-soft)'},shadows);alive[key]=true;var b=a.bounds,w=b.width*Math.abs(a.sx),opacity=node.style.opacity===''?1:Number(node.style.opacity),physical=a.physicsPlan&&sampleObjectPhysics(a.physicsPlan,sc.s+t),position=physical?physical.x:a.x;
+ if(physical)opacity*=1-clamp(physical.lift/100,0,.62);
+ sa(shadow,{cx:position+(b.x+b.width*.5)*a.sx*(a.flipX||1),cy:(a.legacy?BG[sc.bg].g:a.groundY===undefined?a.y+(b.y+b.height)*a.sy:a.groundY)+2,rx:Math.min(110,Math.max(7,w*.48)),ry:clamp(w*.035,2.5,8),opacity:opacity*.8});});
  SOLID_NODES.forEach(function(node){var key=node.getAttribute('data-solid');if(sc.assets.some(function(a){return a.solidId===key}))return;var b=node.getBBox(),matrix=node.transform.baseVal.consolidate();if(!matrix)return;matrix=matrix.matrix;var p=new DOMPoint(b.x+b.width*.5,b.y+b.height).matrixTransform(matrix),width=b.width*Math.abs(matrix.a);if(Math.abs(p.y-BG[sc.bg].g)>20)return;var shadow=shadows.querySelector('[data-ground-shadow="'+key+'"]');if(!shadow)shadow=mk('ellipse',{'data-ground-shadow':key,fill:'url(#contact-soft)'},shadows);alive[key]=true;sa(shadow,{cx:p.x,cy:p.y+2,rx:Math.min(110,Math.max(7,width*.48)),ry:clamp(width*.035,2.5,8),opacity:.8})});
  Array.from(shadows.children).forEach(function(n){if(!alive[n.getAttribute('data-ground-shadow')])n.remove()});
 }
@@ -11461,7 +11540,9 @@ function cameraRect(points,pad){var xs=points.map(function(p){return p[0]}),ys=p
 function cameraUnion(a,b){if(!a)return b;if(!b)return a;return {left:Math.min(a.left,b.left),right:Math.max(a.right,b.right),top:Math.min(a.top,b.top),bottom:Math.max(a.bottom,b.bottom)}}
 function cameraMappedBox(b,m,pad){return cameraRect([[b.x,b.y],[b.x+b.width,b.y],[b.x,b.y+b.height],[b.x+b.width,b.y+b.height]].map(function(p){return [m.a*p[0]+m.c*p[1]+m.e,m.b*p[0]+m.d*p[1]+m.f]}),pad||4)}
 function cameraAssetBounds(sc,a,t){
- var b=a.bounds,initial=sc.assetInitial[a.key]||{},q=(sc.assetActions||[]).find(function(q){return q.stage.assetTarget.key===a.key}),normal=cameraMappedBox(b,{a:a.sx*(a.flipX||1),b:0,c:0,d:a.sy,e:a.x,f:a.y},7);
+ var b=a.bounds,initial=sc.assetInitial[a.key]||{},q=(sc.assetActions||[]).find(function(q){return q.stage.assetTarget.key===a.key});
+ var physical=a.physicsPlan&&sampleObjectPhysics(a.physicsPlan,sc.s+t);
+ var normal=cameraMappedBox(b,{a:a.sx*(a.flipX||1),b:0,c:0,d:a.sy,e:physical?physical.x:a.x,f:a.y-(physical?physical.lift:0)},7);
  if(q&&/^(mengambil|meletakkan)$/.test(q.m)){var s=actorState(sc,q,t,sc.s+t),held=carriedDialogueBox(q,s),moving={left:held.x0,right:held.x1,top:held.y0,bottom:held.y1},u=activityTime(q,t);if(q.m==='mengambil')return u>=.68?moving:u>.32?cameraUnion(normal,moving):normal;return u>=.68?normal:cameraUnion(normal,moving)}
  return initial.hidden?null:normal;
 }
@@ -11596,7 +11677,9 @@ function frame(T){
 var sc=SC[0]?SC[atT(T)]:null,ix=sc?atT(T):0,t=sc?T-sc.s:0,A,i,k;
 if(!sc){animateSceneObjects(null,T);OBL.forEach(function(n){n.remove()});OBL=[];OBi=-1;['contact-arms','hug-back-arms','hug-front-arms','handover-items','handover-hands','ground-shadows'].forEach(function(id){var arms=$(id);if(arms)arms.replaceChildren()});setBG('jalan_kota');A=mkA(['siang'])}else{setBG(sc.bg);A=sceneAtmosphere(sc,ix,t)}
 BG_WINDOW_LIGHTS.forEach(function(n){n.setAttribute('opacity',A.daylight.toFixed(4))});sa($('s0'),{'stop-color':rgb(A.s0)});sa($('s0-world'),{'stop-color':rgb(A.s0)});skyfx(T,(sc?!!BG[sc.bg].sk:true)&&!LITE);sa($('spot'),{opacity:A.sp});fxu(A,T);sa($('s1'),{'stop-color':rgb(A.s1)});sa($('s1-world'),{'stop-color':rgb(A.s1)});
-var indoor=!BG[curBG].sk,roomAlpha=roomExposure(A,indoor);sa($('ov'),{fill:rgb(A.oc),opacity:roomAlpha});backgroundWeather(A,T,indoor,roomAlpha);updateRainSurfaces(A,T,indoor);updateFoliageWind(A,T,indoor);updateLocalLighting(A,T,indoor);
+var indoor=!BG[curBG].sk,roomAlpha=roomExposure(A,indoor);sa($('ov'),{fill:rgb(A.oc),opacity:roomAlpha});backgroundWeather(A,T,indoor,roomAlpha);
+ var wetness=outdoorWetness(sc,t,A,indoor),passers=indoor||RM||!(wetness>.04||A.wind>.04||A.dust>.04||A.pk==='salju')?[]:passingWeatherActors(sc,t);
+ updateRainSurfaces(A,T,indoor,wetness);updateFoliageWind(A,T,indoor,passers);updateLocalLighting(A,T,indoor);
 var actorFilter=A.sil>.02?'brightness('+(1-A.sil)+')':'';$('chars').style.filter='';
 var dc=RM?.25:1;
 /* karakter */
@@ -11607,13 +11690,15 @@ var tt=Math.max(0,t),state=actorState(sc,q,tt,T);prepareActorRig(q,R,sc,tt,A,sta
 renderActor(q,R,state,E,T,j==0);renderActivityVisual(sc,q,R,state,tt);renderSecondaryMotion(sc,q,R,state,tt,T);finishViewProjection(q,R,T);renderTypingHands(sc,q,R,state,tt);finishActorVisuals(q,R,sc,tt,state,visualZoom)});
 var objectScene=sc.sourceIndex===undefined?ix:sc.sourceIndex;if(OBi!==objectScene){OBL.forEach(function(n){n.remove()});OBi=objectScene;OBB.innerHTML='';OBF.innerHTML='';OBL=sc.ob.map(function(o){var g=mk('g',{},o.solidId?$('chars'):o.f?OBF:OBB);g.innerHTML='<g stroke="#101018" stroke-width="3" stroke-linejoin="round">'+OD[o.n].s+'</g>';return g})}
 var gy0=BG[sc.bg].g;sc.ob.forEach(function(o,j){var g=OBL[j],parent=o.solidId?$('chars'):o.f?OBF:OBB;if(g.parentNode!==parent)parent.appendChild(g);var d=OD[o.n],kk=o.cameraFocusReveal?1:ex(Math.max(0,t)+(sc.segmentOffset||0),.4),z=Math.max(.001,o.s*kk*(1+.08*Math.sin(kk*Math.PI))),by=d.fy?Math.sin(T*2+j)*3:0,fl=d.fy>0,up=o.up||(!o.px&&fl),ox=up?xs.reduce(function(a,b){return a+b},0)/xs.length:(!o.px&&!fl?290:o.x),oy=up?gy0-290+by:gy0-d.fy+by;if(!o.solidId&&screenSizedObject(o.n))z*=1/Math.pow(camS(sc,t),up?1.2:.6);if(!up&&d.fy===0)oy=objectRestY(o.n,gy0,z);sa(g,{transform:'translate('+ox+','+oy+') rotate('+(d.sw?Math.sin(T*1.6)*d.sw:0)+') scale('+Math.max(.001,z)+')'})});
-renderAssetState(sc,Math.max(0,t));renderExtendedAssets(sc,Math.max(0,t));AnimalActors.render(sc,Math.max(0,t));animateSceneObjects(sc,T);finishSceneVisuals(sc);sortSceneDepth(sc,Math.max(0,t));
+renderAssetState(sc,Math.max(0,t));renderExtendedAssets(sc,Math.max(0,t));AnimalActors.render(sc,Math.max(0,t));animateSceneObjects(sc,T);finishSceneVisuals(sc,Math.max(0,t));sortSceneDepth(sc,Math.max(0,t));
 /* kamera */
 var camera=cameraFor(sc,Math.max(0,t));var cs=camera.z,cx=camera.x,cy=camera.y;
 sa($('cam'),{transform:'translate(180 320) scale('+cs+') translate('+(-cx)+' '+(-cy)+')'});
 var leader=sc.cs[0],scroll=leader&&leader.stage.move&&leader.stage.move.virtual?motionSample(leader,Math.max(0,t)).distance:sc.sp*Math.max(0,t);var off=sc.off+scroll;renderPersonalMaterials(sc,Math.max(0,t));sa(PF,{patternTransform:'translate('+(-(off%(+PF.getAttribute('width')||BG[sc.bg].tw)))+',0)'})}
 /* hujan/angin/debu/kabut/kilat */
-RAIN_SHELTERS=sc&&!indoor&&A.rain>.01?rainShelters(sc):[];var rn=indoor?0:Math.round((LITE?20:40)*A.rain),sp=(250+450*A.rain)*dc,ln=10+12*A.rain;
+RAIN_SHELTERS=sc&&!indoor&&Math.max(A.rain,wetness)>.01?rainShelters(sc):[];
+groundWeatherTrail(sc,Math.max(0,t),A,wetness,indoor,passers,RAIN_SHELTERS);
+var rn=indoor?0:Math.round((LITE?20:40)*A.rain),sp=(250+450*A.rain)*dc,ln=10+12*A.rain;
 for(i=0;i<40;i++){var l=RL[i];if(i>=rn){l.style.display='none';continue}l.style.display='';
 var x=(i*47+T*20)%460-50,y=((i*83+T*sp)%700)-60;var visible=rainVisibleSegments([x,y],[x-ln*.25,y+ln],RAIN_SHELTERS);sa(l,{d:visible.map(function(segment){return 'M'+segment[0][0]+' '+segment[0][1]+'L'+segment[1][0]+' '+segment[1][1]}).join(''),'stroke-opacity':.55})}
 $('wind').style.display=A.wind>.01?'':'none';if(A.wind>.01)for(i=0;i<10;i++)sa(WL[i],{x1:(i*71+T*220*dc)%520-80,y1:(i*57)%560+40,x2:(i*71+T*220*dc)%520-50,y2:(i*57)%560+40,'stroke-opacity':A.wind*.35});
@@ -11846,7 +11931,7 @@ function scriptGuide(characters){
 
 
  return {
-  guideVersion:164,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:165,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -11916,6 +12001,7 @@ function scriptGuide(characters){
   animationBehavior:{sceneAtmosphere:'Ganti latar: suasana langsung. Latar sama membaur; rangkaian tidak mengulang transisi.',characterSpacing:'Dialog: jarak ikut tubuh/postur; mundur setelah kontak. Pendatang dari sisi kosong. Kursi/kontak aktif tetap.',carryingWork:'Bawa barang ringan: menyalakan/mematikan/membuka_pintu/menutup_pintu dengan tangan kosong; genggaman tetap, tatapan kembali ke partner.',freeHand:'diam/berdiri/duduk:bicara: tangan kosong menggestur; HP/gelas/tas tetap dipegang. Barang berat/aksi dua tangan fokus. Pendengar bereaksi. gestur_ID: tangan kosong.',contactPause:'Jeda setelah kontak padat memperhitungkan waktu tenang sebelumnya; audio tetap.',precisionTravel:'Koreksi pendek: langkah kecil bertumpu. Jalan menunggu putaran; mundur pelan; langkah_samping:depan membuka lalu merapat; berhenti di tujuan.',seatSupport:'Duduk/jongkok berdiri sebelum jalan; keluar depan kursi. Scene pendek: cukup berdiri. Tugas duduk tetap duduk; mengetik ke keyboard.',listenerActing:'Pendengar bereaksi setelah frasa; emosi eksplisit utama. Depan: anggukan vertikal, tangan kosong merespons. Tatapan ikut tinggi partner; pasif menonaktifkan.',facialTiming:'Mata/alis mendahului mulut; tatapan mendahului kepala. Pupil di mata; kelopak berkedip antar-scene. Mata/telinga jauh dan kacamata mengikuti putaran.',socialBody:'Badan/pinggul mengikuti raihan, kaki bertumpu. Penerima menyusul sesuai karakter; tangan kosong menyeimbangkan. Pelukan berlanjut tanpa mengulang.',emotionMotion:'Ekspresi awal memilih tempo. Pembawaan mengatur gestur/jeda. Sisa takut/sedih mereda di postur sekitar 3 detik; wajah tetap sesuai naskah. Pindah latar/emosi negatif baru menghentikan sisa.',carryMotion:'HP tetap dibawa setelah dipakai. Pose bawa/sudut menyambung scene pendek. Dua tangan di depan; siku payung turun.',carriedObjects:'Ambil/taruh/serah-terima menjaga ukuran. Benda lebar disangga dua tangan, termasuk duduk. Telapak belakang, jari depan.',listenerResponse:'Empati ikut pembicara; mata/alis mendahului kepala 80 ms. Pertanyaan/penolakan mengurangi anggukan. Ekspresi manual utama; pasif mematikan respons.',conversationSpace:'diam/berdiri/duduk mengikuti partner; ke_ID memilih target. Kursi/telapak tetap. Gestur menyambung antar-scene, batas raihan membaur; properti tetap.',reachAndRelease:'Tatapan mendahului kepala/badan/tangan. Raihan menyambung dari posisi berhenti. Jari menutup setelah kontak, membuka sebelum melepas. Kaki bertumpu.',hands:'Jari mengikuti kontak; telapak terbuka/santai/peluk berbeda. Lengan meruncing; lipatan mengikuti siku. Bayangan kulit mengikuti putaran.',headPitch:'Leher mengimbangi jongkok/raihan rendah; mata mengikuti target. Tidur/jatuh/bangun memakai sudut kepala sesuai pose.',headTurning:'menoleh: kepala; berbalik: badan. menggeleng depan memutar kepala. Tangan kosong: tutup_wajah ke mata, menangis ke pipi, mengikuti putaran.',objectProportions:'Ukuran per jenis; kecil/sedang/besar/raksasa tetap. Benda menapak; barang kecil bisa di meja. Payung melindungi area bawahnya.',doorContact:'Tangan ke pegangan saat membuka/menutup pintu, lalu melepas sebelum ayunan lanjut. Posisi mengikuti skala pintu.',approach:'Berhenti di luar jejak barang sesuai raihan; benda lebar dari depan. Posisi tetap saat melepas. Target: pakai_ID_OBJEK.',hug:'Pelukan ikut tinggi/badan; tangan di punggung, lengan berlapis, wajah terpisah; melepas bertahap.',crouch:'jongkok:depan atau jongkok:berbalik; telapak menapak. Setelah duduk, bangkit dan keluar area kursi dulu. Scene terlalu pendek menunda jongkok.',turning:'Kepala/bahu mendahului pinggul; kaki berpivot. Jongkok tetap rendah; menoleh hanya kepala/sedikit bahu. Wajah/rambut mengikuti.',groundContacts:'Telapak menapak; duduk tanpa furnitur memakai bangku. Celana masuk sepatu; sol/tumit ikut kaki, gaya ikut pakaian.',personalProps:'Kontak gelas/HP/buku terjaga. Minum depan: siku di sisi; cangkir miring ringan. Minum pendek dipercepat.',floorActions:'jatuh: antisipasi–mendarat–mereda. bangun: berdiri dari duduk/jongkok; duduk lalu turun dari kasur; mendorong dari lantai. Awal tanpa scene: di lantai.',dialogue:'Kata kunci/tanda baca memilih gestur. Solo bicara/monolog: ekspresif; dalam_hati: mulut diam, tanpa pendengar. pikir ke dagu, diri ke dada; gestur_ID manual, audio mengatur waktu.',gait:'Langkah mengikuti badan/jalur; awal/akhir berhenti halus, berat berpindah, kepala mengimbangi. Gerak beruntun meneruskan fase; kontak bertumpu, tikungan melambat, langkah akhir pendek.',viewChanges:'Depan/samping menyambung tubuh/pegangan. Properti kaku; tangan/bibir tetap kontak. Pindah tangan menjaga ukuran; benda lepas tetap di tempat.',dialogueCamera:'ke_ID memilih pendengar. Lebar menjelang aksi, dekat setelah tenang. Cue ekspresi/audio mengikuti waktu; cue awal berdua. Monolog tenang dekat.',departureBlend:'Dialog/gestur ke jalan menyambung laju tangan/kepala, kaki mengikuti langkah. Depan/samping; kecuali membawa, duduk/kontak atau ganti arah/view. Batas kontak tetap.',actionBlend:'Gestur bebas menyambung laju. Gerak sama berlanjut fasenya. Pegangan/kontak/putaran tetap bertumpu.',staticCamera:'statis tetap. Zoom/geser halus; close-up stabil. Aksi besar tetap lebar pada zoom_wajah/dialog_sinematik. Hujan di luar/jendela; lampu_hangat menguatkan cahaya lokal.'},
   seamlessTransitions:{version:177,automatic:true,rules:['Pose berlanjut untuk karakter yang sama di latar yang sama, termasuk saat memakai rangkaian aksi.','Peralihan aksi bebas menyesuaikan durasi dan pose; membungkuk, jongkok dan bangun memakai waktu lebih panjang.','Peralihan depan dan samping memakai proyeksi satu tubuh; kontak kaki, furnitur, dan tangan tetap mengikuti pemecah kontak masing-masing.']},
   livingIdle:{version:178,automatic:true,rules:['diam, berdiri, dan duduk menambahkan napas, pergeseran berat badan, serta gerak kecil kepala dan bahu saat karakter sedang bebas.','Kedipan saat diam bervariasi; waktunya mengikuti timeline dan konsisten saat diputar ulang atau diekspor.','Pergeseran tubuh menjaga kontak kaki dan posisi duduk. Dialog, properti, dan aksi interaktif mengikuti animasi masing-masing.']},
+  reactiveEnvironment:{version:186,automatic:true,examples:['hujan','salju','pasir','angin'],rules:['Langkah dan roda menimbulkan percikan air atau jejak partikel ringan di luar ruang. Percikan air mengikuti lindungan payung.','Genangan memudar setelah hujan reda di lokasi yang sama. Hembusan lokal menggerakkan dedaunan bawah ketika karakter melintas saat berangin.','Bayangan dan kamera mengikuti benda bergerak. Efek kontak menghormati Kurangi gerakan dan membatasi partikel pada mode hemat.']},
   livingInteractions:{version:185,vehicleTokens:VEHICLE_TOKENS.slice(),vehicleAssets:clone(VEHICLE_SPECS),examples:['motor_skuter:kiri:sedang:lantai:melaju_kanan','A:netral:duduk:naik_motor_skuter','A:senang:jongkok:elus_hewan_kucing_kampung'],rules:['Kendaraan yang didukung melaju di lantai luar ruang. Mulai dari sisi yang berlawanan dengan arah gerak. Roda mengikuti jarak tempuh.','Tambahkan naik_ID pada karakter duduk tampak samping. Motor skuter dan sepeda BMX mendukung satu pengendara; taksi mendukung buka_pintu dan tutup_pintu.','Gunakan elus_hewan_ID pada karakter jongkok tampak samping dengan tangan kosong dan hewan diam. Kucing, anjing, dan kelinci merespons sentuhan.']},
   objectPhysics:{version:184,objectTokens:OBJECT_PHYSICS_TOKENS.slice(),additionalAssets:PHYSICS_OBJECTS.slice(),fragileAssets:FRAGILE_OBJECTS.slice(),example:'kotak_perkakas:kiri:kecil:lantai:dorong_kanan',rules:['Gunakan satu aksi fisika per benda lepas di lantai. jatuh mulai dari atas lantai; memantul meredam dua pantulan; angkat menaikkan lalu mengembalikan benda.','Gerak mendatar berhenti sebelum rintangan padat sejalur. Ulangi ID, posisi awal dan ukuran agar benda mempertahankan posisi atau kondisi di latar yang sama.','Aksi fisika objek dianimasikan dari waktu naskah. Pisahkan dari langkah saat tangan karakter memakai benda tersebut.']},
   precisionInteraction:{version:183,automatic:true,rules:['Genggaman mengikuti bahu rig yang sedang dirender, termasuk saat tubuh menyamping atau tangan aktif bertukar sisi.','Jangkauan satu tangan menyesuaikan bahu dan siku secara bertahap. Tumpuan kaki dan furnitur mengikuti bidang kontak yang sudah ada.']},

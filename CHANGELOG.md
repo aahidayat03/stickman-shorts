@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V186 — Lingkungan Responsif
+
+- Tambahkan percikan hujan, jejak debu dan salju dari langkah serta roda, dan gerak dedaunan saat karakter lewat. Permukaan mengering secara bertahap saat cuaca berubah pada latar yang sama.
+- Potong garis hujan di area yang terlindung payung. Bayangan dan sasaran kamera mengikuti benda yang bergerak. Efek kontak mengikuti pengaturan Kurangi gerakan.
+- Sinkronkan Panduan AI V165 dan database aset V1. Chromium lulus 87 naskah lama, 8 skenario tambahan, serta uji cuaca, perpindahan timeline, kamera, dan bayangan. Safari di iPhone belum diuji langsung.
+
 ## V185 — Kendaraan dan Interaksi Hewan
 
 - Tambahkan gerak dan putaran roda pada taksi, motor skuter, dan sepeda BMX. Karakter dapat mengendarai skuter atau BMX. Pintu taksi dapat dibuka dan ditutup.
