@@ -1183,7 +1183,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V182</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V183</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="1000" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -8936,8 +8936,45 @@ function handTargets(sc,q,state,t){
  }
  return {a:top,b:second,weight:weight};
 }
-function activityHands(sc,q,state,t){var targets=handTargets(sc,q,state,t);if(!targets)return;if(singleObjectAction(q)&&!workingBack(q))relaxFreeHand(q,state,targets.weight);var P=state.P,scale=state.scale,dir=state.dir,r=Math.PI/180;
- function solve(point,back){if(!point)return;var weight=back&&targets.backWeight!==undefined?targets.backWeight:targets.weight;if(!q.v){var sx=Math.sin(P.ph*r)*70,sy=-Math.cos(P.ph*r)*70-(P.shrug||0),v=solveLimb((point.x-state.x)/(dir*scale)-sx,(point.y-state.y)/scale-sy,44,40,false);if(back){P.ub=mixNumber(P.ub,v[0],weight);P.fb=mixNumber(P.fb,v[1],weight)}else{P.ua=mixNumber(P.ua,v[0],weight);P.fa=mixNumber(P.fa,v[1],weight)}}else{var bw=characterBodyWidth(CH[q.id]),hw=(isCartoonStyle()?46:30)*bw/2,S=[Math.sin(P.tl*r)*78*.9,-Math.cos(P.tl*r)*78*.9],side=back?-1:1,v=solveLimb(((point.x-state.x)/scale-S[0])*side-(hw-3),(point.y-state.y)/scale-S[1],44,40,false);if(back){P.s2=mixNumber(P.s2,v[0],weight);P.e2=mixNumber(P.e2,v[1],weight)}else{P.s1=mixNumber(P.s1,v[0],weight);P.e1=mixNumber(P.e1,v[1],weight)}}}
+function contactShoulder(q,P,back,front){
+ if(q.v){
+  var g=front||frontSkeleton(q.id,P);
+  return [back?g.x2:g.x1,back?g.sy2:g.sy1,(back?-1:1)*(P.handDir<0?-1:1)];
+ }
+ var angle=P.ph*Math.PI/180;
+ return [Math.sin(angle)*70,-Math.cos(angle)*70-(P.shrug||0),1];
+}
+function guideContactShoulder(q,state,targets){
+ var st=q.stage;
+ if(!st.activity||st.support||targets.personal||targets.selfTransfer||targets.carrySupport||
+    targets.typing||st.handover||targets.b&&targets.a)return;
+ var back=!targets.a,point=back?targets.b:targets.a;
+ if(!point)return;
+ var P=state.P,scale=state.scale,dir=q.v?1:state.dir,localX=(point.x-state.x)/(dir*scale),localY=(point.y-state.y)/scale;
+ var shoulder=contactShoulder(q,P,back),dx=localX-shoulder[0],dy=localY-shoulder[1],distance=Math.hypot(dx,dy);
+ var slack=clamp(distance-80,0,12),weight=back&&targets.backWeight!==undefined?targets.backWeight:targets.weight;
+ if(!slack||!weight)return;
+ // Ease the shoulder toward the goal before solving the elbow. Hips and soles stay planted.
+ var pitch=dx/distance*slack*.48*weight;
+ P.shrug=mixNumber(P.shrug,P.shrug-dy/distance*slack*.68,weight);
+ if(q.v)P.tl+=pitch;
+ else P.ph+=pitch;
+ P.ht-=pitch*.55;
+}
+function activityHands(sc,q,state,t){
+ var targets=handTargets(sc,q,state,t);
+ if(!targets)return;
+ if(singleObjectAction(q)&&!workingBack(q))relaxFreeHand(q,state,targets.weight);
+ guideContactShoulder(q,state,targets);
+ var P=state.P,scale=state.scale,dir=q.v?1:state.dir,front=q.v?frontSkeleton(q.id,P):null;
+ function solve(point,back){
+  if(!point)return;
+  var weight=back&&targets.backWeight!==undefined?targets.backWeight:targets.weight;
+  var shoulder=contactShoulder(q,P,back,front),x=(point.x-state.x)/(dir*scale)-shoulder[0],y=(point.y-state.y)/scale-shoulder[1];
+  var v=solveLimb(x*shoulder[2],y,44,40,false);
+  var upper=q.v?(back?'s2':'s1'):(back?'ub':'ua'),lower=q.v?(back?'e2':'e1'):(back?'fb':'fa');
+  P[upper]=mixNumber(P[upper],v[0],weight);P[lower]=mixNumber(P[lower],v[1],weight);
+ }
  solve(targets.a,false);solve(targets.b,true);
  alignPersonalGrip(q,state,targets);
 }
@@ -11654,7 +11691,7 @@ function scriptGuide(characters){
 
 
  return {
-  guideVersion:161,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:162,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -11724,6 +11761,7 @@ function scriptGuide(characters){
   animationBehavior:{sceneAtmosphere:'Ganti latar: suasana langsung. Latar sama membaur; rangkaian tidak mengulang transisi.',characterSpacing:'Dialog: jarak ikut tubuh/postur; mundur setelah kontak. Pendatang dari sisi kosong. Kursi/kontak aktif tetap.',carryingWork:'Bawa barang ringan: menyalakan/mematikan/membuka_pintu/menutup_pintu dengan tangan kosong; genggaman tetap, tatapan kembali ke partner.',freeHand:'diam/berdiri/duduk:bicara: tangan kosong menggestur; HP/gelas/tas tetap dipegang. Barang berat/aksi dua tangan fokus. Pendengar bereaksi. gestur_ID: tangan kosong.',contactPause:'Jeda setelah kontak padat memperhitungkan waktu tenang sebelumnya; audio tetap.',precisionTravel:'Koreksi pendek: langkah kecil bertumpu. Jalan menunggu putaran; mundur pelan; langkah_samping:depan membuka lalu merapat; berhenti di tujuan.',seatSupport:'Duduk/jongkok berdiri sebelum jalan; keluar depan kursi. Scene pendek: cukup berdiri. Tugas duduk tetap duduk; mengetik ke keyboard.',listenerActing:'Pendengar bereaksi setelah frasa; emosi eksplisit utama. Depan: anggukan vertikal, tangan kosong merespons. Tatapan ikut tinggi partner; pasif menonaktifkan.',facialTiming:'Mata/alis mendahului mulut; tatapan mendahului kepala. Pupil di mata; kelopak berkedip antar-scene. Mata/telinga jauh dan kacamata mengikuti putaran.',socialBody:'Badan/pinggul mengikuti raihan, kaki bertumpu. Penerima menyusul sesuai karakter; tangan kosong menyeimbangkan. Pelukan berlanjut tanpa mengulang.',emotionMotion:'Ekspresi awal memilih tempo. Pembawaan mengatur gestur/jeda. Sisa takut/sedih mereda di postur sekitar 3 detik; wajah tetap sesuai naskah. Pindah latar/emosi negatif baru menghentikan sisa.',carryMotion:'HP tetap dibawa setelah dipakai. Pose bawa/sudut menyambung scene pendek. Dua tangan di depan; siku payung turun.',carriedObjects:'Ambil/taruh/serah-terima menjaga ukuran. Benda lebar disangga dua tangan, termasuk duduk. Telapak belakang, jari depan.',listenerResponse:'Empati ikut pembicara; mata/alis mendahului kepala 80 ms. Pertanyaan/penolakan mengurangi anggukan. Ekspresi manual utama; pasif mematikan respons.',conversationSpace:'diam/berdiri/duduk mengikuti partner; ke_ID memilih target. Kursi/telapak tetap. Gestur menyambung antar-scene, batas raihan membaur; properti tetap.',reachAndRelease:'Tatapan mendahului kepala/badan/tangan. Raihan menyambung dari posisi berhenti. Jari menutup setelah kontak, membuka sebelum melepas. Kaki bertumpu.',hands:'Jari mengikuti kontak; telapak terbuka/santai/peluk berbeda. Lengan meruncing; lipatan mengikuti siku. Bayangan kulit mengikuti putaran.',headPitch:'Leher mengimbangi jongkok/raihan rendah; mata mengikuti target. Tidur/jatuh/bangun memakai sudut kepala sesuai pose.',headTurning:'menoleh: kepala; berbalik: badan. menggeleng depan memutar kepala. Tangan kosong: tutup_wajah ke mata, menangis ke pipi, mengikuti putaran.',objectProportions:'Ukuran per jenis; kecil/sedang/besar/raksasa tetap. Benda menapak; barang kecil bisa di meja. Payung melindungi area bawahnya.',doorContact:'Tangan ke pegangan saat membuka/menutup pintu, lalu melepas sebelum ayunan lanjut. Posisi mengikuti skala pintu.',approach:'Berhenti di luar jejak barang sesuai raihan; benda lebar dari depan. Posisi tetap saat melepas. Target: pakai_ID_OBJEK.',hug:'Pelukan ikut tinggi/badan; tangan di punggung, lengan berlapis, wajah terpisah; melepas bertahap.',crouch:'jongkok:depan atau jongkok:berbalik; telapak menapak. Setelah duduk, bangkit dan keluar area kursi dulu. Scene terlalu pendek menunda jongkok.',turning:'Kepala/bahu mendahului pinggul; kaki berpivot. Jongkok tetap rendah; menoleh hanya kepala/sedikit bahu. Wajah/rambut mengikuti.',groundContacts:'Telapak menapak; duduk tanpa furnitur memakai bangku. Celana masuk sepatu; sol/tumit ikut kaki, gaya ikut pakaian.',personalProps:'Kontak gelas/HP/buku terjaga. Minum depan: siku di sisi; cangkir miring ringan. Minum pendek dipercepat.',floorActions:'jatuh: antisipasi–mendarat–mereda. bangun: berdiri dari duduk/jongkok; duduk lalu turun dari kasur; mendorong dari lantai. Awal tanpa scene: di lantai.',dialogue:'Kata kunci/tanda baca memilih gestur. Solo bicara/monolog: ekspresif; dalam_hati: mulut diam, tanpa pendengar. pikir ke dagu, diri ke dada; gestur_ID manual, audio mengatur waktu.',gait:'Langkah mengikuti badan/jalur; awal/akhir berhenti halus, berat berpindah, kepala mengimbangi. Gerak beruntun meneruskan fase; kontak bertumpu, tikungan melambat, langkah akhir pendek.',viewChanges:'Depan/samping menyambung tubuh/pegangan. Properti kaku; tangan/bibir tetap kontak. Pindah tangan menjaga ukuran; benda lepas tetap di tempat.',dialogueCamera:'ke_ID memilih pendengar. Lebar menjelang aksi, dekat setelah tenang. Cue ekspresi/audio mengikuti waktu; cue awal berdua. Monolog tenang dekat.',departureBlend:'Dialog/gestur ke jalan menyambung laju tangan/kepala, kaki mengikuti langkah. Depan/samping; kecuali membawa, duduk/kontak atau ganti arah/view. Batas kontak tetap.',actionBlend:'Gestur bebas menyambung laju. Gerak sama berlanjut fasenya. Pegangan/kontak/putaran tetap bertumpu.',staticCamera:'statis tetap. Zoom/geser halus; close-up stabil. Aksi besar tetap lebar pada zoom_wajah/dialog_sinematik. Hujan di luar/jendela; lampu_hangat menguatkan cahaya lokal.'},
   seamlessTransitions:{version:177,automatic:true,rules:['Pose berlanjut untuk karakter yang sama di latar yang sama, termasuk saat memakai rangkaian aksi.','Peralihan aksi bebas menyesuaikan durasi dan pose; membungkuk, jongkok dan bangun memakai waktu lebih panjang.','Peralihan depan dan samping memakai proyeksi satu tubuh; kontak kaki, furnitur, dan tangan tetap mengikuti pemecah kontak masing-masing.']},
   livingIdle:{version:178,automatic:true,rules:['diam, berdiri, dan duduk menambahkan napas, pergeseran berat badan, serta gerak kecil kepala dan bahu saat karakter sedang bebas.','Kedipan saat diam bervariasi; waktunya mengikuti timeline dan konsisten saat diputar ulang atau diekspor.','Pergeseran tubuh menjaga kontak kaki dan posisi duduk. Dialog, properti, dan aksi interaktif mengikuti animasi masing-masing.']},
+  precisionInteraction:{version:183,automatic:true,rules:['Genggaman mengikuti bahu rig yang sedang dirender, termasuk saat tubuh menyamping atau tangan aktif bertukar sisi.','Jangkauan satu tangan menyesuaikan bahu dan siku secara bertahap. Tumpuan kaki dan furnitur mengikuti bidang kontak yang sudah ada.']},
   multiAngleCharacter:{version:182,views:Object.keys(CHARACTER_VIEWS),example:'A:netral:berdiri:belakang',rules:['Tambahkan satu sudut pandang setelah gerakan. Dalam rangkaian aksi, gunakan +belakang atau +tiga_perempat_kanan pada langkah yang sesuai.','menoleh_bahu_kiri/kanan menunjukkan profil wajah dari belakang. Sudut dibaurkan saat karakter yang sama berlanjut di latar yang sama.','Sudut ini adalah proyeksi rig Stickman 2D. Properti, aksesori, dan pakaian memakai definisi karakter yang sama.']},
   advancedDialogueActing:{version:181,automatic:true,rules:['Pertanyaan, ajakan, penolakan, dukungan dan petunjuk memilih gestur dari teks. Gunakan … atau tiga titik untuk memberi jeda reflektif.','Pembicara mengayun tangan saat penekanan. Pendengar merespons setelah frasa dan dapat mengalihkan pandangan sesaat saat berpikir.','Tanpa audio, mulut mengikuti tempo frasa dan jeda dari teks. Jika track audio tersedia, sinkron mulut mengikuti track tersebut.']},
   emotionalBodyLanguage:{version:180,automatic:true,rules:['Ekspresi utama membentuk postur, kepala, bahu, lengan dan gaya langkah. Sedih menunduk; bangga lebih tegap; gugup lebih gelisah; marah lebih tegas.','Intensitas ekspresi mengubah kekuatan akting tubuh. Profil langkah dipilih saat aksi gerak dimulai; perubahan ekspresi berikutnya membaurkan postur sambil mempertahankan tujuan dan kontak.','Pose duduk memakai penyesuaian ringan. Genggaman, kontak kaki, dan interaksi furnitur memakai pemecah kontak masing-masing.']},

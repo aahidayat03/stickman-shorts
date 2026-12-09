@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V183 — Precision Interaction
+
+- Gunakan posisi bahu dari rig aktual untuk menyelesaikan kontak tangan depan, termasuk saat torso berputar dan tangan aktif berpindah sisi.
+- Bantu jangkauan satu tangan melalui penyesuaian bahu dan siku yang bertahap dengan tumpuan pinggul dan kaki tetap mengikuti pose.
+- Sinkronkan Panduan AI V162 dan database aset V1. Chromium lulus 87 naskah lama, 8 skenario tambahan, serta uji jangkauan tangan dan tumpuan kursi.
+
 ## V182 — Multi-Angle Character
 
 - Tambahkan sudut tiga perempat kiri dan kanan, tampak belakang, serta profil menoleh lewat bahu kiri dan kanan.
