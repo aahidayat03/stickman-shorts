@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V197 — Gerak susulan saat berhenti dan berputar
+
+- Beri kepala, lengan bebas, rambut, pakaian, dan tas waktu respons yang berbeda saat gerak utama berubah. Tas lebih berat berayun lebih lambat dan titik genggamnya tetap pada tempatnya.
+- Selesaikan tumpuan satu kaki sebelum mengangkat kaki lainnya saat langkah akhir dan putaran berdiri. Sediakan contoh **Gerak berbobot · jalan, putar, duduk** di pilihan naskah.
+- Sinkronkan Panduan AI V176 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan uji tumpuan, genggaman, seek, serta Kurangi gerakan.
+
 ## V196 — Ancang-ancang dan pemindahan beban
 
 - Perjelas tumpuan sebelum berlari dan saat mengerem. Tambahkan usaha bahu dan lutut sesuai beban saat mengambil benda berat.

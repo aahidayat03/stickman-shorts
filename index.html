@@ -1186,7 +1186,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V196</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V197</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="1000" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <textarea id="tx" spellcheck="false" aria-label="Naskah animasi" placeholder="Tempel naskah dari AI di sini…"></textarea><div id="err" role="status"></div>
 <div class="row"><button id="ld" class="p" style="flex:2">Muat naskah</button><button id="pst" style="flex:1">Tempel</button><button id="und" style="display:none">Urungkan</button></div>
 <details id="scriptTools"><summary>Contoh &amp; edit scene</summary>
-<div class="row"><select id="exampleChoice" aria-label="Pilih contoh naskah"><option value="story">Cerita pendek</option><option value="dialogue">Dialog · lebar &amp; close-up</option><option value="acting">Akting dialog · reaksi pendengar</option><option value="cinematic">Sinematik · kedalaman &amp; kamera otomatis</option><option value="monologue">Monolog &amp; dalam hati</option><option value="motion">Gerakan karakter</option><option value="sequence">Rangkaian aksi</option><option value="objects">Benda bergerak</option><option value="interaction">Interaksi karakter</option><option value="advanced">Tampak depan &amp; benda</option></select><button id="eg">Isi contoh</button></div>
+<div class="row"><select id="exampleChoice" aria-label="Pilih contoh naskah"><option value="story">Cerita pendek</option><option value="dialogue">Dialog · lebar &amp; close-up</option><option value="acting">Akting dialog · reaksi pendengar</option><option value="cinematic">Sinematik · kedalaman &amp; kamera otomatis</option><option value="monologue">Monolog &amp; dalam hati</option><option value="motion">Gerakan karakter</option><option value="motionPolish">Gerak berbobot · jalan, putar, duduk</option><option value="sequence">Rangkaian aksi</option><option value="objects">Benda bergerak</option><option value="interaction">Interaksi karakter</option><option value="advanced">Tampak depan &amp; benda</option></select><button id="eg">Isi contoh</button></div>
 <details id="sceneEditor"><summary>Edit scene per kartu</summary><div id="cds"></div></details>
 <button id="clr">Hapus naskah</button></details>
 </section>
@@ -10848,7 +10848,7 @@ function finishRouteLanding(sc,q,state,t){
  var u=clamp((t-plan.start)/(plan.end-plan.start),0,1),floor=BG[sc.bg].g+state.groundDepth;
  var sole=(isCartoonStyle()?6.5:4.5)*state.scale,blend=smoothUnit(u/.23);
  var feet=plan.feet.map(function(foot,i){
-  var first=i===plan.swing,step=smoothUnit(first?u/.57:(u-.45)/.55);
+  var first=i===plan.swing,step=smoothUnit(first?u/.56:(u-.56)/.44);
   var lift=(first?foot.lift*(1-step):0)+(first?5:4)*state.scale*Math.sin(Math.PI*step);
   return {x:mixNumber(foot.x,foot.finish,step),y:floor-sole-lift};
  });
@@ -11163,6 +11163,7 @@ function actorCore(sc,q,t,globalTime){
  if(!q.v&&st.move&&!st.move.virtual&&!st.move.precision&&(P.root>0||transferred.root>0)){var sole=isCartoonStyle()?6.5:4.5;if(!(transferred.root>0))transferred.root=Math.max(.001,bodyGeometry(q,transferred,1,sc.bg).bottom-sole);if(!(P.root>0))P.root=Math.max(.001,bodyGeometry(q,P,1,sc.bg).bottom-sole)}
  var targetPose=P;P=LP(transferred,P,join);var departureKeys=q.v?['s1','e1','s2','e2']:['ua','fa','ub','fb'],departureBefore=st.departCarry?departureKeys.map(function(k){return P[k]}):null;smoothFreeAction(q,P,targetPose,previousState,t,.45);if(departureBefore)departureDelta=departureKeys.map(function(k,i){return P[k]-departureBefore[i]})}x=actorPosition(q,t)+(P.hip||0)*scale;
 
+ travelFollowThrough(q,P,t);
  applyTypingPosture(q,P,t);
  // Look first, then turn/nod. Explicit expression choices remain intact in actorExpression.
  var turn=attention.weight;if(attention.target){var targetX=actorPosition(attention.target,t),side=(q.v?1:dir),toward=clamp((targetX-x)/(120*side),-1,1);P.fx=mixNumber(P.fx,toward*3,turn*.65);}
@@ -11381,20 +11382,53 @@ var baseSeatContacts=restContacts;restContacts=function(q,state,t){var s=seatMod
 function finishSeatBraces(q,state){var b=state.seatBrace;if(!b)return;Object.keys(b.baseArms).forEach(function(k){state.P[k]=b.baseArms[k]});b.weights=b.targets.map(function(p,i){return seatHand(q,state,p,!!i,b.phases[i])})}
 function renderSeatBraces(q,R,state){var brace=state.seatBrace;if(!brace)return;[R.F?R.h1:R.h,R.F?R.h2:R.bh].forEach(function(hand,i){var w=Number(brace.weights[i]);if(!Number.isFinite(w)||w<=0)return;w=clamp(w,0,1);var m=rigHandMatrix(R,hand),angle=Math.atan2(m.b,m.a)*180/Math.PI,target=i?90:-90,delta=Math.atan2(Math.sin((target-angle)*Math.PI/180),Math.cos((target-angle)*Math.PI/180))*180/Math.PI;sa(hand,{'data-seat-brace':w,transform:'translate('+m.e+' '+m.f+') rotate('+(angle+delta*w)+') scale('+((hand.sc||1)*(i?-1:1))+' '+(hand.sc||1)+')'})})}
 
-/* Secondary character parts follow analytic travel forces, never accumulated frame history. */
+/* Sample the authored route at earlier times, even when playback is seeking. */
+function travelVelocityAt(q,clock){
+ var stage=q.stage;
+ while(stage.previous&&clock<stage.sceneStart){q=stage.previous;stage=q.stage}
+ var move=stage.move,t=clock-stage.sceneStart;
+ return move&&t>=move.start&&t<move.start+move.duration?motionSample(q,t).speed*(move.sign||stage.dir):0;
+}
+function travelFollowThrough(q,P,t){
+ var st=q.stage,previous=st.previous;
+ if(RM||st.activity||st.partner||st.support||st.seatRise||st.ride||st.handover||q.b||q.inner||
+    !/^(jalan|lari|berdiri|diam)$/.test(q.m)||!st.move&&!(previous&&previous.stage.move))return P;
+ var clock=st.sceneStart+t,side=q.v?1:st.dir,weight=clamp((travelVelocityAt(q,clock-.07)-travelVelocityAt(q,clock-.18))*side/48,-1.1,1.1);
+ P.ht-=2.6*weight;
+ if(!q.p){
+  if(q.v){P.s1+=4*weight;P.s2+=3*weight}
+  else{P.ua+=5.5*weight;P.ub+=4*weight}
+ }
+ return P;
+}
 function secondaryMotionFor(sc,q,t,T){
- var zero={hair:0,cloth:0,angle:0,bag:0};if(typeof RM!=='undefined'&&RM)return zero;
- var st=q.stage||{},clock=Number(T);if(!Number.isFinite(clock))clock=(sc.s||0)+t;var seed=(q.id||'A').charCodeAt(0)*.71,m=st.move,sample=m?motionSample(q,t):{speed:0,distance:0},sign=m?(m.sign||st.dir||1):(st.dir||1),facing=q.v?1:st.dir||1,local=sign*facing,h=1/30;
- var speed=Math.max(0,Number(sample.speed)||0),acc=0;if(m)acc=(motionSample(q,t+h).speed-motionSample(q,t-h).speed)/(h*2);
- var flow=clamp(speed/105,0,1.5)*local,force=clamp(acc/650,-1.4,1.4)*local,ring=0;
- function stopTail(move,stop){if(!move)return 0;var age=clock-stop;if(age<0||age>1.6)return 0;var peak=move.distance/Math.max(.01,move.duration-(move.rampIn+move.rampOut)/2),strength=clamp(peak/110,0,1.4)*(move.sign||facing)*facing;return strength*Math.exp(-4.4*age)*Math.sin(9.4*age)}
- if(m&&t>=m.start+m.duration)ring=stopTail(m,(st.sceneStart===undefined?sc.s:st.sceneStart)+m.start+m.duration);
- else if(!m||t<m.start){var previous=st.previous,previousScene=st.previousScene;for(var i=0;previous&&previousScene&&i<6;i++){if(previousScene.bg!==sc.bg)break;var pm=previous.stage&&previous.stage.move;if(pm){ring=stopTail(pm,previousScene.s+pm.start+pm.duration);break}var ps=previous.stage;previous=ps&&ps.previous;previousScene=ps&&ps.previousScene}}
- var wind=sc.A?Number(sc.A.wind)||0:0,breeze=wind*(Math.sin(clock*1.3+seed)*.75+Math.sin(clock*2.17+seed*.43)*.25)*facing,step=Math.sin((sample.distance||0)/28*Math.PI*2+seed)*Math.min(1,speed/100),strength=typeof LITE!=='undefined'&&LITE?.5:1;
- return {hair:clamp(-flow*2.5-force*1.4+ring*2.3+step*.65+breeze*2,-5.8,5.8)*strength,
-  cloth:clamp(-flow*.6-force*.45+ring*.9+step*.3+breeze*.75,-2.2,2.2)*strength,
-  angle:clamp(-flow*3.4-force*2.5+ring*4+step*.7+breeze*2.1,-7,7)*strength,
-  bag:clamp(-force*2.9-flow*.45+ring*4+step*1.4+breeze*.5,-7,7)*strength};
+ if(RM)return {hair:0,cloth:0,angle:0,bag:0};
+ var st=q.stage,clock=Number.isFinite(T)?T:sc.s+t,side=q.v?1:st.dir||1,seed=q.id.charCodeAt(0)*.71;
+ var speed=travelVelocityAt(q,clock),early=travelVelocityAt(q,clock-.07),middle=travelVelocityAt(q,clock-.16),late=travelVelocityAt(q,clock-.29);
+ var flow=clamp((speed*.52+early*.48)*side/105,-1.5,1.5),
+  clothForce=clamp((speed-middle)*side/69,-1.4,1.4),
+  hairForce=clamp((early-late)*side/64,-1.4,1.4),
+  bagForce=clamp((middle-late)*side/48,-1.4,1.4);
+ var stopAge=Infinity,stopPower=0;
+ for(var actor=q,i=0;actor&&i<6;i++,actor=actor.stage.previous){
+  var stage=actor.stage,move=stage.move;
+  if(!move||!move.rampOut)continue;
+  var age=clock-stage.sceneStart-move.start-move.duration;
+  if(age<0)continue;
+  stopAge=age;stopPower=clamp(move.distance/Math.max(.01,move.duration-(move.rampIn+move.rampOut)/2)/110,0,1.4)*(move.sign||side)*side;
+  break;
+ }
+ function rebound(delay,decay,rate){
+  var age=stopAge-delay;if(age<=0||age>=1.55)return 0;
+  return stopPower*Math.exp(-decay*age)*Math.sin(rate*age)*smoothUnit((1.55-age)/.28);
+ }
+ var mass=PROP_LOADS[q.p]?PROP_LOADS[q.p][1]:0,turn=st.turn&&t<st.turn.duration?t/st.turn.duration:0;
+ var swivel=turn?motionEasePulse(turn)*st.turn.from*side:0,
+  wind=sc.A?Number(sc.A.wind)||0:0,breeze=wind*(Math.sin(clock*1.3+seed)*.75+Math.sin(clock*2.17+seed*.43)*.25)*side;
+ var strength=LITE?.5:1,hair=-flow*2.2-hairForce*2.2+rebound(.045,4.6,12)*2.1+swivel*2.3+breeze*2;
+ return {hair:clamp(hair,-6.8,6.8)*strength,angle:clamp(hair*1.27,-8,8)*strength,
+  cloth:clamp(-flow*.7-clothForce*.52+rebound(0,6.4,13)*.8+swivel*.68+breeze*.75,-2.6,2.6)*strength,
+  bag:clamp((-flow*.65-bagForce*3.1+rebound(.075,3.8,9.7-mass*2.4)*5+swivel*3.2)*(1-mass*.44)+breeze*.45,-8,8)*strength};
 }
 function renderSecondaryMotion(sc,q,R,state,t,T){
  var force=secondaryMotionFor(sc,q,t,T);
@@ -11468,7 +11502,7 @@ function plantedPivot(q,state,turn,u){
     stage.move||stage.support||stage.activity||stage.partner||!previous||previous.stage.support)return null;
  var floor=BG[stage.bg].g+state.groundDepth,sole=(isCartoonStyle()?6.5:4.5)*state.scale,neutral=M();
  return [0,1].map(function(i){
-  var step=smoothUnit(i?(u-.12)/.52:(u-.57)/.43),offset=groundLeg(neutral,!!i)[0]*state.scale*turn.from;
+  var step=smoothUnit(i?(u-.12)/.45:(u-.57)/.43),offset=groundLeg(neutral,!!i)[0]*state.scale*turn.from;
   var lift=Math.sin(Math.PI*step)*(i?5:3)*state.scale;
   return [stage.x0+offset*(1-2*step),floor-sole-lift];
  });
@@ -11981,6 +12015,14 @@ SCRIPT_EXAMPLES.cinematic=function(){
  if(b)lines.push('6 | taman | senja | '+a+':tenang:diam:bicara:ke_'+b+', '+b+':bingung:diam | sutradara:'+a+':'+b+' | | Kita berangkat sekarang?');
  $('tx').value=lines.join('\n');load();
 };
+SCRIPT_EXAMPLES.motionPolish=function(){
+ var id=Object.keys(CH)[0],actor=id+':netral:';
+ $('tx').value=['4 | taman | siang | '+actor+'jalan:masuk_kiri:tas | statis',
+  '1 | taman | siang | '+actor+'berdiri:tas | statis',
+  '1.6 | taman | siang | '+actor+'berdiri:berbalik:tas | statis',
+  '3 | taman | siang | '+actor+'duduk:tas:pakai_bangku_taman | statis | bangku_taman:kanan:sedang:lantai'].join('\n');
+ load();
+};
 SCRIPT_EXAMPLES.acting=function(){var ids=Object.keys(CH);if(ids.length<2){$('err').textContent='Contoh dialog memerlukan dua karakter.';return}$('tx').value=actingDemoScript(ids[0],ids[1]);load()};
 
 
@@ -12183,7 +12225,7 @@ function scriptGuide(characters){
 
 
  return {
-  guideVersion:175,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:176,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -12249,6 +12291,7 @@ function scriptGuide(characters){
   characterCustomization:{temperament:{values:Object.keys(TEMPERAMENTS),note:'Ubah nama & penampilan > Pembawaan. Simpan; bukan token naskah.'},professions:{presets:Object.keys(PROFESSION_PRESETS),note:'Karakter > Variasi siap pakai > Profesi > Tambah/ganti ID. Unduh panduan setelah mengubah karakter; bukan token naskah.'},styles:['kartun','stick','chibi'],styleNote:'Karakter > Gaya karakter: chibi berkepala besar, badan pendek. Gaya global tersimpan di proyek/HTML/SVG; bukan token naskah.',faceShapes:FACE_SHAPES.slice(),faceNote:'Karakter: wajah/mata/rahang/usia; ciri mengikuti ekspresi/menoleh.',hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),rules:['Karakter > Ubah nama & penampilan > rambut/motif/warna/garis > Simpan karakter.','Rambut mengikuti kepala; hijab menutupnya. Peci/topi/botak tersedia.','Pakaian: kerah/kantong/kancing/resleting, motif batik/garis/sport.','Tampilan di panel Karakter, disimpan di proyek/HTML/database. Naskah memakai nama/ID.']},
   subtitles:{enabledIn:'Simpan, buka & panduan AI > Tampilkan subtitle',styleSetting:'Gaya subtitle',styles:{shorts:'Potongan singkat hingga lima kata, maksimal dua baris; teks putih dengan garis luar gelap, kata penting kuning, pop singkat.',kotak:'Kotak gelap klasik dengan teks utuh bergantian, maksimal dua baris.'},emphasis:'Tandai **kata penting** di kolom narasi. Penanda tidak tampil. Jika potongan tidak memiliki penanda, satu kata dipilih otomatis dari kata isi/angka.',timing:'Waktu mengikuti bobot baca dan tanda baca selama scene asli. Rangkaian aksi tidak mengulang halaman. Bukan sinkron kata terhadap voice-over. Potongan tidak diselingi layar kosong.',authoring:'Gunakan kalimat ringkas dan durasi cukup. Panel memberi tahu jika rata-rata potongan terlalu singkat; semua kata tetap dipertahankan.',position:'Atas/tengah/bawah adalah preferensi; posisi menyesuaikan agar mengurangi tertutupnya wajah/kaki dan menjaga area aman.',motion:'Pop memakai waktu proyek yang sama untuk preview/ekspor; Kurangi gerakan atau mode hemat menampilkan teks stabil.',persistence:'Pilihan gaya/posisi disimpan dalam proyek dan HTML portabel.'},
   naturalLocomotion:{version:175,automatic:true,motions:['jalan','lari','langkah_kecil','jalan_mundur','langkah_samping'],rules:['Ayun kaki berbasis jarak dengan awal/akhir halus; langkah pendek/mundur/samping mempertahankan titik tujuan.','Jalan tampak samping: pinggul merendah ringan saat menerima berat; lengan/siku mengikuti fase dengan sedikit keterlambatan, kepala mengimbangi. Rute kedalaman tetap memakai solver sebelumnya.','Tempo, ekspresi, beban, jalur dan format naskah lama dipertahankan. Tidak ada ID atau token baru.','Preview, seek dan ekspor memakai waktu deterministik yang sama.']},
+  motionOverlap:{version:197,automatic:true,rules:['Kepala dan lengan bebas merespons perubahan kecepatan dengan sedikit penundaan. Tangan yang membawa barang atau mengerjakan kontak tetap memakai pose genggam.','Rambut, pakaian dan tas merespons pada waktu yang berbeda saat berhenti dan berputar. Tas lebih berat berayun lebih lambat.','Efek tambahan mengikuti pilihan Kurangi gerakan. Waktu yang sama menghasilkan pose dan ayunan yang sama saat timeline dilompat atau video diekspor.']},
   motionWeight:{version:196,automatic:true,rules:['Lari menahan beban sebelum langkah pertama dan meredakannya saat mengerem.','Mengambil barang berat yang dikenal menambahkan tekanan bahu dan tekukan ringan ketika kontak sedang terbentuk.','Bangun dari lantai melewati tumpuan tangan, jongkok, dan perpindahan berat ke kaki sebelum meluruskan badan.']},
   motionContinuity:{version:195,automatic:true,rules:['Langkah akhir berjalan atau berlari tampak samping pada jalur datar meletakkan satu kaki sebelum kaki lainnya berhenti.','Perintah berbalik, hadap_kiri, atau hadap_kanan dari posisi berdiri memindahkan tumpuan satu kaki pada satu waktu.','Tumpuan kursi dan aktivitas kontak memakai pemecah kontak yang sama.']},
   motionTimingWeight:{version:176,automatic:true,rules:['Ramp awal dan akhir memakai kecepatan quintic dengan integral jarak yang sama; tujuan, durasi, solver kontak dan format naskah tetap.','Blend bobot langkah lebih halus; pose jatuh/bangun memakai easing quintic pada fase non-impak, dan redaman jatuh selesai sebelum akhir siklus.','Ayunan barang satu tangan mereda menurut beban terdaftar; barang dua tangan mempertahankan solver sebelumnya. Tidak menambah ID atau token.']},
