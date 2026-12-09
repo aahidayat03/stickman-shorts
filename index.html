@@ -27,7 +27,8 @@ button{font-weight:800;background:var(--bt);border:1px solid var(--bd);border-ra
 button.p{background:var(--ac);border-color:var(--ac);color:#0d1a08}button.on{outline:3px solid var(--ac)}
 .export-link{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 14px;border:1px solid var(--bd);border-radius:12px;background:var(--bt);color:var(--tx);font-weight:800;text-align:center;text-decoration:none;touch-action:manipulation}
 .export-link[download]{background:var(--ac);border-color:var(--ac);color:#0d1a08}
-#exportResult[hidden]{display:none}
+#exportResult[hidden],#serverRender[hidden],#serverRender [hidden]{display:none}
+#serverRender{margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--bd)}
 select,input[type=text]{background:var(--bt);border:1px solid var(--bd);border-radius:12px;padding:11px;min-height:46px;flex:1;min-width:0}
 textarea{width:100%;min-height:150px;background:var(--bt);border:1px solid var(--bd);border-radius:12px;padding:10px;font:500 13px/1.45 ui-monospace,Menlo,monospace}
 input[type=range]{width:100%}input[type=color]{width:46px;height:40px;padding:2px;border:1px solid var(--bd);border-radius:8px;background:var(--bt)}label{display:flex;align-items:center;gap:6px;font-size:13px}.cd{border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:var(--bt)}.ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ca{margin-left:auto;display:flex;gap:4px}.ca button{padding:6px 10px;min-height:38px}.cr{font:500 11px/1.4 ui-monospace,monospace;color:var(--mut);margin-top:4px;word-break:break-all}.ss{flex:1;min-width:0;min-height:38px;padding:4px 6px;font-size:13px}.dd{width:70px;min-height:38px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);padding:4px 6px}
@@ -1186,7 +1187,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V192</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V193</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="1000" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -1201,6 +1202,12 @@ self.onmessage=async function(event){
 </section>
 <div id="exportPanel" class="cd" aria-label="Ekspor video">
 <h3>Ekspor video</h3>
+<section id="serverRender" aria-label="Render server" hidden="">
+<div class="row"><button id="serverRenderStart" class="p" type="button">Render Full HD di server</button><a id="serverRenderDownload" class="export-link" hidden="">Unduh MP4</a></div>
+<progress id="serverRenderProgress" max="100" value="0" style="width:100%" hidden=""></progress>
+<p id="serverRenderStatus" class="mut" role="status" aria-live="polite">Naskah, pengaturan dan audio proyek dikirim ke server. Hasil 1080 × 1920 pada 30 fps tersedia untuk diunduh selama satu jam.</p>
+<p class="mut"><a href="#openProject">Buka proyek (.json) dari perangkat</a></p>
+</section>
 <p id="exportDeviceNote" class="mut" role="status" hidden=""></p>
 <details id="exportFileOptions"><summary>Resolusi &amp; format</summary><a id="exportDesktopLink" href="#downloadProject" class="mut" hidden="">Ekspor 1080p di komputer: unduh proyek</a><div class="row"><select id="exportSize" aria-label="Resolusi video"><option value="360">360 × 640 (ringan)</option><option value="720" selected="">720 × 1280 (HD)</option><option value="1080">1080 × 1920 (Full HD)</option></select><select id="exportFormat" aria-label="Format video"></select><select id="exportFps" aria-label="Frame rate video"><option value="30">30 fps (lebih stabil)</option><option value="60">60 fps (lebih berat)</option></select></div>
 </details>
@@ -12099,7 +12106,7 @@ function scriptGuide(characters){
 
 
  return {
-  guideVersion:171,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:172,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -12139,6 +12146,7 @@ function scriptGuide(characters){
    expressionTimeline:{maximumExpressions:3,template:'ekspresi1@detik>ekspresi2@detik>ekspresi3',example:'kaget@1.5>bingung@3>lega',rules:['@ menyatakan waktu akhir ekspresi dalam detik relatif terhadap awal scene.','Waktu peralihan >0, naik berurutan, <durasi scene.','Tanpa @: sisa durasi dibagi rata.','Ekspresi terakhir sampai akhir scene, tanpa @.','Untuk intensitas atau campuran, lihat advancedFacialAnimation.']}
   },
   objectSyntax:{template:'nama_objek[:posisi][:ukuran][:lantai|meja|dinding][:depan]',reference:'allowedValues.objects',listSeparator:',',positions:['kiri','tengah','kanan','atas'],sizes:{kecil:0.5,sedang:0.8,besar:1.2,raksasa:1.9},defaultSize:'sedang',sizeBasis:'Ukuran sedang mengikuti kalibrasi fisik tiap aset terhadap orang dewasa normal; lihat objects[].placement.mediumWidth/mediumHeight pada database. Ukuran tetap ketika kamera berubah; skala bukan token naskah.',calibratedMediumHeights:Object.fromEntries(Object.keys(OBJECT_PROPORTIONS).map(function(id){return [id,OBJECT_PROPORTIONS[id]*.8]})),depan:'Objek dirender di depan karakter; dapat menutupi tubuh atau wajah.',placement:{default:'Otomatis: benda tanah di lantai; benda kecil pada meja terdekat yang cukup lebar/kosong; perlengkapan dinding dipasang di dinding pada latar dalam ruang.',overrides:['lantai','meja','dinding'],wallItems:Object.keys(WALL_PLACEMENTS),rules:['Pilih maksimal satu opsi lantai/meja/dinding; jangan gabung dengan atas.','kiri/tengah/kanan adalah posisi pilihan. Benda meja/dinding dapat bergeser agar muat dan tidak bertumpuk; ukuran pilihan tetap.','meja hanya untuk benda meja yang cocok; harus ada meja dekat yang cukup lebar dan kosong. Jika tidak, naskah ditolak dengan pesan baris.','Tanpa meja eksplisit, benda yang tidak muat tetap utuh di lantai di samping meja; indikator di bawah animasi menjelaskan. Besarkan meja atau kurangi barang untuk merapikan.','Kompor hanya menerima panci/wajan/makanan/peralatan masak yang sesuai. Benda lain tidak otomatis dipasang pada kompor.','Kalender, jam besar, cermin besar, AC/kipas dinding, pemanas air, CCTV, mesin absensi, rak dinding, jendela, akuarium dinding dan pot gantung otomatis di dinding dalam ruang. Di luar ruang gunakan dinding hanya bila ada dinding yang masuk akal; otomatis tetap di lantai dengan catatan.','jam_weker dan lampu_meja berada di meja, cermin_rias berkaki dan kursi_gantung berangka tetap di lantai.','Objek latar yang sudah digambar mempertahankan posisi; area meja yang dipakainya ikut dihitung.','atas berarti ilustrasi melayang, bukan di atas meja.']},notes:['Tanpa posisi: posisi pilihan di kanan. Penempatan otomatis mempertimbangkan lantai, meja dan dinding.','atas membuat objek melayang; cocok untuk simbol ide/tanya/centang/hati_besar.','Mulai dengan sedang untuk ukuran fisik normal. kecil/besar/raksasa sengaja mengubah ukuran; jangan memakai raksasa untuk uang/HP/barang genggam tanpa kebutuhan cerita. Furnitur/kendaraan: kiri/kanan.', 'Sapi dan kuda dewasa lebih besar dari anaknya. Simbol ekspresi memakai ukuran grafis; bukan benda berskala fisik. Latar memakai perspektif dan furnitur bawaan; tempat duduk/meja interaksi menyesuaikan kontak karakter.','Target cocok terdekat dipilih otomatis; pakai_ID_OBJEK memilih target tersedia.', 'Komputer/benda kecil berbagi ruang meja menurut lebar dan ruang kosong; panci dapat di kompor yang sesuai. Hindari meja dan kompor bertumpuk.','Saat mengetik dengan kursi dan komputer di atas meja, tinggi meja serta kedekatan kursi disesuaikan ke jangkauan karakter. Lebar meja dan ukuran komputer tetap; setelan bertahan pada latar dan identitas furnitur yang sama. Ukuran objek lain tetap mengikuti kecil/sedang/besar/raksasa.','Objek hewan memiliki opsi gerakan tambahan sesuai animalActors; objek biasa tidak memakai opsi gerakan hewan.']},
+  serverExport:{availability:'Pada aplikasi yang dibuka melalui server render.',format:'MP4 (H.264/AAC), 1080 × 1920, 30 fps.',maximumSeconds:120,workflow:'Kirim naskah dan audio, tunggu render server, lalu unduh hasil.'},
   audioSync:{input:'Unggah MP3/WAV/M4A di panel Audio & sinkron mulut.',maximumFileBytes:8388608,maximumDurationSeconds:120,tracks:1,
    selection:'Pilih karakter atau Karakter bertoken bicara. Offset = detik mulai proyek; volume = keluaran.',
    behavior:'Mulut mengikuti volume dan menutup saat jeda; tanpa analisis fonem/TTS.',
@@ -12439,5 +12447,68 @@ if(renderImage){renderImage.onload=null;renderImage.onerror=null;renderImage.src
 canvas.remove();preparedAudio=null;if(wake)try{await wake.release()}catch(e){}locked.forEach(function(pair){pair[0].inert=pair[1]});running=false;play=false;T=savedT;frame(T);exportLabel();$('exportStart').disabled=false;$('exportSize').disabled=false;select.disabled=false;$('exportFps').disabled=!/^(offline|software)-mp4$/.test(select.value);$('exportCancel').hidden=true;StickmanRecovery.finish();
 }
 };
+})();
+
+/* Server jobs are available when this app is served by the render host. */
+(function(){
+ if(!document.documentElement.hasAttribute('data-render-server'))return;
+
+ var section=$('serverRender'),start=$('serverRenderStart'),download=$('serverRenderDownload');
+ var status=$('serverRenderStatus'),progress=$('serverRenderProgress'),job='',storageKey='stickman_server_render';
+ section.hidden=false;
+ $('exportStart').classList.remove('p');
+ $('exportStart').setAttribute('aria-label','Ekspor di perangkat');
+
+ function remember(id){
+  job=id;
+  try{if(id)localStorage.setItem(storageKey,id);else localStorage.removeItem(storageKey)}catch(e){}
+ }
+ function end(message){
+  remember('');start.disabled=false;download.hidden=true;progress.hidden=true;
+  download.removeAttribute('href');download.removeAttribute('download');
+  status.textContent=message;
+ }
+ function setDownload(data){
+  start.disabled=false;progress.hidden=true;
+  download.href=data.download;download.download='stickman-full-hd.mp4';download.hidden=false;
+  status.textContent='Video Full HD siap diunduh.';
+  var id=job,remaining=Math.max(0,data.expires-Date.now());
+  setTimeout(function(){if(job===id)end('Masa unduh sudah habis. Mulai render lagi untuk membuat video baru.')},remaining);
+ }
+ async function watch(){
+  try{
+   var response=await fetch('/api/render/'+job,{cache:'no-store'});
+   if(response.status===404){end('Hasil render sudah tidak tersedia. Mulai render ulang.');return}
+   if(!response.ok)throw Error('Status render belum bisa dibaca.');
+   var data=await response.json();
+   if(data.status==='ready'){setDownload(data);return}
+   if(data.status==='failed'){end(data.error);return}
+   progress.hidden=data.status==='queued';
+   progress.value=data.progress;
+   status.textContent=data.status==='queued'?'Menunggu giliran render…':
+    'Server sedang merender '+data.progress+'%. Kamu bisa kembali ke halaman ini untuk mengunduh hasilnya.';
+  }catch(e){status.textContent='Koneksi terputus. Status render akan dicek kembali.'}
+  setTimeout(watch,1500);
+ }
+ start.onclick=async function(){
+  if(!$('tx').value.trim()){status.textContent='Isi naskah dulu sebelum memulai render.';return}
+  start.disabled=true;
+  download.hidden=true;
+  progress.hidden=true;progress.value=0;
+  remember('');
+  status.textContent='Mengirim proyek ke server…';
+  try{
+   await SpeechTrack.ready();
+   var project=StickmanRecovery.snapshot();
+   project.audio=SpeechTrack.portable();
+   var response=await fetch('/api/render',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(project)});
+   var data=await response.json();
+   if(!response.ok){end(data.error);return}
+   remember(data.id);void watch();
+  }catch(e){end('Proyek belum bisa dikirim. Periksa koneksi lalu coba lagi.')}
+ };
+
+ try{job=localStorage.getItem(storageKey)||''}catch(e){}
+ if(/^[a-f0-9]{32}$/.test(job)){start.disabled=true;void watch()}
 })();
 </script></body></html>
