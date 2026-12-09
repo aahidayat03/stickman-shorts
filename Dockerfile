@@ -7,8 +7,8 @@ ENV NODE_ENV=production \
     REQUIRE_RENDER_LOGIN=1
 
 WORKDIR /app
-COPY package.json package-lock.json ./
-COPY index.html render-server.mjs render-video.mjs ./
+COPY --chmod=644 package.json package-lock.json ./
+COPY --chmod=644 index.html render-server.mjs render-video.mjs ./
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates chromium ffmpeg fonts-liberation fonts-noto-core \
     && rm -rf /var/lib/apt/lists/* \
