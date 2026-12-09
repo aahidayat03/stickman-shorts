@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V180 — Emotional Body Language
+
+- Bedakan bahasa tubuh sedih, bangga, gugup, dan marah pada pose, bahu, kepala, lengan, dan langkah. Intensitas ekspresi memengaruhi kekuatan postur.
+- Baurkan perubahan postur sepanjang cue lama maupun baru. Pose duduk mendapat aksen ringan melalui jalur kontak kursi yang sama.
+- Sinkronkan database aset V1 dan Panduan AI V159. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan uji pose terarah.
+
 ## V179 — Advanced Facial Animation
 
 - Tambahkan tiga tingkat intensitas untuk 40 preset. Gunakan `~halus`, `~normal`, atau `~kuat` pada cue ekspresi. Naskah lama memakai intensitas normal.
