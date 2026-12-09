@@ -1,0 +1,7 @@
+*
+!package.json
+!package-lock.json
+!index.html
+!render-server.mjs
+!render-video.mjs
+!Dockerfile

@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import { ProjectError, renderVideo } from './render-video.mjs';
 
@@ -12,11 +12,27 @@ const port = Number(process.env.PORT || 3000);
 const maxUpload = 13 * 1024 * 1024;
 const retention = 60 * 60 * 1000;
 const maxQueue = 4;
+const renderUsername = process.env.RENDER_USERNAME || 'admin';
+const renderPassword = process.env.RENDER_PASSWORD;
+if (process.env.REQUIRE_RENDER_LOGIN === '1' && !renderPassword) {
+    throw new Error('Isi RENDER_PASSWORD di pengaturan hosting sebelum membuka layanan render.');
+}
+const expectedLogin = renderPassword ? digest(`${renderUsername}:${renderPassword}`) : null;
 const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const web = html.replace('<html lang="id">', '<html lang="id" data-render-server>');
 const jobs = new Map();
 const queue = [];
 let occupied = false;
+
+function digest(value) {
+    return createHash('sha256').update(value).digest();
+}
+
+function allowsRequest(request) {
+    if (!expectedLogin) return true;
+    const match = /^Basic ([a-z0-9+/=]+)$/i.exec(request.headers.authorization || '');
+    return !!match && timingSafeEqual(expectedLogin, digest(Buffer.from(match[1], 'base64')));
+}
 
 function respond(response, status, data) {
     response.writeHead(status, {
@@ -98,6 +114,13 @@ function jobStatus(job) {
 
 async function handle(request, response) {
     const path = new URL(request.url, 'http://localhost').pathname;
+    if (request.method === 'GET' && path === '/healthz') {
+        return respond(response, 200, { status: 'ok' });
+    }
+    if (!allowsRequest(request)) {
+        response.setHeader('WWW-Authenticate', 'Basic realm="Stickman Render", charset="UTF-8"');
+        return respond(response, 401, { error: 'Masuk untuk membuka layanan render.' });
+    }
     if (request.method === 'GET' && (path === '/' || path === '/index.html')) {
         response.writeHead(200, {
             'Content-Type': 'text/html; charset=utf-8',

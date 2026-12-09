@@ -4,6 +4,7 @@
 
 - Tambahkan antrean render proyek di server dan unduhan MP4 1080 × 1920 pada 30 fps. Gambar dirender dengan mesin animasi yang sama di Chromium, lalu FFmpeg membuat MP4 H.264 dan audio AAC bila proyek memuat audio.
 - Simpan akses ke hasil terakhir dalam browser agar status dan unduhan muncul kembali setelah tab ditutup. Hasil berlaku selama satu jam pada proses server yang sama.
+- Sertakan image Docker dengan Chromium dan FFmpeg serta konfigurasi login untuk layanan hosting render.
 - Sinkronkan Panduan AI V172. Uji alur unggah, render setelah tab ditutup, unduhan, dan penanganan proyek tanpa adegan menggunakan Chromium.
 
 ## V192 — Ekspor Full HD di HP
