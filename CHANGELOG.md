@@ -1,5 +1,21 @@
 # Riwayat perubahan Stickman Shorts
 
+## V218 — Timeline dan ekspor pada waktu yang sama
+
+- Geser timeline per frame 30 fps. Ujung kanan tetap menampilkan waktu akhir proyek, termasuk naskah yang berakhir di antara dua frame.
+- Pakai pemetaan waktu proyek yang sama untuk timeline dan ekspor MP4. Periksa pijakan serta posisi HP pada pratinjau, seek, dan ekspor 720p/30 fps.
+- Sinkronkan Panduan AI V197 dan database aset V1. Chromium lulus 87 naskah resmi dan 8 skenario tambahan.
+
+## V217 — Peralihan bobot saat jatuh dan mendekati kasur
+
+- Haluskan persiapan, benturan, dan pemulihan. Lengan mencari permukaan tanpa mendorong pinggul kembali ke atas saat siku menekuk.
+- Gunakan satu langkah pendek saat karakter hanya perlu mendekati kasur dalam arah kedalaman.
+
+## V216 — Tumpuan di lantai, kursi, dan kasur
+
+- Pindahkan tumpuan ke telapak kaki saat bangun dari lantai. Pakai pijakan yang terjangkau pada kursi tinggi, lalu angkat telapak saat beralih ke lantai.
+- Turunkan kaki ke lantai sebelum berdiri dari kasur. Kembalikan skala karakter saat turun jika tubuh diperkecil agar muat saat berbaring.
+
 ## V215 — Genggam, lepas, dan kembali
 
 - Mulai mengangkat benda setelah genggaman mencapai titik kontak. Pertahankan titik penempatan sampai benda ditopang permukaan.
