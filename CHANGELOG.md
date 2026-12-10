@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V209 — Genggaman setelah pindah tangan
+
+- Mulai peralihan tampak depan dan samping dari tangan penerima setelah `pindah_tangan`. Sambungkan sudut dan ukuran gelas atau HP mengikuti tangan tersebut selama peralihan.
+- Sinkronkan Panduan AI V188 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan uji titik genggam, ukuran, pergantian tampak, pindah tangan dua kali, serta seek.
+
 ## V208 — Pose terbaca di adegan singkat
 
 - Sesuaikan tempo lambaian, tunjuk, angkat tangan, angguk, dan geleng pada scene singkat. Percepat sambungan dari pose diam agar gerak sempat terlihat sebelum scene selesai.
