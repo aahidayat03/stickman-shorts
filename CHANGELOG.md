@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V211 — Bangun, putar, lalu melangkah
+
+- Jadwalkan putaran berdiri setelah tubuh bangun dari kursi. Tahan kaki sebelum putaran dan mulai berjalan setelah posisi menghadap stabil. Jarak berjalan mengikuti waktu yang tersisa.
+- Sinkronkan Panduan AI V190 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, serta uji arah balik setelah duduk, scene singkat, putar di tempat, dan seek.
+
 ## V210 — Waktu yang cukup untuk duduk
 
 - Ukur waktu mendekati kursi dan menurunkan tubuh sebelum menjadwalkan pose duduk. Scene yang terlalu singkat hanya memulai pendekatan atau mempertahankan posisi berdiri, dengan keterangan di pratinjau.
