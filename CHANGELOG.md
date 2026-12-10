@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V228 — Reaksi kembali rileks
+
+- Redakan sorot mata, putaran kepala, dan tegangan bahu secara bertahap. Akhiri reaksi kaget tanpa sentakan bahu kedua saat ekspresi berganti menjadi lega.
+- Pertahankan fase reaksi saat adegan atau rangkaian gerakan terbagi. Sinkronkan Panduan AI V207 dan database aset V1.
+
+## V227 — Peralihan ekspresi singkat
+
+- Sambungkan kelopak, alis, arah tatap, dan mulut saat dua ekspresi muncul berdekatan. Biarkan sisa ekspresi pertama mereda sambil ekspresi berikutnya mulai.
+
+## V226 — Urutan reaksi tanpa dialog
+
+- Gerakkan mata lebih dulu, lalu kepala dan bahu ke arah tatapan. Pakai urutan yang sama dari tampak depan dan samping, serta pertahankan arah `melirik_kiri` dan `melirik_kanan` dari naskah.
+
 ## V225 — Ruang siku di tepi meja
 
 - Pilih arah tekukan siku yang memberi ruang di tepi meja saat mengambil atau menaruh benda, termasuk pada tampak depan.
