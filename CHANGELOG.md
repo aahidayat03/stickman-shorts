@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V231 — Fokus berpindah dan kembali rileks
+
+- Teruskan respons saat isyarat yang sama melewati sambungan adegan. Jika sumber isyarat berganti sisi, arah mata berpindah lebih dulu, lalu kepala dan bahu menyusul.
+- Saat beberapa orang memberi isyarat bersamaan, dahulukan lawan yang dituju melalui `ke_ID`. Pengamat lain merespons lebih pelan dan lebih singkat. Sinkronkan Panduan AI V210 dan database aset V1.
+
+## V230 — Kepala dan bahu menyusul
+
+- Mata pengamat bergerak dulu, disusul kepala dan sedikit gerak bahu. Terapkan pada tampak depan dan samping, termasuk ketika pengamat harus menoleh melawan arah awal badan.
+
+## V229 — Pengamat merespons gerak yang terlihat
+
+- Picu lirikan setelah lambaian, tunjuk, atau angkat tangan mulai terlihat. Biarkan reaksi singkat selesai setelah isyarat berakhir. Pertahankan fokus saat berdialog, mengerjakan tugas, atau mengikuti lirikan dari naskah.
+
 ## V228 — Reaksi kembali rileks
 
 - Redakan sorot mata, putaran kepala, dan tegangan bahu secara bertahap. Akhiri reaksi kaget tanpa sentakan bahu kedua saat ekspresi berganti menjadi lega.

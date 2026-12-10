@@ -1186,7 +1186,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V228</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V231</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11195,6 +11195,7 @@ function planScenes(scenes){
  var scrollOffset=0;scenes.forEach(function(sc){sc.off=scrollOffset;var leader=sc.cs[0],move=leader&&leader.stage.move;scrollOffset+=move&&move.virtual?move.distance:sc.sp*sc.d});
  AnimalActors.plan(scenes);
  scenes.forEach(function(sc){sc.cs.forEach(function(q){planRouteLanding(q);planRouteDeparture(sc,q)})});
+ scenes.forEach(planGestureSignals);
  planCameraFrames(scenes);
 }
 // Distance-driven steps and smooth velocity profiles share the same clock as SVG rendering and export.
@@ -11725,6 +11726,8 @@ function bindExpressionEvents(sc,q){
  var st=q.stage,old=st.previous,offset=q.expressionOffset||0,previous=st.previousScene,
   events=(old&&old.stage.expressionEvents||[]).filter(function(event){return event.time>=sc.s-EXPRESSION_EVENT_WINDOW;}),
   before=old&&old.e[seg(old,Math.max(0,previous.d-1e-7))[0]];
+ var keepStance=old&&old.m!=='duduk'&&livingIdleEligible(old)&&!old.stage.move&&!st.move&&!st.seatRise;
+ st.quietStart=keepStance?old.stage.quietStart:sc.s+st.ready;
  q.e.forEach(function(name,i){
   var local=(i?q.tb[i-1]:0)-offset;
   if(local<-1e-7||local>=sc.d-1e-7||name===(i?q.e[i-1]:before))return;
@@ -11763,13 +11766,75 @@ function silentReactionProfile(name){
  if(/^(lega|tenang|sedih|kecewa)$/.test(name))return SILENT_BEATS.relief;
  return /^melirik_/.test(name)?SILENT_BEATS.glance:null;
 }
-function silentBeat(q,t){
+function visibleGesture(q){
+ return /^(melambai|menunjuk|angkat_tangan)$/.test(q.m)&&!q.inner&&!q.monologue&&!q.stage.preparationOnly&&!q.stage.partner;
+}
+/* A split extends the original signal. Its final duration also determines the release. */
+var GESTURE_SIGNAL_TAIL=1.6;
+function planGestureSignals(sc){
+ var previous=sc.previousScene,sources=sc.cs.filter(visibleGesture),end=sc.s+sc.d,
+  signals=(previous&&previous.gestureSignals||[]).filter(function(signal){return signal.end+GESTURE_SIGNAL_TAIL>sc.s});
+ sources.forEach(function(source){
+  var st=source.stage,old=st.previous,signal=old&&old.stage.gestureSignal,threshold=source.m==='angkat_tangan'?.16:.13,
+   start=sc.s+st.ready+Math.max(0,threshold/compactGestureRate(source)-(st.actionOffset||0));
+  if(!signal||old.m!==source.m||old.target!==source.target||st.ready>.05){
+   var audience=Object.create(null),at=clamp(start-sc.s,0,sc.d),position=actorPosition(source,at);
+   var observers=sc.cs.filter(function(q){return q!==source&&livingIdleEligible(q)&&q.response!=='pasif'&&(!q.target||q.target===source.id)});
+   observers.sort(function(a,b){return Math.abs(actorPosition(a,at)-position)-Math.abs(actorPosition(b,at)-position)||a.id.localeCompare(b.id)});
+   observers.forEach(function(q,index){
+    var peerX=actorPosition(q,at),distance=Math.abs(peerX-position),addressed=q.target===source.id||source.target===q.id;
+    if(!q.target&&sources.some(function(other){
+     if(other===source||other===q||other.b)return false;
+     var direct=other.target===q.id;
+     if(direct!==addressed)return direct;
+     var otherDistance=Math.abs(actorPosition(other,at)-peerX);
+     return otherDistance<distance||otherDistance===distance&&other.id<source.id;
+    }))return;
+    var primary=addressed||!source.target&&!index,style=characterTemperament(q.id);
+    audience[q.id]={lag:(primary?.09:.23+Math.min(index,3)*.06)+style.delay,
+     strength:(primary?1:.46)*style.amplitude,hold:primary?1.05:.7};
+   });
+   signal={id:source.id,start:start,end:end,audience:audience,last:source};
+  }
+  signal.end=end;signal.last=source;st.gestureSignal=signal;
+  if(!signals.includes(signal))signals.push(signal);
+ });
+ sc.gestureSignals=signals;
+}
+function addGestureReaction(sc,q,t,dir,gate,result){
+ if(q.response==='pasif'||!sc.gestureSignals||!sc.gestureSignals.length)return;
+ var clock=sc.s+t,eyeControl=expressionBlend(q,t,function(n){return {manual:/^(melirik_.*|tidur)$/.test(n)?1:0}},function(){return .28}),gaze=1-eyeControl.manual;
+ if(!gaze)return;
+ var x=actorPosition(q,t),eye=0,look=0,head=0,yaw=0,tilt=0,body=0,lean=0,shrug=0,turn=0;
+ sc.gestureSignals.forEach(function(signal){
+  var observer=signal.audience[q.id],span=signal.end-signal.start;
+  if(!observer||span<=0)return;
+  var age=clock-signal.start-observer.lag;
+  if(age<=0||age>2.2)return;
+  var source=sc.cs.find(function(p){return p.id===signal.id})||signal.last;
+  if(isDialogueSpeaker(source))return;
+  var at=source.stage.sceneStart===sc.s?t:source.stage.duration,towards=clamp((actorPosition(source,at)-x)/55,-1,1),
+   hold=clamp(span,.33,observer.hold),strength=observer.strength*gate*gaze*clamp((span+.38)/.68,.55,1),
+   yawRange=q.v?.46:towards*dir>0?.25:.81,
+   eyes=reactionWeight(age,[0,.17,hold,.32])*strength,
+   neck=reactionWeight(age,[.18,.27,hold+.16,.38])*strength,
+   shoulders=reactionWeight(age,[.36,.26,hold+.29,.4])*strength;
+  eye+=eyes;look+=towards*.86*eyes;
+  head+=neck;yaw+=towards*yawRange*neck;tilt+=towards*1.6*neck;
+  body+=shoulders;lean+=towards*1.05*shoulders;shrug+=.65*shoulders;turn+=towards*.105*shoulders;
+ });
+ var eyeKeep=1-clamp(eye,0,1),headKeep=1-clamp(head,0,1),bodyKeep=1-clamp(body,0,1);
+ result.look=result.look*eyeKeep+look;result.lookWeight=result.lookWeight*eyeKeep+eye;result.down*=eyeKeep;
+ result.yaw=clamp(result.yaw*headKeep+yaw,-.92,.92);result.tilt=result.tilt*headKeep+tilt;
+ result.lean=result.lean*bodyKeep+lean;result.shoulder=result.shoulder*bodyKeep+shrug;result.turn=result.turn*bodyKeep+turn;
+}
+function silentBeat(sc,q,t,dir){
  var st=q.stage,old=st.previous,previous=st.previousScene,
   seated=q.m==='duduk',before=old&&old.stage.support,
   sameSeat=old&&old.m==='duduk'&&(!st.support&&!before||st.support&&before&&st.support.assetKey===before.assetKey&&st.support.x===before.x&&st.support.y===before.y),
-  continued=old&&livingIdleEligible(old)&&!old.stage.move&&(!seated||sameSeat&&restProgress(old,previous.d)>.98),
-  gate=continued?1:ex(t-st.ready,.27);
- if(seated&&!continued)gate*=ex(restProgress(q,t)-.71,.29);
+  sameSeatedPosture=seated&&sameSeat&&livingIdleEligible(old)&&!old.stage.move&&restProgress(old,previous.d)>.98,
+  start=st.quietStart===undefined?sc.s+st.ready:st.quietStart,gate=ex(sc.s+t-start,.27);
+ if(seated)gate=sameSeatedPosture?1:ex(t-st.ready,.27)*ex(restProgress(q,t)-.71,.29);
  var result={look:0,lookWeight:0,down:0,yaw:0,tilt:0,lean:0,shoulder:0,turn:0};
  if(!gate)return result;
  visitExpressionEvents(q,t,EXPRESSION_EVENT_WINDOW,.24,function(event,age,weight){
@@ -11787,6 +11852,7 @@ function silentBeat(q,t){
   result.shoulder+=beat.shrug*body;
   result.turn+=direction*.13*body;
  });
+ addGestureReaction(sc,q,t,dir,gate,result);
  return result;
 }
 function applySilentBeat(q,P,beat,dir,weight){
@@ -11806,7 +11872,7 @@ function actorCore(sc,q,t,globalTime){
  emotionalSeat(q,P,t);applyEmotionalResidue(q,P,memory,quiet);
  var facing=conversationFacing(sc,q,t,attention),dialogue=conversationGesture(sc,q,t,attention,facing);if(facing&&!q.v&&q.m!=='duduk')dir=facing.dir;var response=listeningResponse(q,dialogue,attention,t,facing);if(dialogue){dialogue.response=response;prepareListenerGesture(q,dialogue,response,t)}applyConversationPose(q,P,dialogue);applyDialogueStroke(q,P,dialogue);applyListeningResponse(q,P,response);socialBodyPose(q,P,t);var petFocus=PetInteraction.pose(sc,q,P,t);
  applyLivingIdle(q,P,t,globalTime,characterStyle,dialogue,facing);
- var silent=quiet?silentBeat(q,t):null;
+ var silent=quiet?silentBeat(sc,q,t,dir):null;
  if(basis&&!carryJoin){
   var duration=poseJoinDuration(q,basis);
   var contactDuration=Math.min(.45,st.seatRise?st.seatRise.duration:st.postureJoin||.45);
@@ -11946,7 +12012,7 @@ function attentionFor(sc,q,t,skipPrevious){
    target=ensemble.target;listener=true;delay=.19+ensemble.lag;
   }else ensemble=null;
  }
- if(!target&&(!q.p||carryCanGesture(q)||workingBack(q))&&!isDialogueSpeaker(q)){var active=sc.cs.filter(function(p){return p!==q&&!p.inner&&((SpeechTrack.has()?SpeechTrack.isSpeaker(p):p.b)||/^(menunjuk|melambai|angkat_tangan)$/.test(p.m))});if(active.length&&(/^(berdiri|diam|duduk)$/.test(q.m)||workingBack(q))){active.sort(function(a,b){return (q.target?(a.id===q.target?-10000:0)-(b.id===q.target?-10000:0):0)+Math.abs(actorPosition(a,t)-actorPosition(q,t))-Math.abs(actorPosition(b,t)-actorPosition(q,t))});target=active[0];listener=true;delay=.22+(q.id.charCodeAt(0)%3)*.05}}
+ if(!target&&(!q.p||carryCanGesture(q)||workingBack(q))&&!isDialogueSpeaker(q)){var active=sc.cs.filter(function(p){return p!==q&&!p.inner&&(isDialogueSpeaker(p)||visibleGesture(p)&&(RM||!livingIdleEligible(q)))});if(active.length&&(/^(berdiri|diam|duduk)$/.test(q.m)||workingBack(q))){active.sort(function(a,b){return (q.target?(a.id===q.target?-10000:0)-(b.id===q.target?-10000:0):0)+Math.abs(actorPosition(a,t)-actorPosition(q,t))-Math.abs(actorPosition(b,t)-actorPosition(q,t))});target=active[0];listener=true;delay=.22+(q.id.charCodeAt(0)%3)*.05}}
  if(!target&&(isDialogueSpeaker(q)||q.m==='menunjuk'))target=sc.cs.filter(function(p){return p!==q&&(!q.target||p.id===q.target)}).sort(function(a,b){return Math.abs(actorPosition(a,t)-actorPosition(q,t))-Math.abs(actorPosition(b,t)-actorPosition(q,t))})[0]||null;
  var weight=target?ex(t-delay,.24):0,voiceAge,turnExchange=false,old=q.stage.previous,oldPeer=target&&target.stage.previous;
  if(!skipPrevious&&!SpeechTrack.has()&&old&&oldPeer&&!q.stage.partner&&!old.stage.partner&&!target.inner&&!target.monologue&&
@@ -13176,7 +13242,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:207,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:210,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -13270,6 +13336,7 @@ function scriptGuide(characters){
   shotContinuity:{version:202,automatic:true,rules:['Pada latar yang sama, shot halus yang diikuti aksi membuka bingkai sebelum aksi dimulai. Kamera berangkat dari bingkai tersebut pada awal scene berikutnya.','Gunakan :cut pada scene tujuan untuk bingkai baru seketika. statis:cut juga membuat bingkai tersendiri.','Pecahan rangkaian aksi dalam satu scene tetap memakai bingkai yang sama. Pengaturan Kurangi gerakan meniadakan pelebaran tambahan.']},
   contactLayers:{version:201,automatic:true,rules:['Tangan, benda yang diserahkan, dan lengan saat berpelukan mengikuti kedalaman tiap kontak. Karakter atau furnitur yang berada di depan dapat menutupi kontak di belakang.','Saat mengambil atau menaruh barang, kedalaman gambar barang beralih antara permukaan dan tangan. Opsi depan pada objek tetap menaruhnya di lapisan terdepan.']},
   physicalContinuity:{version:200,automatic:true,rules:['Benda yang masih dibawa tetap berada di tangan yang sama saat karakter tampak depan mendekati kursi atau mengubah arah badan.','Gelas atau cangkir yang dipegang saat duduk tetap dibawa saat bangun dan berjalan di latar yang sama, dengan bentuk dan ukuran yang sama. Gunakan tanpa_properti untuk melepas.','mengambil lalu jalan mempertahankan ukuran barang dan titik genggam dari scene sebelumnya.']},
+  silentGestures:{motions:['melambai','menunjuk','angkat_tangan'],target:'ke_ID memilih pengamat utama. Pengamat lain yang sedang diam, berdiri, atau duduk dapat merespons lebih pelan.',priority:'Lirikan yang ditulis, fokus tugas, dan percakapan tetap dipakai. Gunakan pasif bila karakter diam atau berdiri perlu mengabaikan isyarat.'},
   ensembleBlocking:{version:199,automatic:true,rules:['Untuk tiga karakter atau lebih, ke_ID memilih lawan bicara utama. Karakter lain mengikuti sumber dialog dan bereaksi lebih lambat serta lebih kecil.','Barisan awal yang bebas dipadatkan bila perlu agar wajah masuk bingkai. Jarak tubuh minimum, posisi yang diarahkan naskah, kursi dan kontak aktif tetap berlaku.','Gunakan pasif untuk karakter latar yang tidak melihat pembicara maupun ikut bereaksi.']},
   silentActing:{version:198,automatic:true,rules:['Saat karakter diam, berdiri atau duduk tanpa dialog atau kontak aktif, kaget dan heran mulai dari mata lalu disusul kepala dan bahu.','Bingung dan curiga menahan tatapan sebelum kepala ikut miring; lega mereda lewat bahu dan napas.','Cue ekspresi bisa ditulis berurutan dengan @. Tatapan manual dan pengaturan Kurangi gerakan tetap berlaku.']},
   motionOverlap:{version:197,automatic:true,rules:['Kepala dan lengan bebas merespons perubahan kecepatan dengan sedikit penundaan. Tangan yang membawa barang atau mengerjakan kontak tetap memakai pose genggam.','Rambut, pakaian dan tas merespons pada waktu yang berbeda saat berhenti dan berputar. Tas lebih berat berayun lebih lambat.','Efek tambahan mengikuti pilihan Kurangi gerakan. Waktu yang sama menghasilkan pose dan ayunan yang sama saat timeline dilompat atau video diekspor.']},
