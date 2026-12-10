@@ -1,5 +1,21 @@
 # Riwayat perubahan Stickman Shorts
 
+## V222 — Bangun dan berbalik sambil membawa barang
+
+- Sambungkan posisi lengan dari duduk ke posisi membawa, lalu pertahankan ukuran dan arah gelas selama putaran tubuh.
+- Saat durasi kurang untuk bangun lalu berputar, selesaikan gerak bangun sambil mempertahankan posisi dan genggaman.
+- Sinkronkan Panduan AI V201 dan database aset V1. Chromium lulus 87 naskah regresi, 8 skenario pelengkap, dan 7 skenario khusus untuk kepala, pijakan, serta genggaman.
+
+## V221 — Pijakan saat berbalik
+
+- Pindahkan beban ke kaki tumpuan. Ubah arah sol ketika kaki sedang terangkat dan mulai berjalan setelah putaran selesai.
+- Terapkan urutan yang sama saat berputar di tempat dan saat bersiap berjalan ke arah sebaliknya.
+
+## V220 — Kepala, leher, dan aksesori
+
+- Pasang ujung leher ke proyeksi kepala yang sama. Pertahankan tinggi kepala saat proyeksinya menyempit.
+- Pakai kurva hijab dan ujung sorban yang sama pada tampak depan, samping, dan selama putaran.
+
 ## V219 — Rambut mengikuti kepala
 
 - Poni dan rambut panjang memakai sudut kepala hasil render. Rambut panjang berubah bentuk secara bertahap saat karakter beralih antara tampak depan dan samping.
