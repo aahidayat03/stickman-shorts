@@ -1186,7 +1186,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V206</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V207</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="1000" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11464,20 +11464,41 @@ function blinkPulse(age,duration){
  var closing=duration===.19?.055:duration*.29;
  return age<0||age>duration?0:age<closing?ex(age,closing):1-ex(age-closing,duration-closing);
 }
+/* A blink belongs to the scene in which its eyelids first start to close. */
+function sceneBlinkPulse(clock,start,duration,sc){
+ return start>=sc.s-1e-8&&start<sc.s+sc.d-1e-8?blinkPulse(clock-start,duration):0;
+}
 function contextualBlink(sc,q,t,state){
- var name=q.e[seg(q,t)[0]];
+ var name=q.e[seg(q,Math.min(t,sc.d))[0]];
  if(name==='tidur'||q.m==='tidur')return 0;
  var clock=sc.s+t,k=Math.floor(clock/2.3),seed=q.id.charCodeAt(0),st=q.stage;
- var idle=!RM&&!state.dialogue&&!state.facing&&(!st.move||t>=st.ready)&&livingIdleEligible(q);
+ var idle=!RM&&!state.dialogue&&!state.facing&&!st.move&&livingIdleEligible(q);
  var variety=idle?hs(k*29+seed*41):0,start=k*2.3+(idle?.26+hs(k*17+seed*37)*1.48:hs(k+seed)*2);
  var eventTime=start-sc.s,cue=seg(q,eventTime),eventName=q.e[cue[0]],initial=Object.assign({},q,{e:[q.e[0]],tb:[]});
  var age=cue[0]?eventTime+(q.expressionOffset||0)-cue[1]:expressionAge(sc,initial,eventTime);
  var focus=!!(state.heldPlan||st.activity||st.handover||/^(serius|menyipit|curiga)$/.test(eventName));
- var duration=idle?.135+.07*variety:.19,blink=focus&&(k+seed)%3!==0?0:blinkPulse(clock-start,duration);
- if(idle&&!focus&&variety<.19)blink=Math.max(blink,.86*blinkPulse(clock-start-duration-.055,.14));
+ var duration=idle?.135+.07*variety:.19,blink=focus&&(k+seed)%3!==0?0:sceneBlinkPulse(clock,start,duration,sc);
+ if(idle&&!focus&&variety<.19)blink=Math.max(blink,.86*sceneBlinkPulse(clock,start+duration+.055,.14,sc));
  if(/^(kaget|takjub|heran)$/.test(eventName)&&age<.28)blink=0;
- q.e.forEach(function(n,i){if(!/^(kaget|takjub|heran)$/.test(n)||i&&n===q.e[i-1])return;var age=i?t+(q.expressionOffset||0)-q.tb[i-1]:expressionAge(sc,initial,t);blink=Math.max(blink,blinkPulse(age-.34))});return blink}
-function sceneBlink(sc,q,t,state){var blink=contextualBlink(sc,q,t,state);if(q.stage.previous&&t<.5){var old=q.stage.previous,prev=q.stage.previousScene,before=actorState(prev,old,prev.d,sc.s);blink=mixNumber(sceneBlink(prev,old,prev.d+t,before),blink,ex(t,.5))}return blink}
+ q.e.forEach(function(n,i){
+  if(!/^(kaget|takjub|heran)$/.test(n)||i&&n===q.e[i-1])return;
+  var age=i?t+(q.expressionOffset||0)-q.tb[i-1]:expressionAge(sc,initial,t);
+
+  var onset=clock-age,end=i;while(q.e[end+1]===n)end++;
+  var cueEnd=end+1<q.e.length?sc.s+q.tb[end]-(q.expressionOffset||0):sc.s+sc.d;
+  if(onset+.34<=cueEnd)blink=Math.max(blink,sceneBlinkPulse(clock,onset+.34,.19,sc));
+ });
+ return blink;
+}
+function sceneBlink(sc,q,t,state){
+ var clock=sc.s+t,blink=contextualBlink(sc,q,t,state),old=q.stage.previous,prev=q.stage.previousScene;
+ while(old&&prev&&clock-prev.s-prev.d<.21){
+  var before=actorState(prev,old,prev.d,prev.s+prev.d);
+  blink=Math.max(blink,contextualBlink(prev,old,clock-prev.s,before));
+  prev=old.stage.previousScene;old=old.stage.previous;
+ }
+ return blink;
+}
 function listenerFace(q,state,e,t){var r=state.dialogue&&state.dialogue.response;if(!r||Math.max(r.weight,r.faceWeight||0)<.000001)return e;var w=r.faceWeight===undefined?r.weight:r.faceWeight,style=expressionBlend(q,t,function(n){var kind=/^(bingung|heran|curiga|cemas|gugup)$/.test(n)?'ragu':/^(marah|kesal|serius)$/.test(n)?'fokus':/^(sedih|malu|lelah|ngantuk|tenang|galau|putus_asa)$/.test(n)?'lembut':'netral';return {bz:kind==='ragu'?.55:kind==='netral'?.12:0,pu:kind==='ragu'?.04:0,c:kind==='ragu'?-.12:kind==='lembut'?.12:kind==='netral'?.18:0,sq:kind==='fokus'?.08:0,w:kind==='fokus'?-.02:0,bl:kind==='lembut'?.04:0}},function(){return .28});e.bz+=style.bz*w;e.pu*=1+style.pu*w;e.c+=style.c*w;e.sq+=style.sq*w;e.w*=1+style.w*w;e.bl+=style.bl*w;var affect=r.sourceAffect;if(affect&&r.neutral){var neutral=w*r.neutral;e.c+=(-1.2*affect.sad-.85*affect.worried-.6*affect.firm+.65*affect.happy)*neutral;e.by+=(-.7*affect.sad-.5*affect.worried+.35*affect.firm)*neutral;e.bz+=(.85*affect.sad+.6*affect.worried+.25*affect.firm)*neutral;e.op*=1-(.03*affect.sad+.025*affect.firm)*neutral;e.sq+=.04*affect.firm*neutral}return e}
 function manualFaceLook(q,t,e){var style=expressionBlend(q,t,function(n){return {amount:/^melirik_/.test(n)?1:0,direction:n==='melirik_kiri'?-1:n==='melirik_kanan'?1:0}},function(){return .28});e.lk=e.lk*(1-style.amount)+style.direction;return e}
 /* Small phrase accents layer onto the authored emotion without changing lip sync. */
@@ -12511,7 +12532,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:185,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:186,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -12577,6 +12598,7 @@ function scriptGuide(characters){
   characterCustomization:{temperament:{values:Object.keys(TEMPERAMENTS),note:'Ubah nama & penampilan > Pembawaan. Simpan; bukan token naskah.'},professions:{presets:Object.keys(PROFESSION_PRESETS),note:'Karakter > Variasi siap pakai > Profesi > Tambah/ganti ID. Unduh panduan setelah mengubah karakter; bukan token naskah.'},styles:['kartun','stick','chibi'],styleNote:'Karakter > Gaya karakter: chibi berkepala besar, badan pendek. Gaya global tersimpan di proyek/HTML/SVG; bukan token naskah.',faceShapes:FACE_SHAPES.slice(),faceNote:'Karakter: wajah/mata/rahang/usia; ciri mengikuti ekspresi/menoleh.',hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),rules:['Karakter > Ubah nama & penampilan > rambut/motif/warna/garis > Simpan karakter.','Rambut mengikuti kepala; hijab menutupnya. Peci/topi/botak tersedia.','Pakaian: kerah/kantong/kancing/resleting, motif batik/garis/sport.','Tampilan di panel Karakter, disimpan di proyek/HTML/database. Naskah memakai nama/ID.']},
   subtitles:{enabledIn:'Simpan, buka & panduan AI > Tampilkan subtitle',styleSetting:'Gaya subtitle',styles:{shorts:'Potongan singkat hingga lima kata, maksimal dua baris; teks putih dengan garis luar gelap, kata penting kuning, pop singkat.',kotak:'Kotak gelap klasik dengan teks utuh bergantian, maksimal dua baris.'},emphasis:'Tandai **kata penting** di kolom narasi. Penanda tidak tampil. Jika potongan tidak memiliki penanda, satu kata dipilih otomatis dari kata isi/angka.',timing:'Waktu mengikuti bobot baca dan tanda baca selama scene asli. Rangkaian aksi tidak mengulang halaman. Bukan sinkron kata terhadap voice-over. Potongan tidak diselingi layar kosong.',authoring:'Gunakan kalimat ringkas dan durasi cukup. Panel memberi tahu jika rata-rata potongan terlalu singkat; semua kata tetap dipertahankan.',position:'Atas/tengah/bawah adalah preferensi; posisi menyesuaikan agar mengurangi tertutupnya wajah/kaki dan menjaga area aman.',motion:'Pop memakai waktu proyek yang sama untuk preview/ekspor; Kurangi gerakan atau mode hemat menampilkan teks stabil.',persistence:'Pilihan gaya/posisi disimpan dalam proyek dan HTML portabel.'},
   naturalLocomotion:{version:175,automatic:true,motions:['jalan','lari','langkah_kecil','jalan_mundur','langkah_samping'],rules:['Ayun kaki berbasis jarak dengan awal/akhir halus; langkah pendek/mundur/samping mempertahankan titik tujuan.','Jalan tampak samping: pinggul merendah ringan saat menerima berat; lengan/siku mengikuti fase dengan sedikit keterlambatan, kepala mengimbangi. Rute kedalaman tetap memakai solver sebelumnya.','Tempo, ekspresi, beban, jalur dan format naskah lama dipertahankan. Tidak ada ID atau token baru.','Preview, seek dan ekspor memakai waktu deterministik yang sama.']},
+  blinkTiming:{version:207,automatic:true,rules:['Kedipan yang sudah dimulai meneruskan geraknya pada sambungan di latar yang sama. Kedipan baru memakai waktu dari scene yang sedang tampil.','Saat heran, kaget, atau takjub, mata tetap terbuka sesaat sebelum berkedip. Kedipan susulan dilewati bila cue sudah berakhir sebelum dimulai.']},
   dialogueExchange:{version:206,automatic:true,rules:['Respons mengikuti frasa terakhir yang selesai, termasuk ketika pembicara sudah memulai frasa berikutnya.','Saat dua lawan bicara bertukar giliran di latar yang sama, tatapan tetap terhubung. Pembicara baru bisa mengambil napas singkat sebelum frasa teks pertama.']},
   firstStep:{version:205,automatic:true,rules:['Pada awal jalan atau lari di lintasan datar, satu telapak menahan beban sementara kaki lainnya mulai melangkah.','Kontak pembuka beralih ke langkah biasa tanpa mengubah durasi, rute, atau tindakan yang sedang berlangsung.']},
   gazeContinuity:{version:204,automatic:true,rules:['Tatapan memakai arah layar saat berpindah tampak samping dan depan atau saat badan berputar. melirik_kiri dan melirik_kanan tetap menuju sisi layar yang ditulis.','Tatapan otomatis mengikuti target. Kontak mata dan ekspresi tetap memakai waktu naskah saat diputar, digeser, atau diekspor.']},

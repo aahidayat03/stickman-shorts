@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V207 — Kedipan pada sambungan ekspresi
+
+- Teruskan gerak kelopak yang sudah dimulai ketika scene berganti pada latar yang sama. Tempatkan kedipan baru pada scene saat kedipan itu dimulai.
+- Lewati kedipan susulan saat ekspresi kaget, heran, atau takjub sudah berakhir sebelum kedipan sempat dimulai.
+- Sinkronkan Panduan AI V186 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, serta uji kedipan lintas scene, cue singkat, dan seek.
+
 ## V206 — Pergantian giliran dialog
 
 - Teruskan respons atas frasa yang baru selesai saat pembicara mulai mengucapkan frasa berikutnya. Pertahankan maksud frasa yang didengar sampai respons selesai.
