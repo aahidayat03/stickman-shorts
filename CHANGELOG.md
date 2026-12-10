@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V208 — Pose terbaca di adegan singkat
+
+- Sesuaikan tempo lambaian, tunjuk, angkat tangan, angguk, dan geleng pada scene singkat. Percepat sambungan dari pose diam agar gerak sempat terlihat sebelum scene selesai.
+- Sinkronkan Panduan AI V187 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan uji lambaian serta tunjuk berdurasi 0,34 detik pada tampak depan dan samping.
+
 ## V207 — Kedipan pada sambungan ekspresi
 
 - Teruskan gerak kelopak yang sudah dimulai ketika scene berganti pada latar yang sama. Tempatkan kedipan baru pada scene saat kedipan itu dimulai.
