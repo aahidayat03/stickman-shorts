@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V215 — Genggam, lepas, dan kembali
+
+- Mulai mengangkat benda setelah genggaman mencapai titik kontak. Pertahankan titik penempatan sampai benda ditopang permukaan.
+- Sambungkan pelepasan tangan dengan gerak tubuh hingga kembali santai. Gunakan waktu scene yang tersisa untuk pemulihan setelah menaruh.
+- Sinkronkan Panduan AI V194 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan uji kontak HP, kotak lebar, kecepatan gerak pergelangan, serta seek.
+
 ## V214 — Dekati sebelum serah-terima
 
 - Temukan bidang pijak bersama saat pemberi dan penerima berbeda kedalaman. Tunggu pendekatan selesai sebelum mengalihkan genggaman.
