@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V212 — Pindah tumpuan saat mulai bergerak
+
+- Turunkan kaki pertama sebelum kaki penopang mengikuti langkah. Angkat kaki penopang selama peralihannya ke langkah biasa agar telapak tidak menggeser lantai.
+- Terapkan tumpuan pembuka pada lintasan dengan perubahan kedalaman. Batasi jarak pendekatan kursi singkat setelah menghitung rute.
+- Sinkronkan Panduan AI V191 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan uji pijakan awal lari datar, lintasan kedalaman, sambungan langkah, serta seek.
+
 ## V211 — Bangun, putar, lalu melangkah
 
 - Jadwalkan putaran berdiri setelah tubuh bangun dari kursi. Tahan kaki sebelum putaran dan mulai berjalan setelah posisi menghadap stabil. Jarak berjalan mengikuti waktu yang tersisa.

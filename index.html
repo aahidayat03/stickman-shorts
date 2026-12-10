@@ -1186,7 +1186,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V211</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V212</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="1000" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -10664,7 +10664,13 @@ function planNavigation(sc){
      Never use this reservation to relocate either endpoint of a scene. */
   sc.cs.forEach(function(other){if(other===q||other===st.partner||!other.stage.move||other.stage.move.virtual)return;var os=other.stage,point={x:os.x0,z:os.previous?actorGroundDepth(os.previous,os.previous.stage.duration):0},r=expandRect(peerObstacle(other,point),radius+4,depth+4);if(!rectContains(r,start)&&!rectContains(r,end))obstacles.push(r)});
   if(st.partner){var partner=st.partner,ps=partner.stage,otherRects=sc.solids.map(function(r){return expandRect(r,24*ps.scale*(CH[partner.id].tinggi||1),13*ps.scale*(CH[partner.id].tinggi||1))});end.z=Math.max(freeDepth(end,obstacles,1).z,freeDepth({x:ps.x1,z:end.z},otherRects,1).z);prefer=1}
-  st.nav=st.seatOrigin||st.pickupOrigin?seatExitRoute(start,end,obstacles,prefer,st.seatOrigin||st.pickupOrigin):findRoute(start,end,obstacles,prefer);/* A sub-step correction must not teleport a stationary actor at the scene boundary. */if(!st.move&&!st.support&&st.nav.length>0&&st.nav.length<=3.000001)st.nav=findRoute(st.nav.points[0],st.nav.points[0],obstacles,prefer);st.navRects=obstacles;assignActorRoute(q,st.nav);planSeatExitTravel(sc,q);avoidMovingPeers(sc,q,planned,obstacles);if(st.move&&!st.move.virtual){if(st.nav.blocked||depthDirection(q.a)&&st.nav.length<.001){st.move=null;st.x1=st.x0}else st.move.precision=PRECISE_MOTIONS.test(q.m)||!isLocomotion(q)&&st.nav.length<gaitProfile(q).cycle*1.5}planned.push(q);
+  st.nav=st.seatOrigin||st.pickupOrigin?seatExitRoute(start,end,obstacles,prefer,st.seatOrigin||st.pickupOrigin):findRoute(start,end,obstacles,prefer);/* A sub-step correction must not teleport a stationary actor at the scene boundary. */if(!st.move&&!st.support&&st.nav.length>0&&st.nav.length<=3.000001)st.nav=findRoute(st.nav.points[0],st.nav.points[0],obstacles,prefer);st.navRects=obstacles;assignActorRoute(q,st.nav);planSeatExitTravel(sc,q);avoidMovingPeers(sc,q,planned,obstacles);
+  if(st.seatApproach&&st.move&&st.nav.length>st.seatApproach*st.move.duration){
+   var limit=st.seatApproach*st.move.duration,point=routePoint(st.nav,limit),points=st.nav.points.filter(function(p){return p.d<limit});
+   points.push({x:point.x,z:point.z,d:limit});
+   assignActorRoute(q,{points:points,length:limit,endDepth:point.z,blocked:false});
+  }
+  if(st.move&&!st.move.virtual){if(st.nav.blocked||depthDirection(q.a)&&st.nav.length<.001){st.move=null;st.x1=st.x0}else st.move.precision=PRECISE_MOTIONS.test(q.m)||!isLocomotion(q)&&st.nav.length<gaitProfile(q).cycle*1.5}planned.push(q);
  });planTravelYields(sc);
 }
 /* Contact artwork participates in the same depth sort as the body and furniture. */
@@ -10769,7 +10775,7 @@ function planSeatedApproach(sc,q){
  if(sc.d>=settle+approach)return;
  var step=Math.min(Math.abs(dx),Math.max(0,sc.d*.6-.05)*pace);
  st.x1=st.x0+Math.sign(dx)*(step>3?step:0);
- st.seatApproach=true;st.support=null;st.assetTarget=null;st.action='berdiri';
+ st.seatApproach=pace;st.support=null;st.action='berdiri';
  if(!q.v&&step>3)st.dir=Math.sign(dx);
  sc.placementNotes.push(characterName(q.id)+' masih menuju kursi. Panjangkan scene untuk menyelesaikan gerak duduk.');
 }
@@ -11007,8 +11013,8 @@ function routeFootPoint(state,back){
 function planRouteDeparture(sc,q){
  var st=q.stage,m=st.move,nav=st.nav;
  if(!naturalGait(q)||!m||!m.rampIn||m.virtual||m.precision||st.continueIn||st.support||st.activity||
-    st.partner||st.ride||st.turn||st.viewTurn||st.seatRise||st.posturePause||!nav||nav.blocked||nav.length<16||
-    nav.points.some(function(p){return Math.abs(p.z-nav.points[0].z)>.1}))return;
+    st.partner||st.ride||st.turn&&m.start<turnEnd(st.turn)+.02||st.viewTurn||st.seatRise||
+    st.posturePause||!nav||nav.blocked||nav.length<16)return;
  var start=m.start,duration=Math.min(q.m==='lari'?.38:.46,m.duration*.45);
  if(st.routeLanding)duration=Math.min(duration,st.routeLanding.start-start);
  if(duration<.16)return;
@@ -11018,10 +11024,12 @@ function planRouteDeparture(sc,q){
 function finishRouteDeparture(q,state,t){
  var plan=q.stage.routeDeparture;
  if(!plan||t<=plan.start||t>=plan.end)return;
- var u=(t-plan.start)/(plan.end-plan.start),lift=(q.m==='lari'?12:7)*state.scale*motionEasePulse(u),
-  front=routeFootPoint(state,false),back=routeFootPoint(state,true),stride=smoothUnit(u),release=smoothUnit((u-.57)/.43),
-  first={x:mixNumber(plan.feet[0].x,front.x,stride),y:mixNumber(plan.feet[0].y,front.y,stride)-lift},
-  loaded={x:mixNumber(plan.feet[1].x,back.x,release),y:mixNumber(plan.feet[1].y,back.y,release)},reach=119.99*state.scale;
+ var u=(t-plan.start)/(plan.end-plan.start),firstStep=clamp(u/.57,0,1),secondStep=clamp((u-.57)/.43,0,1),
+  lift=(q.m==='lari'?12:7)*state.scale,front=routeFootPoint(state,false),back=routeFootPoint(state,true),
+  stride=smoothUnit(firstStep),release=smoothUnit(secondStep),
+  first={x:mixNumber(plan.feet[0].x,front.x,stride),y:mixNumber(plan.feet[0].y,front.y,stride)-lift*motionEasePulse(firstStep)},
+  loaded={x:mixNumber(plan.feet[1].x,back.x,release),y:mixNumber(plan.feet[1].y,back.y,release)-lift*.72*motionEasePulse(secondStep)},
+  reach=119.99*state.scale;
  var reachY=loaded.y-Math.sqrt(Math.max(1,reach*reach-(loaded.x-state.x)**2));
  state.y+=clamp(reachY-state.y,0,8*state.scale)*(1-release);
  seatLeg(q,state,0,first,1);
@@ -12602,7 +12610,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:190,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:191,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -12668,6 +12676,7 @@ function scriptGuide(characters){
   characterCustomization:{temperament:{values:Object.keys(TEMPERAMENTS),note:'Ubah nama & penampilan > Pembawaan. Simpan; bukan token naskah.'},professions:{presets:Object.keys(PROFESSION_PRESETS),note:'Karakter > Variasi siap pakai > Profesi > Tambah/ganti ID. Unduh panduan setelah mengubah karakter; bukan token naskah.'},styles:['kartun','stick','chibi'],styleNote:'Karakter > Gaya karakter: chibi berkepala besar, badan pendek. Gaya global tersimpan di proyek/HTML/SVG; bukan token naskah.',faceShapes:FACE_SHAPES.slice(),faceNote:'Karakter: wajah/mata/rahang/usia; ciri mengikuti ekspresi/menoleh.',hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),rules:['Karakter > Ubah nama & penampilan > rambut/motif/warna/garis > Simpan karakter.','Rambut mengikuti kepala; hijab menutupnya. Peci/topi/botak tersedia.','Pakaian: kerah/kantong/kancing/resleting, motif batik/garis/sport.','Tampilan di panel Karakter, disimpan di proyek/HTML/database. Naskah memakai nama/ID.']},
   subtitles:{enabledIn:'Simpan, buka & panduan AI > Tampilkan subtitle',styleSetting:'Gaya subtitle',styles:{shorts:'Potongan singkat hingga lima kata, maksimal dua baris; teks putih dengan garis luar gelap, kata penting kuning, pop singkat.',kotak:'Kotak gelap klasik dengan teks utuh bergantian, maksimal dua baris.'},emphasis:'Tandai **kata penting** di kolom narasi. Penanda tidak tampil. Jika potongan tidak memiliki penanda, satu kata dipilih otomatis dari kata isi/angka.',timing:'Waktu mengikuti bobot baca dan tanda baca selama scene asli. Rangkaian aksi tidak mengulang halaman. Bukan sinkron kata terhadap voice-over. Potongan tidak diselingi layar kosong.',authoring:'Gunakan kalimat ringkas dan durasi cukup. Panel memberi tahu jika rata-rata potongan terlalu singkat; semua kata tetap dipertahankan.',position:'Atas/tengah/bawah adalah preferensi; posisi menyesuaikan agar mengurangi tertutupnya wajah/kaki dan menjaga area aman.',motion:'Pop memakai waktu proyek yang sama untuk preview/ekspor; Kurangi gerakan atau mode hemat menampilkan teks stabil.',persistence:'Pilihan gaya/posisi disimpan dalam proyek dan HTML portabel.'},
   naturalLocomotion:{version:175,automatic:true,motions:['jalan','lari','langkah_kecil','jalan_mundur','langkah_samping'],rules:['Ayun kaki berbasis jarak dengan awal/akhir halus; langkah pendek/mundur/samping mempertahankan titik tujuan.','Jalan tampak samping: pinggul merendah ringan saat menerima berat; lengan/siku mengikuti fase dengan sedikit keterlambatan, kepala mengimbangi. Rute kedalaman tetap memakai solver sebelumnya.','Tempo, ekspresi, beban, jalur dan format naskah lama dipertahankan. Tidak ada ID atau token baru.','Preview, seek dan ekspor memakai waktu deterministik yang sama.']},
+  departureFootPlant:{version:212,automatic:true,rules:['Kaki pertama mendarat sebelum kaki tumpuan lama terangkat untuk mengikuti langkah.','Pada lintasan menuju atau menjauh dari kamera, kaki tumpuan memakai titik pijak yang sama sampai beban mulai pindah.']},
   seatedDeparture:{version:211,automatic:true,rules:['Saat berjalan ke arah sebaliknya setelah duduk, karakter bangun dulu, berputar dengan tumpuan kaki, lalu berjalan.','Langkah mengikuti waktu yang tersisa setelah bangun dan berputar. Tambah durasi bila karakter perlu berjalan lebih jauh pada scene yang sama.']},
   seatApproachTiming:{version:210,automatic:true,rules:['Karakter perlu waktu untuk menuju kursi dan menurunkan tubuh sebelum duduk. Bila waktunya kurang, karakter baru mendekat atau berdiri di tempat sesuai jarak.','Perpanjang scene atau lanjutkan duduk pada scene berikutnya di tempat yang sama. Keterangan ditempatkan di bawah pratinjau.']},
   handChangeContinuity:{version:209,automatic:true,rules:['Setelah pindah_tangan, perubahan tampak depan atau samping dimulai dari tangan penerima.','Bentuk, ukuran, dan sudut barang menyambung selama peralihan tampak, mengikuti genggaman yang sama.']},
