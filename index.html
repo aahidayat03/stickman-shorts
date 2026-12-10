@@ -1186,7 +1186,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V212</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V213</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="1000" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -9135,21 +9135,22 @@ function guideContactShoulder(q,state,targets){
  else P.ph+=pitch;
  P.ht-=pitch*.55;
 }
+function solveContactArm(q,state,point,back,weight,front){
+ if(!point)return;
+ var P=state.P,scale=state.scale,dir=q.v?1:state.dir,shoulder=contactShoulder(q,P,back,front),
+  x=(point.x-state.x)/(dir*scale)-shoulder[0],y=(point.y-state.y)/scale-shoulder[1],
+  v=solveLimb(x*shoulder[2],y,44,40,false),
+  upper=q.v?(back?'s2':'s1'):(back?'ub':'ua'),lower=q.v?(back?'e2':'e1'):(back?'fb':'fa');
+ P[upper]=mixNumber(P[upper],v[0],weight);P[lower]=mixNumber(P[lower],v[1],weight);
+}
 function activityHands(sc,q,state,t){
  var targets=handTargets(sc,q,state,t);
  if(!targets)return;
  if(singleObjectAction(q)&&!workingBack(q))relaxFreeHand(q,state,targets.weight);
  guideContactShoulder(q,state,targets);
- var P=state.P,scale=state.scale,dir=q.v?1:state.dir,front=q.v?frontSkeleton(q.id,P):null;
- function solve(point,back){
-  if(!point)return;
-  var weight=back&&targets.backWeight!==undefined?targets.backWeight:targets.weight;
-  var shoulder=contactShoulder(q,P,back,front),x=(point.x-state.x)/(dir*scale)-shoulder[0],y=(point.y-state.y)/scale-shoulder[1];
-  var v=solveLimb(x*shoulder[2],y,44,40,false);
-  var upper=q.v?(back?'s2':'s1'):(back?'ub':'ua'),lower=q.v?(back?'e2':'e1'):(back?'fb':'fa');
-  P[upper]=mixNumber(P[upper],v[0],weight);P[lower]=mixNumber(P[lower],v[1],weight);
- }
- solve(targets.a,false);solve(targets.b,true);
+ var front=q.v?frontSkeleton(q.id,state.P):null;
+ solveContactArm(q,state,targets.a,false,targets.weight,front);
+ solveContactArm(q,state,targets.b,true,targets.backWeight===undefined?targets.weight:targets.backWeight,front);
  alignPersonalGrip(q,state,targets);
 }
 function alignPersonalGrip(q,state,targets){if(targets.personal&&targets.weight<1){var plan=state.heldPlan,actual=heldLocal(q,state,wristPoint(q,state)),dx=actual.x-plan.a.x,dy=actual.y-plan.a.y;plan.matrix.e+=dx;plan.matrix.f+=dy;[plan.a,plan.b,plan.focus,plan.rim].forEach(function(point){if(point){point.x+=dx;point.y+=dy}})}}
@@ -9218,7 +9219,7 @@ function frontRestPose(q,t){var kind=restKind(q),u=restProgress(q,t),base=MF(),r
 var oldRestPose=restPose;restPose=function(q,t){return q.v?frontRestPose(q,t):oldRestPose(q,t)};
 var oldActorPose=actorPose;actorPose=function(q,t){if(!q.v)return oldActorPose(q,t);if(q.stage.preparationOnly)return MF();var st=q.stage,sample=motionSample(q,t),name=actionOf(q),locomotion=isLocomotion(q),local=objectPoseClock(q,t),p=q.m==='bangun'&&st.riseMode!=='floor'?recoveryPose(q,t):posef(name,local);
  if(st.move){if(sample.active||locomotion||st.move.precision&&t>=st.move.start)p=frontStridePose(q,t,sample);if(!locomotion)p=LP(sample.active||st.move.precision&&t>=st.move.start?p:MF(),(q.m==='bangun'&&st.riseMode!=='floor'?recoveryPose(q,t):posef(name,local)),ex(t-st.ready,.3))}
- if(restKind(q)&&t>=st.ready)p=frontRestPose(q,t);if(st.nav&&st.nav.blocked)return MF({ht:3});p.handDir=holdingDirection(q);return prepareObjectReach(q,activityPose(q,personalPose(q,p,t),t),t);
+ if(restKind(q)&&t>=st.ready)p=frontRestPose(q,t);if(st.nav&&st.nav.blocked)return MF({ht:3});p.handDir=holdingDirection(q);return prepareObjectReach(q,activityPose(q,invitationPose(q,personalPose(q,p,t),t),t),t);
 };
 var oldGeometry=bodyGeometry;bodyGeometry=function(q,P,scale,bg){if(!q.v)return oldGeometry(q,P,scale,bg);var g=frontSkeleton(q.id,P),h=frontPoint(g.h,P),feet=frontPoint(g.A1,P),back=frontPoint(g.A2,P),fw=isCartoonStyle()?8:6,headScale=characterHeadScale(CH[q.id]),bodyPoints=[g.H1,g.H2,g.K1,g.K2,g.N,g.E1,g.E2,g.W1,g.W2].map(function(p){return frontPoint(p,P)}),bottom=Math.max(feet[1]+fw,back[1]+fw,h[1]+24*headScale,Math.max.apply(null,bodyPoints.map(function(p){return p[1]+8}))),root=P.root>0?P.root+fw:bottom;return {h:h,bottom:bottom,y:BG[bg].g-root*scale-(P.air||0)*scale}};
 var oldRoot=restRoot;restRoot=function(q,t,P,scale,bg){if(!q.v)return oldRoot(q,t,P,scale,bg);var st=q.stage,support=st.support,u=restProgress(q,t),standing=bodyGeometry(q,MF(),scale,bg).y;if(!support)return null;if(t<st.ready)return bodyGeometry(q,P,scale,bg).y;if(restKind(q)==='seat')return mixNumber(standing,support.y-12*scale,ex(u,.7));var edge=support.y-12*scale,lying=support.y-bodyGeometry(q,frontLying(),scale,bg).bottom*scale;return u<.32?mixNumber(standing,edge,ease(u/.32)):mixNumber(edge,lying,ease((u-.32)/.68))};
@@ -10508,17 +10509,49 @@ function actorClearance(q){var bw=characterBodyWidth(CH[q.id]);return Math.max(2
 function socialBeat(q,t){var st=q.stage,h=st.handover,partner=h?(h.giver===q?h.receiver:h.giver):st.partner;if(!partner||!h&&!/^(memeluk|bersalaman)$/.test(actionOf(q)))return null;var receiver=h?h.receiver===q:!!(st.invitation&&st.invitation.receiver),old=st.previous,continued=!h&&old&&old.stage.partner&&old.stage.partner.id===partner.id&&actionOf(old)===actionOf(q)&&!st.move,age=t-st.ready,room=Math.max(.001,st.duration-st.ready),delay=(receiver?.16+(q.id.charCodeAt(0)%3)*.025: .035)+(receiver?(CH[q.id].badan==='tua'?.055:CH[q.id].badan==='anak'?-.025:0):0);delay=Math.min(delay,room*.22);return {partner:partner,receiver:receiver,continued:!!continued,age:age,delay:delay,reach:continued?1:ex(age-delay,Math.min(.5,Math.max(.001,room-delay))),body:continued?1:ex(age-delay*.55,Math.min(.42,room*.55))}}
 function socialBodyPose(q,P,t){var beat=socialBeat(q,t);if(!beat)return P;var h=q.stage.handover;if(h&&!h.accepted&&beat.receiver)return P;if(!h&&(!q.stage.move||t>=q.stage.arrive)){var rest=q.v?MVF.berdiri(0):MV.berdiri(0);(q.v?['s1','e1','s2','e2']:['ua','fa','ub','fb']).forEach(function(k){P[k]=mixNumber(rest[k],P[k],beat.reach)})}var side=beat.partner.stage.x1>=q.stage.x1?1:-1,weight=beat.body,lean,shift,dip,free,nod=0;if(h){var u=handoverClock({d:q.stage.duration},h,t),settle=ex(u-.73,.27);weight=beat.body*(beat.receiver?ex(u-.12,.24):1);weight*=1-settle*(beat.receiver?.72:.92);lean=(beat.receiver?2.6:3.8)*weight;shift=side*(beat.receiver?1.8:2.5)*weight;dip=.9*weight;free=weight;if(beat.receiver&&h.accepted)nod=2.4*Math.sin(Math.PI*clamp((u-.7)/.25,0,1))**2}
  else{lean=actionOf(q)==='memeluk'?0:2.5*weight;shift=side*(actionOf(q)==='memeluk'?1.1:2)*weight;dip=.7*weight;free=actionOf(q)==='bersalaman'?weight:0}
- if(q.v){P.tl+=side*lean;P.ht-=side*lean*.7;P.s2=mixNumber(P.s2,7+weight*5,free);P.e2=mixNumber(P.e2,16+weight*8,free);P.a1x-=shift;P.a2x-=shift;P.a1y-=dip;P.a2y-=dip;P.k1x-=shift*.4;P.k2x-=shift*.4;P.k1y-=dip*.5;P.k2y-=dip*.5;if(P.root>0)P.root-=dip}
+ if(q.v){P.tl+=side*lean;P.ht-=side*lean*.7;if(!h)P.yaw=mixNumber(P.yaw||0,side*.72,weight);P.s2=mixNumber(P.s2,7+weight*5,free);P.e2=mixNumber(P.e2,16+weight*8,free);P.a1x-=shift;P.a2x-=shift;P.a1y-=dip;P.a2y-=dip;P.k1x-=shift*.4;P.k2x-=shift*.4;P.k1y-=dip*.5;P.k2y-=dip*.5;if(P.root>0)P.root-=dip}
  else{var a=groundLeg(P,false),b=groundLeg(P,true),dx=shift/q.stage.dir,v=solveLimb(a[0]-dx,a[1]-dip,60,60,true),z=solveLimb(b[0]-dx,b[1]-dip,60,60,true);P.th=v[0];P.sh=v[1];P.tb=z[0];P.sb=z[1];if(P.root>0)P.root-=dip;P.ph+=lean;P.ht-=lean*.7;P.ub=mixNumber(P.ub,-10-weight*5,free);P.fb=mixNumber(P.fb,18+weight*8,free)}P.hip=(P.hip||0)+shift;P.ht+=nod;return P}
 
 function hugDimensions(q){var c=CH[q.id],scale=q.stage.scale*(c.tinggi||1),bw=characterBodyWidth(c),hs=characterHeadScale(c);return {scale:scale,body:(isCartoonStyle()?23:15)*bw*scale,head:24*hs*scale,height:(111.2+characterHeadAnchor(q.id)-34)*scale,offset:3.42*scale}}
 function hugGap(a,b){var x=hugDimensions(a),y=hugDimensions(b);if(STY==='chibi')return Math.max(x.body+y.body+8,Math.min(x.body+y.body+20,100*Math.min(x.scale,y.scale)));var heads=x.head+y.head+11,dy=x.height-y.height;return Math.max(x.body+y.body+8,Math.sqrt(Math.max(0,heads*heads-dy*dy))+x.offset+y.offset)}
 function hugProgress(q,t){var beat=socialBeat(q,t);if(beat)return beat.reach;var old=q.stage.previous;return old&&old.stage.partner&&q.stage.partner&&old.stage.partner.id===q.stage.partner.id&&actionOf(old)==='memeluk'&&!q.stage.move?1:ex(t-q.stage.ready,.55)}
 function hugVisual(q,t){if(q.stage.partner&&actionOf(q)==='memeluk')return {weight:hugProgress(q,t),lane:q.stage.hugLane,partner:q.stage.partner.id};var old=q.stage.previous;if(old&&old.stage.partner&&actionOf(old)==='memeluk'&&t<.45)return {weight:1-ex(t,.45),lane:old.stage.hugLane,partner:old.stage.partner.id};return null}
-function hugPosture(q,state,t){var w=hugProgress(q,t),P=state.P,other=q.stage.partner,otherScale=other.stage.scale*(CH[other.id].tinggi||1),dip=clamp((state.scale-otherScale)/state.scale-.1,0,.3)*90;if(dip>0&&w>0){var before=Math.max(groundLeg(P,false)[1],groundLeg(P,true)[1]),left=solveLimb(4.1879-(P.hip||0)/state.dir,119.927-dip,60,60,true),right=solveLimb(-4.1879-(P.hip||0)/state.dir,119.927-dip,60,60,true);P.th=mixNumber(P.th,left[0],w);P.sh=mixNumber(P.sh,left[1],w);P.tb=mixNumber(P.tb,right[0],w);P.sb=mixNumber(P.sb,right[1],w);state.y+=(before-Math.max(groundLeg(P,false)[1],groundLeg(P,true)[1]))*state.scale}P.ph=mixNumber(P.ph,6,w);P.ht=mixNumber(P.ht,STY==='chibi'?(q.v?(other.stage.x1>q.stage.x1?-1:1)*(CH[q.id].badan==='anak'?32:24)-P.tl:CH[q.id].badan==='anak'?-46:-38):-14,w);P.yaw=mixNumber(P.yaw||0,.29,w);return state}
+function hugPosture(q,state,t){
+ var w=hugProgress(q,t),P=state.P,other=q.stage.partner,otherScale=other.stage.scale*(CH[other.id].tinggi||1),
+  side=other.stage.x1>=q.stage.x1?1:-1,dip=clamp((state.scale-otherScale)/state.scale-.1,0,.3)*90;
+ if(q.v){
+  if(dip>0&&w>0){
+   var g=frontSkeleton(q.id,P),feet=[g.A1,g.A2].map(function(a){
+    var v=frontPoint(a,P);return {x:state.x+v[0]*state.scale,y:state.y+v[1]*state.scale};
+   });
+   state.y+=dip*state.scale*w;
+   feet.forEach(function(foot,i){seatLeg(q,state,i,foot,1,60,62)});
+  }
+  P.tl=mixNumber(P.tl,side*6,w);
+  P.ht=mixNumber(P.ht,-side*(dip>0?10:4),w);
+  P.yaw=mixNumber(P.yaw||0,side*.58,w);
+  return state;
+ }
+ if(dip>0&&w>0){
+  var before=Math.max(groundLeg(P,false)[1],groundLeg(P,true)[1]),
+   left=solveLimb(4.1879-(P.hip||0)/state.dir,119.927-dip,60,60,true),
+   right=solveLimb(-4.1879-(P.hip||0)/state.dir,119.927-dip,60,60,true);
+  P.th=mixNumber(P.th,left[0],w);P.sh=mixNumber(P.sh,left[1],w);
+  P.tb=mixNumber(P.tb,right[0],w);P.sb=mixNumber(P.sb,right[1],w);
+  state.y+=(before-Math.max(groundLeg(P,false)[1],groundLeg(P,true)[1]))*state.scale;
+ }
+ P.ph=mixNumber(P.ph,6,w);
+ P.ht=mixNumber(P.ht,STY==='chibi'?(CH[q.id].badan==='anak'?-46:-38):-14,w);
+ P.yaw=mixNumber(P.yaw||0,.29,w);return state;
+}
 /* Select separate reachable bands on the partner's torso, rather than a shared midpoint. */
 function hugContact(q,state,other,back){
- var r=Math.PI/180,P=state.P,op=other.P,shoulder={x:state.x+state.dir*Math.sin(P.ph*r)*70*state.scale,y:state.y-(Math.cos(P.ph*r)*70+(P.shrug||0))*state.scale},lane=q.stage.hugLane||0,wanted=back?(lane?.72:.32):(lane?.36:.76),half=(isCartoonStyle()?23:15)*(characterBodyWidth(CH[q.stage.partner.id]))*.7*other.scale,limit=83.2*state.scale,vx=other.dir*Math.sin(op.ph*r)*78*other.scale,vy=-Math.cos(op.ph*r)*78*other.scale,baseX=other.x-state.dir*.55*half,dx=baseX-shoulder.x,dy=other.y-shoulder.y,A=vx*vx+vy*vy,B=2*(dx*vx+dy*vy),C=dx*dx+dy*dy-limit*limit,disc=B*B-4*A*C,lo=.24,hi=.84;
+ var r=Math.PI/180,op=other.P,peer=q.stage.partner,shoulder=handoverShoulder(q,state,back),
+  lane=q.stage.hugLane||0,wanted=back?(lane?.72:.32):(lane?.36:.76),
+  half=(isCartoonStyle()?23:15)*characterBodyWidth(CH[peer.id])*(peer.v?1:.7)*other.scale,limit=83.2*state.scale,
+  neck=peer.v?frontPoint(frontSkeleton(peer.id,op).N,op):[other.dir*Math.sin(op.ph*r)*78,-Math.cos(op.ph*r)*78],
+  vx=neck[0]*other.scale,vy=neck[1]*other.scale,baseX=other.x-state.dir*.55*half,
+  dx=baseX-shoulder.x,dy=other.y-shoulder.y,A=vx*vx+vy*vy,B=2*(dx*vx+dy*vy),C=dx*dx+dy*dy-limit*limit,disc=B*B-4*A*C,lo=.24,hi=.84;
  if(disc>=0){var root=Math.sqrt(disc);lo=Math.max(lo,(-B-root)/(2*A));hi=Math.min(hi,(-B+root)/(2*A))}else{lo=hi=clamp(-B/(2*A),lo,hi)}
  var u=lo<=hi?clamp(wanted,lo,hi):clamp(wanted,.24,.84),y=other.y+vy*u,centerX=other.x+vx*u,span=Math.sqrt(Math.max(0,limit*limit-(y-shoulder.y)*(y-shoulder.y))),desired=centerX+state.dir*(back?-.55:.55)*half,x=clamp(desired,shoulder.x-span,shoulder.x+span);x=clamp(x,centerX-.55*half,centerX+.55*half);return {x:x,y:y};
 }
@@ -10575,7 +10608,7 @@ function planHandovers(sc,held){sc.handovers=[];var used={};sc.cs.filter(functio
  if(accepted){r.p=item.prop;r.carriedAsset=g.carriedAsset?Object.assign({},g.carriedAsset):undefined;r.transferVisual=Object.assign({},item,{angle:0});r.heldGrip=h.receiverGrip.slice();delete held[g.id];held[r.id]={prop:item.prop,asset:r.carriedAsset||null,visual:r.transferVisual,grip:r.heldGrip}}
  else held[g.id]={prop:item.prop,asset:g.carriedAsset||null,visual:Object.assign({},item,{angle:0}),grip:g.heldGrip};sc.handovers.push(h);
  });sc.cs.forEach(function(q){if(q.m==='menerima'&&!q.stage.handover)assetError(sc,q,'menerima memerlukan pemberi dengan gerakan memberikan di scene yang sama.')});}
-function handoverShoulder(q,state){if(q.v){var g=frontSkeleton(q.id,state.P),p=frontPoint([g.x1,g.sy1],state.P);return {x:state.x+p[0]*state.scale,y:state.y+p[1]*state.scale}}var a=state.P.ph*Math.PI/180;return {x:state.x+state.dir*Math.sin(a)*70*state.scale,y:state.y-(Math.cos(a)*70+(state.P.shrug||0))*state.scale}}
+function handoverShoulder(q,state,back){if(q.v){var g=frontSkeleton(q.id,state.P),p=frontPoint(back?[g.x2,g.sy2]:[g.x1,g.sy1],state.P);return {x:state.x+p[0]*state.scale,y:state.y+p[1]*state.scale}}var a=state.P.ph*Math.PI/180;return {x:state.x+state.dir*Math.sin(a)*70*state.scale,y:state.y-(Math.cos(a)*70+(state.P.shrug||0))*state.scale}}
 function handoverClock(sc,h,t){var ready=Math.max(h.giver.stage.ready,h.receiver.stage.ready),span=Math.max(.001,Math.min(2.8,sc.d-ready));return clamp((t-ready)/span,0,1)}
 function handoverPlan(sc,h,t){var g=positionedCore(sc,h.giver,t,sc.s+t),r=positionedCore(sc,h.receiver,t,sc.s+t),gs=handoverShoulder(h.giver,g),rs=handoverShoulder(h.receiver,r),item=h.item,u=handoverClock(sc,h,t),offer=ex(u-.06,.32),retreat=ex(u-.74,.26),gw=wristPoint(h.giver,g),rw=wristPoint(h.receiver,r),angle=item.angle*(1-offer),a=angle*Math.PI/180,ca=Math.cos(a),sn=Math.sin(a),matrix={a:ca*item.sx*(item.flipX||1),b:sn*item.sx*(item.flipX||1),c:-sn*item.sy,d:ca*item.sy,e:0,f:0},source=heldPoint(matrix,item.sourceGrip),go={x:h.giverGrip[0]*item.sx*(item.flipX||1),y:h.giverGrip[1]*item.sy},ro={x:h.receiverGrip[0]*item.sx*(item.flipX||1),y:h.receiverGrip[1]*item.sy},meet={x:(gs.x+rs.x-go.x-ro.x)/2,y:(gs.y+rs.y-go.y-ro.y)/2+20};
  for(var i=0;i<12;i++)[{center:{x:gs.x-go.x,y:gs.y-go.y},radius:82.5*g.scale},{center:{x:rs.x-ro.x,y:rs.y-ro.y},radius:82.5*r.scale}].forEach(function(circle){var dx=meet.x-circle.center.x,dy=meet.y-circle.center.y,d=Math.hypot(dx,dy);if(d>circle.radius){meet.x=circle.center.x+dx*circle.radius/d;meet.y=circle.center.y+dy*circle.radius/d}});
@@ -10594,8 +10627,8 @@ function renderHandovers(sc,t,entries){(sc.handovers||[]).forEach(function(h,i){
 function pairInteractions(sc){
  var used={},groups=[];sc.cs.forEach(function(q){if(q.stage.handover)used[q.id]=true});
  function pair(a,b,action){used[a.id]=used[b.id]=true;a.stage.action=b.stage.action=action;a.stage.partner=b;b.stage.partner=a;a.stage.invitation={other:b,status:'accepted',receiver:false};b.stage.invitation={other:a,status:'accepted',receiver:true};groups.push([a,b,action])}
- ['bersalaman','memeluk'].forEach(function(action){var ask=sc.cs.filter(function(q){return !q.v&&!q.p&&q.m===action&&!used[q.id]});ask.forEach(function(a){if(used[a.id])return;var explicit=ask.find(function(b){return b!==a&&!used[b.id]&&b.response!=='tolak'&&b.response!=='pasif'&&(!a.target||a.target===b.id)});if(explicit){pair(a,explicit,action);return}
-  var candidates=sc.cs.filter(function(b){return b!==a&&!used[b.id]&&!b.v&&!b.p&&!b.a&&/^(diam|berdiri)$/.test(b.m)&&(!a.target||a.target===b.id)}).sort(function(b,c){return Math.abs(b.stage.x0-a.stage.x0)-Math.abs(c.stage.x0-a.stage.x0)}),b=candidates[0];if(!b)return;
+ ['bersalaman','memeluk'].forEach(function(action){var ask=sc.cs.filter(function(q){return !q.p&&q.m===action&&!used[q.id]});ask.forEach(function(a){if(used[a.id])return;var explicit=ask.find(function(b){return b!==a&&!used[b.id]&&b.response!=='tolak'&&b.response!=='pasif'&&(!a.target||a.target===b.id)});if(explicit){pair(a,explicit,action);return}
+  var candidates=sc.cs.filter(function(b){return b!==a&&!used[b.id]&&!b.p&&!b.a&&/^(diam|berdiri)$/.test(b.m)&&(!a.target||a.target===b.id)}).sort(function(b,c){return Math.abs(b.stage.x0-a.stage.x0)-Math.abs(c.stage.x0-a.stage.x0)}),b=candidates[0];if(!b)return;
   if(b.response==='tolak'||b.response==='pasif'){var status=b.response==='tolak'?'rejected':'passive';used[a.id]=used[b.id]=true;a.stage.invitation={other:b,status:status,receiver:false};b.stage.invitation={other:a,status:status,receiver:true};a.stage.dir=b.stage.x0>a.stage.x0?1:-1;b.stage.dir=-a.stage.dir;a.stage.x1=b.stage.x0-a.stage.dir*135;return}pair(a,b,action);
  })});
  groups.forEach(function(group){var sorted=group.slice(0,2).sort(function(a,b){return a.stage.x0-b.stage.x0}),a=sorted[0],b=sorted[1],center=clamp((a.stage.x0+b.stage.x0)/2,100,260),gap=group[2]==='memeluk'?hugGap(a,b):112*Math.min(1,CH[a.id].tinggi||1,CH[b.id].tinggi||1);[a,b].forEach(function(q,k){q.stage.x1=center+(k?1:-1)*gap/2;if(group[2]==='memeluk')q.stage.hugLane=k;q.stage.dir=k?-1:1;q.stage.support=null})});
@@ -10720,7 +10753,20 @@ function sortSceneDepth(sc,t){
   else layer.insertBefore(piece,tail?tail.nextElementSibling:layer.firstElementChild);
  }
 }
-function invitationPose(q,P,t){var invitation=q.stage.invitation;if(!invitation||invitation.status==='accepted')return P;var local=Math.max(0,t-q.stage.ready),w=ex(local-.25,.3);if(invitation.receiver){if(invitation.status==='rejected'){var u=w*(1-ex(local-1.2,.5));P.ua=mixNumber(P.ua,18,u);P.fa=mixNumber(P.fa,126,u);P.fx+=Math.sin(local*9)*5*u;P.ph-=3*u}}else{var lower=ex(local-.9,.5);P.ua=mixNumber(P.ua,6,lower);P.fa=mixNumber(P.fa,10,lower)}return P}
+function invitationPose(q,P,t){
+ var invitation=q.stage.invitation;if(!invitation||invitation.status==='accepted')return P;
+ var local=Math.max(0,t-q.stage.ready),w=ex(local-.25,.3),upper=q.v?'s1':'ua',lower=q.v?'e1':'fa';
+ if(invitation.receiver){
+  if(invitation.status==='rejected'){
+   var u=w*(1-ex(local-1.2,.5));P[upper]=mixNumber(P[upper],18,u);
+   P[lower]=mixNumber(P[lower],126,u);P.fx+=Math.sin(local*9)*5*u;
+   P[q.v?'tl':'ph']-=(q.v?q.stage.dir:1)*3*u;
+  }
+ }else{
+  var settle=ex(local-.9,.5);P[upper]=mixNumber(P[upper],6,settle);P[lower]=mixNumber(P[lower],10,settle);
+ }
+ return P;
+}
 
 /* Personal space belongs to dialogue staging, beyond body-only route clearance.
    Keep seats/active contacts fixed and preserve the outgoing foot positions. */
@@ -11439,9 +11485,11 @@ function actorState(sc,q,t,globalTime){
  var state=positionedCore(sc,q,t,globalTime),st=q.stage,P=state.P;
  if(st.partner&&!st.handover){
   var other=positionedCore(sc,st.partner,t,globalTime),hug=actionOf(q)==='memeluk',beat=socialBeat(q,t),reach=beat?beat.reach:ex(t-st.ready,.5),tx=(state.x+other.x)/2,ty=Math.max(state.y-60*state.scale,other.y-60*other.scale)+Math.sin(Math.max(0,t-st.ready-.65)*7)*2*ex(t-st.ready-.65,.2)*(1-ex(t-st.ready-1.5,.5));
-  if(hug){hugPosture(q,state,t);hugPosture(st.partner,other,t);reach=hugProgress(q,t);var target=hugContact(q,state,other,false);tx=target.x;ty=target.y}
-  var r=P.ph*Math.PI/180,sx=Math.sin(r)*70,sy=-Math.cos(r)*70-(P.shrug||0),targetX=(tx-state.x)/(state.dir*state.scale),targetY=(ty-state.y)/state.scale,arm=solveLimb(targetX-sx,targetY-sy,44,40,false);P.ua=mixNumber(P.ua,arm[0],reach);P.fa=mixNumber(P.fa,arm[1],reach);
-  if(hug){var target=hugContact(q,state,other,true),back=solveLimb((target.x-state.x)/(state.dir*state.scale)-sx,(target.y-state.y)/state.scale-sy,44,40,false);P.ub=mixNumber(P.ub,back[0],reach);P.fb=mixNumber(P.fb,back[1],reach)}
+  if(hug){hugPosture(q,state,t);hugPosture(st.partner,other,t);reach=hugProgress(q,t)}
+  var target=hug?hugContact(q,state,other,false):{x:tx,y:ty};
+  var front=q.v?frontSkeleton(q.id,P):null;
+  solveContactArm(q,state,target,false,reach,front);
+  if(hug)solveContactArm(q,state,hugContact(q,state,other,true),true,reach,front);
  }
  activityHands(sc,q,state,t);applyUseAttentionHead(q,state,t);applySelfGestureContact(q,state);applyFrontFaceGesture(q,state,t);floorContacts(sc,q,state,t);if(isFloorAction(q)){for(var pass=0;pass<2;pass++){var below=state.y+bodyGeometry(q,state.P,state.scale,sc.bg).bottom*state.scale-(BG[sc.bg].g+state.groundDepth);if(below<.00001)break;state.y-=below;state.head[1]-=below;floorContacts(sc,q,state,t)}var remaining=state.y+bodyGeometry(q,state.P,state.scale,sc.bg).bottom*state.scale-(BG[sc.bg].g+state.groundDepth);if(remaining>0){state.y-=remaining;state.head[1]-=remaining}}if(state.departureRest&&t<.45&&!state.dialogue){state.dialogue={weight:1,listenerPose:true,rest:state.departureRest};limitConversationReach(sc,q,state,t,globalTime);state.departureLimit=state.dialogue.limit===undefined?1:state.dialogue.limit;state.dialogue=null}else limitConversationReach(sc,q,state,t,globalTime);var geometry=bodyGeometry(q,state.P,state.scale,sc.bg);state.head=[state.x+(q.v?1:state.dir)*geometry.h[0]*state.scale*(state.facing&&!q.v?Math.cos(Math.PI*state.facing.seatFold):1),state.y+geometry.h[1]*state.scale];
  var turn=state.conversationTurn||st.turn;
@@ -12610,7 +12658,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:191,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:192,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -12676,6 +12724,7 @@ function scriptGuide(characters){
   characterCustomization:{temperament:{values:Object.keys(TEMPERAMENTS),note:'Ubah nama & penampilan > Pembawaan. Simpan; bukan token naskah.'},professions:{presets:Object.keys(PROFESSION_PRESETS),note:'Karakter > Variasi siap pakai > Profesi > Tambah/ganti ID. Unduh panduan setelah mengubah karakter; bukan token naskah.'},styles:['kartun','stick','chibi'],styleNote:'Karakter > Gaya karakter: chibi berkepala besar, badan pendek. Gaya global tersimpan di proyek/HTML/SVG; bukan token naskah.',faceShapes:FACE_SHAPES.slice(),faceNote:'Karakter: wajah/mata/rahang/usia; ciri mengikuti ekspresi/menoleh.',hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),rules:['Karakter > Ubah nama & penampilan > rambut/motif/warna/garis > Simpan karakter.','Rambut mengikuti kepala; hijab menutupnya. Peci/topi/botak tersedia.','Pakaian: kerah/kantong/kancing/resleting, motif batik/garis/sport.','Tampilan di panel Karakter, disimpan di proyek/HTML/database. Naskah memakai nama/ID.']},
   subtitles:{enabledIn:'Simpan, buka & panduan AI > Tampilkan subtitle',styleSetting:'Gaya subtitle',styles:{shorts:'Potongan singkat hingga lima kata, maksimal dua baris; teks putih dengan garis luar gelap, kata penting kuning, pop singkat.',kotak:'Kotak gelap klasik dengan teks utuh bergantian, maksimal dua baris.'},emphasis:'Tandai **kata penting** di kolom narasi. Penanda tidak tampil. Jika potongan tidak memiliki penanda, satu kata dipilih otomatis dari kata isi/angka.',timing:'Waktu mengikuti bobot baca dan tanda baca selama scene asli. Rangkaian aksi tidak mengulang halaman. Bukan sinkron kata terhadap voice-over. Potongan tidak diselingi layar kosong.',authoring:'Gunakan kalimat ringkas dan durasi cukup. Panel memberi tahu jika rata-rata potongan terlalu singkat; semua kata tetap dipertahankan.',position:'Atas/tengah/bawah adalah preferensi; posisi menyesuaikan agar mengurangi tertutupnya wajah/kaki dan menjaga area aman.',motion:'Pop memakai waktu proyek yang sama untuk preview/ekspor; Kurangi gerakan atau mode hemat menampilkan teks stabil.',persistence:'Pilihan gaya/posisi disimpan dalam proyek dan HTML portabel.'},
   naturalLocomotion:{version:175,automatic:true,motions:['jalan','lari','langkah_kecil','jalan_mundur','langkah_samping'],rules:['Ayun kaki berbasis jarak dengan awal/akhir halus; langkah pendek/mundur/samping mempertahankan titik tujuan.','Jalan tampak samping: pinggul merendah ringan saat menerima berat; lengan/siku mengikuti fase dengan sedikit keterlambatan, kepala mengimbangi. Rute kedalaman tetap memakai solver sebelumnya.','Tempo, ekspresi, beban, jalur dan format naskah lama dipertahankan. Tidak ada ID atau token baru.','Preview, seek dan ekspor memakai waktu deterministik yang sama.']},
+  socialContactViews:{version:213,automatic:true,rules:['Salaman dan pelukan dapat dipasangkan pada tampak depan, samping, atau campuran. Kedua karakter mendekat sebelum menyentuh.','Respons pasif dan tolak tetap dipakai. Saat pelukan, tiap lengan menyesuaikan posisi badan lawan dan tinggi karakter.']},
   departureFootPlant:{version:212,automatic:true,rules:['Kaki pertama mendarat sebelum kaki tumpuan lama terangkat untuk mengikuti langkah.','Pada lintasan menuju atau menjauh dari kamera, kaki tumpuan memakai titik pijak yang sama sampai beban mulai pindah.']},
   seatedDeparture:{version:211,automatic:true,rules:['Saat berjalan ke arah sebaliknya setelah duduk, karakter bangun dulu, berputar dengan tumpuan kaki, lalu berjalan.','Langkah mengikuti waktu yang tersisa setelah bangun dan berputar. Tambah durasi bila karakter perlu berjalan lebih jauh pada scene yang sama.']},
   seatApproachTiming:{version:210,automatic:true,rules:['Karakter perlu waktu untuk menuju kursi dan menurunkan tubuh sebelum duduk. Bila waktunya kurang, karakter baru mendekat atau berdiri di tempat sesuai jarak.','Perpanjang scene atau lanjutkan duduk pada scene berikutnya di tempat yang sama. Keterangan ditempatkan di bawah pratinjau.']},

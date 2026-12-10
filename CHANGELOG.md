@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V213 — Salaman dan pelukan lintas sudut
+
+- Pasangkan karakter pada salaman dan pelukan tampak depan, samping, serta campuran sudut. Gunakan sasaran yang sama untuk salaman dan dua titik pada badan lawan untuk pelukan.
+- Sinkronkan Panduan AI V192 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan uji jarak antartangan, kontak pelukan, serta respons pasif dan tolak.
+
 ## V212 — Pindah tumpuan saat mulai bergerak
 
 - Turunkan kaki pertama sebelum kaki penopang mengikuti langkah. Angkat kaki penopang selama peralihannya ke langkah biasa agar telapak tidak menggeser lantai.
