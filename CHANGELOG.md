@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V219 — Rambut mengikuti kepala
+
+- Poni dan rambut panjang memakai sudut kepala hasil render. Rambut panjang berubah bentuk secara bertahap saat karakter beralih antara tampak depan dan samping.
+- Pertahankan ikat kuncir di pangkal rambut saat kuncir berayun. Pakai posisi yang sama saat diputar, digeser di timeline, dan diekspor.
+- Sinkronkan Panduan AI V198 dan database aset V1. Uji pergantian sudut, putaran, jatuh, serta bangun pada berbagai gaya rambut.
+
 ## V218 — Timeline dan ekspor pada waktu yang sama
 
 - Geser timeline per frame 30 fps. Ujung kanan tetap menampilkan waktu akhir proyek, termasuk naskah yang berakhir di antara dua frame.
