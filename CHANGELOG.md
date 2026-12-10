@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V214 — Dekati sebelum serah-terima
+
+- Temukan bidang pijak bersama saat pemberi dan penerima berbeda kedalaman. Tunggu pendekatan selesai sebelum mengalihkan genggaman.
+- Pertahankan barang pada pemberi saat rute atau durasi membuat pertemuan belum terjangkau. Tampilkan keterangan di pratinjau dan pertahankan pemilik pada adegan berikutnya.
+- Sinkronkan Panduan AI V193 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, serta uji jarak kedalaman, durasi pendek, penolakan, dan seek.
+
 ## V213 — Salaman dan pelukan lintas sudut
 
 - Pasangkan karakter pada salaman dan pelukan tampak depan, samping, serta campuran sudut. Gunakan sasaran yang sama untuk salaman dan dua titik pada badan lawan untuk pelukan.
