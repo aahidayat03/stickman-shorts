@@ -1186,7 +1186,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V209</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V210</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="1000" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -10758,6 +10758,21 @@ function continueSeatedDrink(q,old){
  q.p=old.p;q.transferVisual=visual;q.heldGrip=grab;q.holdHand=heldHand(old);
  return true;
 }
+/* Finish an approach only when the shot also has room for the weight transfer. */
+function planSeatedApproach(sc,q){
+ var st=q.stage,seat=st.support,old=st.previous;
+ if(q.m!=='duduk'||!seat||seat.type!=='seat'||st.seatShift||
+    old&&old.stage.support&&old.stage.support.assetKey===seat.assetKey&&restProgress(old,old.stage.duration)>.65)return;
+ var dx=seat.x-st.x0,scale=st.scale*(CH[q.id].tinggi||1),oldDepth=old?actorGroundDepth(old,old.stage.duration):0,
+  distance=Math.hypot(dx,(seat.depth||0)-oldDepth),pace=75*gaitProfile(q).speedFactor*scale,
+  settle=.52*(CH[q.id].badan==='tua'?1.2:1),approach=distance>3?.4+distance/pace:0;
+ if(sc.d>=settle+approach)return;
+ var step=Math.min(Math.abs(dx),Math.max(0,sc.d*.6-.05)*pace);
+ st.x1=st.x0+Math.sign(dx)*(step>3?step:0);
+ st.seatApproach=true;st.support=null;st.assetTarget=null;st.action='berdiri';
+ if(!q.v&&step>3)st.dir=Math.sign(dx);
+ sc.placementNotes.push(characterName(q.id)+' masih menuju kursi. Panjangkan scene untuk menyelesaikan gerak duduk.');
+}
 function planScenes(scenes){
  installSolids();var held={},world={};
  scenes.forEach(function(sc,index){
@@ -10788,7 +10803,7 @@ function planScenes(scenes){
   if(sc.bg==='ruang_tamu'&&seated.length){var standing=sc.cs.filter(function(q){return !q.stage.support&&!q.a});standing.forEach(function(q,j){var center=seated.reduce(function(sum,p){return sum+p.stage.x0},0)/seated.length;q.stage.x1=q.stage.x0<center?65-j*75:365+j*75;q.stage.dir=q.stage.x1<230?1:-1})}
   var bed=sc.bg==='kamar'?{x:185,y:470}:sc.bg==='rumah_sakit'?{x:185,y:424}:null;
   if(bed){var sleeper=sc.cs.find(function(q){return q.m==='tidur'});if(sleeper){sleeper.stage.support={type:'bed',x:bed.x,y:bed.y};sleeper.stage.x1=bed.x;sleeper.stage.dir=1}}
-  planAssetActions(sc,held,world);bindRoadRiders(sc);sc.cs.forEach(function(q){validateUsage(sc,q)});bindSeatModels(sc);planHandSwaps(sc,held);planHandovers(sc,held);pairInteractions(sc);
+  planAssetActions(sc,held,world);bindRoadRiders(sc);sc.cs.forEach(function(q){validateUsage(sc,q)});bindSeatModels(sc);sc.cs.forEach(function(q){planSeatedApproach(sc,q)});planHandSwaps(sc,held);planHandovers(sc,held);pairInteractions(sc);
   PetInteraction.facing(sc);planConversationSpacing(sc);finalizeMotion(sc,scenes[index+1]);planStandOffs(sc,scenes[index+1]);coordinateConversationSteps(sc);planNavigation(sc);sc.cs.forEach(function(q){if(q.stage.ride){q.stage.x1=riderPoint(q,sc.d,'seat').x;q.stage.move=null;q.stage.nav=null;q.stage.ready=0}});planPickupReach(sc,scenes[index+1]);planToolResponses(sc);planGuitarRuns(sc);planPersonalResponses(sc);finalizeAssetPower(sc,world);rememberLoweredPhones(sc,held);rememberPersonalResponses(sc,held);rememberToolUsage(sc,held);rememberWorkProps(sc,held);finishHandSwaps(sc,held);rememberHoldingHands(sc,held);
  });
  var scrollOffset=0;scenes.forEach(function(sc){sc.off=scrollOffset;var leader=sc.cs[0],move=leader&&leader.stage.move;scrollOffset+=move&&move.virtual?move.distance:sc.sp*sc.d});
@@ -11570,7 +11585,7 @@ function expressionFor(sc,q,t,state){
  if(q.stage.previous&&t<.5){var old=q.stage.previous,previousScene=q.stage.previousScene,previousState=actorState(previousScene,old,previousScene.d,sc.s),before=expressionFor(previousScene,old,previousScene.d,previousState),blend=faceTransitionWeight(t,.5);for(var key in e)if(key!=='blink')e[key]=mixNumber(before[key]||0,e[key],blend)}
  e.blink=sceneBlink(sc,q,t,state);e.worldGaze=true;return e;
 }
-function restKind(q){return q.stage.support?q.stage.support.type==='bed'?'bed':'seat':/duduk/.test(q.m)?'seat':null}
+function restKind(q){return q.stage.seatApproach?null:q.stage.support?q.stage.support.type==='bed'?'bed':'seat':/duduk/.test(q.m)?'seat':null}
 function restProgress(q,t){var st=q.stage,kind=restKind(q);if(st.ride)return 1;if(!kind)return 0;return clamp((t-st.ready)/st.restDuration,0,1)}
 function restPose(q,t){
  var kind=restKind(q),u=restProgress(q,t),st=q.stage,base=M(),ready=M({ph:12,ht:-5,th:20,sh:-28,tb:12,sb:-24,ua:-12,fa:40,ub:-18,fb:35}),seated=M({ph:9,ht:-4,th:80,sh:-76,tb:75,sb:-70,ua:-10,fa:80,ub:-18,fb:75,st:kind==='seat'?1:0}),target=poseForAction(q.m,2);if(st.activity==='mengetik_komputer'){target.th=88;target.sh=-84;target.tb=84;target.sb=-80;target.st=1}
@@ -12560,7 +12575,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:188,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:189,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -12626,6 +12641,7 @@ function scriptGuide(characters){
   characterCustomization:{temperament:{values:Object.keys(TEMPERAMENTS),note:'Ubah nama & penampilan > Pembawaan. Simpan; bukan token naskah.'},professions:{presets:Object.keys(PROFESSION_PRESETS),note:'Karakter > Variasi siap pakai > Profesi > Tambah/ganti ID. Unduh panduan setelah mengubah karakter; bukan token naskah.'},styles:['kartun','stick','chibi'],styleNote:'Karakter > Gaya karakter: chibi berkepala besar, badan pendek. Gaya global tersimpan di proyek/HTML/SVG; bukan token naskah.',faceShapes:FACE_SHAPES.slice(),faceNote:'Karakter: wajah/mata/rahang/usia; ciri mengikuti ekspresi/menoleh.',hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),rules:['Karakter > Ubah nama & penampilan > rambut/motif/warna/garis > Simpan karakter.','Rambut mengikuti kepala; hijab menutupnya. Peci/topi/botak tersedia.','Pakaian: kerah/kantong/kancing/resleting, motif batik/garis/sport.','Tampilan di panel Karakter, disimpan di proyek/HTML/database. Naskah memakai nama/ID.']},
   subtitles:{enabledIn:'Simpan, buka & panduan AI > Tampilkan subtitle',styleSetting:'Gaya subtitle',styles:{shorts:'Potongan singkat hingga lima kata, maksimal dua baris; teks putih dengan garis luar gelap, kata penting kuning, pop singkat.',kotak:'Kotak gelap klasik dengan teks utuh bergantian, maksimal dua baris.'},emphasis:'Tandai **kata penting** di kolom narasi. Penanda tidak tampil. Jika potongan tidak memiliki penanda, satu kata dipilih otomatis dari kata isi/angka.',timing:'Waktu mengikuti bobot baca dan tanda baca selama scene asli. Rangkaian aksi tidak mengulang halaman. Bukan sinkron kata terhadap voice-over. Potongan tidak diselingi layar kosong.',authoring:'Gunakan kalimat ringkas dan durasi cukup. Panel memberi tahu jika rata-rata potongan terlalu singkat; semua kata tetap dipertahankan.',position:'Atas/tengah/bawah adalah preferensi; posisi menyesuaikan agar mengurangi tertutupnya wajah/kaki dan menjaga area aman.',motion:'Pop memakai waktu proyek yang sama untuk preview/ekspor; Kurangi gerakan atau mode hemat menampilkan teks stabil.',persistence:'Pilihan gaya/posisi disimpan dalam proyek dan HTML portabel.'},
   naturalLocomotion:{version:175,automatic:true,motions:['jalan','lari','langkah_kecil','jalan_mundur','langkah_samping'],rules:['Ayun kaki berbasis jarak dengan awal/akhir halus; langkah pendek/mundur/samping mempertahankan titik tujuan.','Jalan tampak samping: pinggul merendah ringan saat menerima berat; lengan/siku mengikuti fase dengan sedikit keterlambatan, kepala mengimbangi. Rute kedalaman tetap memakai solver sebelumnya.','Tempo, ekspresi, beban, jalur dan format naskah lama dipertahankan. Tidak ada ID atau token baru.','Preview, seek dan ekspor memakai waktu deterministik yang sama.']},
+  seatApproachTiming:{version:210,automatic:true,rules:['Karakter perlu waktu untuk menuju kursi dan menurunkan tubuh sebelum duduk. Bila waktunya kurang, karakter baru mendekat atau berdiri di tempat sesuai jarak.','Perpanjang scene atau lanjutkan duduk pada scene berikutnya di tempat yang sama. Keterangan ditempatkan di bawah pratinjau.']},
   handChangeContinuity:{version:209,automatic:true,rules:['Setelah pindah_tangan, perubahan tampak depan atau samping dimulai dari tangan penerima.','Bentuk, ukuran, dan sudut barang menyambung selama peralihan tampak, mengikuti genggaman yang sama.']},
   shortGestures:{version:208,automatic:true,rules:['Gerakan singkat melambai, menunjuk, angkat_tangan, mengangguk, dan menggeleng lebih cepat mencapai pose khasnya.','Tempo mengikuti ruang yang tersedia di scene. Durasi scene, gerak panjang, dan aksi yang memakai kontak tetap memakai waktu aslinya.']},
   blinkTiming:{version:207,automatic:true,rules:['Kedipan yang sudah dimulai meneruskan geraknya pada sambungan di latar yang sama. Kedipan baru memakai waktu dari scene yang sedang tampil.','Saat heran, kaget, atau takjub, mata tetap terbuka sesaat sebelum berkedip. Kedipan susulan dilewati bila cue sudah berakhir sebelum dimulai.']},

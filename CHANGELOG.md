@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V210 — Waktu yang cukup untuk duduk
+
+- Ukur waktu mendekati kursi dan menurunkan tubuh sebelum menjadwalkan pose duduk. Scene yang terlalu singkat hanya memulai pendekatan atau mempertahankan posisi berdiri, dengan keterangan di pratinjau.
+- Sinkronkan Panduan AI V189 dan database aset V1. Chromium lulus 87 naskah resmi, 8 skenario tambahan, dan uji duduk singkat dengan kursi dekat, jauh, serta durasi yang cukup.
+
 ## V209 — Genggaman setelah pindah tangan
 
 - Mulai peralihan tampak depan dan samping dari tangan penerima setelah `pindah_tangan`. Sambungkan sudut dan ukuran gelas atau HP mengikuti tangan tersebut selama peralihan.
