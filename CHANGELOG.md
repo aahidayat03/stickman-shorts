@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V234 — Sambungan dan pelepasan isyarat
+
+- Teruskan fase tunjuk atau lambaian saat rangkaian aksi terbagi. Saat tujuan berganti sisi, turunkan lengan lama sebelum mengangkat lengan lain.
+- Dekatkan tangan ke tubuh ketika lawan melintas dekat. Turunkan lengan setelah isyarat selesai, lalu redakan tatapan. Sinkronkan Panduan AI V213 dan database aset V1.
+
+## V233 — Tatapan mendahului tangan
+
+- Gerakkan mata ke lawan sebelum kepala dan tangan menyusul. Sesuaikan tinggi tunjuk dengan posisi lawan, termasuk saat duduk.
+
+## V232 — Isyarat menghadap lawan
+
+- Gunakan arah karakter `ke_ID` untuk menunjuk atau melambai dengan tangan kosong. Saat tampak depan, pakai tangan di sisi lawan. Saat tampak samping, pertahankan pijakan selama menoleh dan mengarahkan tangan.
+
 ## V231 — Fokus berpindah dan kembali rileks
 
 - Teruskan respons saat isyarat yang sama melewati sambungan adegan. Jika sumber isyarat berganti sisi, arah mata berpindah lebih dulu, lalu kepala dan bahu menyusul.
