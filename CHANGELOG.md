@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V225 — Ruang siku di tepi meja
+
+- Pilih arah tekukan siku yang memberi ruang di tepi meja saat mengambil atau menaruh benda, termasuk pada tampak depan.
+- Pertahankan benda di permukaan atau di tangan jika titik genggam tidak terjangkau. Sinkronkan Panduan AI V204 dan database aset V1.
+- Chromium lulus 87 naskah regresi, 8 skenario pelengkap, dan 12 skenario khusus rak, kotak, serta meja.
+
+## V224 — Dua pegangan untuk kotak pendingin
+
+- Genggam kedua sisi kotak sebelum mengangkat, pertahankan posisi tangan saat membawa, dan tumpukan kotak ke permukaan sebelum melepas.
+
+## V223 — Interaksi pada rak dinding
+
+- Pakai penempatan `:rak` untuk benda kecil yang dapat diambil di `rak_dinding`. Karakter mendekat sebelum meraih.
+- Jika rak di luar jangkauan atau durasi kurang, simpan keadaan benda dan tampilkan catatan di pratinjau.
+
 ## V222 — Bangun dan berbalik sambil membawa barang
 
 - Sambungkan posisi lengan dari duduk ke posisi membawa, lalu pertahankan ukuran dan arah gelas selama putaran tubuh.
