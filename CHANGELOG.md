@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V243 — Mulai dan berhenti tampak depan
+
+- Pindahkan berat ke kaki tumpuan sebelum langkah pertama. Selesaikan langkah terakhir sebelum pinggul kembali ke tengah dan kedua telapak menapak.
+- Teruskan langkah saat adegan terbagi atau tempo berubah. Sinkronkan Panduan AI V222 dan database aset V1.
+
+## V242 — Lutut, telapak, dan ayunan lengan
+
+- Haluskan angkatan telapak dan tekuk lutut selama langkah. Ayunkan lengan di sisi yang berlawanan dengan kaki yang terangkat. Hitung tinggi langkah dari ukuran dan pembawaan karakter.
+
+## V241 — Pindah bobot pada langkah tampak depan
+
+- Gerakkan pinggul ke arah kaki yang memikul beban. Pertahankan posisi telapak yang menapak saat tubuh bergeser dan biarkan kepala mengimbangi kemiringan bahu.
+
 ## V240 — Kepala, lengan, dan bawaan saat tempo berubah
 
 - Redakan perubahan ayunan kepala, lengan, dan siku secara bertahap. Pertahankan posisi genggaman serta ritme ayunan barang saat jalan berubah menjadi lari atau sebaliknya.

@@ -1186,7 +1186,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V240</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V243</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -9320,6 +9320,7 @@ MVF.bangun=function(t){var u=ex(t,1.5);return u<.55?LP(frontLying(),frontSeat(2)
 ['membuka_lemari','menutup_lemari','membuka_laci','menutup_laci','menyalakan','mematikan'].forEach(function(id){MVF[id]=function(t){var u=ex(t,.45),reach=Math.sin(Math.PI*clamp(t/1.8,0,1));return LP(MF(),MF({s1:25+reach*50,e1:35,s2:8,e2:15,ht:3}),u)}});
 window.frontStridePose=function(q,t,sample){
  if(q.stage.move.precision)return precisionStride(q,t,sample);
+ if(usesFrontGroundGait(q))return frontGroundPose(q,t,sample);
  var st=q.stage,m=st.move,run=q.m==='lari',gait=gaitStyle(q,sample.distance),profile=gait||gaitProfile(q),cycle=profile.cycle,
   scale=st.scale*(CH[q.id].tinggi||1),phase=(((gait?gait.phase:sample.distance/cycle+st.stepOffset)%1)+1)%1,
   stance=profile.stance,mix=gait?gait.run:Number(run),height=mixNumber(118,108,mix),lift=mixNumber(9,20,mix)*profile.lift,
@@ -9721,7 +9722,14 @@ function runWeightTransfer(q,t){
  var brake=m.rampOut&&!m.exitSpeed?motionEasePulse((t-m.start-m.duration+m.rampOut)/m.rampOut):0;
  return {shift:-3.8*prep+2.6*push-3.2*brake,dip:6*prep+1.5*push+4.2*brake,pitch:9*prep+8*push-7*brake};
 }
-function balancePose(q,P,t){var st=q.stage,m=st.move,sample=motionSample(q,t),profile=gaitProfile(q),hip=0,dip=0;
+function balancePose(q,P,t){var st=q.stage,m=st.move;
+ if(usesFrontGroundGait(q)){
+  var load=carryLoad(q);
+  P.hip=(P.hip||0)-(load?st.dir*2.4*load.load:0);
+  P.a1x-=P.hip;P.a2x-=P.hip;P.k1x-=P.hip*.52;P.k2x-=P.hip*.52;
+  return P;
+ }
+ var sample=motionSample(q,t),profile=gaitProfile(q),hip=0,dip=0;
  if(m&&(sample.active||t<m.start)&&(!st.support||t<st.ready)){
   var start=m.rampIn&&!m.entrySpeed?motionEasePulse((t-m.start)/m.rampIn):0,stop=m.rampOut&&!m.exitSpeed?motionEasePulse((t-(m.start+m.duration-m.rampOut))/m.rampOut):0,prep=t<m.start&&m.start>0?motionEasePulse(t/m.start):0;
   hip=(m.sign||st.dir)*(1.8*start-2.4*stop-1.2*prep)*profile.bounce;
@@ -11204,7 +11212,7 @@ function planScenes(scenes){
  planGaitChanges(scenes);
  var scrollOffset=0;scenes.forEach(function(sc){sc.off=scrollOffset;var leader=sc.cs[0],move=leader&&leader.stage.move;scrollOffset+=move&&move.virtual?move.distance:sc.sp*sc.d});
  AnimalActors.plan(scenes);
- scenes.forEach(function(sc){sc.cs.forEach(function(q){planRouteLanding(sc,q);planRouteDeparture(sc,q)})});
+ scenes.forEach(function(sc){sc.cs.forEach(function(q){planFrontLanding(q);planRouteLanding(sc,q);planRouteDeparture(sc,q)})});
  scenes.forEach(planGestureSignals);
  planCameraFrames(scenes);
 }
@@ -11400,6 +11408,82 @@ function gaitStyle(q,distance){
  ['cycle','stance','lift','arm','bounce','run','effort','moodArm'].forEach(function(k){profile[k]=mixNumber(segment.from[k],segment.to[k],blend)});
  profile.phase=segment.phase+gaitPhaseAdvance(segment,distance);
  return profile;
+}
+function usesFrontGroundGait(q){
+ var st=q.stage;
+ return !!(q.v&&st&&st.move&&st.move.virtual&&/^(jalan|lari)$/.test(q.m)&&!st.preparationOnly&&
+  !(st.nav&&st.nav.blocked)&&!st.support&&!st.partner&&!st.activity&&!st.ride&&!st.seatRise);
+}
+/* Keep foot targets in the screen plane while the hips follow the weighted leg. */
+function frontStepFrame(q,t,sample){
+ var st=q.stage,m=st.move,gait=gaitStyle(q,sample.distance),profile=gait||gaitProfile(q),run=gait?gait.run:Number(q.m==='lari'),
+  phase=gait?gait.phase:sample.distance/profile.cycle+st.stepOffset,angle=phase*Math.PI*2,stance=profile.stance,
+  effort=st.continueIn||st.continueOut?1:.7+.3*naturalSwing((m.duration-.26)/.55),energy=sample.weight*effort,
+  prepRise=Math.min(.14,Math.max(.085,m.start+.045)),
+  prep=m.start>0&&m.rampIn&&!m.entrySpeed?naturalSwing((t-Math.max(0,m.start-.14))/prepRise)*(1-naturalSwing((t-m.start-.08)/.24)):0;
+ var feet=[0,.5].map(function(offset,i){
+  var u=((phase+offset)%1+1)%1,swing=clamp((u-stance)/(1-stance),0,1),
+   load=naturalSwing(u/.09)*(1-naturalSwing((u-stance+.12)/.12)),raise=naturalLift(swing);
+  return {x:i?12:-12,raise:raise,lift:raise*mixNumber(14,27,run)*profile.lift*energy,load:load,swing:swing,
+   shoe:(i?1:-1)*raise*mixNumber(4,8,run)*energy};
+ });
+ var left=feet[0],right=feet[1],support=(right.load-left.load)/Math.max(.66,left.load+right.load),
+  flight=smoothUnit(Math.min(left.swing,right.swing)/.16)*smoothUnit((1-Math.max(left.swing,right.swing))/.20)*run*4.6*profile.bounce*energy,
+  arrival=(motionEasePulse(((phase%1+1)%1)/.24)+motionEasePulse((((phase+.5)%1+1)%1)/.24))*1.35*profile.bounce*energy,
+  hip=support*mixNumber(5.1,6.7,run)*profile.bounce*energy-3.65*prep*(1-energy),
+  height=122-mixNumber(3.5,13,run)*energy-arrival-prep*(1-energy)*2.7+flight;
+ feet.forEach(function(foot,i){foot.x+=(i?1:-1)*foot.lift*.10;foot.lift+=flight});
+ var landing=st.frontLanding;
+ if(landing&&t>=landing.start){
+  var progress=clamp((t-landing.start)/(landing.end-landing.start),0,1),settle=naturalSwing(progress),shift=naturalSwing(progress/.56);
+  feet=landing.feet.map(function(foot,i){
+   var first=i===landing.swing,u=clamp(first?progress/.64:progress/.24,0,1),step=naturalSwing(u);
+   return {x:mixNumber(foot.x,i?12:-12,step),lift:foot.lift*(1-step)+(first?landing.tap*naturalLift(u):0),shoe:foot.shoe*(1-step)};
+  });
+  hip=mixNumber(landing.hip,0,shift)+(landing.swing?-1:1)*landing.tap*.36*motionEasePulse(progress/.64);
+  height=mixNumber(landing.height,122,settle);
+ }
+ return {feet:feet,hip:hip,height:height,run:run,arm:profile.arm,energy:energy,angle:angle};
+}
+function frontGroundLeg(P,i,x,y,lift){
+ var side=i?1:-1,n=i+1,centre=P.hip||0;
+ P['a'+n+'x']=x;P['a'+n+'y']=y;
+ P['k'+n+'x']=side*10+(x+centre-side*12)*.53-centre*.49+side*lift*.045;
+ P['k'+n+'y']=60+(y-122)*.49-lift*.11;
+}
+function frontGroundPose(q,t,sample){
+ var frame=frontStepFrame(q,t,sample),p=MF(),run=frame.run,energy=frame.energy,
+  tick=Math.sin(frame.angle-.75)*holdingDirection(q),difference=frame.feet[1].lift-frame.feet[0].lift,
+  contra=clamp(-.44*tick-.79*difference/Math.max(7,mixNumber(14,27,run))*holdingDirection(q),-1,1),
+  swing=mixNumber(14,29,run)*frame.arm*energy,flex=mixNumber(13,47,run)*energy;
+ p.hip=frame.hip;p.root=frame.height;
+ p.tl=-frame.hip*.44;p.ht=-p.tl*.76;
+ p.s1=F0.s1+contra*swing;p.s2=F0.s2-contra*swing;
+ p.e1=F0.e1+flex+contra*swing*.68;p.e2=F0.e2+flex-contra*swing*.68;
+ frame.feet.forEach(function(foot,i){
+  // The balance pass owns the lateral translation of the pelvis.
+  frontGroundLeg(p,i,foot.x,frame.height-foot.lift,foot.lift);
+  p['shoe'+(i+1)]=foot.shoe;
+ });
+ return p;
+}
+function planFrontLanding(q){
+ var st=q.stage,m=st.move;
+ if(!usesFrontGroundGait(q)||!m.rampOut||m.exitSpeed||st.continueOut)return;
+ var end=m.start+m.duration,span=Math.min(q.m==='lari'?.40:.34,m.duration*.45),start=end-span,
+  sample=motionSample(q,start),frame=frontStepFrame(q,start,sample),left=frame.feet[0],right=frame.feet[1],
+  swing=left.lift-left.load*.5>right.lift-right.load*.5?0:1,
+  tap=(1-clamp(frame.feet[swing].lift,0,1))*mixNumber(2.2,3.8,frame.run)*frame.energy;
+ st.frontLanding={start:start,end:end,swing:swing,feet:frame.feet,hip:frame.hip,height:frame.height,tap:tap};
+}
+function finishFrontGroundGait(sc,q,state,t){
+ if(!usesFrontGroundGait(q)||q.stage.viewTurn&&t<q.stage.viewTurn.duration||q.stage.posturePause&&t<q.stage.move.start)return;
+ var frame=frontStepFrame(q,t,motionSample(q,t)),scale=state.scale,
+  x=(actorPosition(q,t)-state.x)/scale,y=(BG[sc.bg].g+state.groundDepth-state.y)/scale-(isCartoonStyle()?8:6);
+ frame.feet.forEach(function(foot,i){
+  frontGroundLeg(state.P,i,x+foot.x,y-foot.lift,foot.lift);
+  state.P['shoe'+(i+1)]=foot.shoe;
+ });
 }
 function gaitRoutePoint(q,distance,bounded){
  var st=q.stage,segment=st.gaitChain,route=segment&&segment.chain.route||st.nav,
@@ -12122,11 +12206,19 @@ function actorCore(sc,q,t,globalTime){
   var duration=poseJoinDuration(q,basis);
   var contactDuration=Math.min(.45,st.seatRise?st.seatRise.duration:st.postureJoin||.45);
   if(st.gaitChain&&st.turn&&st.move.start>=turnEnd(st.turn))contactDuration=Math.min(contactDuration,st.move.start);
+  if(usesFrontGroundGait(q)&&basis.v&&/^(diam|berdiri)$/.test(basis.m)&&!st.viewTurn&&!st.posturePause){
+   var entry=Math.max(.11,st.move.start+.10);
+   duration=Math.min(duration,entry);contactDuration=Math.min(contactDuration,entry);
+  }
   join=duration?smoothUnit(t/duration):ex(t,contactDuration);
  }
  var previousState=basis&&join<1&&(!st.continueIn||carryJoin)?actorState(basisScene,basis,basisScene.d,carryJoin?carryJoin.start:sc.s):null;
  if(previousState){
  var beforePose=conversationVisualPose(q,previousState,basis,facing);
+ if(q.v&&usesFrontGroundGait(basis)&&/^(diam|berdiri)$/.test(q.m)&&canApplyTravelFollowThrough(q)){
+  beforePose=Object.assign({},beforePose);
+  travelFollowThrough(basis,beforePose,basisScene.d,-1);
+ }
  if(silent&&previousState.silentBeat){
   beforePose=Object.assign({},beforePose);
   applySilentBeat(basis,beforePose,previousState.silentBeat,previousState.dir,-1);
@@ -12207,7 +12299,7 @@ function positionedCore(sc,q,t,globalTime){var state=actorCore(sc,q,t,globalTime
   seatLeg(q,state,1,{x:feet.x-state.dir*6*state.scale,y:feet.y-sole},1);
   return state;
  }
- restContacts(q,state,t);bedContacts(sc,q,state,t);groundActorFeet(sc,q,state);finishRouteDeparture(q,state,t);finishRouteLanding(sc,q,state,t);finishSeatBraces(q,state);return state}
+ restContacts(q,state,t);bedContacts(sc,q,state,t);groundActorFeet(sc,q,state);finishFrontGroundGait(sc,q,state,t);finishRouteDeparture(q,state,t);finishRouteLanding(sc,q,state,t);finishSeatBraces(q,state);return state}
 /* V162: task-focused eyes lead small head accents without moving held contacts. */
 function useAttention(q,state,t,lag){var p=state.heldPlan;if(!p||RM||!/^(membaca|duduk_membaca|bermain_gitar)$/.test(q.m))return null;lag=lag||0;var manual=expressionBlend(q,t,function(name){return {weight:/^(melirik_|tidur)/.test(name)?0:1}},function(){return .28}).weight,reading=q.m!=='bermain_gitar',run=reading?q.stage.personalRun:q.stage.guitarRun,ready=reading?personalReady(q):q.stage.ready,weight=manual*(run&&run.offset>.5?1:ex(t-ready-lag,.45)),clock=Math.max(0,(reading?personalUseClock(q,t):guitarClock(q,t))-lag),focus={x:p.focus.x,y:p.focus.y},scanX=0,scanY=0,yaw=0,pitch=0,mode='',anticipation=0;
  if(reading){var u=clock%6.4,scanAge=clock<4.15?clock:(clock-4.15)%6.4,line=Math.min(5,Math.floor(scanAge/.82)),sweep=(scanAge%.82)/.82,scan=sweep<.74?mixNumber(-1,1,ex(sweep,.74)):mixNumber(1,-1,ex(sweep-.74,.26)),turn=ex(u-2.45,.3)*(1-ex(u-3.8,.4)),progress=ex(u-3,.7),id=bookMaterialId(q),win=BOOK_WINDOWS[id],factor=q.carriedAsset?1:PROP_SIZE_INFO[id].factor,flip=q.transferVisual&&(q.transferVisual.flipX||1)*(q.v?1:state.dir)<0?-1:1,point=[win[0]+win[2]*(.5+scan*.28),win[1]+win[3]*(.2+line*.12)],leaf=bookLeaf(id,progress).tip;point=point.map(function(v,i){return mixNumber(v,leaf[i],turn)*factor*(i?1:flip)});focus=heldPoint(p.matrix,point);scanX=scan*.23*(1-turn);scanY=(-.08+line*.032)*(1-turn);yaw=(q.v?scan*.035:-scan*.012)*(1-turn)+(q.v?(leaf[0]>=0?.05:-.05):0)*turn;pitch=1.1+scanY*.8+turn*.45;mode=turn>.5?'halaman':'baris';anticipation=turn;
@@ -12545,11 +12637,16 @@ function travelVelocityAt(q,clock){
  var move=stage.move,t=clock-stage.sceneStart;
  return move&&t>=move.start&&t<move.start+move.duration?motionSample(q,t).speed*(move.sign||stage.dir):0;
 }
-function travelFollowThrough(q,P,t){
+function canApplyTravelFollowThrough(q){
  var st=q.stage,previous=st.previous;
- if(RM||st.activity||st.partner||st.support||st.seatRise||st.ride||st.handover||q.b||q.inner||
-    !/^(jalan|lari|berdiri|diam)$/.test(q.m)||!st.move&&!(previous&&previous.stage.move))return P;
+ return !RM&&!st.activity&&!st.partner&&!st.support&&!st.seatRise&&!st.ride&&!st.handover&&!q.b&&!q.inner&&
+    /^(jalan|lari|berdiri|diam)$/.test(q.m)&&!!(st.move||previous&&previous.stage.move);
+}
+function travelFollowThrough(q,P,t,amount){
+ if(!canApplyTravelFollowThrough(q))return P;
+ var st=q.stage;
  var clock=st.sceneStart+t,side=q.v?1:st.dir,weight=clamp((travelVelocityAt(q,clock-.07)-travelVelocityAt(q,clock-.18))*side/48,-1.1,1.1);
+ if(amount!==undefined)weight*=amount;
  P.ht-=2.6*weight;
  if(!q.p){
   if(q.v){P.s1+=4*weight;P.s2+=3*weight}
@@ -13498,7 +13595,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:219,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:222,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -13605,6 +13702,7 @@ function scriptGuide(characters){
   animationMasterPolish:{version:190,automatic:true,exampleInApp:'Sinematik · kedalaman & kamera otomatis',rules:['Timeline mencari scene langsung dan mempertahankan urutan lapisan saat kedalaman tidak berubah.','Mode hemat mempertahankan siluet dan detail utama dengan mengurangi gradasi yang tidak dipakai. Pada iPhone/iPad, fokus latar memakai perubahan kontras ringan tanpa blur agar sama pada preview dan ekspor.','Preview dan video mengevaluasi kamera, kontak, cahaya, cuaca, dan subtitle dari waktu scene yang sama.']},
   cinematicDirector:{version:189,syntax:'sutradara[:KARAKTER[:KARAKTER_2]][:cut|halus]',example:'6 | taman | siang | A:netral:diam:bicara:ke_B, B:bingung:diam | sutradara:A:B | | Kita berangkat sekarang?',rules:['Pembuka menunjukkan tempat. Shot aksi menjaga badan dan benda penting dalam bidang gambar serta melihat sedikit ke depan di rute.','Dialog stabil dapat berpindah dari pembicara ke reaksi lawan bicara. Untuk satu tokoh tanpa dialog, kamera dapat menunjukkan benda penting.','Framing mengikuti area aman subtitle yang dipilih. Fokus 2D melunakkan latar dan tokoh sekunder secara ringan pada Mode penuh. Kurangi gerakan memakai potongan dan menjaga cakupan aksi tetap lebar.']},
   cinematicLighting:{version:188,automatic:true,examples:['senja','jam_emas','malam,lampu_hangat','malam,siluet,sorot'],rules:['Telapak yang menapak membentuk bayangan kontak. Bayangan lunak benda mengikuti posisi benda serta arah cahaya lokal.','Lampu dan jendela yang terdaftar mewarnai volume karakter bersama warna suasana. Sorot dan siluet mengikuti tag cuaca/pencahayaan yang ada.','Kurangi gerakan meredam kedipan lampu. Mode hemat mengurangi pencahayaan berarah dan mempertahankan bayangan kontak.']},
+  frontStride:{motions:['jalan','lari'],view:'depan',rules:['Berat berpindah ke kaki tumpuan dan lengan berayun bergantian. Persiapan dan pendaratan mengikuti durasi adegan serta ukuran karakter.']},
   gaitContinuity:{motions:['jalan','lari'],rules:['Pada lintasan searah yang tersambung, perubahan jalan dan lari meneruskan kecepatan serta fase langkah. Berlaku antaradegan atau dalam rangkaian aksi.','Perubahan arah dan perpindahan sudut memakai peralihan masing-masing.']},
   depthPerspective:{version:237,directions:['menjauh','mendekat'],backgrounds:Object.keys(PERSPECTIVE_STAGE),example:'4 | taman | siang | A:netral:jalan:menjauh | statis',rules:['Berjalan atau berlari tampak samping, mengikuti rute di bidang tanah dan mengecil saat menjauh. Mendekat kembali menuju jarak awal.','Adegan kedalaman yang sangat singkat dapat memendekkan langkah. Rangkaian dengan gerak dan arah sama meneruskan pijakan sampai berhenti.','Kedalaman karakter berlanjut pada latar yang sama. Aset lantai dan furnitur dapat menutupi karakter sesuai urutan kedalaman.','Lapisan langit dan pemandangan jauh mengikuti perpindahan kamera dengan laju berbeda di luar ruang. Mode hemat dan Kurangi gerakan menonaktifkan parallax tambahan.']},
   reactiveEnvironment:{version:186,automatic:true,examples:['hujan','salju','pasir','angin'],rules:['Langkah dan roda menimbulkan percikan air atau jejak partikel ringan di luar ruang. Percikan air mengikuti lindungan payung.','Genangan memudar setelah hujan reda di lokasi yang sama. Hembusan lokal menggerakkan dedaunan bawah ketika karakter melintas saat berangin.','Bayangan dan kamera mengikuti benda bergerak. Efek kontak menghormati Kurangi gerakan dan membatasi partikel pada mode hemat.']},
