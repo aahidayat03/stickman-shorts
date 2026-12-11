@@ -1186,7 +1186,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V243</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V246</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -10983,7 +10983,7 @@ function peerObstacle(other,point){var x=actorClearance(other)+4,z=actorDepthRad
    A swept interval catches encounters between samples; paths are fixed before playback. */
 function routeEncounters(sc,q,peers){
  var hits=[],steps=Math.max(1,Math.ceil(sc.d*30));peers.forEach(function(other){if(other===q.stage.partner)return;var rx=actorClearance(q)+actorClearance(other)+8,rz=actorDepthRadius(q)+actorDepthRadius(other)+8,hit=null,a=navAt(q,0),b=navAt(other,0);
-  for(var i=1;i<=steps;i++){var t=sc.d*i/steps,c=navAt(q,t),d=navAt(other,t),x=(a.x-b.x)/rx,z=(a.z-b.z)/rz,vx=(c.x-d.x)/rx-x,vz=(c.z-d.z)/rz-z,u=clamp(-(x*vx+z*vz)/Math.max(1e-12,vx*vx+vz*vz),0,1);if(Math.hypot(x+u*vx,z+u*vz)<1.015){var point=navAt(other,sc.d*(i-1+u)/steps),r=expandRect(peerObstacle(other,point),actorClearance(q)+4,actorDepthRadius(q)+4);if(hit){hit.x0=Math.min(hit.x0,r.x0);hit.x1=Math.max(hit.x1,r.x1);hit.z0=Math.min(hit.z0,r.z0);hit.z1=Math.max(hit.z1,r.z1)}else hit=r}else if(hit){hits.push(hit);hit=null}a=c;b=d}if(hit)hits.push(hit)
+  for(var i=1;i<=steps;i++){var t=sc.d*i/steps,c=navAt(q,t),d=navAt(other,t),x=(a.x-b.x)/rx,z=(a.z-b.z)/rz,vx=(c.x-d.x)/rx-x,vz=(c.z-d.z)/rz-z,u=clamp(-(x*vx+z*vz)/Math.max(1e-12,vx*vx+vz*vz),0,1);if(Math.hypot(x+u*vx,z+u*vz)<1.015){var point=navAt(other,sc.d*(i-1+u)/steps),r=expandRect(peerObstacle(other,point),actorClearance(q)+4,actorDepthRadius(q)+4);if(hit){hit.x0=Math.min(hit.x0,r.x0);hit.x1=Math.max(hit.x1,r.x1);hit.z0=Math.min(hit.z0,r.z0);hit.z1=Math.max(hit.z1,r.z1)}else{hit=r;hit.time=sc.d*(i-1+u)/steps;hit.peer=other.id}}else if(hit){hits.push(hit);hit=null}a=c;b=d}if(hit)hits.push(hit)
  });return hits;
 }
 function assignActorRoute(q,nav){var st=q.stage;st.nav=nav;st.x0=nav.points[0].x;st.x1=nav.points[nav.points.length-1].x;if(st.move&&!st.move.virtual){st.move.distance=nav.length;buildTravelTempo(q)}}
@@ -10997,12 +10997,129 @@ function buildTravelTempo(q){
 }
 function tempoDistance(m,progress){var map=m.tempo;if(!map)return {distance:m.distance*progress,derivative:m.distance};var target=map.total*progress,points=map.knots,lo=0,hi=points.length-1;while(lo+1<hi){var mid=(lo+hi)>>1;if(points[mid].c<=target)lo=mid;else hi=mid}var a=points[lo],b=points[hi],span=b.d-a.d,slope=(b.w-a.w)/Math.max(.00001,span),cost=clamp(target-a.c,0,b.c-a.c),offset=Math.abs(slope)<1e-8?cost/a.w:2*cost/(a.w+Math.sqrt(Math.max(.00001,a.w*a.w+2*slope*cost)));return {distance:a.d+offset,derivative:map.total/(a.w+slope*offset)}}
 function yieldClock(m,elapsed){var pause=m.yield;if(!pause)return {elapsed:elapsed,rate:1,weight:1};var r=pause.ramp,a=pause.at-r,b=pause.at,c=b+pause.hold,end=c+r,lost=0,rate=1;if(elapsed>a&&elapsed<b){var u=(elapsed-a)/r;lost=r*(u*u*u-u*u*u*u/2);rate=1-smoothUnit(u)}else if(elapsed>=b&&elapsed<c){lost=r/2+elapsed-b;rate=0}else if(elapsed>=c&&elapsed<end){var u=(elapsed-c)/r;lost=r/2+pause.hold+r*(u-u*u*u+u*u*u*u/2);rate=smoothUnit(u)}else if(elapsed>=end)lost=pause.hold+r;var scale=m.duration/(m.duration-pause.hold-r);return {elapsed:(elapsed-lost)*scale,rate:rate*scale,weight:rate}}
-function planTravelYields(sc){
- var ordered=sc.cs.slice().sort(function(a,b){return a.id.localeCompare(b.id)});ordered.forEach(function(q,index){var st=q.stage,m=st.move;if(!index||!m||m.virtual||! /^(jalan|lari)$/.test(q.m)||st.partner||m.duration<3)return;var peers=ordered.slice(0,index).filter(function(p){return p.stage.move&&!p.stage.move.virtual&&p!==st.partner});
-  for(var p=0;p<peers.length;p++){var other=peers[p],near=null,score=Infinity,rx=actorClearance(q)+actorClearance(other)+8,rz=actorDepthRadius(q)+actorDepthRadius(other)+8;for(var i=1;i<60;i++){var t=sc.d*i/60,a=navAt(q,t),b=navAt(other,t),n=Math.hypot((a.x-b.x)/rx,(a.z-b.z)/rz);if(n<score){score=n;near={t:t,a:a,b:b}}}if(!near||score>1.8)continue;var straight=Math.hypot(st.x1-st.x0,st.nav.endDepth-st.nav.points[0].z),constrained=sc.cs.length>2||st.nav.length>straight*1.18||sc.solids.some(function(r){return near.a.x>r.x0-rx&&near.a.x<r.x1+rx&&near.a.z>r.z0-rz*2&&near.a.z<r.z1+rz*2});if(!constrained)continue;
-   var accepted=false;for(var lead of [.65,1,1.35]){for(var hold of [.3,.45,.6]){var ramp=.2,at=near.t-m.start-lead;if(at<ramp+.12||at+hold+ramp>m.duration-.35||hold+ramp>m.duration*.19)continue;m.yield={to:other.id,at:at,hold:hold,ramp:ramp};if(!routeEncounters(sc,q,sc.cs.filter(function(a){return a!==q})).length){m.yield.stopDistance=motionSample(q,m.start+at).distance;accepted=true;break}delete m.yield}if(accepted)break}if(accepted)break;
+function canYieldTravel(q){
+ var st=q.stage,m=st.move;
+ return !!(m&&!m.virtual&&!m.precision&&st.nav&&!st.nav.blocked&&!st.seatRise&&!st.support&&
+  !st.activity&&!st.partner&&!st.handover&&!st.selfTransfer&&!st.ride&&/^(jalan|lari)$/.test(q.m));
+}
+/* The first shot can choose a lane before anyone has appeared. Existing actors
+   keep the ground point from their outgoing shot. */
+function openingTravelLanes(sc){
+ if(sc.cs.length<2)return;
+ var order=sc.cs.slice().sort(function(a,b){
+  var x=a.stage.move,y=b.stage.move;
+  return Number(!!b.stage.previous)-Number(!!a.stage.previous)||Number(!!(x&&!x.virtual))-Number(!!(y&&!y.virtual))||a.id.localeCompare(b.id);
+ }),occupied=[];
+ order.forEach(function(q){
+  var st=q.stage,rx=actorClearance(q),rz=actorDepthRadius(q),furniture=sc.solids.map(function(r){return expandRect(r,rx,rz)}),
+   point=st.previous?{x:st.x0,z:actorGroundDepth(st.previous,st.previous.stage.duration)}:freeDepth({x:st.x0,z:0},furniture,1);
+  if(!st.previous&&st.move&&!st.move.virtual&&!st.partner&&!st.handover&&!st.activity&&!st.support&&/^(jalan|lari)$/.test(q.m)){
+   var free=furniture.concat(occupied.map(function(peer){return expandRect(peerObstacle(peer.q,peer.point),rx+4,rz+4)}));
+   if(free.some(function(rect){return rectContains(rect,point)})){
+    var near=freeDepth(point,free,1),far=freeDepth(point,free,-1);
+    point=Math.abs(far.z-point.z)<Math.abs(near.z-point.z)?far:near;
+    st.openingLane=point.z;
+   }
   }
+  occupied.push({q:q,point:point});
  });
+}
+function travelConflict(sc,q){
+ var hits=routeEncounters(sc,q,sc.cs.filter(function(p){return p!==q}));
+ hits.sort(function(a,b){return a.time-b.time||a.peer.localeCompare(b.peer)});
+ return hits[0]||null;
+}
+function setPassingRoute(q,route,move){
+ q.stage.move=Object.assign({},move);
+ assignActorRoute(q,route);
+}
+function tryTimedPassing(sc,q,conflict){
+ var st=q.stage,m=st.move,initial=Object.assign({},m),duration=m.duration;
+ if(st.continueIn||st.continueOut||duration<.57||initial.yield)return false;
+ for(var hold of [.22,.36,.52,.72,.96]){
+  var ramp=Math.min(.17,duration*.2);
+  if((hold+ramp)>duration*.31)continue;
+  for(var lead of [.23,.43,.65,.88]){
+   var at=conflict.time-m.start-lead;
+   if(at-ramp<.07||at+hold+ramp>duration-.15)continue;
+   m.yield={to:conflict.peer,at:at,hold:hold,ramp:ramp};
+   if(!travelConflict(sc,q)){
+    m.yield.stopDistance=motionSample(q,m.start+at).distance;
+    st.passHold={mode:'wait',to:conflict.peer,begin:m.start+at,end:m.start+at+hold};
+    return true;
+   }
+   delete m.yield;
+  }
+ }
+ for(var delay of [.18,.30,.44,.61,.80]){
+  if(delay>duration*.30||conflict.time<m.start+.045)continue;
+  m.start=initial.start+delay;m.duration=duration-delay;
+  m.rampIn=Math.min(initial.rampIn,m.duration*.26);m.rampOut=Math.min(initial.rampOut,m.duration*.28);
+  if(!travelConflict(sc,q)){
+   st.passHold={mode:'wait',to:conflict.peer,begin:initial.start,end:m.start};
+   return true;
+  }
+ }
+ Object.assign(m,initial);
+ return false;
+}
+function routePrefix(nav,distance){
+ var last=routePoint(nav,distance),points=nav.points.filter(function(p){return p.d<distance-.00001});
+ points.push({x:last.x,z:last.z,d:distance});
+ return {points:points,length:distance,endDepth:last.z,blocked:false};
+}
+function finishPassingEarly(sc,q,distance,peer){
+ var st=q.stage;
+ st.continueOut=false;st.passHold={mode:'deferred',to:peer,distance:distance};
+ if(distance<.01){st.move=null;st.preparationOnly=true}
+ sc.placementNotes.push(characterName(q.id)+' menunggu ruang untuk melanjutkan langkah.');
+}
+function keepSafePassingPrefix(sc,q,base,source,conflict,limit){
+ var st=q.stage,available=Math.min(base.length,limit),peer=conflict&&conflict.peer;
+ for(var part of [.86,.66,.47,.29,.14,0]){
+  var distance=available*part,route=routePrefix(base,distance);
+  setPassingRoute(q,route,source);
+  st.move.rampIn=Math.min(st.move.rampIn,st.move.duration*.24);
+  st.move.rampOut=Math.min(q.m==='lari'?.40:.30,st.move.duration*.28);
+  delete st.move.yield;
+  if(!travelConflict(sc,q)){finishPassingEarly(sc,q,distance,peer);return true}
+ }
+ return false;
+}
+function planTravelYields(sc){
+ var movers=sc.cs.filter(function(q){return q.stage.passBase&&canYieldTravel(q)}).sort(function(a,b){return b.id.localeCompare(a.id)});
+ movers.forEach(function(q){
+  var st=q.stage,route=st.nav,m=st.move,base=st.passBase,conflict=travelConflict(sc,q),
+   first=base.points[0],last=base.points[base.points.length-1],direct=Math.hypot(last.x-first.x,last.z-first.z),
+   limit=Math.max(direct*1.48+12,travelSpeed(q)*sc.d*1.40),
+   excessive=route.length>limit;
+  if(!conflict&&!excessive)return;
+  var original=Object.assign({},m);
+  if(excessive&&base.length<=limit){
+   setPassingRoute(q,base,original);
+   var early=travelConflict(sc,q);
+   if(!early||tryTimedPassing(sc,q,early))return;
+  }
+  setPassingRoute(q,route,original);
+  if(conflict&&!excessive&&tryTimedPassing(sc,q,conflict))return;
+  var touched=conflict?motionSample(q,conflict.time).distance:base.length,
+   safeLength=Math.max(0,Math.min(limit,touched-4));
+  if(keepSafePassingPrefix(sc,q,base,original,conflict,safeLength))return;
+  setPassingRoute(q,route,original);
+ });
+ /* A remaining shared conflict can require both actors to yield their routes. */
+ for(var pass=0;pass<movers.length;pass++){
+  var pending=movers.filter(function(q){return q.stage.move&&travelConflict(sc,q)});
+  if(!pending.length)break;
+  pending.forEach(function(q){
+   var conflict=travelConflict(sc,q);
+   if(!conflict)return;
+   var st=q.stage;
+   assignActorRoute(q,routePrefix(st.nav,0));
+   finishPassingEarly(sc,q,0,conflict.peer);
+  });
+ }
+ movers.forEach(function(q){delete q.stage.passBase});
 }
 function avoidMovingPeers(sc,q,peers,obstacles){
  var st=q.stage;if(!st.move||st.move.virtual||!peers.length)return;var start={x:st.nav.points[0].x,z:st.nav.points[0].z},end={x:st.x1,z:st.nav.endDepth},reserved=obstacles.slice();
@@ -11010,7 +11127,9 @@ function avoidMovingPeers(sc,q,peers,obstacles){
    /* A peer may visit our starting point later. Preserve the scene join and
       leave a narrow exit to the detour instead of moving the start instantly. */
    if(rectContains(r,start)){var dx=end.x-start.x,dz=end.z-start.z;if(Math.abs(dx)>=Math.abs(dz)){if(dx>=0)r.x0=start.x+10;else r.x1=start.x-10}else if(dz>=0)r.z0=start.z+10;else r.z1=start.z-10}reserved.push(r)
-  });var nav=st.seatOrigin?seatExitRoute(start,end,reserved,-1,st.seatOrigin):findRoute(start,end,reserved,-1);assignActorRoute(q,nav);end={x:st.x1,z:nav.endDepth};
+  });var nav=st.seatOrigin?seatExitRoute(start,end,reserved,-1,st.seatOrigin):findRoute(start,end,reserved,-1);
+  if(st.passBase&&(nav.blocked||Math.hypot(nav.points[0].x-start.x,nav.points[0].z-start.z)>.04))break;
+  assignActorRoute(q,nav);end={x:st.x1,z:nav.endDepth};
  }st.navRects=reserved;
 }
 function bindBedExit(q){
@@ -11024,7 +11143,8 @@ function deferSeatCrouch(sc,q){q.stage.preparationOnly=true;q.stage.ready=sc.d;q
 function planSeatExitTravel(sc,q){var st=q.stage,origin=st.seatOrigin,pending=q.m==='jongkok'&&origin&&!st.support&&(st.navRects||[]).some(function(r){return rectContains(r,st.nav.points[0])&&(r.assetKey===origin.asset.key||origin.asset.solidId&&r.id===origin.asset.solidId||origin.table&&(r.assetKey===origin.table.key||origin.table.solidId&&r.id===origin.table.solidId))});if(pending&&(st.nav.blocked||st.nav.length<=3)){deferSeatCrouch(sc,q);return}if(!st.seatOrigin||st.support||st.move||st.nav.length<=3)return;var start=Math.max(st.seatRise?st.seatRise.duration+.06:.45,st.turn?turnEnd(st.turn)+.04:0),room=sc.d-start;if(room<.2){var point=st.nav.points[0];st.nav={points:[{x:point.x,z:point.z,d:0}],length:0,endDepth:point.z,blocked:false};st.x1=st.x0;if(q.m==='jongkok')deferSeatCrouch(sc,q);return}var duration=Math.min(2.1,st.nav.length/(75*gaitProfile(q).speedFactor)+.4,room);st.move={start:start,duration:duration,distance:st.nav.length,sign:Math.sign(st.x1-st.x0)||st.dir,rampIn:Math.min(.2,duration*.25),rampOut:Math.min(.26,duration*.28),virtual:false,precision:true};st.arrive=start+duration;st.ready=Math.max(st.ready,st.arrive);buildTravelTempo(q)}
 function planNavigation(sc){
  sc.solids=(SOLID_LIBRARY[sc.bg]||[]).filter(function(r){var m=r.assetKey&&sc.assetInitial[r.assetKey];return !(m&&(m.hidden||(m.open&&sc.assets.some(function(a){return a.key===r.assetKey&&a.profile.role==='door'}))))}).map(function(r){var a=sc.assets.find(function(a){return a.key===r.assetKey&&a.stationFitted});return a?Object.assign({},r,{x0:a.x+a.bounds.x*a.sx,x1:a.x+(a.bounds.x+a.bounds.width)*a.sx}):Object.assign({},r)});sc.ob.forEach(function(o,i){if(!physicalObject(o))return;var fit=sc.assets.find(function(a){return a.objectIndex===i&&a.source==='object'&&(a.stationFitted||a.placementManaged)}),b=objectBounds(o.n),x=fit?fit.x:o.px?o.x:290;o.solidId='object-'+i;sc.solids.push({id:o.solidId,x0:x+b.x*o.s,x1:x+(b.x+b.width)*o.s,z0:-12,z1:12,assetKey:(sc.assets.find(function(a){return a.objectIndex===i})||{}).key})});
- var planned=[];sc.cs.slice().sort(function(a,b){return a.id.localeCompare(b.id)}).forEach(function(q){var st=q.stage,scale=st.scale*(CH[q.id].tinggi||1),radius=actorClearance(q),depth=13*scale,obstacles=sc.solids.filter(function(r){return !(r.assetKey&&(!st.standoff&&r.assetKey===((st.assetTarget||{}).key)||r.assetKey===((st.support||{}).assetKey)||!st.pickupBehind&&r.assetKey===((st.assetTarget||{}).mountKey)))}).map(function(r){return expandRect(r,radius,depth)}),start={x:st.x0,z:st.previous?actorGroundDepth(st.previous,st.previous.stage.duration):0},end={x:st.x1,z:st.standoffDepth!==undefined?st.standoffDepth:st.support?(st.support.depth||0):st.activity&&st.assetTarget?(st.assetTarget.depth||0):start.z+(st.travelZ||0)},prefer=1;
+ openingTravelLanes(sc);
+ var planned=[];sc.cs.slice().sort(function(a,b){return a.id.localeCompare(b.id)}).forEach(function(q){var st=q.stage,scale=st.scale*(CH[q.id].tinggi||1),radius=actorClearance(q),depth=13*scale,obstacles=sc.solids.filter(function(r){return !(r.assetKey&&(!st.standoff&&r.assetKey===((st.assetTarget||{}).key)||r.assetKey===((st.support||{}).assetKey)||!st.pickupBehind&&r.assetKey===((st.assetTarget||{}).mountKey)))}).map(function(r){return expandRect(r,radius,depth)}),start={x:st.x0,z:st.previous?actorGroundDepth(st.previous,st.previous.stage.duration):st.openingLane||0},end={x:st.x1,z:st.standoffDepth!==undefined?st.standoffDepth:st.support?(st.support.depth||0):st.activity&&st.assetTarget?(st.assetTarget.depth||0):(st.previous?start.z:0)+(st.travelZ||0)},prefer=1;
   sc.cs.forEach(function(other){if(other===q||other===st.partner)return;var os=other.stage;if(!os.move||os.move.virtual){var oz=os.nav?actorGroundDepth(other,sc.d):os.support?(os.support.depth||0)+1:freeDepth({x:os.x1,z:os.previous?actorGroundDepth(os.previous,os.previous.stage.duration):0},sc.solids.map(function(r){return expandRect(r,actorClearance(other),actorDepthRadius(other))}),1).z;obstacles.push(expandRect(peerObstacle(other,{x:os.x1,z:oz}),radius+4,depth+4))}});
   /* Leave room to pass somebody who is still turning or starting a slower step.
      Never use this reservation to relocate either endpoint of a scene. */
@@ -11042,7 +11162,9 @@ function planNavigation(sc){
    st.move={start:startTime,duration:duration,distance:st.nav.length,sign:st.dir,rampIn:duration*.25,rampOut:duration*.28,virtual:false};
    st.bedDepthApproach=true;st.arrive=startTime+duration;st.ready=st.arrive;st.restDuration=Math.max(.001,Math.min(1.55,sc.d-st.ready));
   }
-  assignActorRoute(q,st.nav);planSeatExitTravel(sc,q);avoidMovingPeers(sc,q,planned,obstacles);
+  assignActorRoute(q,st.nav);planSeatExitTravel(sc,q);
+  if(canYieldTravel(q)&&sc.cs.some(function(peer){return peer!==q&&peer.stage.move&&!peer.stage.move.virtual}))st.passBase=st.nav;
+  avoidMovingPeers(sc,q,planned,obstacles);
   if(st.seatApproach&&st.move&&st.nav.length>st.seatApproach*st.move.duration){
    var limit=st.seatApproach*st.move.duration,point=routePoint(st.nav,limit),points=st.nav.points.filter(function(p){return p.d<limit});
    points.push({x:point.x,z:point.z,d:limit});
@@ -11212,7 +11334,7 @@ function planScenes(scenes){
  planGaitChanges(scenes);
  var scrollOffset=0;scenes.forEach(function(sc){sc.off=scrollOffset;var leader=sc.cs[0],move=leader&&leader.stage.move;scrollOffset+=move&&move.virtual?move.distance:sc.sp*sc.d});
  AnimalActors.plan(scenes);
- scenes.forEach(function(sc){sc.cs.forEach(function(q){planFrontLanding(q);planRouteLanding(sc,q);planRouteDeparture(sc,q)})});
+ scenes.forEach(function(sc){sc.cs.forEach(function(q){planFrontLanding(q);planRouteLanding(sc,q);planRouteDeparture(sc,q);planPassFootwork(sc,q)})});
  scenes.forEach(planGestureSignals);
  planCameraFrames(scenes);
 }
@@ -11333,7 +11455,7 @@ function motionSample(q,t){
 /* Join compatible shots after navigation has fixed their geometry and endpoints. */
 function canShareGait(sc,q){
  var st=q.stage,m=st.move;
- return !!(m&&m.distance>=3&&!m.precision&&!m.yield&&!m.tempo&&!st.preparationOnly&&/^(jalan|lari)$/.test(q.m)&&
+ return !!(m&&m.distance>=3&&!m.precision&&!m.yield&&!m.tempo&&!st.passHold&&!st.preparationOnly&&/^(jalan|lari)$/.test(q.m)&&
   !st.support&&!st.activity&&!st.partner&&!st.ride&&!st.handover&&!st.selfTransfer&&!st.invitation&&
   (m.virtual||st.nav&&!st.nav.blocked&&!sc.cs.some(function(p){return p!==q&&p.stage.move&&!p.stage.move.virtual})));
 }
@@ -11508,7 +11630,7 @@ function chainedRouteFeet(q,d,lift,scale){
 }
 function finalizeMotion(sc,next){
  sc.cs.forEach(function(q){if(!q.v&&q.m!=='duduk'&&conversationCanFace(q)){var intent=conversationIntent(sc,q,sc.d);if(intent)q.stage.dir=intent.dir}});
- sc.cs.forEach(function(q){var st=q.stage,old=st.previous,locomotion=isLocomotion(q),future=next&&next.bg===sc.bg&&next.cs.find(function(p){return p.id===q.id}),continueIn=locomotion&&!PRECISE_MOTIONS.test(q.m)&&old&&old.stage.move&&old.m===q.m&&old.a===q.a&&stepMoodKey(old)===stepMoodKey(q),continueOut=locomotion&&!PRECISE_MOTIONS.test(q.m)&&future&&future.m===q.m&&future.a===q.a&&stepMoodKey(future)===stepMoodKey(q);
+ sc.cs.forEach(function(q){var st=q.stage,old=st.previous,locomotion=isLocomotion(q),future=next&&next.bg===sc.bg&&next.cs.find(function(p){return p.id===q.id}),continueIn=locomotion&&!PRECISE_MOTIONS.test(q.m)&&old&&old.stage.move&&(!old.stage.passHold||old.stage.passHold.mode!=='deferred')&&old.m===q.m&&old.a===q.a&&stepMoodKey(old)===stepMoodKey(q),continueOut=locomotion&&!PRECISE_MOTIONS.test(q.m)&&future&&future.m===q.m&&future.a===q.a&&stepMoodKey(future)===stepMoodKey(q);
   // In front view the supporting arm is independent of the route or seat heading.
   if(q.v&&old&&old.v&&q.p===old.p&&endsWithItem(old)&&!q.clearProp&&!st.activity&&!st.handover&&!st.partner)
    st.holdingDir=holdingDirection(old)*(heldHand(q)===heldHand(old)?1:-1);
@@ -11595,23 +11717,38 @@ function planRouteLanding(sc,q){
 function planDepthLanding(sc,q){
  var st=q.stage,move=st.move,nav=st.nav,run=q.m==='lari',brief=st.depthStepScale<.54;
  if(move.duration<(brief?.095:.18))return;
- var end=move.start+move.duration,span=Math.min(run?.58:.53,move.duration*.58),start=brief?move.start:end-span,
-  state=positionedCore(sc,q,start,sc.s+start),sample=motionSample(q,start),profile=gaitProfile(q),
+ var end=move.start+move.duration,span=Math.min(run?.58:.53,move.duration*.58),start=brief?move.start:end-span;
+ st.routeLanding=buildGroundLanding(sc,q,start,end,routePoint(nav,nav.length),brief);
+}
+function buildGroundLanding(sc,q,start,end,finish,brief){
+ var st=q.stage,run=q.m==='lari',state=positionedCore(sc,q,start,sc.s+start),sample=motionSample(q,start),profile=gaitProfile(q),
   phase=((sample.distance/profile.cycle+st.stepOffset)%1+1)%1,sole=isCartoonStyle()?6.5:4.5,
-  floor=BG[sc.bg].g,finishScale=depthScale(q,nav.endDepth),neutral=M(),
+  floor=BG[sc.bg].g,finishScale=depthScale(q,finish.z),neutral=M(),
   stride=routeStrideFeet(q,sample.distance,phase,profile.stance,profile.cycle,(run?34:12)*profile.lift,state.scale);
  var feet=stride.map(function(step,i){
   var point=routeFootPoint(state,!!i),y=point.y+sole*state.scale,
    planted=step.planted,ground=floor+gaitRoutePoint(q,step.param,true).z;
   return {x:point.x,y:y,planted:planted,ground:planted?y:Math.max(y,ground),
-   finish:st.x1+groundLeg(neutral,!!i)[0]*st.dir*finishScale,angle:state.P[i?'shoe2':'shoe1']||0};
+   finish:finish.x+groundLeg(neutral,!!i)[0]*st.dir*finishScale,angle:state.P[i?'shoe2':'shoe1']||0};
  });
  var swing=feet[0].planted!==feet[1].planted?(feet[0].planted?1:0):
   (feet[0].ground-feet[0].y>feet[1].ground-feet[1].y?0:1);
  var height=(floor+state.groundDepth-state.y)/state.scale,dt=.012,
   before=positionedCore(sc,q,start-dt,sc.s+start-dt),early=(floor+before.groundDepth-before.y)/before.scale;
- st.routeLanding={start:start,end:end,swing:swing,feet:feet,depth:true,floor:floor+nav.endDepth,
+ return {start:start,end:end,swing:swing,feet:feet,depth:true,floor:floor+finish.z,
   height:height,velocity:brief?0:clamp((height-early)/dt,-65,65),neutralHeight:bodyGeometry(q,neutral,1,sc.bg).bottom};
+}
+function planPassFootwork(sc,q){
+ var st=q.stage,m=st.move,pause=m&&m.yield;
+ if(q.v||!pause||!st.passHold)return;
+ var stop=m.start+pause.at,start=Math.max(m.start+.025,stop-pause.ramp-.10),resume=stop+pause.hold,
+  finish=routePoint(st.nav,pause.stopDistance),landing=buildGroundLanding(sc,q,start,stop,finish,false),
+  lastWalk=st.routeLanding?st.routeLanding.start:m.start+m.duration;
+ if(stop<lastWalk)st.passLanding=landing;
+ var end=Math.min(resume+.34,lastWalk);
+ if(end-resume<.10)return;
+ var scale=depthScale(q,finish.z),sole=(isCartoonStyle()?6.5:4.5)*scale;
+ st.passDeparture={start:resume,end:end,feet:landing.feet.map(function(f){return {x:f.finish,y:landing.floor-sole}})};
 }
 function finishDepthLanding(sc,q,state,t,plan){
  var u=clamp((t-plan.start)/(plan.end-plan.start),0,1),transfer=.54,
@@ -11667,8 +11804,8 @@ function planRouteDeparture(sc,q){
  var initial=positionedCore(sc,q,start,sc.s+start);
  st.routeDeparture={start:start,end:start+duration,feet:[routeFootPoint(initial,false),routeFootPoint(initial,true)]};
 }
-function finishRouteDeparture(q,state,t){
- var plan=q.stage.routeDeparture;
+function finishRouteDeparture(q,state,t,passing){
+ var plan=passing||q.stage.routeDeparture;
  if(!plan||t<=plan.start||t>=plan.end)return;
  var u=(t-plan.start)/(plan.end-plan.start),firstStep=clamp(u/.57,0,1),secondStep=clamp((u-.57)/.43,0,1),
   lift=(q.m==='lari'?12:7)*state.scale*(q.stage.depthStepScale||1),front=routeFootPoint(state,false),back=routeFootPoint(state,true),
@@ -12299,7 +12436,12 @@ function positionedCore(sc,q,t,globalTime){var state=actorCore(sc,q,t,globalTime
   seatLeg(q,state,1,{x:feet.x-state.dir*6*state.scale,y:feet.y-sole},1);
   return state;
  }
- restContacts(q,state,t);bedContacts(sc,q,state,t);groundActorFeet(sc,q,state);finishFrontGroundGait(sc,q,state,t);finishRouteDeparture(q,state,t);finishRouteLanding(sc,q,state,t);finishSeatBraces(q,state);return state}
+ restContacts(q,state,t);bedContacts(sc,q,state,t);groundActorFeet(sc,q,state);finishFrontGroundGait(sc,q,state,t);
+ finishRouteDeparture(q,state,t);finishRouteLanding(sc,q,state,t);
+ var pass=q.stage.passLanding;
+ if(pass&&t>pass.start&&t<=pass.end)finishDepthLanding(sc,q,state,t,pass);
+ if(q.stage.passDeparture)finishRouteDeparture(q,state,t,q.stage.passDeparture);
+ finishSeatBraces(q,state);return state}
 /* V162: task-focused eyes lead small head accents without moving held contacts. */
 function useAttention(q,state,t,lag){var p=state.heldPlan;if(!p||RM||!/^(membaca|duduk_membaca|bermain_gitar)$/.test(q.m))return null;lag=lag||0;var manual=expressionBlend(q,t,function(name){return {weight:/^(melirik_|tidur)/.test(name)?0:1}},function(){return .28}).weight,reading=q.m!=='bermain_gitar',run=reading?q.stage.personalRun:q.stage.guitarRun,ready=reading?personalReady(q):q.stage.ready,weight=manual*(run&&run.offset>.5?1:ex(t-ready-lag,.45)),clock=Math.max(0,(reading?personalUseClock(q,t):guitarClock(q,t))-lag),focus={x:p.focus.x,y:p.focus.y},scanX=0,scanY=0,yaw=0,pitch=0,mode='',anticipation=0;
  if(reading){var u=clock%6.4,scanAge=clock<4.15?clock:(clock-4.15)%6.4,line=Math.min(5,Math.floor(scanAge/.82)),sweep=(scanAge%.82)/.82,scan=sweep<.74?mixNumber(-1,1,ex(sweep,.74)):mixNumber(1,-1,ex(sweep-.74,.26)),turn=ex(u-2.45,.3)*(1-ex(u-3.8,.4)),progress=ex(u-3,.7),id=bookMaterialId(q),win=BOOK_WINDOWS[id],factor=q.carriedAsset?1:PROP_SIZE_INFO[id].factor,flip=q.transferVisual&&(q.transferVisual.flipX||1)*(q.v?1:state.dir)<0?-1:1,point=[win[0]+win[2]*(.5+scan*.28),win[1]+win[3]*(.2+line*.12)],leaf=bookLeaf(id,progress).tip;point=point.map(function(v,i){return mixNumber(v,leaf[i],turn)*factor*(i?1:flip)});focus=heldPoint(p.matrix,point);scanX=scan*.23*(1-turn);scanY=(-.08+line*.032)*(1-turn);yaw=(q.v?scan*.035:-scan*.012)*(1-turn)+(q.v?(leaf[0]>=0?.05:-.05):0)*turn;pitch=1.1+scanY*.8+turn*.45;mode=turn>.5?'halaman':'baris';anticipation=turn;
@@ -13595,7 +13737,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:222,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:225,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -13703,6 +13845,7 @@ function scriptGuide(characters){
   cinematicDirector:{version:189,syntax:'sutradara[:KARAKTER[:KARAKTER_2]][:cut|halus]',example:'6 | taman | siang | A:netral:diam:bicara:ke_B, B:bingung:diam | sutradara:A:B | | Kita berangkat sekarang?',rules:['Pembuka menunjukkan tempat. Shot aksi menjaga badan dan benda penting dalam bidang gambar serta melihat sedikit ke depan di rute.','Dialog stabil dapat berpindah dari pembicara ke reaksi lawan bicara. Untuk satu tokoh tanpa dialog, kamera dapat menunjukkan benda penting.','Framing mengikuti area aman subtitle yang dipilih. Fokus 2D melunakkan latar dan tokoh sekunder secara ringan pada Mode penuh. Kurangi gerakan memakai potongan dan menjaga cakupan aksi tetap lebar.']},
   cinematicLighting:{version:188,automatic:true,examples:['senja','jam_emas','malam,lampu_hangat','malam,siluet,sorot'],rules:['Telapak yang menapak membentuk bayangan kontak. Bayangan lunak benda mengikuti posisi benda serta arah cahaya lokal.','Lampu dan jendela yang terdaftar mewarnai volume karakter bersama warna suasana. Sorot dan siluet mengikuti tag cuaca/pencahayaan yang ada.','Kurangi gerakan meredam kedipan lampu. Mode hemat mengurangi pencahayaan berarah dan mempertahankan bayangan kontak.']},
   frontStride:{motions:['jalan','lari'],view:'depan',rules:['Berat berpindah ke kaki tumpuan dan lengan berayun bergantian. Persiapan dan pendaratan mengikuti durasi adegan serta ukuran karakter.']},
+  passingActors:{motions:['jalan','lari'],rules:['Saat berpapasan dekat furnitur, karakter dapat bergantian lewat. Jika waktu atau ruang kurang, gerak berhenti di titik yang aman dan posisi itu dibawa ke adegan selanjutnya.']},
   gaitContinuity:{motions:['jalan','lari'],rules:['Pada lintasan searah yang tersambung, perubahan jalan dan lari meneruskan kecepatan serta fase langkah. Berlaku antaradegan atau dalam rangkaian aksi.','Perubahan arah dan perpindahan sudut memakai peralihan masing-masing.']},
   depthPerspective:{version:237,directions:['menjauh','mendekat'],backgrounds:Object.keys(PERSPECTIVE_STAGE),example:'4 | taman | siang | A:netral:jalan:menjauh | statis',rules:['Berjalan atau berlari tampak samping, mengikuti rute di bidang tanah dan mengecil saat menjauh. Mendekat kembali menuju jarak awal.','Adegan kedalaman yang sangat singkat dapat memendekkan langkah. Rangkaian dengan gerak dan arah sama meneruskan pijakan sampai berhenti.','Kedalaman karakter berlanjut pada latar yang sama. Aset lantai dan furnitur dapat menutupi karakter sesuai urutan kedalaman.','Lapisan langit dan pemandangan jauh mengikuti perpindahan kamera dengan laju berbeda di luar ruang. Mode hemat dan Kurangi gerakan menonaktifkan parallax tambahan.']},
   reactiveEnvironment:{version:186,automatic:true,examples:['hujan','salju','pasir','angin'],rules:['Langkah dan roda menimbulkan percikan air atau jejak partikel ringan di luar ruang. Percikan air mengikuti lindungan payung.','Genangan memudar setelah hujan reda di lokasi yang sama. Hembusan lokal menggerakkan dedaunan bawah ketika karakter melintas saat berangin.','Bayangan dan kamera mengikuti benda bergerak. Efek kontak menghormati Kurangi gerakan dan membatasi partikel pada mode hemat.']},

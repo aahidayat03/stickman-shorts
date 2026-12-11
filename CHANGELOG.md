@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V246 — Pijakan dan kelanjutan setelah menunggu
+
+- Turunkan kaki saat berhenti menunggu dan mulai melangkah lagi setelah jalur terbuka. Jika waktu kurang, akhiri gerak di titik aman dan lanjutkan adegan berikutnya dari posisi itu.
+- Tampilkan catatan di pratinjau bila karakter masih menunggu ruang. Sinkronkan Panduan AI V225 dan database aset V1.
+
+## V245 — Giliran lewat di dekat furnitur
+
+- Periksa rute kedua karakter pada waktu yang sama. Coba satu karakter melambat atau menunggu bila putaran yang dibutuhkan terlalu jauh. Pertahankan rute yang sudah memberi jarak aman dan sesuai durasi.
+
+## V244 — Posisi awal saat berpapasan
+
+- Tempatkan karakter yang baru masuk di jalur dengan ruang cukup. Pertahankan posisi karakter yang sudah tampil saat adegan berganti.
+
 ## V243 — Mulai dan berhenti tampak depan
 
 - Pindahkan berat ke kaki tumpuan sebelum langkah pertama. Selesaikan langkah terakhir sebelum pinggul kembali ke tengah dan kedua telapak menapak.
