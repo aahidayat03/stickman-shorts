@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V240 — Kepala, lengan, dan bawaan saat tempo berubah
+
+- Redakan perubahan ayunan kepala, lengan, dan siku secara bertahap. Pertahankan posisi genggaman serta ritme ayunan barang saat jalan berubah menjadi lari atau sebaliknya.
+- Sinkronkan Panduan AI V219 dan database aset V1.
+
+## V239 — Pijakan sepanjang pergantian langkah
+
+- Teruskan fase langkah pada sambungan jalan dan lari. Kaki yang memikul beban mempertahankan titik pijaknya sampai kaki lain menyelesaikan langkah, termasuk di lintasan berkedalaman.
+
+## V238 — Peralihan kecepatan jalan dan lari
+
+- Sambungkan kecepatan di batas adegan untuk gerakan searah pada lintasan yang tersambung. Pakai aturan sama pada rangkaian aksi, dengan titik akhir dan durasi yang tetap mengikuti naskah.
+
 ## V237 — Gerak pendek dan sambungan adegan
 
 - Pendekkan jarak, ayunan, dan pantulan pada adegan `menjauh` atau `mendekat` yang berdiri sendiri dan terlalu singkat untuk langkah penuh. Rangkaian gerak yang sama terus berjalan sampai bagian terakhir.
