@@ -1,5 +1,19 @@
 # Riwayat perubahan Stickman Shorts
 
+## V237 — Gerak pendek dan sambungan adegan
+
+- Pendekkan jarak, ayunan, dan pantulan pada adegan `menjauh` atau `mendekat` yang berdiri sendiri dan terlalu singkat untuk langkah penuh. Rangkaian gerak yang sama terus berjalan sampai bagian terakhir.
+- Sinkronkan Panduan AI V216 dan database aset V1. Periksa sambungan ke diam, duduk, berputar, dan membawa barang.
+
+## V236 — Bobot tubuh saat mengerem
+
+- Jaga pinggul dalam jangkauan kaki tumpuan saat ukuran karakter berubah mengikuti perspektif. Redakan langkah sebelum kembali ke tinggi berdiri.
+- Sambungkan posisi sepatu dan kepala di akhir lintasan, termasuk setelah karakter memutari furnitur.
+
+## V235 — Pijakan di lintasan berkedalaman
+
+- Pertahankan telapak yang memikul beban pada titik pijaknya, lalu pindahkan kaki satu per satu saat berhenti. Berlaku saat berjalan atau berlari mendekati atau menjauhi kamera.
+
 ## V234 — Sambungan dan pelepasan isyarat
 
 - Teruskan fase tunjuk atau lambaian saat rangkaian aksi terbagi. Saat tujuan berganti sisi, turunkan lengan lama sebelum mengangkat lengan lain.

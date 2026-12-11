@@ -1186,7 +1186,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V234</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V237</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11170,8 +11170,12 @@ function planScenes(scenes){
    if(q.petAnimal&&q.p)assetError(sc,q,'interaksi hewan memerlukan tangan kosong; tambahkan tanpa_properti.');if(q.gesture&&q.p)assetError(sc,q,'gestur memerlukan tangan kosong; tambahkan tanpa_properti untuk melepas benda bawaan.');if(j===0)sc.sp=q.a||PRECISE_MOTIONS.test(q.m)?0:isLocomotion(q)?(q.m==='lari'?90:40)*gaitProfile(q).speedFactor:0;var base=old?old.stage.x1:xs[j],dr=old?old.stage.dir:(j%2?-1:1),speed=travelSpeed(q),st=q.stage={x0:base,x1:base,dir:dr,scale:old?old.stage.scale:characterRigScale(),bg:sc.bg,sceneStart:sc.s,duration:sc.d,phase:old&&old.m===q.m?old.stage.phase+prev.d:0,seatedDrink:seatedDrink,scrollSpeed:sc.sp,previous:old||null,previousScene:old?prev:null,support:null,partner:null};
    var depthDir=depthDirection(q.a);st.perspective=depthDir?PERSPECTIVE_STAGE[sc.bg]:old&&old.stage.perspective;
    if(depthDir){
-    var stage=st.perspective,priorDepth=old?actorGroundDepth(old,old.stage.duration):0;
-    var destination=clamp(priorDepth+depthDir*speed*sc.d,-stage.limit,0);
+    var stage=st.perspective,priorDepth=old?actorGroundDepth(old,old.stage.duration):0,next=scenes[index+1],
+     following=next&&next.bg===sc.bg&&next.cs.find(function(p){return p.id===q.id}),
+     continues=function(p){return p&&p.m===q.m&&p.a===q.a&&stepMoodKey(p)===stepMoodKey(q)};
+    if(sc.d<.7&&!continues(old)&&!continues(following))st.depthStepScale=sc.d<.18?0:.28+.72*naturalSwing((sc.d-.16)/.54);
+    else st.depthStepScale=1;
+    var destination=clamp(priorDepth+depthDir*speed*sc.d*st.depthStepScale,-stage.limit,0);
     st.depthDrift=old&&old.stage.depthDrift!==undefined?old.stage.depthDrift:(stage.vanishingX-base)*.33+.16*dr*stage.limit;
     st.travelZ=destination-priorDepth;st.x1=base-st.depthDrift*st.travelZ/stage.limit;
     if(Math.abs(st.x1-base)>.05)st.dir=Math.sign(st.x1-base);
@@ -11194,7 +11198,7 @@ function planScenes(scenes){
  });
  var scrollOffset=0;scenes.forEach(function(sc){sc.off=scrollOffset;var leader=sc.cs[0],move=leader&&leader.stage.move;scrollOffset+=move&&move.virtual?move.distance:sc.sp*sc.d});
  AnimalActors.plan(scenes);
- scenes.forEach(function(sc){sc.cs.forEach(function(q){planRouteLanding(q);planRouteDeparture(sc,q)})});
+ scenes.forEach(function(sc){sc.cs.forEach(function(q){planRouteLanding(sc,q);planRouteDeparture(sc,q)})});
  scenes.forEach(planGestureSignals);
  planCameraFrames(scenes);
 }
@@ -11365,10 +11369,15 @@ function routeStrideFeet(q,d,phase,stance,cycle,lift,scale){
  var st=q.stage,current=routePoint(st.nav,d),stop=st.continueOut?Infinity:st.nav.length,pause=st.move&&st.move.yield;if(pause&&d<=pause.stopDistance+.00001)stop=Math.min(stop,pause.stopDistance);return [phase,phase+.5].map(function(p){p=(p%1+1)%1;var param=d-p*cycle+cycle*stance/2,raise=0;if(p>=stance){var u=(p-stance)/(1-stance);param+=cycle*(naturalGait(q)?naturalSwing(u):ease(u));raise=lift*(naturalGait(q)?naturalLift(u):Math.sin(Math.PI*u))}if(Number.isFinite(stop)){param=Math.min(param,stop);raise*=smoothUnit((stop-d)/(cycle*.5))}var foot=routePoint(st.nav,param);return {param:param,x:(foot.x-current.x)/(st.dir*scale),offset:(foot.z-current.z)/scale-raise}});
 }
 /* One foot takes the weight while the other finishes the final step. */
-function planRouteLanding(q){
+function planRouteLanding(sc,q){
  var st=q.stage,m=st.move,nav=st.nav;
  if(q.v||!naturalGait(q)||!m||m.virtual||m.precision||!m.rampOut||st.continueOut||st.support||
-    st.activity||st.partner||st.ride||!nav||nav.length<12||nav.points.some(function(p){return Math.abs(p.z-nav.endDepth)>.1}))return;
+    st.activity||st.partner||st.ride||!nav)return;
+ if(nav.points.some(function(p){return Math.abs(p.z-nav.endDepth)>.1})){
+  if(nav.length>=3)planDepthLanding(sc,q);
+  return;
+ }
+ if(nav.length<12)return;
  var end=m.start+m.duration,span=Math.min(.44,m.duration*.45),start=end-span,sample=motionSample(q,start);
  var profile=gaitProfile(q),scale=depthScale(q,nav.endDepth),phase=((sample.distance/profile.cycle+st.stepOffset)%1+1)%1;
  var steps=routeStrideFeet(q,sample.distance,phase,profile.stance,profile.cycle,
@@ -11379,9 +11388,53 @@ function planRouteLanding(q){
    finish:st.x1+groundLeg(M(),!!i)[0]*st.dir*scale};
  })};
 }
+/* Record the outgoing feet in world coordinates. Depth and perspective keep
+   changing under the hips, but the loaded sole stays in the same place. */
+function planDepthLanding(sc,q){
+ var st=q.stage,move=st.move,nav=st.nav,run=q.m==='lari',brief=st.depthStepScale<.54;
+ if(move.duration<(brief?.095:.18))return;
+ var end=move.start+move.duration,span=Math.min(run?.58:.53,move.duration*.58),start=brief?move.start:end-span,
+  state=positionedCore(sc,q,start,sc.s+start),sample=motionSample(q,start),profile=gaitProfile(q),
+  phase=((sample.distance/profile.cycle+st.stepOffset)%1+1)%1,sole=isCartoonStyle()?6.5:4.5,
+  floor=BG[sc.bg].g,finishScale=depthScale(q,nav.endDepth),neutral=M(),
+  stride=routeStrideFeet(q,sample.distance,phase,profile.stance,profile.cycle,(run?34:12)*profile.lift,state.scale);
+ var feet=stride.map(function(step,i){
+  var point=routeFootPoint(state,!!i),y=point.y+sole*state.scale,
+   planted=(phase+i*.5)%1<profile.stance,ground=floor+routePoint(nav,clamp(step.param,0,nav.length)).z;
+  return {x:point.x,y:y,planted:planted,ground:planted?y:Math.max(y,ground),
+   finish:st.x1+groundLeg(neutral,!!i)[0]*st.dir*finishScale,angle:state.P[i?'shoe2':'shoe1']||0};
+ });
+ var swing=feet[0].planted!==feet[1].planted?(feet[0].planted?1:0):
+  (feet[0].ground-feet[0].y>feet[1].ground-feet[1].y?0:1);
+ var height=(floor+state.groundDepth-state.y)/state.scale,dt=.012,
+  before=positionedCore(sc,q,start-dt,sc.s+start-dt),early=(floor+before.groundDepth-before.y)/before.scale;
+ st.routeLanding={start:start,end:end,swing:swing,feet:feet,depth:true,floor:floor+nav.endDepth,
+  height:height,velocity:brief?0:clamp((height-early)/dt,-65,65),neutralHeight:bodyGeometry(q,neutral,1,sc.bg).bottom};
+}
+function finishDepthLanding(sc,q,state,t,plan){
+ var u=clamp((t-plan.start)/(plan.end-plan.start),0,1),transfer=.54,
+  sole=(isCartoonStyle()?6.5:4.5)*state.scale,reach=119.99*state.scale;
+ var targets=plan.feet.map(function(foot,i){
+  var first=i===plan.swing,p=clamp(first?u/transfer:(u-transfer)/(1-transfer),0,1),step=naturalSwing(p),
+   anchor=first?foot.y:mixNumber(foot.y,foot.ground,naturalSwing(u/.26)),
+   lift=(first?6:5)*state.scale*(q.stage.depthStepScale||1)*naturalLift(p);
+  return {x:mixNumber(foot.x,foot.finish,step),y:mixNumber(anchor,plan.floor,step)-sole-lift,
+   angle:mixNumber(foot.angle,0,step)};
+ });
+ var floor=BG[sc.bg].g+state.groundDepth,age=t-plan.start,
+  carry=plan.velocity*age*(1-naturalSwing(u/.42)),height=mixNumber(plan.height,plan.neutralHeight,naturalSwing(u))+carry,
+  pelvis=floor-height*state.scale;
+ targets.forEach(function(foot){
+  var dx=foot.x-state.x;
+  pelvis=Math.max(pelvis,foot.y-Math.sqrt(Math.max(1,reach*reach-dx*dx)));
+ });
+ state.head[1]+=pelvis-state.y;state.y=pelvis;
+ targets.forEach(function(point,i){seatLeg(q,state,i,point,1);state.P[i?'shoe2':'shoe1']=point.angle});
+}
 function finishRouteLanding(sc,q,state,t){
  var plan=q.stage.routeLanding;
  if(!plan||t<=plan.start)return;
+ if(plan.depth){finishDepthLanding(sc,q,state,t,plan);return}
  var u=clamp((t-plan.start)/(plan.end-plan.start),0,1),floor=BG[sc.bg].g+state.groundDepth;
  var sole=(isCartoonStyle()?6.5:4.5)*state.scale,blend=smoothUnit(u/.23);
  var feet=plan.feet.map(function(foot,i){
@@ -11392,7 +11445,8 @@ function finishRouteLanding(sc,q,state,t){
  // Adjust the hip only enough for the loaded foot to stay within leg reach.
  var lower=0,reach=119.98*state.scale;
  feet.forEach(function(foot){var dx=foot.x-state.x,dy=foot.y-state.y;lower=Math.max(lower,dy-Math.sqrt(Math.max(1,reach*reach-dx*dx)))});
- state.y+=Math.min(7*state.scale,lower)*blend;
+ var lowerBy=Math.min(7*state.scale,lower)*blend;
+ state.y+=lowerBy;state.head[1]+=lowerBy;
  feet.forEach(function(foot,i){seatLeg(q,state,i,foot,blend)});
 }
 /* Anchor the first loaded foot in world space before joining the regular stride. */
@@ -11415,7 +11469,7 @@ function finishRouteDeparture(q,state,t){
  var plan=q.stage.routeDeparture;
  if(!plan||t<=plan.start||t>=plan.end)return;
  var u=(t-plan.start)/(plan.end-plan.start),firstStep=clamp(u/.57,0,1),secondStep=clamp((u-.57)/.43,0,1),
-  lift=(q.m==='lari'?12:7)*state.scale,front=routeFootPoint(state,false),back=routeFootPoint(state,true),
+  lift=(q.m==='lari'?12:7)*state.scale*(q.stage.depthStepScale||1),front=routeFootPoint(state,false),back=routeFootPoint(state,true),
   stride=smoothUnit(firstStep),release=smoothUnit(secondStep),
   first={x:mixNumber(plan.feet[0].x,front.x,stride),y:mixNumber(plan.feet[0].y,front.y,stride)-lift*motionEasePulse(firstStep)},
   loaded={x:mixNumber(plan.feet[1].x,back.x,release),y:mixNumber(plan.feet[1].y,back.y,release)-lift*.72*motionEasePulse(secondStep)},
@@ -11437,14 +11491,14 @@ function routeSteering(q,d,cycle){
 }
 function stridePose(q,t,sample){
  if(q.stage.move.precision)return precisionStride(q,t,sample);
- var st=q.stage,m=st.move,run=isLocomotion(q)&&q.m==='lari',profile=gaitProfile(q),cycle=profile.cycle,scale=depthScale(q,actorGroundDepth(q,t)),phase=((sample.distance/cycle+st.stepOffset)%1+1)%1,stance=profile.stance,height=run?94:116,span=cycle/scale*stance,lift=(run?34:12)*profile.lift,forward=m.sign/st.dir;
+ var st=q.stage,m=st.move,run=isLocomotion(q)&&q.m==='lari',profile=gaitProfile(q),cycle=profile.cycle,scale=depthScale(q,actorGroundDepth(q,t)),phase=((sample.distance/cycle+st.stepOffset)%1+1)%1,stance=profile.stance,effort=st.depthStepScale||1,height=run?mixNumber(116,94,effort):116,span=cycle/scale*stance,lift=(run?34:12)*profile.lift*effort,forward=m.sign/st.dir;
  var depthRoute=st.nav&&!m.virtual&&st.nav.points.some(function(p){return Math.abs(p.z-st.nav.points[0].z)>1}),routeFeet=null;if(st.nav&&!m.virtual){routeFeet=routeStrideFeet(q,sample.distance,phase,stance,cycle,lift,scale);if(depthRoute)height=routeStrideHeight(q,sample.distance,phase,stance,cycle,lift,scale,height)}
  /* Hip compression during weight acceptance, followed by extension through passing stance. */
  if(naturalGait(q)&&!run&&!depthRoute){var loadPhase=(phase*2)%1,compression=(.5+.5*Math.cos(2*Math.PI*(loadPhase-.12)));height-=2.7*profile.bounce*compression;}
  function leg(p,index){p=(p+1)%1;var x,y;
  if(routeFeet){var foot=routeFeet[index];return solveLimb(foot.x,height+foot.offset,60,60,true)}
  if(p<stance){x=span/2-cycle/scale*p;y=height}else{var u=(p-stance)/(1-stance);x=naturalGait(q)?cycle/scale*(stance/2-p+naturalSwing(u)):-span/2+span*ease(u);y=height-lift*(naturalGait(q)?naturalLift(u):Math.sin(Math.PI*u))}return solveLimb(x*forward,y,60,60,true)}
- var a=leg(phase,0),b=leg(phase+.5,1),flight=run?((phase%.5)-stance):0,hop=run&&flight>0?12*profile.bounce*Math.sin(Math.PI*flight/(.5-stance)):0,brake=m.rampOut?smoothUnit((t-(m.start+m.duration-m.rampOut))/m.rampOut):0;
+ var a=leg(phase,0),b=leg(phase+.5,1),flight=run?((phase%.5)-stance):0,hop=run&&flight>0?12*profile.bounce*effort*Math.sin(Math.PI*flight/(.5-stance)):0,brake=m.rampOut?smoothUnit((t-(m.start+m.duration-m.rampOut))/m.rampOut):0;
  var walk=M({ph:(run?12:3)*forward-(run?20:9)*brake*forward,ht:run?-4:0,th:a[0],sh:a[1],tb:b[0],sb:b[1],ua:-(run?38:22)*profile.arm*Math.cos(phase*Math.PI*2)*forward,fa:run?75:18,ub:(run?38:22)*profile.arm*Math.cos(phase*Math.PI*2)*forward,fb:run?75:18,root:height,air:hop});
  if(naturalGait(q)){
   var aPhase=phase*Math.PI*2,amp=(run?38:22)*profile.arm,armWave=Math.cos(aPhase-.12)+.075*Math.sin(2*aPhase);
@@ -11456,6 +11510,7 @@ function stridePose(q,t,sample){
  }
  if(routeFeet){walk.shoe1=routeShoeAngle(q,routeFeet[0].param);walk.shoe2=routeShoeAngle(q,routeFeet[1].param)}
  if(depthRoute){var steering=routeSteering(q,sample.distance,cycle);walk.yaw=steering.yaw;walk.twist=steering.twist;walk.ph+=steering.lean;walk.ht-=steering.lean*.65}
+ if(effort<1)['ph','ht','ua','ub','fa','fb'].forEach(function(key){walk[key]=mixNumber(ST[key],walk[key],effort)});
  if(sample.weight<1e-8)return M();var neutral=M();neutral.root=groundLeg(neutral,false)[1];return LP(neutral,walk,sample.weight);
 }
 function actorPose(q,t){
@@ -13308,7 +13363,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:213,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:216,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -13415,7 +13470,7 @@ function scriptGuide(characters){
   animationMasterPolish:{version:190,automatic:true,exampleInApp:'Sinematik · kedalaman & kamera otomatis',rules:['Timeline mencari scene langsung dan mempertahankan urutan lapisan saat kedalaman tidak berubah.','Mode hemat mempertahankan siluet dan detail utama dengan mengurangi gradasi yang tidak dipakai. Pada iPhone/iPad, fokus latar memakai perubahan kontras ringan tanpa blur agar sama pada preview dan ekspor.','Preview dan video mengevaluasi kamera, kontak, cahaya, cuaca, dan subtitle dari waktu scene yang sama.']},
   cinematicDirector:{version:189,syntax:'sutradara[:KARAKTER[:KARAKTER_2]][:cut|halus]',example:'6 | taman | siang | A:netral:diam:bicara:ke_B, B:bingung:diam | sutradara:A:B | | Kita berangkat sekarang?',rules:['Pembuka menunjukkan tempat. Shot aksi menjaga badan dan benda penting dalam bidang gambar serta melihat sedikit ke depan di rute.','Dialog stabil dapat berpindah dari pembicara ke reaksi lawan bicara. Untuk satu tokoh tanpa dialog, kamera dapat menunjukkan benda penting.','Framing mengikuti area aman subtitle yang dipilih. Fokus 2D melunakkan latar dan tokoh sekunder secara ringan pada Mode penuh. Kurangi gerakan memakai potongan dan menjaga cakupan aksi tetap lebar.']},
   cinematicLighting:{version:188,automatic:true,examples:['senja','jam_emas','malam,lampu_hangat','malam,siluet,sorot'],rules:['Telapak yang menapak membentuk bayangan kontak. Bayangan lunak benda mengikuti posisi benda serta arah cahaya lokal.','Lampu dan jendela yang terdaftar mewarnai volume karakter bersama warna suasana. Sorot dan siluet mengikuti tag cuaca/pencahayaan yang ada.','Kurangi gerakan meredam kedipan lampu. Mode hemat mengurangi pencahayaan berarah dan mempertahankan bayangan kontak.']},
-  depthPerspective:{version:187,directions:['menjauh','mendekat'],backgrounds:Object.keys(PERSPECTIVE_STAGE),example:'4 | taman | siang | A:netral:jalan:menjauh | statis',rules:['Berjalan atau berlari tampak samping, mengikuti rute di bidang tanah dan mengecil saat menjauh. Mendekat kembali menuju jarak awal.','Kedalaman karakter berlanjut pada latar yang sama. Aset lantai dan furnitur dapat menutupi karakter sesuai urutan kedalaman.','Lapisan langit dan pemandangan jauh mengikuti perpindahan kamera dengan laju berbeda di luar ruang. Mode hemat dan Kurangi gerakan menonaktifkan parallax tambahan.']},
+  depthPerspective:{version:237,directions:['menjauh','mendekat'],backgrounds:Object.keys(PERSPECTIVE_STAGE),example:'4 | taman | siang | A:netral:jalan:menjauh | statis',rules:['Berjalan atau berlari tampak samping, mengikuti rute di bidang tanah dan mengecil saat menjauh. Mendekat kembali menuju jarak awal.','Adegan kedalaman yang sangat singkat dapat memendekkan langkah. Rangkaian dengan gerak dan arah sama meneruskan pijakan sampai berhenti.','Kedalaman karakter berlanjut pada latar yang sama. Aset lantai dan furnitur dapat menutupi karakter sesuai urutan kedalaman.','Lapisan langit dan pemandangan jauh mengikuti perpindahan kamera dengan laju berbeda di luar ruang. Mode hemat dan Kurangi gerakan menonaktifkan parallax tambahan.']},
   reactiveEnvironment:{version:186,automatic:true,examples:['hujan','salju','pasir','angin'],rules:['Langkah dan roda menimbulkan percikan air atau jejak partikel ringan di luar ruang. Percikan air mengikuti lindungan payung.','Genangan memudar setelah hujan reda di lokasi yang sama. Hembusan lokal menggerakkan dedaunan bawah ketika karakter melintas saat berangin.','Bayangan dan kamera mengikuti benda bergerak. Efek kontak menghormati Kurangi gerakan dan membatasi partikel pada mode hemat.']},
   livingInteractions:{version:185,vehicleTokens:VEHICLE_TOKENS.slice(),vehicleAssets:clone(VEHICLE_SPECS),examples:['motor_skuter:kiri:sedang:lantai:melaju_kanan','A:netral:duduk:naik_motor_skuter','A:senang:jongkok:elus_hewan_kucing_kampung'],rules:['Kendaraan yang didukung melaju di lantai luar ruang. Mulai dari sisi yang berlawanan dengan arah gerak. Roda mengikuti jarak tempuh.','Tambahkan naik_ID pada karakter duduk tampak samping. Motor skuter dan sepeda BMX mendukung satu pengendara; taksi mendukung buka_pintu dan tutup_pintu.','Gunakan elus_hewan_ID pada karakter jongkok tampak samping dengan tangan kosong dan hewan diam. Kucing, anjing, dan kelinci merespons sentuhan.']},
   objectPhysics:{version:184,objectTokens:OBJECT_PHYSICS_TOKENS.slice(),additionalAssets:PHYSICS_OBJECTS.slice(),fragileAssets:FRAGILE_OBJECTS.slice(),example:'kotak_perkakas:kiri:kecil:lantai:dorong_kanan',rules:['Gunakan satu aksi fisika per benda lepas di lantai. jatuh mulai dari atas lantai; memantul meredam dua pantulan; angkat menaikkan lalu mengembalikan benda.','Gerak mendatar berhenti sebelum rintangan padat sejalur. Ulangi ID, posisi awal dan ukuran agar benda mempertahankan posisi atau kondisi di latar yang sama.','Aksi fisika objek dianimasikan dari waktu naskah. Pisahkan dari langkah saat tangan karakter memakai benda tersebut.']},
