@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V249 — Langkah pertama setelah berbalik
+
+- Batasi jarak berdasarkan waktu setelah putaran dan ruang yang tersedia di sekitar furnitur. Mulai berjalan atau berlari dari kaki yang sudah menapak.
+- Sinkronkan Panduan AI V228 dan database aset V1. Periksa posisi kaki, kepala, dan barang bawaan di pratinjau, timeline, dan ekspor MP4.
+
+## V248 — Tumpuan kaki saat putar balik
+
+- Pertahankan titik pijak dari akhir adegan sebelumnya. Angkat dan arahkan satu kaki dulu sambil kaki lain menopang tubuh. Kepala mulai menoleh sebelum badan selesai berputar.
+- Gunakan putaran yang sama saat membawa gelas atau HP supaya genggaman mengikuti pergelangan.
+
+## V247 — Beri waktu untuk menyelesaikan putaran
+
+- Atur jeda sebelum kembali melangkah ketika karakter yang sedang berjalan atau berlari berganti arah kiri atau kanan.
+- Jika durasi hanya cukup untuk putar, selesaikan putaran di tempat. Jika durasi kurang, pertahankan arah sebelumnya. Tampilkan catatan di pratinjau untuk kedua keadaan.
+
 ## V246 — Pijakan dan kelanjutan setelah menunggu
 
 - Turunkan kaki saat berhenti menunggu dan mulai melangkah lagi setelah jalur terbuka. Jika waktu kurang, akhiri gerak di titik aman dan lanjutkan adegan berikutnya dari posisi itu.

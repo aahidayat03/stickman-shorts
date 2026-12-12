@@ -1186,7 +1186,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V246</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V249</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11150,7 +11150,7 @@ function planNavigation(sc){
      Never use this reservation to relocate either endpoint of a scene. */
   sc.cs.forEach(function(other){if(other===q||other===st.partner||!other.stage.move||other.stage.move.virtual)return;var os=other.stage,point={x:os.x0,z:os.previous?actorGroundDepth(os.previous,os.previous.stage.duration):0},r=expandRect(peerObstacle(other,point),radius+4,depth+4);if(!rectContains(r,start)&&!rectContains(r,end))obstacles.push(r)});
   if(st.partner){var partner=st.partner,ps=partner.stage,otherRects=sc.solids.map(function(r){return expandRect(r,24*ps.scale*(CH[partner.id].tinggi||1),13*ps.scale*(CH[partner.id].tinggi||1))});end.z=Math.max(freeDepth(end,obstacles,1).z,freeDepth({x:ps.x1,z:end.z},otherRects,1).z);prefer=1}
-  if(st.seatRise&&st.seatRise.turnDeferred){
+  if(st.seatRise&&st.seatRise.turnDeferred||st.reversal&&!st.reversal.moveFits){
    st.nav={points:[{x:start.x,z:start.z,d:0}],length:0,endDepth:start.z,blocked:false};
   }else if(st.bedOrigin){
    var edge=freeDepth(start,obstacles,1);
@@ -11162,9 +11162,11 @@ function planNavigation(sc){
    st.move={start:startTime,duration:duration,distance:st.nav.length,sign:st.dir,rampIn:duration*.25,rampOut:duration*.28,virtual:false};
    st.bedDepthApproach=true;st.arrive=startTime+duration;st.ready=st.arrive;st.restDuration=Math.max(.001,Math.min(1.55,sc.d-st.ready));
   }
+  if(st.reversal&&st.move&&st.nav.length>st.reversal.limit)st.nav=routePrefix(st.nav,st.reversal.limit);
   assignActorRoute(q,st.nav);planSeatExitTravel(sc,q);
   if(canYieldTravel(q)&&sc.cs.some(function(peer){return peer!==q&&peer.stage.move&&!peer.stage.move.virtual}))st.passBase=st.nav;
   avoidMovingPeers(sc,q,planned,obstacles);
+  if(st.reversal&&st.move&&st.nav.length>st.reversal.limit)assignActorRoute(q,routePrefix(st.nav,st.reversal.limit));
   if(st.seatApproach&&st.move&&st.nav.length>st.seatApproach*st.move.duration){
    var limit=st.seatApproach*st.move.duration,point=routePoint(st.nav,limit),points=st.nav.points.filter(function(p){return p.d<limit});
    points.push({x:point.x,z:point.z,d:limit});
@@ -11334,7 +11336,7 @@ function planScenes(scenes){
  planGaitChanges(scenes);
  var scrollOffset=0;scenes.forEach(function(sc){sc.off=scrollOffset;var leader=sc.cs[0],move=leader&&leader.stage.move;scrollOffset+=move&&move.virtual?move.distance:sc.sp*sc.d});
  AnimalActors.plan(scenes);
- scenes.forEach(function(sc){sc.cs.forEach(function(q){planFrontLanding(q);planRouteLanding(sc,q);planRouteDeparture(sc,q);planPassFootwork(sc,q)})});
+ scenes.forEach(function(sc){sc.cs.forEach(function(q){planFrontLanding(q);planRouteLanding(sc,q);planTravelReversalFeet(sc,q);planRouteDeparture(sc,q);planPassFootwork(sc,q)})});
  scenes.forEach(planGestureSignals);
  planCameraFrames(scenes);
 }
@@ -11455,7 +11457,7 @@ function motionSample(q,t){
 /* Join compatible shots after navigation has fixed their geometry and endpoints. */
 function canShareGait(sc,q){
  var st=q.stage,m=st.move;
- return !!(m&&m.distance>=3&&!m.precision&&!m.yield&&!m.tempo&&!st.passHold&&!st.preparationOnly&&/^(jalan|lari)$/.test(q.m)&&
+ return !!(m&&m.distance>=3&&!m.precision&&!m.yield&&!m.tempo&&!st.passHold&&!st.preparationOnly&&!st.reversalRestart&&/^(jalan|lari)$/.test(q.m)&&
   !st.support&&!st.activity&&!st.partner&&!st.ride&&!st.handover&&!st.selfTransfer&&!st.invitation&&
   (m.virtual||st.nav&&!st.nav.blocked&&!sc.cs.some(function(p){return p!==q&&p.stage.move&&!p.stage.move.virtual})));
 }
@@ -11628,6 +11630,26 @@ function chainedRouteFeet(q,d,lift,scale){
   return {param:param,x:(foot.x-current.x)/(st.dir*scale),offset:(foot.z-current.z)/scale-raise,planted:u===0,swing:u};
  });
 }
+/* A change of direction after travel needs a stop, a pivot, then new steps. */
+function planTravelReversal(sc,q){
+ var st=q.stage,old=st.previous;
+ if(!old||q.v||old.v||!/^(kanan|kiri)$/.test(q.a)||!naturalGait(q)||!naturalGait(old)||
+    !(old.stage.move&&!old.stage.move.virtual||old.stage.reversal)||old.stage.support||st.seatRise||
+    st.support||st.activity||st.partner||st.ride||st.handover||st.selfTransfer)return;
+ var dir=q.a==='kanan'?1:-1,from=old.stage.dir;
+ if(dir===from)return;
+ var running=q.m==='lari'||old.m==='lari',duration=Math.max(running?.46:.40,Math.min(.58,sc.d*.34)),
+  departure=duration+.045,room=sc.d-departure,turnFits=sc.d>=duration,
+  moveFits=room>=(q.m==='lari'?.31:.25);
+ st.reversal={departure:departure,moveFits:moveFits};
+ st.turn=turnFits?{from:from,duration:duration,reversal:true}:null;
+ st.dir=turnFits?dir:from;
+ if(!moveFits){st.x1=st.x0;return}
+ var rampIn=Math.min(.28,room*.31),rampOut=st.continueOut?0:Math.min(q.m==='lari'?.40:.32,room*.28),
+  limit=travelSpeed(q)*1.2*(room-(rampIn+rampOut)*.5);
+ st.reversal.limit=limit;
+ st.x1=st.x0+dir*Math.min(Math.abs(st.x1-st.x0),limit);
+}
 function finalizeMotion(sc,next){
  sc.cs.forEach(function(q){if(!q.v&&q.m!=='duduk'&&conversationCanFace(q)){var intent=conversationIntent(sc,q,sc.d);if(intent)q.stage.dir=intent.dir}});
  sc.cs.forEach(function(q){var st=q.stage,old=st.previous,locomotion=isLocomotion(q),future=next&&next.bg===sc.bg&&next.cs.find(function(p){return p.id===q.id}),continueIn=locomotion&&!PRECISE_MOTIONS.test(q.m)&&old&&old.stage.move&&(!old.stage.passHold||old.stage.passHold.mode!=='deferred')&&old.m===q.m&&old.a===q.a&&stepMoodKey(old)===stepMoodKey(q),continueOut=locomotion&&!PRECISE_MOTIONS.test(q.m)&&future&&future.m===q.m&&future.a===q.a&&stepMoodKey(future)===stepMoodKey(q);
@@ -11635,6 +11657,11 @@ function finalizeMotion(sc,next){
   if(q.v&&old&&old.v&&q.p===old.p&&endsWithItem(old)&&!q.clearProp&&!st.activity&&!st.handover&&!st.partner)
    st.holdingDir=holdingDirection(old)*(heldHand(q)===heldHand(old)?1:-1);
   st.riseMode=q.m==='bangun'?(old?(old.m==='bangun'?old.stage.riseMode:old.stage.support&&old.stage.support.type==='bed'?'bed':old.m==='jatuh'||old.m==='tidur'?'floor':'posture'):'floor'):null;
+  // After a hold, a brief step must land before the next gait begins.
+  st.reversalRestart=!!(old&&old.stage.reversal&&old.stage.preparationOnly&&naturalGait(q)&&
+   /^(kanan|kiri)$/.test(q.a)&&old.stage.dir===st.dir&&sc.d<.5);
+  if(st.reversalRestart)continueOut=false;
+  if(old&&old.stage.reversalRestart)continueIn=false;
   st.continueIn=!!continueIn;st.continueOut=!!continueOut;st.stepOffset=continueIn?old.stage.stepOffset+old.stage.move.distance/gaitProfile(old).cycle:0;
   st.settleDelay=interactionPause(old,sc.d);var delta=st.x1-st.x0,delay=locomotion?(continueIn?0:Math.min(.14,sc.d*.12)):st.partner&&st.partner.stage.x0<st.x0?.24:.1;
   if(freeRun(q)&&!continueIn)delay=Math.max(delay,Math.min(.23,sc.d*.16));
@@ -11647,8 +11674,10 @@ function finalizeMotion(sc,next){
     st.dir=st.turn.from;st.turn=null;st.seatRise.turnDeferred=true;
    }else st.turn.duration=Math.min(Math.max(.36,st.turn.duration),turnRoom);
   }
-  if(usesPlantedTurn(q,st.turn)&&!st.seatRise)st.turn.duration=Math.min(sc.d*.62,Math.max(.36,st.turn.duration));
-  if(st.turn){
+  planTravelReversal(sc,q);
+  if(st.reversal)delay=st.reversal.departure;
+  else if(usesPlantedTurn(q,st.turn)&&!st.seatRise)st.turn.duration=Math.min(sc.d*.62,Math.max(.36,st.turn.duration));
+  if(st.turn&&!st.reversal){
    var turnDelay=Math.max(delay,turnEnd(st.turn)+.04);
    delay=Math.min(turnDelay,sc.d*(usesPlantedTurn(q,st.turn)?.85:.5));
   }if(locomotion&&st.viewTurn)delay=Math.max(delay,Math.min(sc.d*.55,st.viewTurn.duration+.04));st.actionOffset=old&&(st.viewTurn||st.turn||q.m==='jongkok'||q.m==='bangun'||isFaceGesture(q)||q.v&&!q.p&&q.m==='menggeleng'||freeActionPair(q,old))&&old.m===q.m&&old.p===q.p&&!st.activity&&!restKind(q)&&!st.partner?(old.stage.actionOffset||0)+Math.max(0,old.stage.duration-old.stage.ready):0;
@@ -11657,6 +11686,14 @@ function finalizeMotion(sc,next){
   st.move=null;st.arrive=0;st.ready=Math.max(turnEnd(st.turn),st.settleDelay);
   if(locomotion){if(PRECISE_MOTIONS.test(q.m)&&!continueIn)delay=Math.max(delay,Math.min(q.m==='jalan_mundur'?.48:.22,sc.d*.18));var duration=Math.max(.01,sc.d-delay-(PRECISE_MOTIONS.test(q.m)?Math.min(.12,sc.d*.08):0));if(q.m==='langkah_kecil')duration=Math.min(duration,.85);st.move={start:delay,duration:duration,distance:Math.abs(delta)||Math.abs(st.travelZ||0)||(travelSpeed(q)*sc.d),sign:delta?Math.sign(delta):st.dir,rampIn:continueIn?0:Math.min(.24,duration*.25),rampOut:continueOut?0:Math.min(freeRun(q)?.4:.32,duration*.28),virtual:!q.a&&!PRECISE_MOTIONS.test(q.m)};st.arrive=delay+duration}
   else if(Math.abs(delta)>3||(st.standoffTravel||0)>3){var duration=Math.max(.05,Math.min(2.1,(st.standoffTravel||Math.abs(delta))/(75*gaitProfile(q).speedFactor)+.4,sc.d*.6));if(!st.turn)delay=Math.max(st.settleDelay,Math.min(delay,sc.d*.12));duration=Math.min(duration,Math.max(.001,sc.d*.72-delay));st.move={start:delay,duration:duration,distance:Math.abs(delta),sign:Math.sign(delta),rampIn:Math.min(.2,duration*.25),rampOut:st.partner?Math.min(.38,duration*.35):Math.min(.26,duration*.28),virtual:false};st.arrive=delay+duration}
+  if(st.reversal){
+   if(st.reversal.moveFits)st.move.rampIn=Math.min(.28,st.move.duration*.31);
+   else{
+    st.move=null;st.arrive=0;st.continueOut=false;st.preparationOnly=true;
+    var note=characterName(q.id)+(st.turn?' selesai berputar dan belum mulai melangkah.':' menunggu waktu untuk berputar.');
+    if(!sc.placementNotes.includes(note))sc.placementNotes.push(note);
+   }
+  }
   st.ready=Math.max(st.ready,st.arrive);if(st.seatShift){st.move=null;st.arrive=0;st.ready=0}
  });
  sc.cs.forEach(function(q){var st=q.stage;if(st.partner)st.ready=Math.max(st.arrive,st.partner.stage.arrive,st.settleDelay||0,st.partner.stage.settleDelay||0)+.16;st.ready=Math.min(st.ready,sc.d*.82);if(st.seatRise){
@@ -11793,14 +11830,35 @@ function routeFootPoint(state,back){
  var p=groundLeg(state.P,back);
  return {x:state.x+p[0]*state.dir*state.scale,y:state.y+p[1]*state.scale};
 }
+function planTravelReversalFeet(sc,q){
+ var st=q.stage,turn=st.reversal;
+ if(!turn)return;
+ var old=st.previous,prior=actorState(st.previousScene,old,old.stage.duration,sc.s),neutral=M(),
+  depth=actorGroundDepth(q,0),scale=depthScale(q,depth),floor=BG[sc.bg].g+depth,
+  sole=(isCartoonStyle()?6.5:4.5)*scale;
+ turn.feet=[false,true].map(function(back){
+  var before=routeFootPoint(prior,back),after={x:st.x0+groundLeg(neutral,back)[0]*st.dir*scale,y:floor-sole};
+  return {before:before,after:after};
+ });
+}
+function settleTravelTurn(q,state,t){
+ var st=q.stage,plan=st.reversal;
+ if(!plan||!plan.feet||st.turn&&t<turnEnd(st.turn)||st.move&&t>st.move.start)return;
+ var feet=plan.feet.map(function(f){return st.turn?f.after:f.before}),maxReach=119.98*state.scale,y=state.y;
+ feet.forEach(function(f){
+  state.y=Math.max(state.y,f.y-Math.sqrt(Math.max(1,maxReach*maxReach-(f.x-state.x)**2)));
+ });
+ state.head[1]+=state.y-y;state.footY+=state.y-y;
+ feet.forEach(function(f,i){seatLeg(q,state,i,f,1)});
+}
 function planRouteDeparture(sc,q){
  var st=q.stage,m=st.move,nav=st.nav;
  if(!naturalGait(q)||!m||!m.rampIn||m.virtual||m.precision||st.continueIn||st.support||st.activity||
     st.partner||st.ride||st.turn&&m.start<turnEnd(st.turn)+.02||st.viewTurn||st.seatRise||
-    st.posturePause||!nav||nav.blocked||nav.length<16)return;
+    st.posturePause||!nav||nav.blocked||nav.length<(st.reversal?7:16))return;
  var start=m.start,duration=Math.min(q.m==='lari'?.38:.46,m.duration*.45);
  if(st.routeLanding)duration=Math.min(duration,st.routeLanding.start-start);
- if(duration<.16)return;
+ if(duration<(st.reversal?.105:.16))return;
  var initial=positionedCore(sc,q,start,sc.s+start);
  st.routeDeparture={start:start,end:start+duration,feet:[routeFootPoint(initial,false),routeFootPoint(initial,true)]};
 }
@@ -12437,7 +12495,7 @@ function positionedCore(sc,q,t,globalTime){var state=actorCore(sc,q,t,globalTime
   return state;
  }
  restContacts(q,state,t);bedContacts(sc,q,state,t);groundActorFeet(sc,q,state);finishFrontGroundGait(sc,q,state,t);
- finishRouteDeparture(q,state,t);finishRouteLanding(sc,q,state,t);
+ settleTravelTurn(q,state,t);finishRouteDeparture(q,state,t);finishRouteLanding(sc,q,state,t);
  var pass=q.stage.passLanding;
  if(pass&&t>pass.start&&t<=pass.end)finishDepthLanding(sc,q,state,t,pass);
  if(q.stage.passDeparture)finishRouteDeparture(q,state,t,q.stage.passDeparture);
@@ -12902,7 +12960,7 @@ function pivotPoint(a,b,side,root,u,part){var p=pivotProgress(u,part),forward=Ma
 function usesPlantedTurn(q,turn){
  var st=q.stage,previous=st.previous;
  if(!turn||turn!==st.turn)return false;
- if(st.seatRise&&turn.start)return true;
+ if(turn.reversal||st.seatRise&&turn.start)return true;
  if(!previous||previous.stage.support||st.support||st.activity||st.partner)return false;
  return /^(berdiri|diam)$/.test(q.m)&&/^(berbalik|hadap_kiri|hadap_kanan)$/.test(q.a)||
   /^(jalan|lari)$/.test(q.m)&&/^(berdiri|diam|menoleh)$/.test(previous.m);
@@ -12911,6 +12969,10 @@ function turnFootProgress(u,i){return i?naturalSwing((u-.12)/.45):naturalSwing((
 function plantedPivot(q,state,turn,u){
  if(!usesPlantedTurn(q,turn))return null;
  var st=q.stage,floor=BG[st.bg].g+state.groundDepth,sole=(isCartoonStyle()?6.5:4.5)*state.scale,neutral=M();
+ if(turn.reversal&&st.reversal.feet)return st.reversal.feet.map(function(f,i){
+  var step=turnFootProgress(u,i),lift=Math.sin(Math.PI*step)*(i?6:4)*state.scale;
+  return [mixNumber(f.before.x,f.after.x,step),mixNumber(f.before.y,f.after.y,step)-lift];
+ });
  return [0,1].map(function(i){
   var step=turnFootProgress(u,i),offset=groundLeg(neutral,!!i)[0]*state.scale*turn.from,
    lift=Math.sin(Math.PI*step)*(i?5:3)*state.scale;
@@ -12983,7 +13045,7 @@ function projectCarriedProp(R,s,inv,lines,physicalExit,exitAngle,projectSupportW
  [R.gp,R.gp2].forEach(function(node,i){if(!node||node.style.display==='none')return;var point=swap?viewPoint(viewWorld(R,s.hands[i]),[0,0]):wrist;if(!swap&&i&&support&&projectSupportWeight!==undefined&&projectSupportWeight<.999999){point=viewPoint(viewWorld(R,s.hands[i]),[0,0])}else if(!swap&&i&&(plan&&plan.two||support)){point=plan&&(plan.kind==='tool'||plan.otherGrip)?(plan.otherGrip?viewPoint(m,plan.otherGrip):viewPoint(viewWorld(R),[plan.b.x,plan.b.y])):viewPoint(m,support?support.anchor:plan.foreSide>0?profile.left:profile.right);moveHand(i,point)}var g=viewWorld(R,node),old=s.grips[i],sx=Math.hypot(old.a,old.b),sy=Math.hypot(old.c,old.d),gx=Math.max(.00001,Math.hypot(g.a,g.b)),gy=Math.max(.00001,Math.hypot(g.c,g.d));g.a*=sx/gx;g.b*=sx/gx;g.c*=sy/gy;g.d*=sy/gy;g.e=point[0];g.f=point[1];viewMatrix(node,inv.multiply(g));if(R.palms&&R.palms[i])viewMatrix(R.palms[i],inv.multiply(g))});
 }
 function finishViewProjection(q,R,T){var st=q.stage,t=T-st.sceneStart,V=RC[q.id+'VF'],turn=R.renderState.conversationTurn||st.turn;if(st.viewTurn&&t<st.viewTurn.duration){projectOneBody(RC[q.id+'V'],R,viewJoinWeight(t,st.viewTurn.duration),undefined,viewJoinWeight(t,st.viewTurn.duration*.85));if(V)V.g.style.display='none'}else if(turn&&turnClock(turn,t)>0&&t<turnEnd(turn)&&!q.v){
- var clock=turnClock(turn,t),progress=clock/turn.duration,yaw=mixNumber(turn.headFrom!==undefined?turn.headFrom:R.renderState.turnHeadFrom!==undefined?R.renderState.turnHeadFrom:turn.from*.72,R.renderState.dir*.72,ex(clock,turn.duration*.85));
+ var clock=turnClock(turn,t),progress=clock/turn.duration,yaw=mixNumber(turn.headFrom!==undefined?turn.headFrom:R.renderState.turnHeadFrom!==undefined?R.renderState.turnHeadFrom:turn.from*.72,R.renderState.dir*.72,ex(clock,turn.duration*(turn.reversal?.72:.85)));
  projectOneBody(R,RC[q.id+'T'],Math.pow(Math.sin(Math.PI*progress),1.4),yaw,undefined,{u:progress,from:turn.from,x:R.renderState.x,feet:plantedPivot(q,R.renderState,turn,progress)});if(V)V.g.style.display='none'}}
 
 function renderActor(q,R,state,E,T,main){
@@ -13737,7 +13799,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:225,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:228,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
    'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
@@ -13845,6 +13907,7 @@ function scriptGuide(characters){
   cinematicDirector:{version:189,syntax:'sutradara[:KARAKTER[:KARAKTER_2]][:cut|halus]',example:'6 | taman | siang | A:netral:diam:bicara:ke_B, B:bingung:diam | sutradara:A:B | | Kita berangkat sekarang?',rules:['Pembuka menunjukkan tempat. Shot aksi menjaga badan dan benda penting dalam bidang gambar serta melihat sedikit ke depan di rute.','Dialog stabil dapat berpindah dari pembicara ke reaksi lawan bicara. Untuk satu tokoh tanpa dialog, kamera dapat menunjukkan benda penting.','Framing mengikuti area aman subtitle yang dipilih. Fokus 2D melunakkan latar dan tokoh sekunder secara ringan pada Mode penuh. Kurangi gerakan memakai potongan dan menjaga cakupan aksi tetap lebar.']},
   cinematicLighting:{version:188,automatic:true,examples:['senja','jam_emas','malam,lampu_hangat','malam,siluet,sorot'],rules:['Telapak yang menapak membentuk bayangan kontak. Bayangan lunak benda mengikuti posisi benda serta arah cahaya lokal.','Lampu dan jendela yang terdaftar mewarnai volume karakter bersama warna suasana. Sorot dan siluet mengikuti tag cuaca/pencahayaan yang ada.','Kurangi gerakan meredam kedipan lampu. Mode hemat mengurangi pencahayaan berarah dan mempertahankan bayangan kontak.']},
   frontStride:{motions:['jalan','lari'],view:'depan',rules:['Berat berpindah ke kaki tumpuan dan lengan berayun bergantian. Persiapan dan pendaratan mengikuti durasi adegan serta ukuran karakter.']},
+  travelReversal:{motions:['jalan','lari'],directions:['kiri','kanan'],rules:['Karakter menyelesaikan langkah, memutar badan dengan pijakan, lalu bergerak ke arah baru.','Jika durasi hanya cukup untuk putaran, perpindahan posisi dimulai pada adegan berikutnya bila arah itu ditulis kembali.']},
   passingActors:{motions:['jalan','lari'],rules:['Saat berpapasan dekat furnitur, karakter dapat bergantian lewat. Jika waktu atau ruang kurang, gerak berhenti di titik yang aman dan posisi itu dibawa ke adegan selanjutnya.']},
   gaitContinuity:{motions:['jalan','lari'],rules:['Pada lintasan searah yang tersambung, perubahan jalan dan lari meneruskan kecepatan serta fase langkah. Berlaku antaradegan atau dalam rangkaian aksi.','Perubahan arah dan perpindahan sudut memakai peralihan masing-masing.']},
   depthPerspective:{version:237,directions:['menjauh','mendekat'],backgrounds:Object.keys(PERSPECTIVE_STAGE),example:'4 | taman | siang | A:netral:jalan:menjauh | statis',rules:['Berjalan atau berlari tampak samping, mengikuti rute di bidang tanah dan mengecil saat menjauh. Mendekat kembali menuju jarak awal.','Adegan kedalaman yang sangat singkat dapat memendekkan langkah. Rangkaian dengan gerak dan arah sama meneruskan pijakan sampai berhenti.','Kedalaman karakter berlanjut pada latar yang sama. Aset lantai dan furnitur dapat menutupi karakter sesuai urutan kedalaman.','Lapisan langit dan pemandangan jauh mengikuti perpindahan kamera dengan laju berbeda di luar ruang. Mode hemat dan Kurangi gerakan menonaktifkan parallax tambahan.']},
