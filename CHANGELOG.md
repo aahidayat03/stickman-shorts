@@ -1,5 +1,19 @@
 # Riwayat perubahan Stickman Shorts
 
+## V255 — Putaran tertunda dan langkah berikutnya
+
+- Jika waktu hanya cukup untuk bangun atau berputar, pertahankan posisi karakter dan tampilkan catatan di pratinjau. Naskah dapat mengulang arah yang dituju di adegan berikutnya.
+- Ukur jarak berjalan atau berlari dari waktu yang tersisa setelah putaran. Sinkronkan Panduan AI V234 dan database aset V1.
+
+## V254 — Pijakan dan genggaman saat berputar
+
+- Pertahankan posisi telapak selama bangun. Setelah berdiri, satu kaki menapak saat kaki lain berputar, lalu kaki tumpuan berganti.
+- Pertahankan genggaman gelas dan HP saat badan berputar.
+
+## V253 — Bangun sebelum berbalik
+
+- Selesaikan gerak bangun dari jongkok sebelum karakter berbalik ke kiri atau kanan. Terapkan pada tampak samping saat karakter diminta berdiri menghadap arah baru, berjalan, atau berlari.
+
 ## V252 — Berdiri sebelum mulai melangkah
 
 - Selesaikan gerak bangun dari jongkok sebelum berjalan atau berlari searah. Sesuaikan jarak langkah dengan waktu yang tersisa.
