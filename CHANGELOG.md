@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V252 — Berdiri sebelum mulai melangkah
+
+- Selesaikan gerak bangun dari jongkok sebelum berjalan atau berlari searah. Sesuaikan jarak langkah dengan waktu yang tersisa.
+- Pada adegan pendek, lanjutkan proses bangun dan tampilkan catatan di pratinjau. Sinkronkan Panduan AI V231 dan database aset V1.
+
+## V251 — Jongkok yang berlanjut antar-adegan
+
+- Teruskan fase turun atau bangun saat adegan berurutan memakai latar dan tampak yang sama. Pertahankan posisi kaki serta fase gerak saat timeline digeser.
+
+## V250 — Telapak menapak saat jongkok
+
+- Pertahankan kedua telapak di titik pijak ketika pinggul turun dan lutut menekuk. Terapkan pada tampak depan dan samping, termasuk saat membawa gelas.
+
 ## V249 — Langkah pertama setelah berbalik
 
 - Batasi jarak berdasarkan waktu setelah putaran dan ruang yang tersedia di sekitar furnitur. Mulai berjalan atau berlari dari kaki yang sudah menapak.
