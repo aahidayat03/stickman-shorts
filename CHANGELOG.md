@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V261 — Ambil benda kecil dari lantai
+
+- Pertahankan benda di lantai sampai jari mencapai titik genggam. Sesuaikan tekukan lutut dan badan untuk tampak depan maupun samping, lalu luruskan badan sambil membawa benda.
+- Jika pendekatan atau jangkauan belum cukup, simpan benda di lantai dan beri catatan di pratinjau. Aksi mengambil dapat diulang di adegan berikutnya. Sinkronkan Panduan AI V240 dan database aset V1.
+
+## V260 — Jongkok dan menyentuh hewan
+
+- Jadwalkan elusan setelah karakter berhenti dan menekuk lutut dengan kedua telapak menapak. Lacak kepala hewan selama tangan menyentuh, kemudian tarik tangan secara bertahap.
+
+## V259 — Waktu pendekatan sebelum meraih
+
+- Batasi kecepatan berjalan saat mendekati hewan atau benda kecil di lantai. Gunakan bagian lintasan yang masih terjangkau jika durasi adegan pendek.
+
 ## V258 — Lanjutkan gerak bangun antaradegan
 
 - Pertahankan fase bangun saat adegan pendek berakhir. Tampilkan catatan jika karakter masih bangun dan jadwalkan langkah setelah tubuh tegak serta pergantian tampak selesai.
