@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V268 — Tampilkan subtitle saat naskah punya narasi
+
+- Aktifkan subtitle secara bawaan untuk proyek baru. Pilihan subtitle pada proyek tersimpan tetap dipakai.
+- Beri tahu di panel ekspor jika subtitle dimatikan atau naskah belum punya narasi. Teks aktif tampil di pratinjau dan tertanam di video.
+- Perbarui Panduan AI V247 dan database aset V1.
+
 ## V267 — Lanjutkan aksi menaruh yang tertunda
 
 - Benda tetap dalam genggaman jika waktu atau jangkauan kurang. Pratinjau memberi catatan dan naskah bisa mengulang aksi di adegan berikutnya.
