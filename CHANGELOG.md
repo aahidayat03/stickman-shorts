@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V267 — Lanjutkan aksi menaruh yang tertunda
+
+- Benda tetap dalam genggaman jika waktu atau jangkauan kurang. Pratinjau memberi catatan dan naskah bisa mengulang aksi di adegan berikutnya.
+- Sinkronkan Panduan AI V246 dan database aset V1 dengan aturan meletakkan benda kecil di lantai.
+
+## V266 — Lepas genggaman setelah benda menyentuh lantai
+
+- Perlambat tangan saat mendekati lantai. Pindahkan tampilan benda dari tangan ke lantai saat kontak, lalu buka genggaman sebelum tubuh bangun.
+
+## V265 — Tekuk lutut untuk menaruh benda kecil
+
+- Sambungkan pendekatan, jongkok, dan bangun saat menaruh benda. Gunakan pijakan dan fase jongkok dari adegan sebelumnya jika sasaran sudah dekat.
+
 ## V264 — Pandangan, rambut, dan barang saat berputar
 
 - Mulai putaran dari arah tatapan yang sedang dipakai. Rambut dan aksesori tetap mengikuti proyeksi kepala.
