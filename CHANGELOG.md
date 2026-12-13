@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V258 — Lanjutkan gerak bangun antaradegan
+
+- Pertahankan fase bangun saat adegan pendek berakhir. Tampilkan catatan jika karakter masih bangun dan jadwalkan langkah setelah tubuh tegak serta pergantian tampak selesai.
+- Sinkronkan Panduan AI V237 dan database aset V1. Periksa pose di pratinjau, timeline, dan ekspor MP4.
+
+## V257 — Telapak tetap menapak saat tampak berubah
+
+- Gunakan bidang lantai yang sama saat pose samping dan depan digabung. Sesuaikan tinggi pinggul dan tekukan lutut sambil menjaga kedua sol menapak.
+
+## V256 — Fase jongkok lintas tampak
+
+- Teruskan fase jongkok dan bangun dari adegan sebelumnya saat tampak berganti di latar yang sama. Terapkan untuk samping ke depan dan depan ke samping.
+
 ## V255 — Putaran tertunda dan langkah berikutnya
 
 - Jika waktu hanya cukup untuk bangun atau berputar, pertahankan posisi karakter dan tampilkan catatan di pratinjau. Naskah dapat mengulang arah yang dituju di adegan berikutnya.
