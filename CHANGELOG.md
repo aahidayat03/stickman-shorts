@@ -1,5 +1,19 @@
 # Riwayat perubahan Stickman Shorts
 
+## V264 — Pandangan, rambut, dan barang saat berputar
+
+- Mulai putaran dari arah tatapan yang sedang dipakai. Rambut dan aksesori tetap mengikuti proyeksi kepala.
+- Jaga pergelangan yang membawa benda tetap dekat tubuh pada putaran. Benda tetap mengikuti titik genggam. Sinkronkan Panduan AI V243 dan database aset V1.
+
+## V263 — Beri giliran saat sedang mendekati benda atau hewan
+
+- Coba tunda pendekatan atau lewat dari sisi lain furnitur. Jika jalur penuh masih tertutup, gunakan bagian lintasan yang aman dan teruskan posisi karakter ke adegan berikutnya.
+- Periksa ulang lintasan berjalan setelah waktu pendekatan berubah.
+
+## V262 — Sambungkan jongkok dengan mengambil benda
+
+- Lanjutkan dari pose jongkok bila sasaran sudah dekat. Jika masih perlu mendekat, berdiri dan selesai berputar sebelum mulai melangkah.
+
 ## V261 — Ambil benda kecil dari lantai
 
 - Pertahankan benda di lantai sampai jari mencapai titik genggam. Sesuaikan tekukan lutut dan badan untuk tampak depan maupun samping, lalu luruskan badan sambil membawa benda.
