@@ -1186,7 +1186,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V271</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V274</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11295,6 +11295,23 @@ function bindBedExit(q){
 }
 function seatExitRoute(start,end,rects,prefer,origin){var owned=rects.filter(function(r){return rectContains(r,start)&&(r.assetKey===origin.asset.key||origin.asset.solidId&&r.id===origin.asset.solidId||origin.table&&(r.assetKey===origin.table.key||origin.table.solidId&&r.id===origin.table.solidId))});if(!owned.length)return findRoute(start,end,rects,prefer);var escape=freeDepth(start,rects,prefer),first=findRoute(start,escape,rects.filter(function(r){return owned.indexOf(r)<0}),prefer),last=findRoute(escape,end,rects,prefer);if(first.blocked||last.blocked||Math.hypot(first.points[0].x-start.x,first.points[0].z-start.z)>.001)return {points:[{x:start.x,z:start.z,d:0}],length:0,endDepth:start.z,blocked:true};var points=first.points.concat(last.points.slice(1)),length=0;points.forEach(function(p,i){if(i)length+=Math.hypot(p.x-points[i-1].x,p.z-points[i-1].z);p.d=length});return {points:points,length:length,endDepth:last.endDepth,blocked:false}}
 function deferSeatCrouch(sc,q){q.stage.preparationOnly=true;q.stage.ready=sc.d;q.stage.actionOffset=0}
+/* Budget an isolated step from the time available after turning. */
+function shortSideTravelLimit(sc,q){
+ var st=q.stage,m=st.move,old=st.previous,
+  resuming=old&&old.stage.shortTravelDeferred&&old.a===q.a;
+ if(!m||m.virtual||st.nav.blocked||st.reversal||st.crouchContact||st.seatRise||st.continueIn||st.continueOut&&!st.turn&&!resuming||!naturalGait(q)||
+    !/^(kanan|kiri)$/.test(q.a)||m.duration>=.72&&!st.turn&&!resuming)return Infinity;
+ if(st.turn&&m.duration<.16){
+  st.move=null;st.nav=routePrefix(st.nav,0);st.preparationOnly=true;st.continueOut=false;
+  st.shortTravelDeferred=true;
+  st.arrive=0;st.ready=turnEnd(st.turn);
+  var note=characterName(q.id)+' selesai berputar dan belum mulai melangkah.';
+  if(!sc.placementNotes.includes(note))sc.placementNotes.push(note);
+  return 0;
+ }
+ st.travelEffort=.28+.72*naturalSwing(m.duration/.67);
+ return travelSpeed(q)*1.27*(m.duration-(m.rampIn+m.rampOut)*.5);
+}
 function planSeatExitTravel(sc,q){var st=q.stage,origin=st.seatOrigin,pending=q.m==='jongkok'&&origin&&!st.support&&(st.navRects||[]).some(function(r){return rectContains(r,st.nav.points[0])&&(r.assetKey===origin.asset.key||origin.asset.solidId&&r.id===origin.asset.solidId||origin.table&&(r.assetKey===origin.table.key||origin.table.solidId&&r.id===origin.table.solidId))});if(pending&&(st.nav.blocked||st.nav.length<=3)){deferSeatCrouch(sc,q);return}if(!st.seatOrigin||st.support||st.move||st.nav.length<=3)return;var start=Math.max(st.seatRise?st.seatRise.duration+.06:.45,st.turn?turnEnd(st.turn)+.04:0),room=sc.d-start;if(room<.2){var point=st.nav.points[0];st.nav={points:[{x:point.x,z:point.z,d:0}],length:0,endDepth:point.z,blocked:false};st.x1=st.x0;if(q.m==='jongkok')deferSeatCrouch(sc,q);return}var duration=Math.min(2.1,st.nav.length/(75*gaitProfile(q).speedFactor)+.4,room);st.move={start:start,duration:duration,distance:st.nav.length,sign:Math.sign(st.x1-st.x0)||st.dir,rampIn:Math.min(.2,duration*.25),rampOut:Math.min(.26,duration*.28),virtual:false,precision:true};st.arrive=start+duration;st.ready=Math.max(st.ready,st.arrive);buildTravelTempo(q)}
 function planNavigation(sc){
  sc.solids=(SOLID_LIBRARY[sc.bg]||[]).filter(function(r){var m=r.assetKey&&sc.assetInitial[r.assetKey];return !(m&&(m.hidden||(m.open&&sc.assets.some(function(a){return a.key===r.assetKey&&a.profile.role==='door'}))))}).map(function(r){var a=sc.assets.find(function(a){return a.key===r.assetKey&&a.stationFitted});return a?Object.assign({},r,{x0:a.x+a.bounds.x*a.sx,x1:a.x+(a.bounds.x+a.bounds.width)*a.sx}):Object.assign({},r)});sc.ob.forEach(function(o,i){if(!physicalObject(o))return;var fit=sc.assets.find(function(a){return a.objectIndex===i&&a.source==='object'&&(a.stationFitted||a.placementManaged)}),b=objectBounds(o.n),x=fit?fit.x:o.px?o.x:290;o.solidId='object-'+i;sc.solids.push({id:o.solidId,x0:x+b.x*o.s,x1:x+(b.x+b.width)*o.s,z0:-12,z1:12,assetKey:(sc.assets.find(function(a){return a.objectIndex===i})||{}).key})});
@@ -11317,7 +11334,7 @@ function planNavigation(sc){
    st.move={start:startTime,duration:duration,distance:st.nav.length,sign:st.dir,rampIn:duration*.25,rampOut:duration*.28,virtual:false};
    st.bedDepthApproach=true;st.arrive=startTime+duration;st.ready=st.arrive;st.restDuration=Math.max(.001,Math.min(1.55,sc.d-st.ready));
   }
-  var limit=st.reversal?st.reversal.limit:st.crouchContact&&st.crouchContact.limit;
+  var limit=st.reversal?st.reversal.limit:st.crouchContact?st.crouchContact.limit:shortSideTravelLimit(sc,q);
   if(st.move&&!st.nav.blocked&&st.nav.length>limit)st.nav=routePrefix(st.nav,limit);
   if(sc.cs.length>1&&(st.floorReach||q.petMode==='elus')&&!st.nav.blocked){
    var detour=findRoute(start,end,obstacles,-1),first=st.nav.points[0],last=routePoint(st.nav,st.nav.length),
@@ -11659,7 +11676,7 @@ function planGaitChanges(scenes){
   var seams=speeds.slice(1).map(function(speed,i){return Math.min((speed+speeds[i])/2,1.34*Math.min(speed,speeds[i]))});
   actors.forEach(function(q,i){
    var st=q.stage,m=st.move,d=m.distance,style=gaitProfile(q),from=previousStyle||style;
-   style.run=q.m==='lari'?1:0;style.effort=st.depthStepScale||1;style.moodArm=MOTION_MOODS[stepMoodKey(q)].arm;
+   style.run=q.m==='lari'?1:0;style.effort=st.travelEffort||st.depthStepScale||1;style.moodArm=MOTION_MOODS[stepMoodKey(q)].arm;
    var sameStyle=['run','cycle','stance','effort','lift','arm','bounce','moodArm'].every(function(key){return from[key]===style[key]});
    var blend=sameStyle?0:Math.min(d,(from.cycle+style.cycle)*.27),
     segment={chain:chain,start:offset,end:offset+d,phase:phase,from:from,to:style,span:blend,rateFrom:1/from.cycle,rateTo:1/style.cycle};
@@ -11709,6 +11726,9 @@ function usesFrontGroundGait(q){
  return !!(q.v&&st&&st.move&&st.move.virtual&&/^(jalan|lari)$/.test(q.m)&&!st.preparationOnly&&
   !(st.nav&&st.nav.blocked)&&!st.support&&!st.partner&&!st.activity&&!st.ride&&!st.seatRise);
 }
+function landingLoad(progress,touchdown){
+ return motionEasePulse((progress-touchdown)/(.98-touchdown));
+}
 /* Keep foot targets in the screen plane while the hips follow the weighted leg. */
 function frontStepFrame(q,t,sample){
  var st=q.stage,m=st.move,gait=gaitStyle(q,sample.distance),profile=gait||gaitProfile(q),run=gait?gait.run:Number(q.m==='lari'),
@@ -11737,7 +11757,7 @@ function frontStepFrame(q,t,sample){
    return {x:mixNumber(foot.x,i?12:-12,step),lift:foot.lift*(1-step)+(first?landing.tap*naturalLift(u):0),shoe:foot.shoe*(1-step)};
   });
   hip=mixNumber(landing.hip,0,shift)+(landing.swing?-1:1)*landing.tap*.36*motionEasePulse(progress/.64);
-  height=mixNumber(landing.height,122,settle);
+  height=mixNumber(landing.height,122,settle)-landing.impact*landingLoad(progress,.64);
  }
  return {feet:feet,hip:hip,height:height,run:run,arm:profile.arm,energy:energy,angle:angle};
 }
@@ -11770,7 +11790,8 @@ function planFrontLanding(q){
   sample=motionSample(q,start),frame=frontStepFrame(q,start,sample),left=frame.feet[0],right=frame.feet[1],
   swing=left.lift-left.load*.5>right.lift-right.load*.5?0:1,
   tap=(1-clamp(frame.feet[swing].lift,0,1))*mixNumber(2.2,3.8,frame.run)*frame.energy;
- st.frontLanding={start:start,end:end,swing:swing,feet:frame.feet,hip:frame.hip,height:frame.height,tap:tap};
+ st.frontLanding={start:start,end:end,swing:swing,feet:frame.feet,hip:frame.hip,height:frame.height,tap:tap,
+  impact:mixNumber(1.8,5.2,frame.run)*frame.energy};
 }
 function finishFrontGroundGait(sc,q,state,t){
  if(!usesFrontGroundGait(q)||q.stage.viewTurn&&t<q.stage.viewTurn.duration||q.stage.posturePause&&t<q.stage.move.start)return;
@@ -11997,15 +12018,10 @@ function planRouteLanding(sc,q){
   return;
  }
  if(nav.length<12)return;
- var end=m.start+m.duration,span=Math.min(.44,m.duration*.45),start=end-span,sample=motionSample(q,start);
- var profile=gaitProfile(q),scale=depthScale(q,nav.endDepth),phase=((sample.distance/profile.cycle+st.stepOffset)%1+1)%1;
- var steps=routeStrideFeet(q,sample.distance,phase,profile.stance,profile.cycle,
-  (q.m==='lari'?34:12)*profile.lift,scale),center=routePoint(nav,sample.distance);
- var swing=!steps[0].planted?0:!steps[1].planted?1:steps[0].param>steps[1].param?1:0;
- st.routeLanding={start:start,end:end,swing:swing,feet:steps.map(function(foot,i){
-  return {x:center.x+foot.x*st.dir*scale,lift:Math.max(0,-foot.offset*scale),
-   finish:st.x1+groundLeg(M(),!!i)[0]*st.dir*scale};
- })};
+ var end=m.start+m.duration,span=Math.min(q.m==='lari'?.49:.44,m.duration*.5),start=end-span,
+  finish=routePoint(nav,nav.length);
+ st.routeLanding=buildGroundLanding(sc,q,start,end,finish,false);
+ st.routeLanding.impact=clamp(motionSample(q,start).speed/(21*depthScale(q,finish.z)),0,6.4);
 }
 /* Record the outgoing feet in world coordinates. Depth and perspective keep
    changing under the hips, but the loaded sole stays in the same place. */
@@ -12030,7 +12046,7 @@ function buildGroundLanding(sc,q,start,end,finish,brief){
   (feet[0].ground-feet[0].y>feet[1].ground-feet[1].y?0:1);
  var height=(floor+state.groundDepth-state.y)/state.scale,dt=.012,
   before=positionedCore(sc,q,start-dt,sc.s+start-dt),early=(floor+before.groundDepth-before.y)/before.scale;
- return {start:start,end:end,swing:swing,feet:feet,depth:true,floor:floor+finish.z,
+ return {start:start,end:end,swing:swing,feet:feet,floor:floor+finish.z,
   height:height,velocity:brief?0:clamp((height-early)/dt,-65,65),neutralHeight:bodyGeometry(q,neutral,1,sc.bg).bottom};
 }
 function planPassFootwork(sc,q){
@@ -12045,7 +12061,7 @@ function planPassFootwork(sc,q){
  var scale=depthScale(q,finish.z),sole=(isCartoonStyle()?6.5:4.5)*scale;
  st.passDeparture={start:resume,end:end,feet:landing.feet.map(function(f){return {x:f.finish,y:landing.floor-sole}})};
 }
-function finishDepthLanding(sc,q,state,t,plan){
+function finishGroundLanding(sc,q,state,t,plan){
  var u=clamp((t-plan.start)/(plan.end-plan.start),0,1),transfer=.54,
   sole=(isCartoonStyle()?6.5:4.5)*state.scale,reach=119.99*state.scale;
  var targets=plan.feet.map(function(foot,i){
@@ -12055,33 +12071,22 @@ function finishDepthLanding(sc,q,state,t,plan){
   return {x:mixNumber(foot.x,foot.finish,step),y:mixNumber(anchor,plan.floor,step)-sole-lift,
    angle:mixNumber(foot.angle,0,step)};
  });
- var floor=BG[sc.bg].g+state.groundDepth,age=t-plan.start,
+ var floor=BG[sc.bg].g+state.groundDepth,age=t-plan.start,load=(plan.impact||0)*landingLoad(u,transfer),
   carry=plan.velocity*age*(1-naturalSwing(u/.42)),height=mixNumber(plan.height,plan.neutralHeight,naturalSwing(u))+carry,
   pelvis=floor-height*state.scale;
  targets.forEach(function(foot){
   var dx=foot.x-state.x;
   pelvis=Math.max(pelvis,foot.y-Math.sqrt(Math.max(1,reach*reach-dx*dx)));
  });
+ pelvis+=load*state.scale;
  state.head[1]+=pelvis-state.y;state.y=pelvis;
+ state.P.ph+=load*.75;
+ state.P.ht-=load*.54;
  targets.forEach(function(point,i){seatLeg(q,state,i,point,1);state.P[i?'shoe2':'shoe1']=point.angle});
 }
 function finishRouteLanding(sc,q,state,t){
  var plan=q.stage.routeLanding;
- if(!plan||t<=plan.start)return;
- if(plan.depth){finishDepthLanding(sc,q,state,t,plan);return}
- var u=clamp((t-plan.start)/(plan.end-plan.start),0,1),floor=BG[sc.bg].g+state.groundDepth;
- var sole=(isCartoonStyle()?6.5:4.5)*state.scale,blend=smoothUnit(u/.23);
- var feet=plan.feet.map(function(foot,i){
-  var first=i===plan.swing,step=smoothUnit(first?u/.56:(u-.56)/.44);
-  var lift=(first?foot.lift*(1-step):0)+(first?5:4)*state.scale*Math.sin(Math.PI*step);
-  return {x:mixNumber(foot.x,foot.finish,step),y:floor-sole-lift};
- });
- // Adjust the hip only enough for the loaded foot to stay within leg reach.
- var lower=0,reach=119.98*state.scale;
- feet.forEach(function(foot){var dx=foot.x-state.x,dy=foot.y-state.y;lower=Math.max(lower,dy-Math.sqrt(Math.max(1,reach*reach-dx*dx)))});
- var lowerBy=Math.min(7*state.scale,lower)*blend;
- state.y+=lowerBy;state.head[1]+=lowerBy;
- feet.forEach(function(foot,i){seatLeg(q,state,i,foot,blend)});
+ if(plan&&t>plan.start)finishGroundLanding(sc,q,state,t,plan);
 }
 /* Anchor the first loaded foot in world space before joining the regular stride. */
 function routeFootPoint(state,back){
@@ -12246,7 +12251,7 @@ function stridePose(q,t,sample){
  var st=q.stage,m=st.move,run=isLocomotion(q)&&q.m==='lari',gait=gaitStyle(q,sample.distance),
   profile=gait||gaitProfile(q),cycle=profile.cycle,scale=depthScale(q,actorGroundDepth(q,t)),
   phase=(((gait?gait.phase:sample.distance/cycle+st.stepOffset)%1)+1)%1,stance=profile.stance,
-  effort=gait?gait.effort:st.depthStepScale||1,runMix=gait?gait.run:Number(run),height=mixNumber(116,94,runMix*effort),
+  effort=gait?gait.effort:st.travelEffort||st.depthStepScale||1,runMix=gait?gait.run:Number(run),height=mixNumber(116,94,runMix*effort),
   span=cycle/scale*stance,lift=mixNumber(12,34,runMix)*profile.lift*effort,forward=m.sign/st.dir;
  var depthRoute=st.nav&&!m.virtual&&st.nav.points.some(function(p){return Math.abs(p.z-st.nav.points[0].z)>1}),routeFeet=null;
  if(st.nav&&!m.virtual){
@@ -12886,7 +12891,7 @@ function positionedCore(sc,q,t,globalTime){var state=actorCore(sc,q,t,globalTime
  restContacts(q,state,t);bedContacts(sc,q,state,t);groundActorFeet(sc,q,state);finishFrontGroundGait(sc,q,state,t);
  finishCrouchContact(sc,q,state,t);settleTravelTurn(q,state,t);finishRouteDeparture(q,state,t);finishRouteLanding(sc,q,state,t);
  var pass=q.stage.passLanding;
- if(pass&&t>pass.start&&t<=pass.end)finishDepthLanding(sc,q,state,t,pass);
+ if(pass&&t>pass.start&&t<=pass.end)finishGroundLanding(sc,q,state,t,pass);
  if(q.stage.passDeparture)finishRouteDeparture(q,state,t,q.stage.passDeparture);
  finishGroundReach(sc,q,state,t);finishSeatBraces(q,state);return state}
 /* V162: task-focused eyes lead small head accents without moving held contacts. */
@@ -14241,7 +14246,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:250,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:253,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  braking:{version:274,automatic:true,rules:['Karakter berjalan atau berlari sesuai waktu yang tersisa setelah berputar. Jika adegan hanya cukup untuk putar, ulangi arah jalan atau lari di adegan berikutnya.','Saat berhenti, kaki yang menopang badan bertahan pada pijakannya sampai kaki lain mendarat. Lutut dan pinggul meredam beban sebelum kembali tegak.']},
   dialogueFocus:{version:271,automatic:true,rules:['Dalam dialog naskah, pilih pembicara dengan bicara dan lawannya dengan ke_ID. Tatapan bisa bertahan ketika orang yang sama bicara di beberapa adegan berurutan.','Ketika fokus berpindah ke orang lain, mata bergerak dulu, disusul kepala dan bahu. Saat perlu memutar badan dari tampak samping, kaki bergantian menapak.','Gunakan pasif untuk karakter yang tidak perlu merespons. Arah melirik dari naskah tetap dipakai.']},
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',

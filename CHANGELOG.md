@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V274 — Lutut dan pinggul meredam beban saat berhenti
+
+- Pada akhir jalan atau lari, tekuk lutut saat kaki mendarat, lalu luruskan tubuh. Terapkan pada tampak samping dan depan.
+- Sinkronkan Panduan AI V253 dan database aset V1.
+
+## V273 — Satu telapak menopang selama langkah terakhir
+
+- Mulai pengereman jalur datar dari posisi setiap telapak yang sudah terlihat. Pertahankan titik pijak sampai kaki lain mendarat.
+
+## V272 — Sesuaikan langkah dengan waktu yang tersedia
+
+- Batasi jarak langkah singkat setelah berputar. Jika waktunya hanya cukup untuk putar, pertahankan posisi dan beri catatan di pratinjau.
+
 ## V271 — Pijakan saat beralih ke pembicara lain
 
 - Saat karakter tampak samping harus berputar, beri mata waktu menoleh dan gunakan tumpuan kaki bergantian saat badan mulai berputar.
