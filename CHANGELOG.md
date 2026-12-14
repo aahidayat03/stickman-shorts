@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V277 — Bayangan kaki dan furnitur mengikuti cahaya
+
+- Pisahkan bayangan yang jatuh menjauh dari sumber cahaya dan bayangan kontak yang tetap di bawah telapak atau dasar benda.
+- Pakai lampu gantung kafe sebagai sumber cahaya lokal saat suasana gelap atau lampu hangat aktif. Sinkronkan Panduan AI V256 dan Database Aset V1.
+
+## V276 — Lapis belakang, bidang tengah, dan lantai
+
+- Tambahkan kontur perbukitan di belakang taman, panel dinding dan detail meja bar di kafe, serta lapisan dinding dan karpet di ruang tamu.
+
+## V275 — Palet untuk taman, kafe, dan ruang tamu
+
+- Tenangkan warna latar jauh dan bedakan warna utama ketiga lokasi agar wajah, pakaian, dan properti dekat kamera lebih mudah terbaca.
+
 ## V274 — Lutut dan pinggul meredam beban saat berhenti
 
 - Pada akhir jalan atau lari, tekuk lutut saat kaki mendarat, lalu luruskan tubuh. Terapkan pada tampak samping dan depan.
