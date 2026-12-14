@@ -1,5 +1,19 @@
 # Riwayat perubahan Stickman Shorts
 
+## V271 — Pijakan saat beralih ke pembicara lain
+
+- Saat karakter tampak samping harus berputar, beri mata waktu menoleh dan gunakan tumpuan kaki bergantian saat badan mulai berputar.
+- Sinkronkan Panduan AI V250 dan database aset V1.
+
+## V270 — Mata mendahului kepala dan bahu saat fokus berpindah
+
+- Pada percakapan dua atau tiga karakter, mulai perubahan dari tatapan adegan sebelumnya. Mata mengarah ke pembicara baru, lalu kepala dan bahu menyusul.
+- Pertahankan lirikan dari naskah dan pilihan karakter pasif.
+
+## V269 — Tatapan menyambung ketika pembicara tetap sama
+
+- Pertahankan arah pandang saat dialog berlanjut di adegan berikutnya pada latar yang sama.
+
 ## V268 — Tampilkan subtitle saat naskah punya narasi
 
 - Aktifkan subtitle secara bawaan untuk proyek baru. Pilihan subtitle pada proyek tersimpan tetap dipakai.
