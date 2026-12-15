@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V283 — Cahaya malam dan lampu hangat
+
+- Bedakan cahaya sekitar yang dingin dari cahaya hangat di dekat lampu. Cahaya lampu cadangan di ruangan mengikuti koordinat adegan saat kamera bergerak.
+- Tambahkan gradasi lembut di tepi frame untuk suasana gelap dan hujan. Sinkronkan Panduan AI V262 dan Database Aset V1.
+
+## V282 — Subtitle memberi ruang pada gestur
+
+- Pilih posisi subtitle untuk satu adegan dengan memperhitungkan wajah, tangan yang bergerak, dan benda yang sedang dipegang atau diserahkan. Gunakan posisi pilihan pengguna sebagai titik awal.
+
+## V281 — Komposisi close-up dan dialog
+
+- Rapikan ruang di atas kepala dan ke arah pandang pada close-up dan dialog. Masukkan properti yang dipegang ke perhitungan bingkai potret.
+
 ## V280 — HP dan gelas lebih mudah dikenali
 
 - Bedakan tampilan layar dan sisi kamera HP dengan bingkai dan pantulan. Tambahkan bibir, dasar, dan pantulan pada gelas dengan permukaan air yang tetap mengikuti kemiringan.
