@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V296–V298 — Ekspresi halus dan detail close-up
+
+- Tambahkan lipatan halus di ujung senyum dan bentuk kelopak yang berubah mengikuti ekspresi.
+- Beri sedikit asimetri pada mata saat melirik atau menyipit.
+- Ikutkan pantulan lensa dan kilau rambut pada proyeksi kepala, dari tampak depan sampai profil.
+
 ## V293–V295 — Kontak tangan, benda, dan tumpuan
 
 - Letakkan telapak di belakang dan rapikan batas jari depan pada HP, gelas, dan buku.
