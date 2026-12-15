@@ -1,5 +1,19 @@
 # Riwayat perubahan Stickman Shorts
 
+## V280 — HP dan gelas lebih mudah dikenali
+
+- Bedakan tampilan layar dan sisi kamera HP dengan bingkai dan pantulan. Tambahkan bibir, dasar, dan pantulan pada gelas dengan permukaan air yang tetap mengikuti kemiringan.
+- Sinkronkan Panduan AI V259 dan Database Aset V1.
+
+## V279 — Rambut, pakaian, dan sepatu lebih berdimensi
+
+- Tempatkan pantulan rambut di dalam bentuk rambut yang sudah mengikuti kepala. Perjelas kerah, tali, kantong, jahitan, dan sol dengan bidang terang dan gelap.
+- Haluskan pergeseran panel depan dan tali sepatu saat kaki berubah sudut.
+
+## V278 — Ekspresi lebih terbaca pada layar HP
+
+- Atur ketebalan kontur kepala, alis, kelopak, dan mulut sesuai perannya pada ekspresi. Tambahkan pantulan kecil yang mengikuti pupil dan memudar saat mata menyipit atau menutup.
+
 ## V277 — Bayangan kaki dan furnitur mengikuti cahaya
 
 - Pisahkan bayangan yang jatuh menjauh dari sumber cahaya dan bayangan kontak yang tetap di bawah telapak atau dasar benda.
