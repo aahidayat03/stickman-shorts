@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V301</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V304</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -9273,13 +9273,15 @@ function gripShape(kind){var thumb='<ellipse data-prop-thumb="1" cx="3" cy="-3" 
 function gripBacking(R,node,i){if(!R.palms)R.palms=[];var palm=R.palms[i];if(!palm){palm=R.palms[i]=mk('g',{'data-grip-backing':i});palm.innerHTML=gripPalmShape();R.g.insertBefore(palm,R.pr)}palm.style.display=node.style.display;palm.style.opacity=node.style.opacity;['transform','fill','stroke'].forEach(function(k){sa(palm,{[k]:node.getAttribute(k)})});return palm}
 /* The back palm stays under the prop. Near fingers are trimmed in the prop's projected space. */
 function finishGripContact(R){
- var q=R.renderSpec;
- if(!q||!q.p||q.stage.handover||q.stage.selfTransfer||Number(R.pr.style.opacity||1)<.02)return;
- var nodes=[R.gp,R.gp2],item=R.pr.getBBox();
- if(!item.width||!item.height)return;
+ var q=R.renderSpec,nodes=[R.gp,R.gp2];
+ var item=q&&q.p&&!q.stage.handover&&!q.stage.selfTransfer&&Number(R.pr.style.opacity||1)>=.02?R.pr.getBBox():null;
  nodes.forEach(function(grip,i){
   var fingers=grip&&grip.querySelector('[data-grip-fingers]');
-  if(!fingers||grip.style.display==='none'||!/^(phone|book|glass)$/.test(grip.gripKind||''))return;
+  if(!fingers)return;
+  if(!item||!item.width||!item.height||grip.style.display==='none'||!/^(phone|book|glass|drink)$/.test(grip.gripKind||'')){
+   fingers.removeAttribute('clip-path');
+   return;
+  }
   if(!R.gripWindows)R.gripWindows=[];
   var window=R.gripWindows[i];
   if(!window){
@@ -11104,7 +11106,7 @@ function renderMoodGrade(A,camera,indoor,T){
  sa($('mood-grade'),{opacity:LITE||!camera?0:strength.toFixed(4)});
  sa($('mood-edge'),{'stop-color':viewColor('#101b37','#593349',warm)});
  sa($('lamp'),{cx:source?180+(lamp.x-camera.x)*z:105,cy:source?320+(lamp.y-camera.y)*z:185,
-  r:source?clamp(220*Math.sqrt(z),175,340):250,
+  r:source?220*z:250,
   opacity:(BG_LOCAL_LIGHTS.length?0:A.lamp*(source?.29:.26))*(1-A.flk*.35*hs(Math.floor(T*13)))});
 }
 function updateCityLighting(A,wetness){
@@ -11927,11 +11929,11 @@ function planScenes(scenes){
   sc.cs.forEach(function(q){bindExpressionEvents(sc,q)});
  });
  planGaitChanges(scenes);
- var scrollOffset=0;scenes.forEach(function(sc){
-  sc.off=scrollOffset;
+ var scrollByLocation=Object.create(null);scenes.forEach(function(sc){
+  sc.off=scrollByLocation[sc.bg]||0;
   var lead=sc.cs[0]&&sc.cs[0].stage,move=lead&&lead.move;
   if(lead&&lead.preparationOnly&&lead.crouchContact)sc.sp=0;
-  scrollOffset+=move&&move.virtual?move.distance:sc.sp*sc.d;
+  if(BG[sc.bg].sk)scrollByLocation[sc.bg]=sc.off+(move&&move.virtual?move.distance:sc.sp*sc.d);
  });
  AnimalActors.plan(scenes);
  scenes.forEach(PetInteraction.confirm);
@@ -14450,6 +14452,19 @@ function faceCameraBounds(sc,t){
  return Object.assign({},current,{heads:current.heads.map(function(h,i){return h.map(function(value,k){return mixNumber(value,cache.bounds.heads[i][k],weight)})})});
 }
 function blendDialogueCamera(from,to,w){var arc=from.z>1.8&&to.z>1.8&&(Math.abs(to.x-from.x)>45||Math.abs(to.y-from.y)>45)?Math.sin(Math.PI*w)**2:0,z=cameraZoom(from.z,to.z,w),wide=Math.min(z,300/(Math.abs(to.x-from.x)+90),470/(Math.abs(to.y-from.y)+155));return {z:cameraZoom(z,wide,arc),x:mixNumber(from.x,to.x,w),y:mixNumber(from.y,to.y,w)}}
+/* Keep the same stationary face on a continuous screen path through a change in zoom. */
+function joinShot(sc,previous,t,from,to,w,camera){
+ if(w===0||w===1||sc.cs.length!==1||previous.cs.length!==1||sc.cameraTarget||previous.cameraTarget)return camera;
+ var q=sc.cs[0],before=previous.cs[0];
+ if(q.id!==before.id||[q,before].some(function(actor){
+  var stage=actor.stage;
+  return actor.a||isLocomotion(actor)||stage.support||stage.activity||stage.move||stage.ride||stage.x0!==stage.x1;
+ })||q.stage.x0!==before.stage.x1)return camera;
+ var head=actorState(sc,q,t,sc.s+t).head;
+ camera.x=head[0]-mixNumber((head[0]-from.x)*from.z,(head[0]-to.x)*to.z,w)/camera.z;
+ camera.y=head[1]-mixNumber((head[1]-from.y)*from.z,(head[1]-to.y)*to.z,w)/camera.z;
+ return camera;
+}
 function dialogueCamera(sc,t,wide){
  var root=cameraRoot(sc);if(root!==sc&&cameraRunContinues(root,sc))return dialogueCamera(root,t+(sc.segmentOffset||0),wide);
  var eligible=sc.cs.every(function(q){return /^(diam|berdiri|duduk|menoleh|mengangguk|menggeleng|tertawa)$/.test(q.m)&&!q.a&&!q.stage.partner&&!q.stage.activity&&(!q.stage.seatRise||t>=q.stage.seatRise.duration+.25)});
@@ -14488,9 +14503,11 @@ function cameraExitFrame(sc,t,camera){
  return camera;
 }
 function cameraFor(sc,t){
- if(DIRECTED_CAMERAS.indexOf(sc.cam)>=0){var result=directedCamera(sc,t),root=cameraRoot(sc),clock=t+(sc.segmentOffset||0),previous=root.previousScene,duration=Math.min(.9,(sc.sourceDuration||sc.d)*.3);if(previous&&sc.cam!=='dekati_objek'&&!RM&&!sc.cameraSpec.cut&&clock<duration){
-  var entry=cameraRamp(clock,duration);
-  Object.assign(result,blendDialogueCamera(cameraFor(previous,previous.d),result,entry));
+ var root=cameraRoot(sc),previous=root.previousScene,clock=t+(sc.segmentOffset||0);
+ var sameLocation=previous&&previous.bg===sc.bg&&!(sc.cameraSpec&&sc.cameraSpec.cut);
+ if(DIRECTED_CAMERAS.indexOf(sc.cam)>=0){var result=directedCamera(sc,t),duration=Math.min(.9,(sc.sourceDuration||sc.d)*.3);if(sameLocation&&sc.cam!=='dekati_objek'&&!RM&&clock<duration){
+  var entry=cameraRamp(clock,duration),outgoing=cameraFor(previous,previous.d);
+  Object.assign(result,joinShot(sc,previous,t,outgoing,result,entry,blendDialogueCamera(outgoing,result,entry)));
   if(result.rack)result.rack*=entry;
  }return cameraExitFrame(sc,t,result)}
  var bounds=sc.cam==='zoom_wajah'?faceCameraBounds(sc,t):sc.cameraFrame||framingBounds(sc,t),heads=bounds.heads||[],box=sc.cameraFrame||bounds;
@@ -14507,9 +14524,25 @@ function cameraFor(sc,t){
  }
  if(sc.cam==='zoom_masuk')zoom*=Math.pow(1.25,u);if(sc.cam==='zoom_keluar')zoom*=Math.pow(1.25,1-u);
  if(sc.cam==='geser_kiri'||sc.cam==='geser_kanan'){zoom*=1.08;cx+=(sc.cam==='geser_kiri'?1:-1)*(20-40*u)}
- if(sc.cam==='guncang_halus'&&!RM){var clock=t+(sc.segmentOffset||0),duration=sc.sourceDuration||sc.d,ramp=Math.min(.8,duration*.35),weight=cameraRamp(clock,ramp)*cameraRamp(duration-clock,ramp),phase=sc.s+t;cx+=(Math.sin(phase*4.1)*.65+Math.sin(phase*1.7)*.18)*weight;cy+=(Math.sin(phase*3.3)*.48+Math.sin(phase*1.3)*.12)*weight}
+ if(sc.cam==='guncang_halus'&&!RM){var duration=sc.sourceDuration||sc.d,ramp=Math.min(.8,duration*.35),weight=cameraRamp(clock,ramp)*cameraRamp(duration-clock,ramp),phase=sc.s+t;cx+=(Math.sin(phase*4.1)*.65+Math.sin(phase*1.7)*.18)*weight;cy+=(Math.sin(phase*3.3)*.48+Math.sin(phase*1.3)*.12)*weight}
  if(!sc.cameraFrame&&!sc.cs.some(function(q){return !!q.a})){zoom=Math.min(zoom,312/Math.max(1,hright-hleft));cx=clamp(cx,hright-156/zoom,hleft+156/zoom)}
- var result={z:zoom,x:cx,y:cy};if(sc.cam==='dialog_sinematik')result=dialogueCamera(sc,t,result);if(sc.cam==='zoom_wajah'){var busy=cameraActionUntil(sc);if(busy>0)result=blendDialogueCamera(wideCameraFrame(box,sc),result,cameraRamp(t-busy,Math.min(.9,Math.max(.001,sc.d-busy)*.65)))}var root=cameraRoot(sc),previous=root.previousScene,clock=t+(sc.segmentOffset||0),join=Math.min(1.1,(sc.sourceDuration||sc.d)*.45);if(root!==sc&&!cameraRunContinues(root,sc)&&t<Math.min(.9,sc.d*.45)){var outgoing=cameraFor(sc.previousScene,sc.previousScene.d),step=cameraRamp(t,Math.min(.9,sc.d*.45));result=blendDialogueCamera(outgoing,result,step)}if(previous&&clock<join&&!(sc.cameraSpec&&sc.cameraSpec.cut)){var old=cameraFor(previous,previous.d),blend=cameraRamp(clock,join);result=sc.cam==='dialog_sinematik'?blendDialogueCamera(old,result,blend):{z:cameraZoom(old.z,result.z,blend),x:mixNumber(old.x,result.x,blend),y:mixNumber(old.y,result.y,blend)}}return cameraExitFrame(sc,t,result);
+ var result={z:zoom,x:cx,y:cy};
+ if(sc.cam==='dialog_sinematik')result=dialogueCamera(sc,t,result);
+ if(sc.cam==='zoom_wajah'){
+  var busy=cameraActionUntil(sc);
+  if(busy>0)result=blendDialogueCamera(wideCameraFrame(box,sc),result,cameraRamp(t-busy,Math.min(.9,Math.max(.001,sc.d-busy)*.65)));
+ }
+ var join=Math.min(1.1,(sc.sourceDuration||sc.d)*.45);
+ if(root!==sc&&!cameraRunContinues(root,sc)&&t<Math.min(.9,sc.d*.45)){
+  var outgoing=cameraFor(sc.previousScene,sc.previousScene.d),step=cameraRamp(t,Math.min(.9,sc.d*.45));
+  result=blendDialogueCamera(outgoing,result,step);
+ }
+ if(sameLocation&&clock<join){
+  var old=cameraFor(previous,previous.d),blend=cameraRamp(clock,join);
+  var blended=sc.cam==='dialog_sinematik'?blendDialogueCamera(old,result,blend):{z:cameraZoom(old.z,result.z,blend),x:mixNumber(old.x,result.x,blend),y:mixNumber(old.y,result.y,blend)};
+  result=joinShot(sc,previous,t,old,result,blend,blended);
+ }
+ return cameraExitFrame(sc,t,result);
 }
 
 function stageParallax(camera,bg,offset){
@@ -14518,7 +14551,7 @@ function stageParallax(camera,bg,offset){
  sa(SK2,{transform:'translate('+(shift*.7)+' '+(height*.54)+')'});
  // Offset the distant repeating artwork while anchored scenery and contacts stay aligned.
  var tile=+PF.getAttribute('width')||BG[bg].tw;
- sa(PF,{patternTransform:'translate('+((shift*.27-offset)%tile)+' 0)'});
+ sa(PF,{patternTransform:'translate('+(BG[bg].sk?(shift*.27-offset)%tile:0)+' 0)'});
 }
 function camS(sc,t){t+=sc.segmentOffset||0;var duration=sc.sourceDuration||sc.d,u=cameraRamp(t,duration),e=cameraRamp(t,Math.min(1.35,duration*.65));return sc.cam=='zoom_masuk'?Math.pow(1.4,u):sc.cam=='zoom_keluar'?Math.pow(1.4,1-u):sc.cam=='zoom_wajah'?Math.pow(2.7,e):(sc.cam=='geser_kiri'||sc.cam=='geser_kanan')?1.2:1}
 /* Render transitions follow authored scenes, not individual action-program segments. */
@@ -14963,7 +14996,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:280,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:283,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   shotComposition:{version:283,automatic:true,rules:['Pakai zoom_wajah untuk ekspresi atau dialog_sinematik dan sejajar_mata untuk percakapan. Kamera memberi ruang ke arah karakter melihat.','Pilih posisi subtitle di Pengaturan tampilan. Di kamera umum, posisi bisa bergeser selama satu adegan untuk memberi ruang pada wajah, gestur, dan barang di tangan. Pada kamera dengan target terarah, posisi subtitle dipakai untuk membatasi bingkai.','Gunakan malam atau gerimis untuk cahaya yang lebih dingin, dan tambahkan lampu_hangat untuk cahaya dekat sumber di dalam ruangan.']},
   characterArt:{version:280,automatic:true,props:['hp','hp_pegang','gelas'],rules:['Alis, kelopak, dan mulut menjaga ekspresi tetap terbaca di shot lebar. Pantulan mata dan tekstur halus muncul lebih jelas dari dekat.','Gunakan pegang_hp dan minum seperti biasa. Tampilan HP dan gelas mengikuti sudut karakter dan gerakan tangan secara otomatis.']},
   materialLighting:{version:301,automatic:true,rules:['Pantulan pada HP, gelas dan cangkir merespons lampu atau jendela. Gunakan lampu_hangat di dalam ruangan untuk menonjolkan perbedaannya.','Kain memakai cahaya yang menyebar, sementara kayu dan logam memperoleh garis terang di tepi permukaan.']},
@@ -15064,7 +15097,13 @@ function scriptGuide(characters){
   dialogueExchange:{version:206,automatic:true,rules:['Respons mengikuti frasa terakhir yang selesai, termasuk ketika pembicara sudah memulai frasa berikutnya.','Saat dua lawan bicara bertukar giliran di latar yang sama, tatapan tetap terhubung. Pembicara baru bisa mengambil napas singkat sebelum frasa teks pertama.']},
   firstStep:{version:205,automatic:true,rules:['Pada awal jalan atau lari di lintasan datar, satu telapak menahan beban sementara kaki lainnya mulai melangkah.','Kontak pembuka beralih ke langkah biasa tanpa mengubah durasi, rute, atau tindakan yang sedang berlangsung.']},
   gazeContinuity:{version:204,automatic:true,rules:['Tatapan memakai arah layar saat berpindah tampak samping dan depan atau saat badan berputar. melirik_kiri dan melirik_kanan tetap menuju sisi layar yang ditulis.','Tatapan otomatis mengikuti target. Kontak mata dan ekspresi tetap memakai waktu naskah saat diputar, digeser, atau diekspor.']},
-  shotContinuity:{version:202,automatic:true,rules:['Pada latar yang sama, shot halus yang diikuti aksi membuka bingkai sebelum aksi dimulai. Kamera berangkat dari bingkai tersebut pada awal scene berikutnya.','Gunakan :cut pada scene tujuan untuk bingkai baru seketika. statis:cut juga membuat bingkai tersendiri.','Pecahan rangkaian aksi dalam satu scene tetap memakai bingkai yang sama. Pengaturan Kurangi gerakan meniadakan pelebaran tambahan.']},
+  shotContinuity:{version:304,automatic:true,rules:[
+   'Pada latar yang sama, shot halus yang diikuti aksi membuka bingkai sebelum aksi dimulai. Kamera berangkat dari bingkai tersebut pada awal scene berikutnya.',
+   'Saat kamera beralih antara shot lebar dan close-up satu karakter yang diam di lokasi yang sama, wajah bergerak mulus di layar mengikuti perubahan zoom.',
+   'Gunakan :cut pada scene tujuan untuk bingkai baru seketika. statis:cut juga membuat bingkai tersendiri.',
+   'Pecahan rangkaian aksi dalam satu scene tetap memakai bingkai yang sama. Pengaturan Kurangi gerakan meniadakan pelebaran tambahan.',
+   'Lokasi baru memakai komposisinya sendiri. Latar jauh menyimpan posisi per lokasi dan cahaya di ruangan mengikuti skala kamera.'
+  ]},
   contactLayers:{version:201,automatic:true,rules:['Tangan, benda yang diserahkan, dan lengan saat berpelukan mengikuti kedalaman tiap kontak. Karakter atau furnitur yang berada di depan dapat menutupi kontak di belakang.','Saat mengambil atau menaruh barang, kedalaman gambar barang beralih antara permukaan dan tangan. Opsi depan pada objek tetap menaruhnya di lapisan terdepan.']},
   physicalContinuity:{version:200,automatic:true,rules:['Benda yang masih dibawa tetap berada di tangan yang sama saat karakter tampak depan mendekati kursi atau mengubah arah badan.','Gelas atau cangkir yang dipegang saat duduk tetap dibawa saat bangun dan berjalan di latar yang sama, dengan bentuk dan ukuran yang sama. Gunakan tanpa_properti untuk melepas.','mengambil lalu jalan mempertahankan ukuran barang dan titik genggam dari scene sebelumnya.']},
   silentGestures:{motions:['melambai','menunjuk','angkat_tangan'],target:'ke_ID memilih pengamat utama. Untuk menunjuk atau melambai dengan tangan kosong, tatapan dan tangan mengarah ke karakter itu. Pengamat lain dapat merespons lebih pelan.',priority:'Lirikan yang ditulis, fokus tugas, dan percakapan tetap dipakai. Gunakan pasif bila karakter diam atau berdiri perlu mengabaikan isyarat.'},

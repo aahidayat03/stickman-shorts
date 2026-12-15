@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V302–V304 — Kontinuitas antar-shot
+
+- Jaga arah perpindahan wajah di layar ketika shot lebar beralih ke close-up karakter yang sama dalam posisi diam.
+- Mulai pengambilan gambar di lokasi baru dengan bingkai lokasi itu. Simpan pergeseran latar jauh per lokasi dan pertahankan pola ruangan di tempatnya.
+- Pertahankan titik sumber dan cakupan cahaya di ruang adegan saat kamera memperbesar gambar. Sinkronkan Panduan AI V283 dan Database Aset V1.
+
 ## V299–V301 — Cahaya pada kaca, logam, kain, dan kayu
 
 - Ikutkan pantulan layar, logam, dan gelas pada cahaya setempat saat benda dipegang, diserahkan, atau diletakkan.
