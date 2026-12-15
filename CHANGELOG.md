@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V293–V295 — Kontak tangan, benda, dan tumpuan
+
+- Letakkan telapak di belakang dan rapikan batas jari depan pada HP, gelas, dan buku.
+- Tampilkan satu gambar benda saat beralih dari meja ke tangan atau kembali ke meja.
+- Tambahkan bayangan kontak di bawah benda di meja dan badan di kursi. Tempatkan bayangan kaki di tengah pijakan.
+
 ## V292 — Urutan genggaman saat serah-terima
 
 - Penerima meraih dan menutup genggaman sebelum pemberi melepas. Setelah itu, tangan pemberi turun dan benda mengikuti gerak tangan penerima dengan halus.
