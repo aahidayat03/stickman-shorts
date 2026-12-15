@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V292 — Urutan genggaman saat serah-terima
+
+- Penerima meraih dan menutup genggaman sebelum pemberi melepas. Setelah itu, tangan pemberi turun dan benda mengikuti gerak tangan penerima dengan halus.
+- Sinkronkan Panduan AI V271 dan Database Aset V1.
+
+## V291 — Lambaian dengan gerakan pergelangan
+
+- Angkat tangan, ayunkan pergelangan, lalu turunkan tangan secara bertahap. Sesuaikan jumlah ayunan dengan waktu yang tersedia.
+
+## V290 — Persiapan dan pemulihan saat menunjuk
+
+- Tekuk siku sebelum lengan mengarah ke sasaran. Telunjuk terbuka saat pose terbentuk dan kembali rileks menjelang akhir gerakan.
+
 ## V289 — Ikon reaksi mengikuti kepala dan komposisi
 
 - Tempatkan ikon di ruang sekitar kepala setelah pose dan kamera selesai dihitung. Sisakan ruang untuk wajah lain, subtitle, dan simbol yang dipasang lewat naskah.

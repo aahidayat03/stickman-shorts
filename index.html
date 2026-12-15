@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V289</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V292</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -9192,7 +9192,7 @@ var HAND_TIP=14;
 var HSH=[
  '<path d="M-4 0Q0-2 4 0L5 7Q4 10 0 10Q-5 10-5 6Z" stroke="none"/><path d="M-2 3H3M-2 6H3" fill="none" stroke="#5d4435" stroke-opacity=".3" stroke-width=".7"/><ellipse cx="4" cy="3" rx="2.3" ry="3" stroke="none"/>',
  '<path data-hand-silhouette="open" d="M-3.6 0Q0-1.4 3.6 0L4.1 2.7L7.6 4.6Q9 5.4 8.3 6.7Q7.7 7.8 6.5 7L4.3 5.7L5 10.4Q5.3 11.8 4.1 12.1Q2.9 12.4 2.6 10.8L1.9 7L2.6 12.9Q2.8 14.4 1.5 14.6Q.1 14.8 0 13.1L-.4 7L-.4 13.7Q-.4 15.2-1.7 15.2Q-3 15.2-2.9 13.6L-2.4 6.9L-3.1 11.6Q-3.4 13-4.6 12.6Q-5.7 12.3-5.2 10.9L-4.4 6Q-5 3-3.6 0Z" stroke-width=".8" stroke-opacity=".85" stroke-linejoin="round"/><path data-hand-crease="open" d="M-2 4Q0 3.2 2 4M1 2Q-.2 4 1.2 6" fill="none" stroke-width=".65" stroke-opacity=".5" stroke-linecap="round"/>',
- '<path d="M-4 0Q0-2 4 0L4 6Q3 9-2 9L-5 6Z" stroke="none"/><path d="M0 5V15" fill="none" stroke-width="3" stroke-linecap="round"/><ellipse cx="4" cy="3" rx="2" ry="3" stroke="none"/>',
+ '<path d="M-4 0Q0-2 4 0L4 6Q3 9-2 9L-5 6Z" stroke="none"/><path data-point-finger="" d="M0 5V15" fill="none" stroke-width="3" stroke-linecap="round"/><ellipse cx="4" cy="3" rx="2" ry="3" stroke="none"/>',
  '<path data-hand-silhouette="relaxed" d="M-3.5 0Q0-1.2 3.5 0L4 4Q7.4 4.8 6.5 7.5Q5.8 8.4 4.4 7.8Q4.1 11 .5 11Q-3.8 10.8-4.4 6.5L-4.2 2Z" stroke-width=".8" stroke-opacity=".85" stroke-linejoin="round"/><path data-hand-crease="relaxed" d="M-1.7 5.3Q0 6.3 2 5.8M-1.4 8.2L1.3 8.6" fill="none" stroke-width=".65" stroke-opacity=".5" stroke-linecap="round"/>',
  '<path d="M-4 0Q0-2 4 0L4 6Q2 9-2 8L-5 5Z" stroke="none"/><path data-contact-finger="1" d="M0 3V12.5" fill="none" stroke-width="3" stroke-linecap="round"/><ellipse cx="4" cy="3" rx="2" ry="2.7" stroke="none"/>',
  '<path data-hand-silhouette="contact" d="M-3.5 0Q0-1 3.5 0L3.8 2L5.8 4.3Q6.8 5.3 5.6 6.3L4.1 5.3L4.1 7Q3.1 12 0 12Q-3.1 12-4.1 8Z" stroke-width=".8" stroke-opacity=".85" stroke-linejoin="round"/><path data-hand-crease="contact" d="M-1.3 5L-1.2 9M1.3 5L1.4 9" fill="none" stroke-width=".65" stroke-opacity=".5" stroke-linecap="round"/>'
@@ -9289,7 +9289,10 @@ var GRIP=GR(16);
 var HSX={membaca:[0,0],duduk_membaca:[0,0],pegang_hp:[0,0],duduk_pegang_hp:[0,0],menunjuk:[2,3],melambai:[1,3],angkat_tangan:[1,1],tutup_wajah:[1,1],memeluk:[1,1],bersalaman:[0,3],minum:[0,3],lihat_hp:[0,3],menangis:[1,1],tertawa:[0,0]};
 /* Hand silhouettes retain the wrist origin; their ink follows the current near/far skin color. */
 function styleHandDetails(e){var skin=e.getAttribute('fill')||'#f0b88e';if(e.handInk===skin+'|'+OUT)return;e.handInk=skin+'|'+OUT;if(e.handSilhouette)sa(e.handSilhouette,{stroke:OUT?viewColor(skin,'#251d18',.28):'none'});(e.handCreases||[]).forEach(function(n){sa(n,{stroke:viewColor(skin,'#251d18',.42)})})}
-function hand(e,W,ang,s){if(e.k!==s){e.k=s;e.innerHTML=HSH[s];e.handSilhouette=e.querySelector('[data-hand-silhouette]');e.handCreases=Array.from(e.querySelectorAll('[data-hand-crease]'));e.handInk=null}styleHandDetails(e);sa(e,{'data-finger-curl':s===6?clamp(e.curl||0,0,1):'none'});shapeReachFingers(e);var finger=e.querySelector('[data-contact-finger]');if(finger)sa(finger,{d:'M0 3V'+(2.5+10*(e.press===undefined?1:e.press))});sa(e,{opacity:1,transform:'translate('+W[0]+','+W[1]+') rotate('+(-ang)+') scale('+(e.sc||1)+')'})}
+function hand(e,W,ang,s){if(e.k!==s){e.k=s;e.innerHTML=HSH[s];e.handSilhouette=e.querySelector('[data-hand-silhouette]');e.handCreases=Array.from(e.querySelectorAll('[data-hand-crease]'));e.handInk=null}styleHandDetails(e);sa(e,{'data-finger-curl':s===6?clamp(e.curl||0,0,1):'none'});shapeReachFingers(e);var finger=e.querySelector('[data-contact-finger]');if(finger)sa(finger,{d:'M0 3V'+(2.5+10*(e.press===undefined?1:e.press))});
+ var point=e.querySelector('[data-point-finger]');
+ if(point)sa(point,{d:'M0 5V'+(9+6*(e.pointExtension===undefined?1:e.pointExtension))});
+ sa(e,{opacity:1,transform:'translate('+W[0]+','+W[1]+') rotate('+(-ang-(e.waveAngle||0))+') scale('+(e.sc||1)+')'})}
 var F0={s1:12,e1:8,s2:12,e2:8,ht:0,fx:0,fy:0,tl:0};
 function MF(o){var r={};for(var k in F0)r[k]=o&&o[k]!==undefined?o[k]:F0[k];return r}
 var MVF={berdiri:function(){return MF({s1:4,e1:7,s2:6,e2:9})},diam:function(){return MF({s1:3,e1:7,s2:4,e2:8})},
@@ -9479,8 +9482,8 @@ function frontRestPose(q,t){var kind=restKind(q),u=restProgress(q,t),base=MF(),r
  var tuck=MF({s1:25,e1:85,s2:25,e2:85,k1x:-27,k1y:33,a1x:-19,a1y:70,k2x:27,k2y:33,a2x:19,a2y:70,lie:.25,bend:.3});if(u<.32)return LP(base,seated,ease(u/.32));if(u<.62)return LP(seated,tuck,ease((u-.32)/.3));return LP(tuck,frontLying(),ease((u-.62)/.38));
 }
 var oldRestPose=restPose;restPose=function(q,t){return q.v?frontRestPose(q,t):oldRestPose(q,t)};
-var oldActorPose=actorPose;actorPose=function(q,t){if(!q.v)return oldActorPose(q,t);if(q.stage.preparationOnly&&!q.stage.crouchContact)return MF();var st=q.stage,sample=motionSample(q,t),name=actionOf(q),locomotion=isLocomotion(q),local=objectPoseClock(q,t),p=crouchActionPose(q,t)||(q.m==='bangun'&&st.riseMode!=='floor'?recoveryPose(q,t):posef(name,local));
- if(st.move){if(sample.active||locomotion||st.move.precision&&t>=st.move.start)p=frontStridePose(q,t,sample);if(!locomotion)p=LP(sample.active||st.move.precision&&t>=st.move.start?p:MF(),(q.m==='bangun'&&st.riseMode!=='floor'?recoveryPose(q,t):posef(name,local)),ex(t-st.ready,.3))}
+var oldActorPose=actorPose;actorPose=function(q,t){if(!q.v)return oldActorPose(q,t);if(q.stage.preparationOnly&&!q.stage.crouchContact)return MF();var st=q.stage,sample=motionSample(q,t),name=actionOf(q),locomotion=isLocomotion(q),local=objectPoseClock(q,t),p=crouchActionPose(q,t)||stagedActionPose(q,name,t,local);
+ if(st.move){if(sample.active||locomotion||st.move.precision&&t>=st.move.start)p=frontStridePose(q,t,sample);if(!locomotion)p=LP(sample.active||st.move.precision&&t>=st.move.start?p:MF(),stagedActionPose(q,name,t,local),ex(t-st.ready,.3))}
  if(restKind(q)&&t>=st.ready)p=restPose(q,t);if(st.nav&&st.nav.blocked)return MF({ht:3});p.handDir=holdingDirection(q);return prepareObjectReach(q,activityPose(q,invitationPose(q,personalPose(q,p,t),t),t),t);
 };
 var oldGeometry=bodyGeometry;bodyGeometry=function(q,P,scale,bg,bodyOnly){if(!q.v)return oldGeometry(q,P,scale,bg,bodyOnly);var g=frontSkeleton(q.id,P),h=frontPoint(g.h,P),feet=frontPoint(g.A1,P),back=frontPoint(g.A2,P),fw=isCartoonStyle()?8:6,headScale=characterHeadScale(CH[q.id]),bodyPoints=(bodyOnly?[g.H1,g.H2,g.K1,g.K2,g.N]:[g.H1,g.H2,g.K1,g.K2,g.N,g.E1,g.E2,g.W1,g.W2]).map(function(p){return frontPoint(p,P)}),bottom=Math.max(feet[1]+fw,back[1]+fw,h[1]+24*headScale,Math.max.apply(null,bodyPoints.map(function(p){return p[1]+8}))),root=P.root>0?P.root+fw:bottom;return {h:h,bottom:bottom,y:BG[bg].g-root*scale-(P.air||0)*scale}};
@@ -11377,14 +11380,26 @@ function settleHandoverPlans(sc,held){
 }
 function handoverShoulder(q,state,back){if(q.v){var g=frontSkeleton(q.id,state.P),p=frontPoint(back?[g.x2,g.sy2]:[g.x1,g.sy1],state.P);return {x:state.x+p[0]*state.scale,y:state.y+p[1]*state.scale}}var a=state.P.ph*Math.PI/180;return {x:state.x+state.dir*Math.sin(a)*70*state.scale,y:state.y-(Math.cos(a)*70+(state.P.shrug||0))*state.scale}}
 function handoverClock(sc,h,t){if(h.deferred)return 0;var ready=h.ready===undefined?Math.max(h.giver.stage.ready,h.receiver.stage.ready):h.ready,span=Math.max(.001,Math.min(2.8,sc.d-ready));return clamp((t-ready)/span,0,1)}
-function handoverPlan(sc,h,t){var g=positionedCore(sc,h.giver,t,sc.s+t),r=positionedCore(sc,h.receiver,t,sc.s+t),gs=handoverShoulder(h.giver,g),rs=handoverShoulder(h.receiver,r),item=h.item,u=handoverClock(sc,h,t),offer=ex(u-.06,.32),retreat=ex(u-.74,.26),gw=wristPoint(h.giver,g),rw=wristPoint(h.receiver,r),angle=item.angle*(1-offer),a=angle*Math.PI/180,ca=Math.cos(a),sn=Math.sin(a),matrix={a:ca*item.sx*(item.flipX||1),b:sn*item.sx*(item.flipX||1),c:-sn*item.sy,d:ca*item.sy,e:0,f:0},source=heldPoint(matrix,item.sourceGrip),go={x:h.giverGrip[0]*item.sx*(item.flipX||1),y:h.giverGrip[1]*item.sy},ro={x:h.receiverGrip[0]*item.sx*(item.flipX||1),y:h.receiverGrip[1]*item.sy},meet={x:(gs.x+rs.x-go.x-ro.x)/2,y:(gs.y+rs.y-go.y-ro.y)/2+20};
+function handoverPhases(h,u){
+ var take=h.accepted?naturalSwing((u-.49)/.10):0;
+ var letGo=h.accepted?naturalSwing((u-.62)/.14):0;
+ return {offer:naturalSwing((u-.075)/.32),rest:naturalSwing((u-.745)/.255),
+  retract:h.accepted?naturalSwing((u-.72)/.28):0,
+  reach:h.accepted?naturalSwing((u-(.21+(h.receiver.id.charCodeAt(0)%3)*.01))/.30):0,
+  giver:1-letGo,receiver:take,owner:h.accepted&&u>=.62?h.receiver.id:h.giver.id};
+}
+function handoverPlan(sc,h,t){var g=positionedCore(sc,h.giver,t,sc.s+t),r=positionedCore(sc,h.receiver,t,sc.s+t),gs=handoverShoulder(h.giver,g),rs=handoverShoulder(h.receiver,r),item=h.item,u=handoverClock(sc,h,t),phase=handoverPhases(h,u),offer=phase.offer,retreat=phase.rest,gw=wristPoint(h.giver,g),rw=wristPoint(h.receiver,r),angle=item.angle*(1-offer),a=angle*Math.PI/180,ca=Math.cos(a),sn=Math.sin(a),matrix={a:ca*item.sx*(item.flipX||1),b:sn*item.sx*(item.flipX||1),c:-sn*item.sy,d:ca*item.sy,e:0,f:0},source=heldPoint(matrix,item.sourceGrip),go={x:h.giverGrip[0]*item.sx*(item.flipX||1),y:h.giverGrip[1]*item.sy},ro={x:h.receiverGrip[0]*item.sx*(item.flipX||1),y:h.receiverGrip[1]*item.sy},meet={x:(gs.x+rs.x-go.x-ro.x)/2,y:(gs.y+rs.y-go.y-ro.y)/2+20};
  for(var i=0;i<12;i++)[{center:{x:gs.x-go.x,y:gs.y-go.y},radius:82.5*g.scale},{center:{x:rs.x-ro.x,y:rs.y-ro.y},radius:82.5*r.scale}].forEach(function(circle){var dx=meet.x-circle.center.x,dy=meet.y-circle.center.y,d=Math.hypot(dx,dy);if(d>circle.radius){meet.x=circle.center.x+dx*circle.radius/d;meet.y=circle.center.y+dy*circle.radius/d}});
  matrix.e=mixNumber(gw.x-source.x,meet.x,offer);matrix.f=mixNumber(gw.y-source.y,meet.y,offer);var giverGrip=[mixNumber(item.sourceGrip[0],h.giverGrip[0],offer*(h.accepted?1:1-retreat)),mixNumber(item.sourceGrip[1],h.giverGrip[1],offer*(h.accepted?1:1-retreat))];
  if(h.accepted){matrix.e=mixNumber(matrix.e,rw.x-ro.x,retreat);matrix.f=mixNumber(matrix.f,rw.y-ro.y,retreat)}else{matrix.e=mixNumber(matrix.e,gw.x-source.x,retreat);matrix.f=mixNumber(matrix.f,gw.y-source.y,retreat)}
- var ga=heldPoint(matrix,giverGrip),ra=heldPoint(matrix,h.receiverGrip),release=h.accepted?ex(u-.62,.14):0,retract=h.accepted?ex(u-.7,.3):0;return {matrix:matrix,u:u,giver:{x:mixNumber(ga.x,gw.x,retract),y:mixNumber(ga.y,gw.y,retract)},receiver:ra,giverWeight:1,receiverWeight:h.accepted?ex(u-(.23+(h.receiver.id.charCodeAt(0)%3)*.01),.26-(h.receiver.id.charCodeAt(0)%3)*.01):0,giverGrip:1-release,receiverGrip:h.accepted?ex(u-.49,.1):0,owner:h.accepted&&u>=.62?h.receiver.id:h.giver.id};}
+ var ga=heldPoint(matrix,giverGrip),ra=heldPoint(matrix,h.receiverGrip);
+ return {matrix:matrix,u:u,giverAnchor:giverGrip,
+  giver:{x:mixNumber(ga.x,gw.x,phase.retract),y:mixNumber(ga.y,gw.y,phase.retract)},receiver:ra,
+  giverWeight:1,receiverWeight:phase.reach,giverGrip:phase.giver,receiverGrip:phase.receiver,owner:phase.owner};
+}
 function handoverTarget(sc,q,state,t){var h=q.stage.handover;if(!h)return null;var p=handoverPlan(sc,h,t),giving=h.giver===q;state.handoverPlan=p;return {a:giving?p.giver:p.receiver,weight:giving?p.giverWeight:p.receiverWeight}}
 function renderHandoverActor(sc,q,R,state,t){var h=q.stage.handover;if(!h)return;if(state.handoverExit){if(!h.accepted&&h.giver===q||h.accepted&&h.receiver===q)renderCarriedProp(Object.assign({},q,{stage:Object.assign({},q.stage,{handover:null})}),R,state,t);else{R.pr.style.opacity='0';R.gp.style.opacity='0';sa(R.F?R.h1:R.h,{opacity:1})}return}var p=state.handoverPlan||handoverPlan(sc,h,t),giver=h.giver===q,hand=R.F?R.h1:R.h,back=R.F?R.h2:R.bh,m=rigHandMatrix(R,hand),amount=giver?p.giverGrip:p.receiverGrip;R.pr.style.opacity='0';R.gp.style.display='';R.gp.style.opacity=String(amount);if(R.gp2)R.gp2.style.display='none';R.gp.innerHTML=gripShape(h.item.kind);R.gk=null;sa(R.gp,{fill:hand.getAttribute('fill'),stroke:hand.getAttribute('fill'),'data-grip-kind':h.item.kind,transform:'translate('+m.e+' '+m.f+') scale('+(hand.sc||1)+')'});sa(hand,{opacity:1-amount});sa(back,{opacity:1});gripBacking(R,R.gp,0);}
-function renderHandovers(sc,t,entries){(sc.handovers||[]).forEach(function(h,i){var p=handoverPlan(sc,h,t),visible={};[h.giver,h.receiver].forEach(function(q){var rigs=[RC[q.id+(q.v?'F':'')],RC[q.id+'V'],RC[q.id+'T']];rigs.forEach(function(r){if(r&&r.g.style.display!=='none'){r.pr.style.opacity='0';sa(r.pr,{transform:'matrix(1 0 0 1 0 0)'})}});visible[q.id]=rigs.find(function(r){return r&&r.g.style.display!=='none'&&Number(r.g.style.opacity||1)>.5})});var owner=visible[p.owner],q=p.owner===h.giver.id?h.giver:h.receiver;if(owner){var hand=owner.F?owner.h1:owner.h,actual=new DOMPoint().matrixTransform(hand.getCTM()).matrixTransform($('cam').getCTM().inverse()),grip=q===h.giver?[mixNumber(h.item.sourceGrip[0],h.giverGrip[0],ex(p.u-.06,.32)*(h.accepted?1:1-ex(p.u-.74,.26))),mixNumber(h.item.sourceGrip[1],h.giverGrip[1],ex(p.u-.06,.32)*(h.accepted?1:1-ex(p.u-.74,.26)))]:h.receiverGrip,wanted=heldPoint(p.matrix,grip);p.matrix.e+=actual.x-wanted.x;p.matrix.f+=actual.y-wanted.y}var giverDepth=depthAt(h.giver,t),receiverDepth=depthAt(h.receiver,t),
+function renderHandovers(sc,t,entries){(sc.handovers||[]).forEach(function(h,i){var p=handoverPlan(sc,h,t),visible={};[h.giver,h.receiver].forEach(function(q){var rigs=[RC[q.id+(q.v?'F':'')],RC[q.id+'V'],RC[q.id+'T']];rigs.forEach(function(r){if(r&&r.g.style.display!=='none'){r.pr.style.opacity='0';sa(r.pr,{transform:'matrix(1 0 0 1 0 0)'})}});visible[q.id]=rigs.find(function(r){return r&&r.g.style.display!=='none'&&Number(r.g.style.opacity||1)>.5})});var owner=visible[p.owner],q=p.owner===h.giver.id?h.giver:h.receiver;if(owner){var hand=owner.F?owner.h1:owner.h,actual=new DOMPoint().matrixTransform(hand.getCTM()).matrixTransform($('cam').getCTM().inverse()),grip=q===h.giver?p.giverAnchor:h.receiverGrip,wanted=heldPoint(p.matrix,grip);p.matrix.e+=actual.x-wanted.x;p.matrix.f+=actual.y-wanted.y}var giverDepth=depthAt(h.giver,t),receiverDepth=depthAt(h.receiver,t),
   transfer=h.accepted?ex(p.u-.57,.2):0,shared=Math.min(p.giverGrip,p.receiverGrip),
   itemDepth=mixNumber(mixNumber(giverDepth,receiverDepth,transfer),Math.max(giverDepth,receiverDepth),shared)+.025;
  var item=contactLayer(entries,'handover-item-'+i,itemDepth,{'data-handover-item':i,'data-owner':p.owner,transform:'matrix('+[p.matrix.a,p.matrix.b,p.matrix.c,p.matrix.d,p.matrix.e,p.matrix.f].join(' ')+')'});item.innerHTML=h.item.type==='asset'?OD[h.item.id].s:heldShape(h.item.id);
@@ -11882,6 +11897,39 @@ function compactGestureRate(q){
  if(!goal||span>=goal||span<.16||q.p||st.move||st.activity||st.partner||st.handover||st.selfTransfer||st.support||
     st.viewTurn||st.turn||st.previous&&st.previous.m===q.m)return 1;
  return Math.min(2.5,goal/span);
+}
+/* A wave uses a short sequence of strokes. A point can hold until its authored ending. */
+function gesturePhases(age,span,wave){
+ var duration=Math.max(.001,wave?Math.min(span,1.84):span);
+ var prep=Math.min(.15,duration*.19),extension=Math.min(.31,duration*.40),lower=Math.min(.36,duration*.33);
+ var reach=naturalSwing((age-prep)/extension),recover=naturalSwing((age-duration+lower)/lower);
+ var strokeSpan=Math.max(.001,duration-lower-prep-extension*.58);
+ var phase=clamp((age-prep-extension*.58)/strokeSpan,0,1),cycles=strokeSpan<.55?1:2;
+ return {arm:reach*(1-recover),windup:naturalSwing(age/prep)*(1-reach),
+  stroke:Math.sin(phase*cycles*Math.PI*2)*Math.sin(Math.PI*phase),
+  wrist:Math.sin(phase*cycles*Math.PI*2-.65)*Math.sin(Math.PI*phase)};
+}
+function authoredGesture(q){
+ var st=q.stage;
+ return /^(menunjuk|melambai)$/.test(q.m)&&!q.p&&!st.activity&&!st.partner&&!st.handover&&!st.selfTransfer&&!st.support;
+}
+function gestureClock(q,t){
+ var st=q.stage,signal=st.gestureSignal,delay=signal&&signal.liftDelay||0;
+ var age=signal?st.sceneStart+t-signal.actionStart-delay:t-st.ready+(st.actionOffset||0);
+ var span=signal?signal.end-signal.actionStart-delay:st.duration-st.ready+(st.actionOffset||0);
+ return gesturePhases(age,span,q.m==='melambai');
+}
+function freeGesturePose(front,wave,motion){
+ var rest=front?MVF.berdiri(0):M(),upper=front?'s1':'ua',elbow=front?'e1':'fa';
+ var target=wave?(front?125:119):77,fold=wave?34:13;
+ rest[upper]=mixNumber(rest[upper],target+(wave?motion.stroke*4:0),motion.arm)-8*motion.windup;
+ rest[elbow]=mixNumber(rest[elbow],fold+(wave?motion.stroke*23:0),motion.arm)+26*motion.windup;
+ rest.ht=-2.8*motion.arm+1.7*motion.windup;
+ return rest;
+}
+function stagedActionPose(q,name,t,clock){
+ if(name===q.m&&authoredGesture(q))return freeGesturePose(q.v,q.m==='melambai',gestureClock(q,t));
+ return q.m==='bangun'&&q.stage.riseMode!=='floor'?recoveryPose(q,t):(q.v?posef:poseForAction)(name,clock);
 }
 function objectPoseClock(q,t){
  return singleObjectAction(q)?activityTime(q,t)*1.8:actionClock(q,t)*compactGestureRate(q);
@@ -12574,11 +12622,11 @@ function stridePose(q,t,sample){
 function actorPose(q,t){
  if(q.stage.ride)return restPose(q,t);
  if(q.stage.preparationOnly&&!q.stage.crouchContact)return q.v?MF():M();
- var st=q.stage,sample=motionSample(q,t),actionName=actionOf(q),locomotion=isLocomotion(q),local=objectPoseClock(q,t),result=crouchActionPose(q,t)||(q.m==='bangun'&&st.riseMode!=='floor'?recoveryPose(q,t):(q.v?posef:poseForAction)(actionName,local));
+ var st=q.stage,sample=motionSample(q,t),actionName=actionOf(q),locomotion=isLocomotion(q),local=objectPoseClock(q,t),result=crouchActionPose(q,t)||stagedActionPose(q,actionName,t,local);
  if(st.move&&!q.v){
   if(sample.active||locomotion||st.move.precision&&t>=st.move.start){result=stridePose(q,t,sample);if(t<st.move.start)result.root=0;}
   // After the last footfall, reach, sit, or lie down from a planted stance.
-  if(!locomotion){var action=ex(t-st.ready,.3);result=LP(sample.active||st.move.precision&&t>=st.move.start?result:M(),(q.m==='bangun'&&st.riseMode!=='floor'?recoveryPose(q,t):(q.v?posef:poseForAction)(actionName,local)),action)}
+  if(!locomotion){var action=ex(t-st.ready,.3);result=LP(sample.active||st.move.precision&&t>=st.move.start?result:M(),stagedActionPose(q,actionName,t,local),action)}
  }
  if(!q.v&&restKind(q)&&t>=st.ready)result=restPose(q,t);
  if(st.nav&&(st.nav.blocked||depthDirection(q.a)&&!st.move))return M({ht:3});return prepareObjectReach(q,activityPose(q,invitationPose(q,personalPose(q,result,t),t),t),t);
@@ -12938,7 +12986,7 @@ function planGestureSignals(sc){
    var duration=end-signal.actionStart;
    signal.rate=clamp(SHORT_GESTURE_SPANS[source.m]/Math.max(.16,duration),1,2.5);
    signal.liftDelay=signal.retarget?Math.min(.24,duration*.42):0;
-   signal.start=signal.actionStart+signal.liftDelay+.18/signal.rate;
+   signal.start=signal.actionStart+signal.liftDelay+Math.min(.25,duration*.36);
   }
   if(!signals.includes(signal))signals.push(signal);
  });
@@ -12951,40 +12999,47 @@ function directedGesturePose(sc,q,t,x,scale,dir){
  var other=sc.cs.find(function(p){return p.id===q.target});
  if(!other)return null;
  var age=sc.s+t-signal.actionStart,phase=age*signal.rate,span=signal.end-signal.actionStart,
-  release=clamp(span-.34,.57/signal.rate+.07,1.44),
+  motion=gestureClock(q,t),release=q.m==='melambai'?Math.min(span,1.65):span,
   localX=(actorPosition(other,t)-x)/scale,peerDepth=actorGroundDepth(other,t),
   peerHeight=(151-43*(other.m==='duduk'?restProgress(other,t):0))*depthScale(other,peerDepth),
   localY=(peerDepth-actorGroundDepth(q,t)+196*scale-peerHeight)/scale,
   towards=clamp(localX/60,-1,1),side=localX<0?-1:1,
   eyes=naturalSwing((phase-.025)/.16)*(1-naturalSwing((age-release-.15)/.28)),
   head=naturalSwing((phase-.075)/.2)*(1-naturalSwing((age-release-.17)/.37)),
-  arm=naturalSwing(((age-signal.liftDelay)*signal.rate-.11)/.29)*(1-naturalSwing((age-release)/.36))*naturalSwing((Math.abs(localX)-14)/30),
-  wave=q.m==='melambai',upper=137,elbow=19+19*Math.sin((phase-.12)*9);
+  room=naturalSwing((Math.abs(localX)-14)/30),
+  wave=q.m==='melambai',upper=124+4*motion.stroke,elbow=34+23*motion.stroke;
  if(!wave){
   var shoulder=q.v?17:0,aim=Math.atan2(Math.max(28,Math.abs(localX)-shoulder),localY),
    reach=Math.min(83*Math.sin(aim),Math.max(9,Math.abs(localX)-shoulder-24)),
    height=mixNumber(39,83*Math.cos(aim),naturalSwing((reach-21)/48)),limb=solveLimb(reach,height,44,40,false);
   upper=limb[0];elbow=limb[1];
  }
- return {eyes:eyes,head:head,arm:arm,towards:towards,side:side,up:upper,elbow:elbow,
+ return {eyes:eyes,head:head,arm:motion.arm*room,windup:motion.windup*room,wrist:motion.wrist,
+  towards:towards,side:side,up:upper,elbow:elbow,
   lookY:clamp((localY-29)/Math.max(55,Math.abs(localX)),-.75,.75),dir:dir};
 }
 function applyDirectedGesture(q,P,cue){
- var rest=q.v?F0:ST,first=q.v?'s1':'ua',second=q.v?'s2':'ub',bend=q.v?'e1':'fa',otherBend=q.v?'e2':'fb',
+ var rest=q.v?MVF.berdiri(0):ST,first=q.v?'s1':'ua',second=q.v?'s2':'ub',bend=q.v?'e1':'fa',otherBend=q.v?'e2':'fb',
   other=q.v&&cue.side!==(P.handDir<0?-1:1),sign=q.v?1:cue.side*cue.dir;
  P[first]=rest[first];P[second]=rest[second];P[bend]=rest[bend];P[otherBend]=rest[otherBend];
  var upper=other?second:first,elbow=other?otherBend:bend;
- P[upper]=mixNumber(rest[upper],cue.up*sign,cue.arm);P[elbow]=mixNumber(rest[elbow],cue.elbow*sign,cue.arm);
+ P[upper]=mixNumber(rest[upper],cue.up*sign,cue.arm)-8*cue.windup*sign;
+ P[elbow]=mixNumber(rest[elbow],cue.elbow*sign,cue.arm)+26*cue.windup*sign;
  var facing=cue.towards*cue.dir,range=facing<0?.34:.94,
   yaw=q.v?cue.towards*.61/.8:(.72-facing*range)/1.44;
  P.yaw=mixNumber(P.yaw||0,yaw,cue.head);
  P.ht=mixNumber(P.ht,cue.towards*(q.v?1:cue.dir)*1.5,cue.head);
 }
-function prepareDirectedGestureHands(q,R,state){
- if(!state.directedGesture)return;
- var pose=state.P,form=q.m==='menunjuk'?2:1;
- R.hf=Math.abs(q.v?pose.s1:pose.ua)>28||Math.abs(q.v?pose.e1:pose.fa)>36?form:3;
- R.hb=q.v&&(Math.abs(pose.s2)>28||Math.abs(pose.e2)>36)?form:3;
+function prepareGestureHands(q,R,state,t){
+ var hands=R.F?[R.h1,R.h2]:[R.h,R.bh];
+ hands.forEach(function(hand){hand.waveAngle=0;hand.pointExtension=1});
+ if(!authoredGesture(q))return;
+ var motion=state.directedGesture||gestureClock(q,t),wave=q.m==='melambai';
+ var other=R.F&&state.directedGesture&&motion.side!==(state.P.handDir<0?-1:1)?1:0;
+ var form=motion.arm>.27?(wave?1:2):3;
+ R.hf=other?3:form;R.hb=other?form:3;
+ if(wave&&!RM)hands[other].waveAngle=motion.wrist*motion.arm*12*(R.F?(state.P.handDir<0?-1:1)*(other?-1:1):state.directedGesture?motion.side*motion.dir:1);
+ if(!wave)hands[other].pointExtension=naturalSwing((motion.arm-.24)/.56);
 }
 function addGestureReaction(sc,q,t,dir,gate,result){
  if(q.response==='pasif'||!sc.gestureSignals||!sc.gestureSignals.length)return;
@@ -13612,7 +13667,7 @@ function renderSecondaryMotion(sc,q,R,state,t,T){
  return {hair:force.hair*direction,angle:force.angle*direction,cloth:force.cloth*direction};
 }
 
-function prepareActorRig(q,R,sc,tt,A,state){resetFootwear(R);resetArmFinish(R);restoreViewProjection(R);resetSocialArms(R);(R.palms||[]).forEach(function(n){n.style.display='none'});R.renderSpec=q;R.renderState=state;R.angleView=state.angleView;R.propHandAdjusted=0;R.ordinaryRigid=false;R.g.setAttribute('data-departure-momentum',q.stage.departCarry&&tt<.45?'active':'none');renderHoldingLayers(q,R);R.g.removeAttribute('data-transfer-phase');R.g.removeAttribute('data-transfer-owner');(R.F?[R.h1,R.h2]:[R.h,R.bh]).forEach(function(n){n.removeAttribute('data-seat-brace')});R.ff.style.visibility='';if(!state.heldPlan&&R.personalGrip){R.gk=R.gk2=null;R.personalGrip=false}if(!state.heldPlan){var plainHand=R.F?R.h1:R.h;[R.gp,R.gp2].forEach(function(n){if(!n)return;n.style.display='';n.removeAttribute('data-grip-kind');n.gripKind=null;sa(n,{fill:plainHand.getAttribute('fill'),stroke:plainHand.getAttribute('stroke')})})}var P=state.P;var hh=HSX[actionOf(q)]||[3,3];R.two=(/^(duduk_)?(membaca|pegang_hp)$/.test(q.m)||PHONE_ACTION.test(q.m))||q.m==='menyapu'?1:0;R.hf=q.p?0:hh[0];R.hb=R.two?0:hh[1];var press=q.stage.activity&&/^(menyalakan|mematikan)$/.test(q.m)&&tt>=q.stage.ready;var phase=objectActionPhases(q,tt);if(phase&&tt>=q.stage.ready){if(workingBack(q))R.hb=press?4:6;else R.hf=press?4:6}if(press){if(workingBack(q))R.hb=4;else R.hf=4}R.g.setAttribute('data-working-hand',workingBack(q)?'1':'0');if(q.stage.partner&&actionOf(q)==='memeluk')R.hf=R.hb=5;(R.F?[R.h1,R.h2]:[R.h,R.bh]).forEach(function(n){n.press=pressProgress(q,tt);n.curl=phase?phase.curl:0});if(!q.p&&!q.stage.activity&&!q.stage.partner&&isLocomotion(q)&&motionMoodAt(q,tt).tension>.5)R.hf=R.hb=0;if(q.stage.handover){R.hf=6;R.hb=3;var hu=handoverClock(sc,q.stage.handover,tt);if(!q.stage.handover.accepted&&q.stage.handover.receiver===q)R.hf=3;(R.F?R.h1:R.h).curl=q.stage.handover.giver===q?1-ex(hu-.62,.14):ex(hu-.49,.1)}if(q.stage.selfTransfer){var transfer=state.swapPlan||handSwapPlan(q,state,tt);R.hf=transfer.u>.95?3:6;R.hb=transfer.u<.18?3:6;(R.F?R.h1:R.h).curl=transfer.sourceGrip;(R.F?R.h2:R.bh).curl=transfer.destinationGrip}if(q.m==='mengetik_komputer'&&q.stage.assetTarget&&q.stage.assetTarget.profile.keyboard&&!q.p&&tt>=q.stage.ready)R.hf=R.hb=7;if(state.seatBrace&&Math.max.apply(null,state.seatBrace.weights)>.05)R.hf=R.hb=5;prepareConversationHands(q,R,state);prepareDirectedGestureHands(q,R,state);R.am=1.2+(q.m=='lari'?5:q.m=='jalan'?2:0)+A.wind*3;var pn=q.transferVisual&&q.transferVisual.type==='prop'?q.transferVisual.id:q.p&&q.v&&PROP[q.p+'_d']?q.p+'_d':q.p;var flipped=!!(q.transferVisual&&state.heldPlan&&(q.transferVisual.flipX||1)*(q.v?1:state.dir)<0);var artwork=q.carriedAsset?q.carriedAsset.id:null;if(R.pk!==pn||R.carriedArtwork!==artwork||R.transferFlipped!==flipped){R.transferFlipped=flipped;R.pk=pn;R.carriedArtwork=artwork;R.pr.innerHTML=pn?'<g stroke="#101018" stroke-width="1.2" stroke-linejoin="round">'+(flipped?'<g transform="scale(-1 1)">':'')+(artwork?OD[artwork].s:heldShape(pn))+(flipped?'</g>':'')+'</g>':'';var po=[0,0],gw=16;try{if(pn&&R.pr.getBBox){var bb=R.pr.getBBox();gw=bb.width;var as=bb.width/Math.max(1,bb.height);var bn=pn.replace(/_d$/,'');po=R.two?[bb.x+bb.width/2,bb.y+bb.height/2]:/^(tas|tas_belanja|kantong_plastik|keranjang|koper_kecil|tas_punggung|ember)$/.test(bn)?[bb.x+bb.width/2,bb.y+bb.height*.12]:/^(sapu|cangkul|sabit|tongkat|pancing|bendera|obor|payung|sendok|garpu|spatula|palu|obeng|kunci_inggris|kuas|pensil|pulpen|spidol|sikat_gigi|termometer|lolipop|ranting|bunga|lilin|gitar|ukulele|seruling|stik_drum)$/.test(bn)?[bb.x+bb.width/2,bb.y+bb.height*.8]:as<.9?[bb.x+bb.width/2,bb.y+bb.height*.68]:as<1.8?[bb.x+bb.width/2,bb.y+bb.height*.62]:[bb.x+bb.width*.2,bb.y+bb.height*.5]}}catch(e){}if(pn&&!R.two)po=normalPropGrip(pn);if(pn&&pn.indexOf('@object:')===0){var carried=pn.slice(8),bounds=fullObjectBounds(carried),k=Math.min(1,18/bounds.width,26/bounds.height),grab=pickupAnchor({bounds:bounds,profile:assetProfile(carried)});po=[grab[0]*k,grab[1]*k]}R.po=po;R.gs=pn?(q.m==='menyapu'?'<ellipse cx="0" cy="-3" rx="6" ry="7" stroke="#101018" stroke-width="1"/>':GR(gw)):''}
+function prepareActorRig(q,R,sc,tt,A,state){resetFootwear(R);resetArmFinish(R);restoreViewProjection(R);resetSocialArms(R);(R.palms||[]).forEach(function(n){n.style.display='none'});R.renderSpec=q;R.renderState=state;R.angleView=state.angleView;R.propHandAdjusted=0;R.ordinaryRigid=false;R.g.setAttribute('data-departure-momentum',q.stage.departCarry&&tt<.45?'active':'none');renderHoldingLayers(q,R);R.g.removeAttribute('data-transfer-phase');R.g.removeAttribute('data-transfer-owner');(R.F?[R.h1,R.h2]:[R.h,R.bh]).forEach(function(n){n.removeAttribute('data-seat-brace')});R.ff.style.visibility='';if(!state.heldPlan&&R.personalGrip){R.gk=R.gk2=null;R.personalGrip=false}if(!state.heldPlan){var plainHand=R.F?R.h1:R.h;[R.gp,R.gp2].forEach(function(n){if(!n)return;n.style.display='';n.removeAttribute('data-grip-kind');n.gripKind=null;sa(n,{fill:plainHand.getAttribute('fill'),stroke:plainHand.getAttribute('stroke')})})}var P=state.P;var hh=HSX[actionOf(q)]||[3,3];R.two=(/^(duduk_)?(membaca|pegang_hp)$/.test(q.m)||PHONE_ACTION.test(q.m))||q.m==='menyapu'?1:0;R.hf=q.p?0:hh[0];R.hb=R.two?0:hh[1];var press=q.stage.activity&&/^(menyalakan|mematikan)$/.test(q.m)&&tt>=q.stage.ready;var phase=objectActionPhases(q,tt);if(phase&&tt>=q.stage.ready){if(workingBack(q))R.hb=press?4:6;else R.hf=press?4:6}if(press){if(workingBack(q))R.hb=4;else R.hf=4}R.g.setAttribute('data-working-hand',workingBack(q)?'1':'0');if(q.stage.partner&&actionOf(q)==='memeluk')R.hf=R.hb=5;(R.F?[R.h1,R.h2]:[R.h,R.bh]).forEach(function(n){n.press=pressProgress(q,tt);n.curl=phase?phase.curl:0});if(!q.p&&!q.stage.activity&&!q.stage.partner&&isLocomotion(q)&&motionMoodAt(q,tt).tension>.5)R.hf=R.hb=0;if(q.stage.handover){R.hf=6;R.hb=3;var transferPhase=handoverPhases(q.stage.handover,handoverClock(sc,q.stage.handover,tt));if(!q.stage.handover.accepted&&q.stage.handover.receiver===q)R.hf=3;(R.F?R.h1:R.h).curl=q.stage.handover.giver===q?transferPhase.giver:transferPhase.receiver}if(q.stage.selfTransfer){var transfer=state.swapPlan||handSwapPlan(q,state,tt);R.hf=transfer.u>.95?3:6;R.hb=transfer.u<.18?3:6;(R.F?R.h1:R.h).curl=transfer.sourceGrip;(R.F?R.h2:R.bh).curl=transfer.destinationGrip}if(q.m==='mengetik_komputer'&&q.stage.assetTarget&&q.stage.assetTarget.profile.keyboard&&!q.p&&tt>=q.stage.ready)R.hf=R.hb=7;if(state.seatBrace&&Math.max.apply(null,state.seatBrace.weights)>.05)R.hf=R.hb=5;prepareConversationHands(q,R,state);prepareGestureHands(q,R,state,tt);R.am=1.2+(q.m=='lari'?5:q.m=='jalan'?2:0)+A.wind*3;var pn=q.transferVisual&&q.transferVisual.type==='prop'?q.transferVisual.id:q.p&&q.v&&PROP[q.p+'_d']?q.p+'_d':q.p;var flipped=!!(q.transferVisual&&state.heldPlan&&(q.transferVisual.flipX||1)*(q.v?1:state.dir)<0);var artwork=q.carriedAsset?q.carriedAsset.id:null;if(R.pk!==pn||R.carriedArtwork!==artwork||R.transferFlipped!==flipped){R.transferFlipped=flipped;R.pk=pn;R.carriedArtwork=artwork;R.pr.innerHTML=pn?'<g stroke="#101018" stroke-width="1.2" stroke-linejoin="round">'+(flipped?'<g transform="scale(-1 1)">':'')+(artwork?OD[artwork].s:heldShape(pn))+(flipped?'</g>':'')+'</g>':'';var po=[0,0],gw=16;try{if(pn&&R.pr.getBBox){var bb=R.pr.getBBox();gw=bb.width;var as=bb.width/Math.max(1,bb.height);var bn=pn.replace(/_d$/,'');po=R.two?[bb.x+bb.width/2,bb.y+bb.height/2]:/^(tas|tas_belanja|kantong_plastik|keranjang|koper_kecil|tas_punggung|ember)$/.test(bn)?[bb.x+bb.width/2,bb.y+bb.height*.12]:/^(sapu|cangkul|sabit|tongkat|pancing|bendera|obor|payung|sendok|garpu|spatula|palu|obeng|kunci_inggris|kuas|pensil|pulpen|spidol|sikat_gigi|termometer|lolipop|ranting|bunga|lilin|gitar|ukulele|seruling|stik_drum)$/.test(bn)?[bb.x+bb.width/2,bb.y+bb.height*.8]:as<.9?[bb.x+bb.width/2,bb.y+bb.height*.68]:as<1.8?[bb.x+bb.width/2,bb.y+bb.height*.62]:[bb.x+bb.width*.2,bb.y+bb.height*.5]}}catch(e){}if(pn&&!R.two)po=normalPropGrip(pn);if(pn&&pn.indexOf('@object:')===0){var carried=pn.slice(8),bounds=fullObjectBounds(carried),k=Math.min(1,18/bounds.width,26/bounds.height),grab=pickupAnchor({bounds:bounds,profile:assetProfile(carried)});po=[grab[0]*k,grab[1]*k]}R.po=po;R.gs=pn?(q.m==='menyapu'?'<ellipse cx="0" cy="-3" rx="6" ry="7" stroke="#101018" stroke-width="1"/>':GR(gw)):''}
 R.rootY=state.y;R.groundY=BG[sc.bg].g+state.groundDepth;R.supportWeight=state.supportWeight;R.support=state.support;R.recoveringBed=q.stage.riseMode==='bed';R.motion=P;R.action=actionOf(q);if(q.stage.invitation&&q.stage.invitation.status==='rejected'&&q.stage.invitation.receiver)R.hf=1;R.actionTime=actionClock(q,tt);}
 function isolatedFaceMarkup(R,prefix){var ids={};R.ff.querySelectorAll('[id]').forEach(function(node){ids[node.id]=prefix+'-'+node.id});return R.ff.innerHTML.replace(/\bid="([^"]+)"/g,function(match,id){return ids[id]?'id="'+ids[id]+'"':match}).replace(/url\(#([^)]+)\)/g,function(match,id){return ids[id]?'url(#'+ids[id]+')':match})}
 function renderViewChange(q,R,state,E,T,main){
@@ -13777,7 +13832,9 @@ function renderActor(q,R,state,E,T,main){
  R.g.style.opacity=String(1-frontWeight);
  (q.v?drawF:drawC)(q.id,R,state.x,sideDir,state.scale/(CH[q.id].tinggi||1),state.P,E,T,T,main);
  if(frontWeight>0&&!q.v){
-  var key=q.id+'T',F=RC[key]||(RC[key]=buildF(q.id,key));resetFootwear(F);resetArmFinish(F);restoreViewProjection(F);resetSocialArms(F);(F.palms||[]).forEach(function(n){n.style.display='none'});F.propHandAdjusted=0;F.ordinaryRigid=false;F.renderSpec=Object.assign({},q,{v:1});F.renderState=Object.assign({},state,{heldPlan:null});F.angleView=R.angleView;F.g.style.display='';F.g.style.filter=R.g.style.filter;F.g.style.opacity=String(frontWeight);F.turnWidth=.78+.22*Math.sin(Math.PI*progress);F.hf=R.hf;F.hb=R.hb;F.h1.curl=R.h.curl;F.h2.curl=R.bh.curl;F.two=R.two;F.pk=R.pk;F.po=R.po;F.gs=R.gs;F.support=R.support;F.supportWeight=R.supportWeight;F.action=R.action;F.actionTime=R.actionTime;
+  var key=q.id+'T',F=RC[key]||(RC[key]=buildF(q.id,key));resetFootwear(F);resetArmFinish(F);restoreViewProjection(F);resetSocialArms(F);(F.palms||[]).forEach(function(n){n.style.display='none'});F.propHandAdjusted=0;F.ordinaryRigid=false;F.renderSpec=Object.assign({},q,{v:1});F.renderState=Object.assign({},state,{heldPlan:null});F.angleView=R.angleView;F.g.style.display='';F.g.style.filter=R.g.style.filter;F.g.style.opacity=String(frontWeight);F.turnWidth=.78+.22*Math.sin(Math.PI*progress);F.hf=R.hf;F.hb=R.hb;F.h1.curl=R.h.curl;F.h2.curl=R.bh.curl;
+  F.h1.waveAngle=R.h.waveAngle;F.h2.waveAngle=R.bh.waveAngle;
+  F.h1.pointExtension=R.h.pointExtension;F.h2.pointExtension=R.bh.pointExtension;F.two=R.two;F.pk=R.pk;F.po=R.po;F.gs=R.gs;F.support=R.support;F.supportWeight=R.supportWeight;F.action=R.action;F.actionTime=R.actionTime;
   var turnProp=R.pk+'|'+(q.carriedAsset?q.carriedAsset.id:'');if(F.turnProp!==turnProp){F.turnProp=turnProp;F.pr.innerHTML=R.pr.innerHTML}
   var P=state.P,front=convertViewPose(P,false,true,q.id);front.fx=front.fy=0;front.handDir=heldHand(q)?-1:1;
   F.groundY=R.groundY;var turnState=groundActorFeet({bg:st.bg},{id:q.id,v:1,m:q.m,stage:st},Object.assign({},state,{P:front,head:state.head.slice()}));F.rootY=turnState.y;F.motion=front;F.renderState.P=front;
@@ -14700,7 +14757,7 @@ function svgRoot(body,defs,box){return '<svg xmlns="http://www.w3.org/2000/svg" 
 function shapeSVG(shape){var g=mk('g',{visibility:'hidden','font-family':'system-ui,sans-serif'},$('sv'));g.innerHTML=shape;var b=g.getBBox(),pad=16,box=[b.x-pad,b.y-pad,Math.max(1,b.width+pad*2),Math.max(1,b.height+pad*2)].map(function(n){return Math.round(n*1000)/1000}).join(' ');g.remove();return svgRoot(shape,sharedDefs,box)}
 function backgroundSVG(bg,id){id=id||Object.keys(BG).find(function(k){return BG[k]===bg})||'background';var paint=backgroundFinish(id,bg),doc=new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg"><defs>'+sharedDefs+paint.defs+'</defs></svg>','image/svg+xml'),defs=doc.querySelector('defs'),pattern=doc.querySelector('#pf');pattern.setAttribute('width',paint.farWidth);pattern.innerHTML=paint.far;return svgRoot('<rect width="360" height="640" fill="url(#sk)"/>'+(bg.sk?backgroundCloudSVG():'')+'<g>'+paint.mid+'</g><rect x="-120" width="720" height="620" fill="url(#pf)" opacity="'+paint.farOpacity+'"/><g>'+paint.near+'</g>',defs.innerHTML,'0 0 360 640')}
 function characterSVG(id,front,characters,style,outline,angle){var previousCH=CH,previousStyle=STY,previousOutline=OUT,previousLite=LITE,previousLights=LOCAL_LIGHT_FIELD,r=null;try{LOCAL_LIGHT_FIELD=[];CH=characters;STY=style;OUT=outline;LITE=false;r=(front?buildF:build)(id,'asset-'+id+(angle?'-'+angle:''));var previewPose=front?MF():M();if(angle){var spec=CHARACTER_VIEWS[angle];r.angleView=characterAnglePose(spec.angle,spec.head,spec.head===null?0:1);previewPose.twist=r.angleView.twist;previewPose.pelvis=r.angleView.twist*.42}r.rootY=540-(front?122+r.sa:bodyGeometry({id:id,v:false},M(),characterRigScale()*(CH[id].tinggi||1),'jalan_kota').bottom)*characterRigScale()*(CH[id].tinggi||1);r.groundY=540;r.hf=3;r.hb=3;r.two=0;r.pk='';r.gs='';(front?drawF:drawC)(id,r,180,1,characterRigScale(),previewPose,exv('netral'),0,0,false);var finishState={scale:characterRigScale()*(CH[id].tinggi||1)};finishSmallDetails(r,finishState,1);finishSkinVolume(r);finishHeadMaterials(r,finishState,1);finishArmVolume(r,finishState,1);finishFootwear(r,finishState,1);finishCharacterInk(r);return svgRoot(r.g.outerHTML,sharedDefs,'0 0 360 640')}finally{if(r)r.g.remove();CH=previousCH;STY=previousStyle;OUT=previousOutline;LITE=previousLite;LOCAL_LIGHT_FIELD=previousLights}}
-function motionSampleAsset(id,front,characters){var previous=CH;try{CH=characters;var pair=HANDOVER_MOTIONS.test(id);if(pair){CH=Object.assign({},characters);if(!CH.A)CH.A=Object.assign({},characters[Object.keys(characters)[0]]);if(!CH.B)CH.B=Object.assign({},CH.A)}var source=pair?'3 | jalan_kota | siang | '+(id==='memberikan'?'A:netral:memberikan:hp, B:netral:menerima':'B:netral:memberikan:hp, A:netral:menerima'):'3 | jalan_kota | siang | A:netral:'+id;if(front)source=source.replace(/A:netral:[^,|]+/,function(s){return s+':depan'}).replace(/B:netral:[^,|]+/,function(s){return s+':depan'});var sample=parse(source+' | statis'+(id==='memukul_palu'?' | meja_belajar:kanan:sedang':''));if(sample.er.length)throw Error(sample.er[0]);if(!sample.planned)planScenes(sample.S);var q=sample.S[0].cs.find(function(q){return q.id==='A'}),frames=[],fullPose=livingIdleEligible(q)||HAND_SWAP_MOTIONS.test(id)||TOOL_USE.test(id)||PERSONAL_USE.test(id);for(var i=0;i<=45;i++){var pose=fullPose?actorState(sample.S[0],q,i/15,i/15).P:actorPose(q,i/15),rounded={};Object.keys(pose).forEach(function(k){rounded[k]=Math.round(pose[k]*10000)/10000});frames.push({time:Math.round(i/15*10000)/10000,pose:rounded})}return {id:id,durationSeconds:3,sampleRate:15,samples:frames}}finally{CH=previous}}
+function motionSampleAsset(id,front,characters){var previous=CH;try{CH=characters;var pair=HANDOVER_MOTIONS.test(id);if(pair){CH=Object.assign({},characters);if(!CH.A)CH.A=Object.assign({},characters[Object.keys(characters)[0]]);if(!CH.B)CH.B=Object.assign({},CH.A)}var source=pair?'3 | jalan_kota | siang | '+(id==='memberikan'?'A:netral:memberikan:hp, B:netral:menerima':'B:netral:memberikan:hp, A:netral:menerima'):'3 | jalan_kota | siang | A:netral:'+id;if(front)source=source.replace(/A:netral:[^,|]+/,function(s){return s+':depan'}).replace(/B:netral:[^,|]+/,function(s){return s+':depan'});var sample=parse(source+' | statis'+(id==='memukul_palu'?' | meja_belajar:kanan:sedang':''));if(sample.er.length)throw Error(sample.er[0]);if(!sample.planned)planScenes(sample.S);var q=sample.S[0].cs.find(function(q){return q.id==='A'}),frames=[],fullPose=pair||livingIdleEligible(q)||HAND_SWAP_MOTIONS.test(id)||TOOL_USE.test(id)||PERSONAL_USE.test(id);for(var i=0;i<=45;i++){var pose=fullPose?actorState(sample.S[0],q,i/15,i/15).P:actorPose(q,i/15),rounded={};Object.keys(pose).forEach(function(k){rounded[k]=Math.round(pose[k]*10000)/10000});frames.push({time:Math.round(i/15*10000)/10000,pose:rounded})}return {id:id,durationSeconds:3,sampleRate:15,samples:frames}}finally{CH=previous}}
 function scriptGuide(characters){
  var ids=Object.keys(characters),a=ids.indexOf('A')>=0?'A':ids[0],b=ids.filter(function(id){return id!==a})[0],examples=[];
  function sample(id,title,script,note){script=script.split(/\r?\n/).map(function(line){return formatScriptColumns(scriptColumns(line))}).join('\n');var parsed=parse(script);if(parsed.er.length)throw Error('Contoh panduan '+id+' tidak valid: '+parsed.er[0]);var entry={id:id,title:title,script:script,sceneCount:parsed.S.length,totalDurationSeconds:parsed.tot};if(note)entry.note=note;examples.push(entry)}
@@ -14755,9 +14812,10 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:268,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:271,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   shotComposition:{version:283,automatic:true,rules:['Pakai zoom_wajah untuk ekspresi atau dialog_sinematik dan sejajar_mata untuk percakapan. Kamera memberi ruang ke arah karakter melihat.','Pilih posisi subtitle di Pengaturan tampilan. Di kamera umum, posisi bisa bergeser selama satu adegan untuk memberi ruang pada wajah, gestur, dan barang di tangan. Pada kamera dengan target terarah, posisi subtitle dipakai untuk membatasi bingkai.','Gunakan malam atau gerimis untuk cahaya yang lebih dingin, dan tambahkan lampu_hangat untuk cahaya dekat sumber di dalam ruangan.']},
   characterArt:{version:280,automatic:true,props:['hp','hp_pegang','gelas'],rules:['Alis, kelopak, dan mulut menjaga ekspresi tetap terbaca di shot lebar. Pantulan mata dan tekstur halus muncul lebih jelas dari dekat.','Gunakan pegang_hp dan minum seperti biasa. Tampilan HP dan gelas mengikuti sudut karakter dan gerakan tangan secara otomatis.']},
+  gestureMotion:{version:292,automatic:true,rules:['Gunakan menunjuk atau melambai seperti biasa. Tangan bersiap sebelum gestur dan turun menjelang akhir. Tambahkan ke_ID untuk mengarahkan gestur ke lawan bicara.','Untuk serah-terima, gunakan memberikan:PROPERTI:ke_ID bersama menerima. Pemberi melepas setelah penerima sudah menggenggam.']},
   reactionVisuals:{version:289,automatic:true,rules:['Ekspresi utama kaget, panik, bingung, curiga, dan ide memunculkan simbol singkat. Intensitas ~halus atau ~kuat berpengaruh pada ukuran dan ketegasannya.','Simbol mengikuti posisi kepala dan mencari ruang kosong di sekitar wajah dan subtitle. Untuk penempatan yang ditentukan sendiri, gunakan objek tanya, seru, atau ide pada kolom objek.']},
   stageArt:{version:286,automatic:true,backgrounds:Object.keys(STAGE_ART),rules:['Gunakan ID latar seperti biasa. Warna, lapisan latar, dan bayangan dipilih otomatis.','Gunakan pagi di kamar untuk memanfaatkan cahaya jendela, atau senja di kantor untuk palet yang lebih hangat.','Di jalan_kota, malam menyalakan sebagian jendela gedung dan gerimis membuat cahaya lampu memantul di jalan. Di kafe, lampu_hangat menghidupkan cahaya lampu gantung.']},
   braking:{version:274,automatic:true,rules:['Karakter berjalan atau berlari sesuai waktu yang tersisa setelah berputar. Jika adegan hanya cukup untuk putar, ulangi arah jalan atau lari di adegan berikutnya.','Saat berhenti, kaki yang menopang badan bertahan pada pijakannya sampai kaki lain mendarat. Lutut dan pinggul meredam beban sebelum kembali tegak.']},
