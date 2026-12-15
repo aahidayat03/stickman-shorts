@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V289 — Ikon reaksi mengikuti kepala dan komposisi
+
+- Tempatkan ikon di ruang sekitar kepala setelah pose dan kamera selesai dihitung. Sisakan ruang untuk wajah lain, subtitle, dan simbol yang dipasang lewat naskah.
+- Sinkronkan Panduan AI V268 dan Database Aset V1.
+
+## V288 — Ikon mengikuti waktu ekspresi
+
+- Tampilkan ikon mengikuti awal cue ekspresi dan intensitasnya. Pertahankan waktunya saat ekspresi berlanjut melewati potongan aksi.
+
+## V287 — Simbol reaksi tetap tegak
+
+- Gambar ulang tanda tanya, tanda seru, dan lampu ide. Jaga orientasinya saat karakter berbalik, dengan kontur yang terbaca dari layar HP.
+
 ## V286 — Jalan kota dengan siluet gedung dan cahaya malam
 
 - Variasikan tinggi, fasad, dan pola jendela gedung. Perjelas tepi jalan dan tampilkan pantulan lampu di aspal saat malam dan hujan.
