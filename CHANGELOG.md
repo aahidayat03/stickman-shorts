@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V286 — Jalan kota dengan siluet gedung dan cahaya malam
+
+- Variasikan tinggi, fasad, dan pola jendela gedung. Perjelas tepi jalan dan tampilkan pantulan lampu di aspal saat malam dan hujan.
+- Sinkronkan Panduan AI V265 dan Database Aset V1.
+
+## V285 — Kantor dengan panel dinding dan meja kerja
+
+- Bedakan dinding, lantai, meja, dan layar monitor dengan palet yang lebih lembut. Tambahkan panel di bawah permukaan meja.
+
+## V284 — Kamar dengan seprai, lis dinding, dan karpet
+
+- Beri tekstur pada seprai dan bantal, tambahkan lis dinding dan karpet di kaki ranjang, serta pertahankan titik tumpu ranjang saat karakter tidur dan bangun.
+
 ## V283 — Cahaya malam dan lampu hangat
 
 - Bedakan cahaya sekitar yang dingin dari cahaya hangat di dekat lampu. Cahaya lampu cadangan di ruangan mengikuti koordinat adegan saat kamera bergerak.
