@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V299–V301 — Cahaya pada kaca, logam, kain, dan kayu
+
+- Ikutkan pantulan layar, logam, dan gelas pada cahaya setempat saat benda dipegang, diserahkan, atau diletakkan.
+- Buat kain merespons cahaya dengan gradasi lembut. Bedakan pantulan lebar kayu dari kilau tipis permukaan keras.
+- Pertahankan bentuk siluet benda dan detail isinya saat cahaya berubah.
+
 ## V296–V298 — Ekspresi halus dan detail close-up
 
 - Tambahkan lipatan halus di ujung senyum dan bentuk kelopak yang berubah mengikuti ekspresi.
