@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V326–V328 — Gerak lanjutan rambut, kain, dan aksesori
+
+- Beri poni, kuncir, ujung kain, dan tas jeda serta ayunan yang berbeda setelah karakter berputar atau berhenti.
+- Pertahankan posisi simpul dasi dan titik genggam tali tas saat ujungnya mengikuti gerak. Gunakan bentuk poni yang sama untuk rambut dan batas teksturnya.
+- Sinkronkan Panduan AI V307 dan Database Aset V1.
+
 ## V323–V325 — Kedalaman latar dan tumpuan furnitur
 
 - Bedakan kontras detail lantai, dinding, dan bidang jauh saat kamera memperbesar gambar.
