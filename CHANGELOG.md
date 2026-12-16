@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V332–V334 — Volume dan detail karakter
+
+- Tambahkan gradasi pada sambungan leher dan bahu serta bayangan lembut di kerah.
+- Arahkan lipatan siku sesuai tekukan dan sesuaikan panel sepatu dengan modelnya.
+- Sesuaikan ketebalan garis wajah, tangan, dan tubuh dengan skala kamera sambil menjaga genggaman dan pijakan.
+
 ## V329–V331 — Palet kafe malam
 
 - Padukan cahaya lampu hangat dan kayu dengan palet dinding serta lantai yang lebih dingin.
