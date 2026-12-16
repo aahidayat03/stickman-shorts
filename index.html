@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V370</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V373</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4550,11 +4550,40 @@ function objectFormArt(id,shape,styles){
  return shape+objectArtworkLayer(id,parts.edge,'data-object-form')+
   objectArtworkLayer(id,parts.fine,'data-object-hardware',29);
 }
+var WOOD_SURFACES={
+ meja_kopi:[['M-63 -55Q-38 -58 -14 -56M9 -55Q41 -59 64 -54','#c7a27e',1.15],
+  ['M-70 -48C-29 -52 34 -52 70 -48M-58 -43Q-17 -48 56 -43','#826248',1.1],
+  ['M-26 -42q13-3 28 0q-14 2-28 0','#bf9a75',1]],
+ meja_bulat:[['M-56 -89Q-24 -93 5 -91T59 -89M-50 -79Q-19 -84 18 -81T49 -79','#bf9d7d',1.15],
+  ['M-64 -84C-32 -86 34 -86 64 -84M-29 -76Q-3 -78 25 -76','#7a5f46',1]],
+ meja_makan:[['M-88 -99Q-52 -102 -18 -99T49 -98T88 -100M-80 -94Q-44 -96 -2 -94T77 -94','#c5a17c',1.1]],
+ meja_belajar:[['M-67 -87Q-38 -89 -10 -86T44 -85L66 -87M-65 -81Q-18 -83 28 -81T65 -81','#cca984',1.1],
+  ['M20 -66Q31 -64 42 -66T56 -65M22 -58Q39 -59 54 -58','#927155',.8]],
+ kursi_makan:[['M-19 -109Q-9 -111 2 -109T19 -109M-18 -99Q-6 -101 5 -99T19 -99M-18 -88Q0 -92 18 -88','#b18b6c',1.05],
+  ['M-33 -54Q-9 -56 12 -54T33 -54','#b79375',1.2]]
+};
+var GLAZE_SURFACES={
+ kopi_besar:{kind:'ceramic',path:'M-42 -105Q-38 -104-36 -101L-29 -27Q-33 -25-35 -29Z'},
+ kopi:{kind:'ceramic',path:'M-5.7 -15.3Q-5 -14.2-4.6 -14L-3.3 1.5L-4.6 1.25Z'},
+ gelas:{kind:'glass',path:'M1.6 -10.8L2.8 -11.1L2.65 -3Q2.2 -2.5 1.55 -2.75Z'}
+};
+function applyMaterialArtwork(){
+ Object.keys(WOOD_SURFACES).forEach(function(id){
+  if(OD[id])OD[id].s+=objectArtworkLayer(id,WOOD_SURFACES[id],'data-wood-grain',55);
+ });
+ Object.keys(GLAZE_SURFACES).forEach(function(id){
+  var info=GLAZE_SURFACES[id],asset=OD[id],property=PROP[id];
+  var mark='<g data-optical-detail="16" data-surface-glaze="'+id+'" pointer-events="none"><path data-specular="'+info.kind+'" d="'+info.path+'" fill="#f7ebd3" opacity=".25" stroke="none"/></g>';
+  if(asset)asset.s+=mark;
+  else if(property)PROP[id]=property+mark;
+ });
+}
 function applyCloseupArtwork(){
  CLOSEUP_OBJECT_IDS.forEach(function(id){if(OD[id])OD[id].s=closeupObjectShape(id,OD[id].s)});
  CLOSEUP_PROP_IDS.forEach(function(id){if(PROP[id])PROP[id]=closeupPropShape(id,PROP[id])});
  Object.keys(OBJECT_FORM_DETAILS).forEach(function(id){if(OD[id])OD[id].s=objectFormArt(id,OD[id].s,OBJECT_FORM_DETAILS)});
  Object.keys(PROP_FORM_DETAILS).forEach(function(id){if(PROP[id])PROP[id]=objectFormArt(id,PROP[id],PROP_FORM_DETAILS)});
+ applyMaterialArtwork();
  PROP_BOUNDS={};
 }
 
@@ -4893,7 +4922,7 @@ function bottles(y,c){return [-24,0,24].map(function(x){return R(x-7,y-25,14,25,
 function screen(w,h,c){return panel(-w/2,-h,w,h,ink)+R(-w/2+6,-h+6,w-12,h-16,c,2)}
 function add(id,s){if(OD[id]||OD3[id])throw Error('Duplicate object '+id);OD3[id]={fy:0,sw:0,s:'<g stroke="'+ink+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+s+'</g>'}}
 // Furniture and storage (10).
-add('sofa_dua_dudukan',legs(120,-22)+panel(-65,-76,130,61,blue)+panel(-55,-112,110,54,blue)+softCushion(R(-56,-72,52,24,'#91cbdc',7))+softCushion(R(4,-72,52,24,'#91cbdc',7))+R(-69,-81,16,55,blue,6)+R(53,-81,16,55,blue,6));
+add('sofa_dua_dudukan',legs(120,-22)+panel(-65,-76,130,61,blue)+panel(-55,-112,110,54,blue)+softCushion(R(-56,-72,52,24,'#91cbdc',7),[-56,-72,52,24])+softCushion(R(4,-72,52,24,'#91cbdc',7),[4,-72,52,24])+R(-69,-81,16,55,blue,6)+R(53,-81,16,55,blue,6));
 add('kursi_kantor',R(-5,-51,10,43,steel)+P('M-37 -4L0 -13L37 -4','none',ink,5)+wheel(-35,-4,4)+wheel(35,-4,4)+panel(-39,-62,78,13,ink)+panel(-31,-133,62,61,blue)+R(-4,-76,8,14,steel));
 add('bangku_taman',legs(130,-42)+R(-73,-55,146,15,wood,3)+R(-65,-117,130,18,wood,3)+R(-65,-91,130,18,wood,3)+R(-61,-120,6,72,ink)+R(55,-120,6,72,ink));
 add('meja_belajar',legs(130,-79)+R(-73,-92,146,14,wood,3)+R(15,-77,45,52,'#c9a67d',3)+P('M20 -52H54','none')+R(31,-68,12,4,ink,2));
@@ -5698,7 +5727,7 @@ add('meja_kasir',B(-87,-94,174,94,wood)+R(-95,-107,190,14,white,3)+R(-66,-68,132
 add('kios_koran',B(-79,-132,158,132,wood)+P('M-88 -133L-65 -182H65L88 -133Z',blue)+R(-57,-173,114,25,white,3)+T(0,-155,'KORAN',20)+R(-65,-116,130,81,'#e2d6be',3)+[-45,0,45].map(function(x){return R(x-18,-102,36,53,white,2)+P('M'+(x-13)+' -92h26m-26 8h26m-26 8h20','none',steel,2)}).join('')+R(-87,-35,174,11,wood,3));
 // Interiors and furniture (10).
 add('kursi_rebah',P('M-56 0L-25 -77M48 0L15 -73','none',wood,6)+P('M-59 -129L-24 -54H38L72 -28','none',blue,24)+P('M-45 -131L-18 -70M-21 -68H35M35 -67L63 -44','none','#a4d2dd',7)+P('M-38 -88H28','none',wood,6));
-add('sofa_sudut',feet(174,-19)+B(-94,-72,188,54,green)+B(-84,-119,166,56,green)+softCushion(R(-86,-74,101,35,'#a2cbaa',7))+softCushion(R(20,-74,67,58,'#a2cbaa',7))+R(-99,-84,17,66,green,6)+R(81,-88,18,71,green,6)+P('M17 -63V-20','none',ink,2));
+add('sofa_sudut',feet(174,-19)+B(-94,-72,188,54,green)+B(-84,-119,166,56,green)+softCushion(R(-86,-74,101,35,'#a2cbaa',7),[-86,-74,101,35])+softCushion(R(20,-74,67,58,'#a2cbaa',7),[20,-74,67,58])+R(-99,-84,17,66,green,6)+R(81,-88,18,71,green,6)+P('M17 -63V-20','none',ink,2));
 add('meja_televisi',feet(163,-12)+B(-88,-60,176,48,wood)+R(-95,-68,190,9,wood,3)+R(-76,-49,68,28,ink,3)+R(1,-49,74,28,'#cba77e',3)+R(26,-39,24,5,ink,2));
 add('ranjang_lipat',P('M-67 0L49 -66M67 0L-49 -66','none',steel,6)+R(-88,-85,176,23,steel,4)+R(-81,-99,162,18,blue,5)+R(-72,-112,43,13,white,4)+P('M-88 -86V-115M88 -86V-107','none',steel,5));
 add('lemari_besi',feet(120,-11)+B(-64,-194,128,183,steel)+R(-55,-184,110,162,'#bdcbd1',4)+P('M0 -183V-23','none',ink,2)+vent(-44,-166,28,3)+vent(16,-166,28,3)+R(-17,-117,5,29,ink,2)+R(12,-117,5,29,ink,2));
@@ -7109,7 +7138,7 @@ function bouquet(x,y,k,pink){var s=P('M'+x+' '+y+'v-'+(72*k),'none','#62895c',3*
 function crate(x,y,w,h,c){return R(x,y,w,h,c||wood,3)+slats(x+3,y+3,w-6,h-6,5,c||wood)+P('M'+(x+3)+' '+(y+h*.45)+'h'+(w-6),'none',darkWood,3)+detail('M'+(x+7)+' '+(y+7)+'l'+(w-14)+' '+(h-14))}
 function packageBox(x,y,w,h){return R(x,y,w,h,'#c9ab7d',2)+R(x+w*.4,y,w*.17,h,'#e7d5b0')+detail('M'+x+' '+(y+h*.25)+'h'+w)+R(x+4,y+h*.4,w*.25,h*.3,white)+detail('M'+(x+6)+' '+(y+h*.5)+'h'+w*.17,ink)}
 function add(id,s,h,kind,profile){if(OD[id]||OBA[id])throw Error('Duplicate detailed object '+id);OD12[id]={fy:0,sw:0,s:'<g stroke="'+ink+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+s+'</g>'};OD[id]=OD12[id];OBJECT_SIZE_PROFILES[id]=['h',h,kind];if(profile)FURNITURE_PROFILES[id]=profile}
-add('sofa_kain_dua_bantal',shadow(106)+feet(202,-20)+R(-104,-89,208,67,'#90aaa0',11)+R(-91,-126,182,58,'#9ab5a9',14)+softCushion(R(-88,-76,85,25,'#abc2b4',8))+softCushion(R(3,-76,85,25,'#abc2b4',8))+R(-111,-91,25,61,'#7e9e94',10)+R(86,-91,25,61,'#7e9e94',10)+R(-75,-107,40,36,'#d6bd8d',6)+R(35,-107,40,36,'#be8f7f',6)+detail('M-66 -101l22 24M44 -101l22 24M-77 -45H77M0 -74V-54','#dfe8d7'),115,'seating-fit',{role:'seat',surfaceY:-67,slots:2});
+add('sofa_kain_dua_bantal',shadow(106)+feet(202,-20)+R(-104,-89,208,67,'#90aaa0',11)+R(-91,-126,182,58,'#9ab5a9',14)+softCushion(R(-88,-76,85,25,'#abc2b4',8),[-88,-76,85,25])+softCushion(R(3,-76,85,25,'#abc2b4',8),[3,-76,85,25])+R(-111,-91,25,61,'#7e9e94',10)+R(86,-91,25,61,'#7e9e94',10)+R(-75,-107,40,36,'#d6bd8d',6)+R(35,-107,40,36,'#be8f7f',6)+detail('M-66 -101l22 24M44 -101l22 24M-77 -45H77M0 -74V-54','#dfe8d7'),115,'seating-fit',{role:'seat',surfaceY:-67,slots:2});
 add('kursi_rotan_berbantal',shadow(58)+P('M-43 -5L-38 -63M43 -5L38 -63M-40 -20H40','none',darkWood,7)+P('M-49 -55Q-66 -100 -37 -130Q0 -155 37 -130Q66 -100 49 -55Z','#c5ac7f')+[-33,-20,-7,7,20,33].map(function(x){return P('M'+x+' -123Q'+x*.8+' -89 '+x*.7+' -59','none',darkWood,1)}).join('')+P('M-47 -104H47M-51 -87H51','none',darkWood,1)+R(-45,-66,90,18,'#a6b8a4',10)+P('M-55 -81L-48 -52M55 -81L48 -52','none',wood,6)+E(0,-3,48,3,darkWood),120,'seating-fit',{role:'seat',surfaceY:-57,slots:1});
 add('meja_lesehan_kayu',shadow(105)+feet(203,-48)+R(-107,-59,214,13,wood,5)+R(-98,-45,196,8,darkWood)+detail('M-94 -54H-20M-9 -54H81M-83 -37V-10M83 -37V-10'),55,'table',{role:'table',surfaceY:-59});
 add('lemari_tv_rumahan',shadow(105)+feet(208,-14)+R(-107,-103,214,89,wood,5)+R(-99,-95,90,69,'#906c50',3)+R(1,-95,97,69,'#d3b18a',3)+R(-84,-77,58,35,'#354454',4)+R(-76,-70,42,6,blue,2)+P('M46 -94V-26','none',darkWood,2)+R(28,-65,6,18,ink,2)+R(58,-65,6,18,ink,2)+detail('M-97 -20H97M-92 -99H-37'),125,'storage',{role:'obstacle'});
@@ -8961,7 +8990,16 @@ function contact(sc,q,state,t){
 return {callable:callable,pettable:pettable,facing:facing,request:request,pose:pose,point:point,face:face,contact:contact,confirm:confirm,note:petNote};
 })();
 
-function softCushion(shape){return '<g data-soft-cushion="">'+shape+'</g>'}
+function softCushion(shape,box){
+ var seams='';
+ if(box){
+  var x=box[0],y=box[1],w=box[2],h=box[3],left=x+6,right=x+w-6,base=y+h-5;
+  seams='<g data-fabric-stitch="padded" data-optical-detail="39" pointer-events="none" fill="none" stroke-linecap="round">'+
+   '<path d="M'+left+' '+(y+9)+'V'+(base-2)+'Q'+left+' '+base+' '+(left+3)+' '+base+'H'+(right-3)+'Q'+right+' '+base+' '+right+' '+(base-2)+'V'+(y+9)+'" stroke="#667973" stroke-width="1.12"/>'+
+   '<path d="M'+(left+4)+' '+(base-1.8)+'H'+(right-4)+'" stroke="#dfebdd" stroke-width=".9" stroke-dasharray="1 2.5"/></g>';
+ }
+ return '<g data-soft-cushion="">'+shape+seams+'</g>';
+}
 
 /* Render-only material responses leave physical roots and contact planes intact. */
 var ObjectResponses=(function(){
@@ -10149,9 +10187,11 @@ function renderPropHighlights(node,world){
   var m=world.multiply(ctm),b=mark.materialBounds||(mark.materialBounds=mark.getBBox());
   var center=viewPoint(m,[b.x+b.width*.5,b.y+b.height*.5]),light=localLightAt(center[0],center[1]);
   var kind=mark.getAttribute('data-specular'),spread=kind==='glass'?.68:kind==='ceramic'?.52:.38;
-  var color=light?viewColor('#dbf2fc',light.keyColor||light.color,clamp(.28+light.direct*1.5,.28,kind==='metal'?.59:.82)):'#dbf2fc';
+  var base=kind==='ceramic'?'#f8e9d4':kind==='glass'?'#d3eff4':'#dbf2fc';
+  var color=light?viewColor(base,light.keyColor||light.color,clamp(.28+light.direct*1.5,.28,kind==='metal'?.59:.82)):base;
   var angle=light?Math.abs((m.a*light.x+m.b*light.y)/(Math.hypot(m.a,m.b)*Math.hypot(light.x,light.y)||1)):0;
-  var bright=light?light.amount*.34+light.direct*(.48+angle*.43):0;
+  var reflect=kind==='glass'?.39+angle*.58:kind==='ceramic'?.50+angle*.32:.48+angle*.43;
+  var bright=light?light.amount*.34+light.direct*reflect:0;
   sa(mark,{fill:color,opacity:LITE?.17:clamp(.12+bright+spread*.19,.12,.58)});
  });
 }
@@ -11285,6 +11325,8 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
     path('M195 435H385M203 550H382','none','#c6b29a',1,joinery);
     [247,291,335].forEach(function(x){path('M'+(x-2)+' 451v94','none','#374c47',1.3,joinery)});
     path('M196 554H386V560H196Z','#344440','none',1,joinery);
+    var grain=node('g',{'data-wood-grain':'counter','data-optical-detail':100,opacity:.64},joinery);
+    path('M202 425Q227 423 250 425T302 425T349 425T381 424M203 427Q236 426 258 427T309 427T381 427','none','#806346',.68,grain);
    }
    var counter=node('g',{'data-location-cue':'coffee-shelf'},group);
    rect(255,369,117,5,'#655449',1,counter);
@@ -11307,6 +11349,8 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
     path('M38 552H345V558H38Z','#43545a','none',1,rail);
     path('M38 552H344M31 447V550','none','#b8a68f',1.25,rail);
     circle(31,485,1.45,'#d5b48f',rail);circle(31,547,1.45,'#d5b48f',rail);
+    var seam=node('g',{'data-fabric-stitch':'linen','data-optical-detail':125,opacity:.63},rail);
+    node('path',{d:'M42 542Q110 546 173 542T282 542T340 542',fill:'none',stroke:'#d4dfd2','stroke-width':1.15,'stroke-dasharray':'1.3 3.6'},seam);
    }
    var picture=node('g',{'data-location-cue':'bedroom-print'},group);
    rect(231,277,74,60,'#a38a72',3,picture);rect(235,281,66,52,'#dfd9c7',1,picture);
@@ -11327,6 +11371,8 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
    path('M282 358V272H366M285 303H363M285 334H363M326 275V357','none','#d1dbd9',1.45,panel);
    path('M285 301H363M285 332H363M324 275V357M284 359H366V275','none','#75909d',1.55,panel);
    path('M287 298l20-22m-20 75l20-15m24-8l27-25','none','#cadada',1.25,panel);
+   var sheen=node('g',{'data-surface-glaze':'partition','data-optical-detail':49,opacity:.52},panel);
+   path('M287 292l15-16h7l-22 25Z M329 346l34-31v4l-33 31Z','#e1e9ea','none',1,sheen);
    var desk=layer.querySelector('[data-solid="solid-desk"]'),lamp=node('g',{'data-location-cue':'desk-lamp','data-room-light':'307,412,84,desk','data-new-location-art':'desk-lamp','pointer-events':'none'},desk||group);
    if(desk){
     var joinery=node('g',{'data-room-structure':'desk-joinery','data-new-location-art':'desk-joinery','pointer-events':'none'},desk);
@@ -15971,7 +16017,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:349,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:352,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
@@ -15986,6 +16032,7 @@ function scriptGuide(characters){
   speechFace:{version:364,automatic:true,rules:['Mulut dan rahang mengikuti tempo dialog. Dengan audio, buka mulut berdasarkan energi suara dan kembali ke ekspresi saat jeda. Dengan bicara dan teks, bentuk mulut mengikuti perkiraan bunyi dari teks dan jeda antarklausa.','Bentuk mulut dibaurkan dengan senyum dan ekspresi yang sedang berjalan. Gunakan dalam_hati untuk narasi batin.']},
   roomConstruction:{version:367,automatic:true,rules:['Kafe, kamar, dan kantor punya sambungan dinding dan lantai, kusen berlapis, serta tepi furnitur yang mengikuti susunan ruangan.']},
   objectConstruction:{version:370,automatic:true,rules:['Cangkir, HP, buku, dan kursi tertentu menampilkan tepi, sambungan, dan detail bentuk saat terlihat dari dekat. Detail ikut bergerak dan berputar bersama objek.']},
+  surfaceMaterials:{version:373,automatic:true,rules:['Serat mengikuti permukaan kayu, jahitan mengikuti kain dan bantalan, serta kaca dan keramik memantulkan cahaya dengan karakter berbeda.']},
   handArticulation:{version:319,automatic:true,rules:['Jari menutup bertahap saat meraih dan membuka ketika melepas benda. Gelas, buku, dan HP memakai bentuk genggaman masing-masing.','Saat mengetik atau menggulir HP, ibu jari bergerak dari pangkal sampai ke ujung tanpa menggeser titik genggam benda.']},
   pairComposition:{version:322,automatic:true,rules:['Sutradara menjaga kedua karakter terlihat saat gestur ditujukan ke lawan main. Gunakan ke_ID untuk memilih penerima.','Pada dialog dan reaksi, kamera mempertahankan ruang pandang karakter. Bila potret terlalu dekat dengan lawan main di tepi, bingkai menyingkirkan potongan itu atau membuka ke dua karakter.']},
   sceneDepth:{version:325,automatic:true,rules:['Detail lantai, hiasan dinding, dan latar jauh punya kontras berbeda. Pada shot dekat, detail jauh lebih lembut supaya karakter terbaca.','Jejak bayangan meja, kursi, dan pintu mengikuti ukuran serta posisi benda di lantai. Pakai ID dan penempatan benda seperti biasa.']},

@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V371–V373 — Material latar dan objek
+
+- Arahkan serat kayu mengikuti bidang meja dan konter.
+- Tambahkan jahitan pada linen dan bantalan. Jahitan mengikuti tekanan bantalan saat diduduki.
+- Bedakan warna dan arah kilau kaca dan keramik.
+
 ## V368–V370 — Bentuk properti dan furnitur
 
 - Perjelas bibir dan sambungan pegangan cangkir, sisi casing dan tombol HP, serta tepi halaman buku.
