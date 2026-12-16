@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V320–V322 — Komposisi dua karakter
+
+- Pada gestur terarah, bingkai mengikuti pelaku dan penerima sampai keduanya terlihat.
+- Rapikan batas potret saat ada lawan main di tepi. Peralihan dari pembicara ke reaksi melewati bingkai bersama dan memakai arah pandang dari posisi karakter di adegan.
+
 ## V317–V319 — Bentuk tangan dan genggaman
 
 - Bentuk jari untuk gelas, buku, HP, dan pegangan dengan panjang serta tekukan yang berbeda.
