@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V344–V346 — Lengan, bibir meja, dan kaki kursi
+
+- Batasi bagian lengan yang terlihat di depan bibir meja sesuai tinggi permukaannya.
+- Render sandaran dan bagian depan kursi pada kedalaman berbeda ketika karakter melewatinya atau duduk.
+
 ## V341–V343 — Kontak tangan, properti, dan kursi
 
 - Kunci genggaman sebelum benda terangkat dari meja. Turunkan benda ke permukaan sebelum membuka jari.
