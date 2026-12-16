@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V322</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V325</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -10722,6 +10722,7 @@ function atT(x){
 var PF=$('pf'),curBG='';
 /* Background paint is separate from authored geometry and the furniture/navigation model. */
 var BG_PAINT_CACHE=[],BG_PAINT_NODES=[],BG_DETAIL_NODES=[],BG_WINDOW_LIGHTS=[],BG_WINDOW_WEATHER=[],BG_LOCAL_LIGHTS=[],BG_RAIN_SURFACES=[],BG_FOLIAGE_MOTION=[],LOCAL_LIGHT_FIELD=[],BG_PAINT_MODE=null,BG_FAR_OPACITY=1;
+var BG_DEPTH_MARKS=[];
 var STAGE_ART={
  taman:{colors:{'#7fb34f':'#91aa80','#8dc05a':'#91a875','#6b4f33':'#738075','#3f8a3f':'#678c77','#4a9a46':'#7d9f87',
   '#d6c79a':'#d9caaa','#8a5a2f':'#966c50','#555':'#5d645a','#f06292':'#d89e83','#ffd54f':'#dcc57f'},
@@ -10874,6 +10875,18 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
    var sofa=near.querySelector('[data-solid="solid-sofa"]');
    if(sofa)node('path',{'data-refined-depth':'sofa',d:'M160 446Q161 437 172 437H317Q328 437 329 447 M243 440V473 M169 507H325 M169 508V540 M324 508V540',fill:'none',stroke:'#c9d9d0','stroke-width':1.3,opacity:.39},sofa);
   }
+ }
+ function roomFloorDepth(){
+  if(bg.sk)return;
+  var near=doc.querySelector('[data-layer="near"]'),floor=near.querySelector('rect[data-bg-role="floor"]');
+  if(!floor||+floor.getAttribute('width')<360)return;
+  var x=+floor.getAttribute('x'),top=+floor.getAttribute('y'),w=+floor.getAttribute('width'),h=+floor.getAttribute('height');
+  if(!Number.isFinite(x+top+w+h)||h<38||Math.abs(top-bg.g)>70)return;
+  var shade=art?art.shadow:'#3c4950',wash=linearWash('room-floor-depth',[[0,shade,.21],[.20,shade,.06],[.5,shade,0],[1,shade,.12]],top,top+Math.min(h,205));
+  var detail=node('g',{'data-bg-room-depth':'floor','pointer-events':'none',style:''});
+  node('rect',{x:x,y:top,width:w,height:h,fill:wash},detail);
+  node('path',{d:'M'+x+' '+(top+1.8)+'H'+(x+w),fill:'none',stroke:shade,'stroke-width':1.8,opacity:.20},detail);
+  near.insertBefore(detail,floor.nextSibling);
  }
  function paint(n,role,color){var key=role+'-'+color.slice(1).toLowerCase(),gid=prefix+'-'+key;if(!made[key]){made[key]=true;var floor=role==='floor'||role==='path',wall=role==='wall',g=node('linearGradient',{id:gid,gradientUnits:'userSpaceOnUse',x1:wall?-120:0,y1:floor?bg.g:wall?0:300,x2:wall?500:0,y2:floor?bg.g+180:bg.g},defs),tints=floor?[blend(color,'#f4efd7',.1),color,blend(color,'#283d48',.22)]:wall?[blend(color,'#fff6e7',.1),color,blend(color,'#344956',.11)]:[blend(color,'#c5d9d4',role==='water'?.22:.18),color,blend(color,'#354c48',.07)];[0,.36,1].forEach(function(offset,i){node('stop',{offset:offset,'stop-color':tints[i]},g)})}n.setAttribute('data-bg-base',color);n.setAttribute('data-bg-paint','url(#'+gid+')');n.setAttribute('data-bg-role',role);n.setAttribute('fill','url(#'+gid+')')}
  function water(n){var color=n.getAttribute('fill'),x=+(n.getAttribute('x')||0),y=+(n.getAttribute('y')||0),w=+n.getAttribute('width'),h=+n.getAttribute('height');if(n.tagName!=='rect'||!/^#[0-9a-f]{6}$/i.test(color||'')||w<80||h<30||n.closest('[data-asset],[data-solid],[data-scene-detail]'))return;var key='water-surface-'+color.slice(1),gid=prefix+'-'+key;if(!made[key]){made[key]=true;var gradient=node('linearGradient',{id:gid,x1:0,y1:0,x2:0,y2:1},defs);[[0,blend(color,'#d5eef0',.25)],[.38,color],[1,blend(color,'#163f59',.32)]].forEach(function(stop){node('stop',{offset:stop[0],'stop-color':stop[1]},gradient)})}n.setAttribute('data-bg-base',color);n.setAttribute('data-bg-paint','url(#'+gid+')');n.setAttribute('data-bg-role','water-surface');n.setAttribute('fill','url(#'+gid+')');var clipId=prefix+'-water-'+serial++,clip=node('clipPath',{id:clipId,clipPathUnits:'userSpaceOnUse'},defs),shape=n.cloneNode(false);['id','data-bg-water','data-bg-base','data-bg-paint','data-bg-role'].forEach(function(k){shape.removeAttribute(k)});shape.setAttribute('fill','#fff');shape.setAttribute('stroke','none');clip.appendChild(shape);var group=node('g',{'data-bg-water-detail':'ripples','clip-path':'url(#'+clipId+')','pointer-events':'none',style:''}),d='';for(var i=0;i<22;i++){var depth=.08+((seed+i*47)%83)/100,px=x+((seed+i*137)%Math.max(1,w-45)),py=y+h*depth,len=8+depth*24;d+='M'+px.toFixed(2)+' '+py.toFixed(2)+'q'+(len/4).toFixed(2)+' '+(-.5-depth).toFixed(2)+' '+(len/2).toFixed(2)+' 0t'+(len/2).toFixed(2)+' 0'}node('path',{d:d,fill:'none',stroke:blend(color,'#e9ffff',.62),'stroke-width':.9,'stroke-linecap':'round',opacity:.28},group);n.parentNode.insertBefore(group,n.nextSibling)}
@@ -11056,8 +11069,26 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
  // Contact paint stays behind its own static decoration, inside the same parent transform.
  var near=doc.querySelector('[data-layer="near"]');(BG_SCENERY_META[id]||[]).forEach(function(meta){var asset=near.querySelector('[data-scenery-contact="'+meta.key+'"]');if(!asset)return;(meta.materials||[]).forEach(function(material){var shape=asset.querySelector('[data-scenery-material="'+material.key+'"]');if(shape)materialFinish(shape,material)});if(meta.plant)Array.from(asset.querySelectorAll('[fill]')).forEach(function(n){var color=n.getAttribute('fill');if(green(color)&&/^(path|circle|ellipse|polygon)$/.test(n.tagName))foliage(n,color,meta.groundY<bg.g-55)});if(!meta.grounded)return;var gid=prefix+'-decor-contact';if(!made.decorContact){made.decorContact=true;var g=node('radialGradient',{id:gid},defs);[[0,.33],[.55,.14],[1,0]].forEach(function(stop){node('stop',{offset:stop[0],'stop-color':'#17212b','stop-opacity':stop[1]},g)})}var shadow=node('g',{'data-bg-contact':meta.key,'data-contact-asset':meta.id,transform:asset.getAttribute('transform')||'translate(0 0)',opacity:meta.opacity*.65,'pointer-events':'none',style:''});node('ellipse',{cx:meta.cx,cy:meta.cy,rx:meta.rx,ry:meta.ry,fill:'url(#'+gid+')'},shadow);asset.parentNode.insertBefore(shadow,asset)});
  Array.from(near.querySelectorAll('circle[fill],ellipse[fill]')).forEach(function(n){var color=n.getAttribute('fill');if(bg.sk&&green(color)&&!n.closest('[data-asset],[data-solid],[data-scene-detail]')&&Math.min(+(n.getAttribute('r')||n.getAttribute('rx')),+(n.getAttribute('r')||n.getAttribute('ry')))>=12)foliage(n,color,false)});
- refinedDepth();locationDetails();fixtureLighting();rainSurfaceFinish();foliageMotion();var farWidth=id==='jalan_kota'?504:natureRepeater();var result={id:id,farWidth:farWidth,farOpacity:art?art.farOpacity:bg.sk?(farWidth>bg.tw||doc.querySelector('[data-layer="far"] [data-bg-landscape="mountain"]')?1:.78):1,source:[bg.mid,bg.far,bg.near],defs:defs.innerHTML,mid:doc.querySelector('[data-layer="mid"]').innerHTML,far:doc.querySelector('[data-layer="far"]').innerHTML,near:doc.querySelector('[data-layer="near"]').innerHTML};BG_PAINT_CACHE.push(result);if(BG_PAINT_CACHE.length>6)BG_PAINT_CACHE.shift();return result}
+ refinedDepth();roomFloorDepth();locationDetails();fixtureLighting();rainSurfaceFinish();foliageMotion();var farWidth=id==='jalan_kota'?504:natureRepeater();var result={id:id,farWidth:farWidth,farOpacity:art?art.farOpacity:bg.sk?(farWidth>bg.tw||doc.querySelector('[data-layer="far"] [data-bg-landscape="mountain"]')?1:.78):1,source:[bg.mid,bg.far,bg.near],defs:defs.innerHTML,mid:doc.querySelector('[data-layer="mid"]').innerHTML,far:doc.querySelector('[data-layer="far"]').innerHTML,near:doc.querySelector('[data-layer="near"]').innerHTML};BG_PAINT_CACHE.push(result);if(BG_PAINT_CACHE.length>6)BG_PAINT_CACHE.shift();return result}
 function backgroundPaintMode(){if(BG_PAINT_MODE===LITE)return;BG_PAINT_MODE=LITE;$('far-plane').setAttribute('opacity',BG_FAR_OPACITY);BG_PAINT_NODES.forEach(function(n){n.setAttribute('fill',n.getAttribute(LITE?'data-bg-base':'data-bg-paint'))});BG_DETAIL_NODES.forEach(function(n){n.style.display=LITE?'none':''})}
+function collectStageDepth(){
+ var backdrop='[data-bg-frame-detail],[data-bg-facade-detail],[data-bg-landscape-detail],[data-bg-location-detail],[data-refined-depth="backdrop"]';
+ var textures='[data-bg-room-depth],[data-bg-terrain],[data-bg-detail]';
+ var marks=[$('mid'),$('near'),PF].flatMap(function(layer){
+  return Array.from(layer.querySelectorAll(backdrop+','+textures)).filter(function(n){
+   return !n.parentElement.closest(backdrop+','+textures)&&!n.closest('[data-solid],[data-asset]');
+  }).map(function(n){return {node:n,alpha:+(n.getAttribute('opacity')||1),plane:layer===PF?0:n.matches(textures)?2:1}});
+ });
+ return marks;
+}
+function paintStageDepth(camera){
+ var close=smoothUnit((camera.z-1.05)/1.9),texture=smoothUnit((camera.z-.57)/.65);
+ BG_DEPTH_MARKS.forEach(function(mark){
+  var weight=LITE?1:mark.plane===0?.84-.27*close:mark.plane===1?.93-.31*close:.72+.28*texture;
+  var alpha=+(mark.alpha*weight).toFixed(3);
+  if(mark.last!==alpha){mark.last=alpha;sa(mark.node,{opacity:alpha})}
+ });
+}
 /* Rain belongs behind the pane/frame and every foreground character, never on the room. */
 function roomExposure(A,indoor){var alpha=indoor?mixNumber(Math.min(A.oa,.22),A.oa,A.roomDark||0):A.oa;return alpha*(1-.3*clamp(A.lamp,0,1))}
 function backgroundWeather(A,T,indoor,roomAlpha){
@@ -11186,7 +11217,7 @@ function localLightAt(x,y){var amount=0,dx=0,dy=0,color=null;if(!LITE)LOCAL_LIGH
 
 /* Continue broad base planes when a large physical object needs a wider camera. */
 function backgroundExtents(bg){var paths=$('bg-world-paths');paths.replaceChildren();if(bg.sk)Array.from($('near').querySelectorAll('path[data-bg-role="path"]')).filter(function(n){return /^M\s*-120[ ,]/i.test(n.getAttribute('d')||'')}).forEach(function(n){[-3,-2,-1,1,2,3].forEach(function(i){var group=mk('g',{transform:i%2?'translate('+(-240+(i+1)*720)+' 0) scale(-1 1)':'translate('+(i*720)+' 0)'},paths),copy=n.cloneNode(false);copy.removeAttribute('id');copy.setAttribute('data-bg-role','extent-path');group.appendChild(copy)})});var floor=$('near').querySelector('[data-bg-role="floor"]')||$('near').querySelector('[data-bg-role="path"]'),wall=$('mid').querySelector('[data-bg-role="wall"]')||PF.querySelector('[data-bg-role="wall"]'),land=$('mid').querySelector('[data-bg-role="land"],[data-bg-role="water"],[data-bg-role="water-surface"]')||$('near').querySelector('[data-bg-role="land"],[data-bg-role="water"],[data-bg-role="water-surface"]');[['bg-world-wall',bg.sk?null:wall,-2000,bg.g+2000],['bg-world-mid',bg.sk?land:null,land&&land.tagName==='rect'?+(land.getAttribute('y')||0):bg.g-140,land&&land.tagName==='rect'?+land.getAttribute('height'):140],['bg-world-ground',floor,bg.g,3000]].forEach(function(item){var n=$(item[0]),source=item[1];n.style.display=source?'':'none';if(source)sa(n,{y:item[2],height:item[3],fill:source.getAttribute('data-bg-paint'),'data-bg-base':source.getAttribute('data-bg-base'),'data-bg-paint':source.getAttribute('data-bg-paint')});else{n.removeAttribute('data-bg-base');n.removeAttribute('data-bg-paint');n.setAttribute('fill','none')}})}
-function setBG(b){if(curBG==b){backgroundPaintMode();return}curBG=CUR=b;backgroundFurniture(b);var o=BG[b],paint=backgroundFinish(b,o);$('mid').innerHTML='<defs data-background-finish="'+b+'">'+paint.defs+'</defs>'+paint.mid;$('near').innerHTML=paint.near;mountSolids();PF.innerHTML=paint.far;PF.setAttribute('width',paint.farWidth);BG_FAR_OPACITY=paint.farOpacity;backgroundExtents(o);BG_PAINT_NODES=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-paint]'))});['bg-world-wall','bg-world-mid','bg-world-ground'].forEach(function(id){var n=$(id);if(n.hasAttribute('data-bg-base'))BG_PAINT_NODES.push(n)});BG_PAINT_NODES=BG_PAINT_NODES.concat(Array.from($('bg-world-paths').querySelectorAll('[data-bg-paint]')));BG_DETAIL_NODES=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-detail],[data-bg-contact],[data-bg-architecture],[data-bg-water-detail],[data-bg-material-detail],[data-bg-fixture-detail],[data-bg-frame-detail],[data-bg-window-light],[data-bg-facade-detail],[data-bg-roof-detail],[data-bg-landscape-detail],[data-bg-canopy-detail],[data-bg-location-detail],[data-bg-local-light],[data-bg-rain-surface],[data-new-location-art]'))}).concat(SOLID_NODES.flatMap(function(root){return Array.from(root.querySelectorAll('[data-new-location-art]'))}));BG_WINDOW_LIGHTS=Array.from($('near').querySelectorAll('[data-bg-window-light]'));BG_WINDOW_WEATHER=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-window-weather]')).map(function(n){return {node:n,box:n.getAttribute('data-window-box').split(',').map(Number),tint:n.querySelector('[data-window-exterior]'),rain:n.querySelector('[data-window-rain]')}})});BG_LOCAL_LIGHTS=Array.from($('near').querySelectorAll('[data-bg-local-light="halo"]')).map(function(n){var source=n.getAttribute('data-local-source').split(',').map(Number),key=n.getAttribute('data-local-key');return {node:n,pool:$('near').querySelector('[data-bg-local-light="pool"][data-local-key="'+key+'"]'),x:source[0],y:source[1],radius:source[2],pendant:n.getAttribute('data-local-fixture')==='pendant'}});BG_RAIN_SURFACES=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-rain-surface]')).map(function(n){var reflection=n.getAttribute('data-rain-reflection');return {node:n,kind:n.getAttribute('data-bg-rain-surface'),seed:+n.getAttribute('data-rain-seed'),stops:reflection?Array.from($(reflection).children):[],rings:Array.from(n.querySelectorAll('[data-rain-ring]')).map(function(r){return {node:r,index:+r.getAttribute('data-rain-ring'),position:r.getAttribute('data-ring-position').split(',').map(Number)}})}})});BG_FOLIAGE_MOTION=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-wind-leaf]')).map(function(n){var pivot=n.getAttribute('data-wind-pivot').split(',').map(Number),repeat=n.closest('[data-bg-nature-repeat]'),variant=repeat?+repeat.getAttribute('data-bg-nature-repeat'):0;return {node:n,x:pivot[0],y:pivot[1],span:pivot[2],phase:+n.getAttribute('data-wind-seed')*.01+variant*1.37}})});LOCAL_LIGHT_FIELD=[];BG_PAINT_MODE=null;backgroundPaintMode()}
+function setBG(b){if(curBG==b){backgroundPaintMode();return}curBG=CUR=b;backgroundFurniture(b);var o=BG[b],paint=backgroundFinish(b,o);$('mid').innerHTML='<defs data-background-finish="'+b+'">'+paint.defs+'</defs>'+paint.mid;$('near').innerHTML=paint.near;mountSolids();PF.innerHTML=paint.far;PF.setAttribute('width',paint.farWidth);BG_FAR_OPACITY=paint.farOpacity;backgroundExtents(o);BG_PAINT_NODES=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-paint]'))});['bg-world-wall','bg-world-mid','bg-world-ground'].forEach(function(id){var n=$(id);if(n.hasAttribute('data-bg-base'))BG_PAINT_NODES.push(n)});BG_PAINT_NODES=BG_PAINT_NODES.concat(Array.from($('bg-world-paths').querySelectorAll('[data-bg-paint]')));BG_DETAIL_NODES=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-detail],[data-bg-contact],[data-bg-architecture],[data-bg-water-detail],[data-bg-material-detail],[data-bg-fixture-detail],[data-bg-frame-detail],[data-bg-window-light],[data-bg-facade-detail],[data-bg-roof-detail],[data-bg-landscape-detail],[data-bg-canopy-detail],[data-bg-location-detail],[data-bg-local-light],[data-bg-room-depth],[data-bg-rain-surface],[data-new-location-art]'))}).concat(SOLID_NODES.flatMap(function(root){return Array.from(root.querySelectorAll('[data-new-location-art]'))}));BG_WINDOW_LIGHTS=Array.from($('near').querySelectorAll('[data-bg-window-light]'));BG_WINDOW_WEATHER=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-window-weather]')).map(function(n){return {node:n,box:n.getAttribute('data-window-box').split(',').map(Number),tint:n.querySelector('[data-window-exterior]'),rain:n.querySelector('[data-window-rain]')}})});BG_LOCAL_LIGHTS=Array.from($('near').querySelectorAll('[data-bg-local-light="halo"]')).map(function(n){var source=n.getAttribute('data-local-source').split(',').map(Number),key=n.getAttribute('data-local-key');return {node:n,pool:$('near').querySelector('[data-bg-local-light="pool"][data-local-key="'+key+'"]'),x:source[0],y:source[1],radius:source[2],pendant:n.getAttribute('data-local-fixture')==='pendant'}});BG_RAIN_SURFACES=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-rain-surface]')).map(function(n){var reflection=n.getAttribute('data-rain-reflection');return {node:n,kind:n.getAttribute('data-bg-rain-surface'),seed:+n.getAttribute('data-rain-seed'),stops:reflection?Array.from($(reflection).children):[],rings:Array.from(n.querySelectorAll('[data-rain-ring]')).map(function(r){return {node:r,index:+r.getAttribute('data-rain-ring'),position:r.getAttribute('data-ring-position').split(',').map(Number)}})}})});BG_FOLIAGE_MOTION=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-wind-leaf]')).map(function(n){var pivot=n.getAttribute('data-wind-pivot').split(',').map(Number),repeat=n.closest('[data-bg-nature-repeat]'),variant=repeat?+repeat.getAttribute('data-bg-nature-repeat'):0;return {node:n,x:pivot[0],y:pivot[1],span:pivot[2],phase:+n.getAttribute('data-wind-seed')*.01+variant*1.37}})});BG_DEPTH_MARKS=collectStageDepth();LOCAL_LIGHT_FIELD=[];BG_PAINT_MODE=null;backgroundPaintMode()}
 
 /* efek layar */
 var RL=[],WL=[],DL=[],FG=[],i0;
@@ -14149,6 +14180,24 @@ function stageGroundShadow(layer,alive,key,x,floor,width,height,opacity,rise,art
  }else if(group.contact)group.contact.setAttribute('opacity',0);
 }
 function actorHasStageShadow(q,art){return !!(art&&!q.stage.ride&&q.m!=='tidur'&&!isFloorAction(q))}
+var FURNITURE_FOOTPRINT={
+ meja_kopi:[.5],meja_bulat:[.5],meja_belajar:[.11,.89],meja_makan:[.12,.88],meja_lipat:[.15,.85],
+ kursi_makan:[.21,.79],kursi_kantor:[.19,.81],kursi_lipat:[.24,.76],kursi_bar:[.27,.73],bangku_taman:[.16,.84]
+};
+function furnitureFloorContact(layer,alive,a,floor,opacity,art){
+ var door=a.profile.role==='door',feet=door?[.5]:FURNITURE_FOOTPRINT[a.id];
+ if(LITE||!feet||a.physicsPlan||opacity<=.001)return;
+ var key='footprint-'+a.key,group=layer.querySelector('[data-ground-shadow="'+key+'"]'),b=a.bounds,scale=a.sx*(a.flipX||1);
+ if(!group){
+  group=mk('g',{'data-ground-shadow':key,'data-furniture-footprint':a.id},layer);
+  group.marks=feet.map(function(){return mk('ellipse',{},group)});
+ }
+ alive[key]=true;
+ feet.forEach(function(fraction,i){
+  var width=Math.abs(b.width*scale),radius=door?width*.47:clamp(width*(feet.length===1?.24:.082),4,29);
+  sa(group.marks[i],{fill:art?'url(#stage-contact-soft)':'url(#contact-soft)',cx:a.x+(b.x+b.width*fraction)*scale,cy:floor-1,rx:radius,ry:door?1.7:clamp(radius*.19,1.5,4.6),opacity:opacity*(door?.53:.78)});
+ });
+}
 function finishSceneVisuals(sc,t){
  var shadows=$('ground-shadows');if(!shadows){shadows=mk('g',{id:'ground-shadows'},$('chars'));$('chars').insertBefore(shadows,$('chars').firstChild)}var alive={},art=STAGE_ART[sc.bg];
  if(art&&stageShadowColor!==art.shadow){
@@ -14159,7 +14208,8 @@ function finishSceneVisuals(sc,t){
  if(physical)opacity*=1-clamp(physical.lift/100,0,.62);
  var floor=(a.legacy?BG[sc.bg].g:a.groundY===undefined?a.y+(b.y+b.height)*a.sy:a.groundY)+2;
  var x=position+(b.x+b.width*.5)*a.sx*(a.flipX||1);
- stageGroundShadow(shadows,alive,a.key,x,floor,w,Math.abs(b.height*a.sy),opacity,physical&&physical.lift,art,false);});
+ stageGroundShadow(shadows,alive,a.key,x,floor,w,Math.abs(b.height*a.sy),opacity,physical&&physical.lift,art,false);
+ furnitureFloorContact(shadows,alive,a,floor,opacity,art);});
  SOLID_NODES.forEach(function(node){var key=node.getAttribute('data-solid');if(sc.assets.some(function(a){return a.solidId===key}))return;var b=node.getBBox(),matrix=node.transform.baseVal.consolidate();if(!matrix)return;matrix=matrix.matrix;var p=new DOMPoint(b.x+b.width*.5,b.y+b.height).matrixTransform(matrix),width=b.width*Math.abs(matrix.a);if(Math.abs(p.y-BG[sc.bg].g)>20)return;stageGroundShadow(shadows,alive,key,p.x,p.y+2,width,b.height*Math.abs(matrix.d),1,0,art,false)});
  if(art)sc.cs.forEach(function(q){
   if(!actorHasStageShadow(q,art))return;
@@ -14791,6 +14841,7 @@ function stageParallax(camera,bg,offset){
  // Offset the distant repeating artwork while anchored scenery and contacts stay aligned.
  var tile=+PF.getAttribute('width')||BG[bg].tw;
  sa(PF,{patternTransform:'translate('+(BG[bg].sk?(shift*.27-offset)%tile:0)+' 0)'});
+ paintStageDepth(camera);
 }
 function camS(sc,t){t+=sc.segmentOffset||0;var duration=sc.sourceDuration||sc.d,u=cameraRamp(t,duration),e=cameraRamp(t,Math.min(1.35,duration*.65));return sc.cam=='zoom_masuk'?Math.pow(1.4,u):sc.cam=='zoom_keluar'?Math.pow(1.4,1-u):sc.cam=='zoom_wajah'?Math.pow(2.7,e):(sc.cam=='geser_kiri'||sc.cam=='geser_kanan')?1.2:1}
 /* Render transitions follow authored scenes, not individual action-program segments. */
@@ -15236,9 +15287,10 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:301,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:304,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   handArticulation:{version:319,automatic:true,rules:['Jari menutup bertahap saat meraih dan membuka ketika melepas benda. Gelas, buku, dan HP memakai bentuk genggaman masing-masing.','Saat mengetik atau menggulir HP, ibu jari bergerak dari pangkal sampai ke ujung tanpa menggeser titik genggam benda.']},
   pairComposition:{version:322,automatic:true,rules:['Sutradara menjaga kedua karakter terlihat saat gestur ditujukan ke lawan main. Gunakan ke_ID untuk memilih penerima.','Pada dialog dan reaksi, kamera mempertahankan ruang pandang karakter. Bila potret terlalu dekat dengan lawan main di tepi, bingkai menyingkirkan potongan itu atau membuka ke dua karakter.']},
+  sceneDepth:{version:325,automatic:true,rules:['Detail lantai, hiasan dinding, dan latar jauh punya kontras berbeda. Pada shot dekat, detail jauh lebih lembut supaya karakter terbaca.','Jejak bayangan meja, kursi, dan pintu mengikuti ukuran serta posisi benda di lantai. Pakai ID dan penempatan benda seperti biasa.']},
   mobileReadability:{version:316,automatic:true,rules:['Di adegan gelap, cahaya lembut menjaga wajah dan tangan tetap terbaca kecuali saat memakai siluet.','Kamera terarah menghitung area aman dari tinggi subtitle dan posisi atas, tengah, atau bawah. Gaya Shorts menambahkan alas tipis saat suasana gelap atau hujan.','Preview dan ekspor MP4 memakai tata letak, cahaya, dan waktu subtitle yang sama.']},
   bodyLanguage:{version:313,automatic:true,rules:['Saat duduk atau berdiri dari kursi, badan menyiapkan beban sebelum pinggul bergerak. Pijakan tetap dihitung dari kursi dan lantai.','Pada aksi HP, tatapan mencapai layar lebih dulu sebelum kepala menunduk. Pendengar bisa melirik sebentar dan memberi respons halus pada pertanyaan.']},
   contactLayering:{version:310,automatic:true,rules:['Saat karakter berada dekat tepi meja, permukaan meja dan kaki meja bisa menutupi bagian karakter yang berbeda. Lengan yang menjangkau diproyeksikan ke depan bila menyentuh benda di atas meja.','Saat serah-terima, bagian tangan yang menggenggam tampil di atas benda dan pantulan benda mengikuti cahaya setempat.']},

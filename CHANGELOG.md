@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V323–V325 — Kedalaman latar dan tumpuan furnitur
+
+- Bedakan kontras detail lantai, dinding, dan bidang jauh saat kamera memperbesar gambar.
+- Tambahkan bayangan lembut di sambungan lantai dan dinding. Sesuaikan bayangan kontak dengan ukuran kaki meja, kursi, dan ambang pintu.
+
 ## V320–V322 — Komposisi dua karakter
 
 - Pada gestur terarah, bingkai mengikuti pelaku dan penerima sampai keduanya terlihat.
