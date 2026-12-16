@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V362–V364 — Mulut dan rahang saat dialog
+
+- Variasikan bentuk bibir saat dialog tertulis mengikuti bunyi dari teks dan jeda antarklausa.
+- Ikuti energi suara saat memakai audio, baurkan mulut dengan ekspresi, dan gerakkan rahang secara halus.
+- Sinkronkan Panduan AI V343 dan Database Aset V1.
+
 ## V359–V361 — Siluet dan identitas wajah
 
 - Bedakan dahi, pipi, rahang, dan lengkung alis sesuai bentuk wajah yang dipilih.

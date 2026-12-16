@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V361</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V364</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -9163,8 +9163,26 @@ function faceExpression(R,e,t,bk,fx,fy){
    'stroke-opacity':R.K&&!LITE?Math.max(0,lift)*.52:0});
   if(F)sa(R.fl[i],{'fill-opacity':clamp(e.bl,0,1)*.48});
  }
- var mouth=F?R.fm:R.mo,mask=F?R.fmc:R.mc,tooth=F?R.ftt:R.tt,tongue=F?R.ftg:R.tg,cx=F?0:10,cy=F?14:11,w=clamp(e.w*p.mouth,2.2,7.4),curve=clamp(e.c*.58,-2.7,2.7),opening=clamp(e.o,0,1),j=Math.sin(t*25)*e.mg*.18,lead=clamp(e.smileLead||0,0,1.4)*(1-opening*.6)*(R.characterId.charCodeAt(0)%2?1:-1),leftY=cy-curve*.2+j+lead*.38,rightY=cy-curve*.2-j-lead*.62,top=cy+curve-opening*6,bottom=cy+curve+opening*9,d='M'+(cx-w)+' '+leftY+'Q'+cx+' '+top+' '+(cx+w)+' '+rightY+'Q'+cx+' '+bottom+' '+(cx-w)+' '+leftY+'Z';
- sa(mouth,{d:d,'fill-opacity':Math.min(1,opening*7),'stroke-width':1.45});sa(mask,{d:d});sa(tooth,{x:cx-w*.82,y:cy-opening*2,width:w*1.64,height:2.2,'fill-opacity':opening>.33?1:0});sa(tongue,{cx:cx,cy:cy+opening*3.2,rx:w*.48,ry:1.6,'fill-opacity':opening>.55?1:0});
+ var mouth=F?R.fm:R.mo,mask=F?R.fmc:R.mc,tooth=F?R.ftt:R.tt,tongue=F?R.ftg:R.tg,cx=F?0:10,cy=F?14:11;
+ var opening=clamp(e.o,0,1),round=clamp(e.speechRound||0,0,1),jaw=clamp(e.speechJaw||0,0,1)*smoothUnit(opening/.28);
+ var w=clamp(e.w*p.mouth*(1-.34*round),2,7.4),curve=clamp(e.c*.58,-2.7,2.7);
+ var j=Math.sin(t*25)*e.mg*.18,lead=clamp(e.smileLead||0,0,1.4)*(1-opening*.6)*(R.characterId.charCodeAt(0)%2?1:-1);
+ var leftY=cy-curve*.2+j+lead*.38,rightY=cy-curve*.2-j-lead*.62;
+ var top=cy+curve-opening*(5.2+round*1.6),bottom=cy+curve+opening*(8.5+round*1.4)+jaw*.85;
+ var shoulder=w*(.47-.29*round),d='M'+(cx-w)+' '+leftY+'C'+(cx-shoulder)+' '+top+' '+(cx+shoulder)+' '+top+' '+(cx+w)+' '+rightY+
+  'C'+(cx+shoulder)+' '+bottom+' '+(cx-shoulder)+' '+bottom+' '+(cx-w)+' '+leftY+'Z';
+ var teeth=smoothUnit((opening-.19)/.24)*(1-round*.86);
+ teeth=clamp(teeth+clamp(e.speechTeeth||0,0,1)*smoothUnit(opening/.21)*.32,0,1);
+ sa(mouth,{d:d,'fill-opacity':Math.min(1,opening*7),'stroke-width':1.45});
+ sa(R.mouthGroup,{'data-mouth-open':opening,'data-mouth-round':round,'data-jaw-motion':jaw});
+ sa(mask,{d:d});
+ sa(tooth,{x:cx-w*.82,y:cy-opening*2,width:w*1.64,height:2.2,'fill-opacity':teeth});
+ sa(tongue,{cx:cx,cy:cy+opening*3.2,rx:w*.48,ry:1.6,'fill-opacity':smoothUnit((opening-.46)/.2)});
+ R.speechJaw=jaw;
+ if(!R.jawCrease)R.jawCrease=mk('path',{'data-jaw-crease':'',fill:'none',stroke:viewColor(R.skinBase,'#633b38',.38),'stroke-width':.7,'stroke-linecap':'round'},R.mouthGroup);
+ var chin=cy+5+opening*4;
+ sa(R.jawCrease,{d:'M'+(cx-w*.52)+' '+chin+'Q'+cx+' '+(chin+1.55)+' '+(cx+w*.52)+' '+chin,
+  'stroke-opacity':R.K&&!LITE?jaw*.46:0});
  if(!R.smileCorners)R.smileCorners=mk('path',{'data-smile-corners':'',fill:'none',stroke:'#8d5951','stroke-width':.85,'stroke-linecap':'round'},R.mouthGroup);
  var smile=smoothUnit((e.c-.4)/2.3)*(1-opening*.78),left=cx-w,right=cx+w;
  sa(R.smileCorners,{d:'M'+(left-2.5)+' '+(leftY-.8)+'q.1 1.6 1.3 2.5M'+(right+2.5)+' '+(rightY-.8)+'q-.1 1.6-1.3 2.5',
@@ -9190,7 +9208,7 @@ function identityProfileX(i,point,p){
  return x;
 }
 function identityHeight(y,p){p=p||FACE_PROFILES.oval;return y>12?p.chin:1}
-function headContour(yaw,identity){var face=identity||FACE_PROFILES.oval,h=headFeatures(yaw),u=ease(h.u),sign=h.sign,front=[[0.0,-24.0],[7.68252,-24.0],[14.90074,-20.32214],[19.41641,-14.10685],[21.72588,-10.92813],[23.21961,-7.23102],[23.76643,-3.34015],[24.07786,-1.12427],[24.07786,1.12427],[23.76643,3.34015],[23.33761,6.39142],[22.32523,9.33156],[20.78461,12.0],[18.82006,15.40271],[16.05013,18.27105],[12.71806,20.35315],[8.29843,23.11484],[3.09996,24.36289],[-2.09174,23.90867],[-16.11849,22.68149],[-26.08041,9.69887],[-23.63539,-4.16756],[-21.6129,-15.63766],[-11.64705,-24.0],[-0.0,-24.0]],profile=[[-3,-25],[7,-25],[16,-21],[18,-14],[19,-9],[18,-6],[19,-3],[20.5,-1],[24,0],[24,2.3],[24,4],[20.8,4.2],[20.8,7],[20.6,8.4],[20.2,10.5],[20,13.8],[20.6,19.5],[12.5,24],[.6,23.4],[-17,23],[-25,12],[-24,-3],[-24,-18],[-17,-25],[-3,-25]];return front.map(function(p,i){return(i===0?'M':(i-1)%3===0?'C':' ')+(mixNumber(p[0]*identityFrontWidth(p[1],face),identityProfileX(i,profile[i],face),u)*sign)+' '+mixNumber(p[1]*identityHeight(p[1],identity),profile[i][1]*identityHeight(profile[i][1],identity),u)}).join(' ')+'Z'}
+function headContour(yaw,identity,jaw){var face=identity||FACE_PROFILES.oval,h=headFeatures(yaw),u=ease(h.u),sign=h.sign,front=[[0.0,-24.0],[7.68252,-24.0],[14.90074,-20.32214],[19.41641,-14.10685],[21.72588,-10.92813],[23.21961,-7.23102],[23.76643,-3.34015],[24.07786,-1.12427],[24.07786,1.12427],[23.76643,3.34015],[23.33761,6.39142],[22.32523,9.33156],[20.78461,12.0],[18.82006,15.40271],[16.05013,18.27105],[12.71806,20.35315],[8.29843,23.11484],[3.09996,24.36289],[-2.09174,23.90867],[-16.11849,22.68149],[-26.08041,9.69887],[-23.63539,-4.16756],[-21.6129,-15.63766],[-11.64705,-24.0],[-0.0,-24.0]],profile=[[-3,-25],[7,-25],[16,-21],[18,-14],[19,-9],[18,-6],[19,-3],[20.5,-1],[24,0],[24,2.3],[24,4],[20.8,4.2],[20.8,7],[20.6,8.4],[20.2,10.5],[20,13.8],[20.6,19.5],[12.5,24],[.6,23.4],[-17,23],[-25,12],[-24,-3],[-24,-18],[-17,-25],[-3,-25]];return front.map(function(p,i){return(i===0?'M':(i-1)%3===0?'C':' ')+(mixNumber(p[0]*identityFrontWidth(p[1],face),identityProfileX(i,profile[i],face),u)*sign)+' '+(mixNumber(p[1]*identityHeight(p[1],identity),profile[i][1]*identityHeight(profile[i][1],identity),u)+(jaw||0)*1.75*smoothUnit((p[1]-9)/15))}).join(' ')+'Z'}
 function createHeadSkin(R,skin,hg){R.skinBase=skin;R.faceIdentity=characterFace(CH[R.characterId],R.characterId);sa(hg,{'data-face-profile':R.faceIdentity.key});var key='head-contour-'+R.rigKey+'-'+(R.F?'front':'side'),clip=mk('clipPath',{id:key},hg);R.headClipPath=mk('path',{d:headContour(0,R.faceIdentity)},clip);R.headClipId=key;return mk('path',{d:headContour(0,R.faceIdentity),fill:skin,stroke:'#1a1a1a','stroke-width':3},hg)}
 /* Glasses temples attach to the projected outer rim and tuck beneath hair/ears. */
 function setupGlassesTemples(R,hg){R.glassesTemples=mk('g',{'data-character-part':'glasses-temples',fill:'none',stroke:'#272522','stroke-width':1.2,'stroke-linecap':'round'},hg);R.templeArms=[0,1].map(function(i){return mk('path',{'data-glasses-temple':i},R.glassesTemples)});hg.insertBefore(R.glassesTemples,R.faceClip)}
@@ -9265,7 +9283,7 @@ function renderRearHead(R,view){
  if(R.nose&&view&&view.back>.82&&view.face<.1)viewAttrs(R,R.nose,{opacity:0});
 }
 function renderHeadFacing(R,yaw,fx,fy){
- setupEyeDetails(R);R.ff.style.visibility='';if(R.angleView)yaw=mixNumber(yaw,R.angleView.yaw,R.angleView.mix);yaw=clamp(yaw,-1.1,1.1);var front=!!R.F,h=headFeatures(yaw,fx,fy,R.faceIdentity),abs=Math.abs(yaw),scale=h.half/(front?9:6),faceX=h.eyeX-(front?0:8)*scale,nativeX=front?0:10,nativeY=front?14:11,localX=(h.mouth[0]-faceX)/scale,mm=new DOMMatrix().translate(localX,h.mouth[1]-fy-nativeY).scale((1-.72*h.u)/scale,1).translate(-nativeX,0),contour=headContour(yaw,R.faceIdentity);
+ setupEyeDetails(R);R.ff.style.visibility='';if(R.angleView)yaw=mixNumber(yaw,R.angleView.yaw,R.angleView.mix);yaw=clamp(yaw,-1.1,1.1);var front=!!R.F,h=headFeatures(yaw,fx,fy,R.faceIdentity),abs=Math.abs(yaw),scale=h.half/(front?9:6),faceX=h.eyeX-(front?0:8)*scale,nativeX=front?0:10,nativeY=front?14:11,localX=(h.mouth[0]-faceX)/scale,mm=new DOMMatrix().translate(localX,h.mouth[1]-fy-nativeY).scale((1-.72*h.u)/scale,1).translate(-nativeX,0),contour=headContour(yaw,R.faceIdentity,R.speechJaw);
  viewMatrix(R.ff,new DOMMatrix().translate(faceX,fy).scale(scale,1));viewAttrs(R,R.mouthGroup,{transform:'matrix('+[mm.a,mm.b,mm.c,mm.d,mm.e,mm.f].join(' ')+')'});
  var p=R.faceIdentity,eyes=projectFacialEyes(h,p,front,faceX,scale);
  var pairs=front?[R.fs,R.fp,R.ft,R.fb,R.lids,R.eyeLights,R.eyeContours,R.cheekContours]:[R.sc,R.pp,R.te,R.br,R.lids,R.eyeLights,R.eyeContours,R.cheekContours];
@@ -10557,7 +10575,16 @@ var SpeechTrack=(function(){
  function has(){return !!track&&options().enabled}
  function isSpeaker(q){if(!has())return false;var o=options();return o.speaker?q.id===o.speaker:!!q.b}
  function activity(q,time){var zero={speaker:false,level:0,intensity:0,phraseAge:Infinity,phraseIndex:-1,sinceVoice:Infinity,completedAge:Infinity,completedIndex:-1};if(!isSpeaker(q))return zero;var local=time-options().offset,u=local*50,index=Math.floor(u),amp=0,intensity=0;if(local>=0&&local<track.duration){var a=track.envelope[Math.min(index,track.envelope.length-1)]||0,b=track.envelope[Math.min(index+1,track.envelope.length-1)]||0;amp=a+(b-a)*(u-index);for(var k=0;k<5;k++)intensity+=(track.envelope[index-k]||0)*(5-k)/15}var lo=0,hi=track.phrases.length;while(lo<hi){var mid=(lo+hi)>>1;if(track.phrases[mid]<=local)lo=mid+1;else hi=mid}var completed=0,upper=track.phraseEnds.length;while(completed<upper){var middle=(completed+upper)>>1;if(track.phraseEnds[middle]<=local)completed=middle+1;else upper=middle}var last=local>=0?track.history[Math.min(index,track.history.length-1)]:-1000;return {speaker:true,level:amp,intensity:intensity,phraseAge:lo?local-track.phrases[lo-1]:Infinity,phraseIndex:lo-1,sinceVoice:last>-999?local-last:Infinity,completedAge:completed?local-track.phraseEnds[completed-1]:Infinity,completedIndex:completed-1}}
- function mouth(q,time,e){if(!has())return e;var signal=activity(q,time);if(!signal.speaker){if(q.b)e.o=0;return e}e.o=signal.level*.68;e.w=3+signal.level*3.5;return e}
+ function mouth(q,time,e){
+  if(!has())return e;
+  var signal=activity(q,time);
+  if(!signal.speaker)return e;
+  var voice=clamp(signal.level*.72+.28*signal.intensity,0,1),blend=smoothUnit(voice/.22);
+  e.o=mixNumber(e.o,voice*.75,blend);
+  e.w*=1+.29*voice;e.speechJaw=voice*.84;e.speechRound=clamp((signal.intensity-signal.level)*1.75,0,.6)*blend;
+  e.speechTeeth=smoothUnit((voice-.22)/.5)*.55;
+  return e;
+ }
 
  function sync(time,isPlaying,speed){if(!has()||!isPlaying||time<options().offset||time>=options().offset+track.duration){stop();return}var ac=ctx(),local=time-options().offset;if(ac.state==='suspended')ac.resume().catch(function(){});var predicted=sourceOffset+(ac.currentTime-sourceAt)*sourceRate;if(!source||Math.abs(predicted-local)>.16||sourceRate!==speed){stop();source=ac.createBufferSource();source.buffer=track.buffer;source.playbackRate.value=speed;previewGain=ac.createGain();previewGain.gain.value=options().volume;source.connect(previewGain);previewGain.connect(ac.destination);sourceAt=ac.currentTime;sourceOffset=local;sourceRate=speed;source.start(sourceAt,Math.max(0,local))}else previewGain.gain.value=options().volume}
  async function encodingConfig(allowOpus){if(!has()&&!SoundEffects.has())return Promise.resolve(null);if(!codecPromise)codecPromise=(async function(){if(!window.AudioEncoder||!window.AudioData)return null;var config={codec:'mp4a.40.2',numberOfChannels:1,sampleRate:rate,bitrate:64000};try{return (await AudioEncoder.isConfigSupported(config)).supported?config:null}catch(e){return null}})();var aac=await codecPromise;if(aac||!allowOpus)return aac;try{var opus={codec:'opus',numberOfChannels:1,sampleRate:rate,bitrate:64000};return window.AudioEncoder&&window.AudioData&&(await AudioEncoder.isConfigSupported(opus)).supported?opus:null}catch(e){return null}}
@@ -13424,6 +13451,19 @@ function dialogueIntent(text,expression,index){
  if(/^(bingung|heran|cemas|gugup|curiga)$/.test(expression))return index%2?'diri':'tanya';
  return ['jelas','ajak','tunjuk'][index%3];
 }
+var SPEECH_SHAPES={
+ open:[.78,1.05,.08,.1],round:[.57,.92,.93,0],wide:[.45,1.25,.05,.72],
+ closed:[.015,.91,.08,0],teeth:[.23,1.1,.05,.86],soft:[.32,1,.18,.28]
+};
+function clauseMouthShapes(text,duration){
+ var sounds=(text.toLowerCase().match(/[aeioumbpfv]/g)||[]).map(function(c){
+  return /[ou]/.test(c)?SPEECH_SHAPES.round:/[ei]/.test(c)?SPEECH_SHAPES.wide:
+   c==='a'?SPEECH_SHAPES.open:/[mbp]/.test(c)?SPEECH_SHAPES.closed:SPEECH_SHAPES.teeth;
+ });
+ if(!sounds.length)return [SPEECH_SHAPES.soft];
+ var slots=Math.min(sounds.length,Math.max(1,Math.round(duration*13)));
+ return Array.from({length:slots},function(_,i){return sounds[Math.min(sounds.length-1,Math.floor((i+.46)*sounds.length/slots))]});
+}
 function dialogueScore(sc,q){
  if(!(sc.nar||'').trim()||!q.stage)return null;
  var root=sc;while(root.segmentIndex&&root.previousScene&&root.previousScene.sourceIndex===sc.sourceIndex)root=root.previousScene;
@@ -13443,7 +13483,7 @@ function dialogueScore(sc,q){
   var span=Math.min(slot*(reflect?.46:question?.61:.69),(quiet?1.65:1.25+hs(seed+i*11)*.35)/(tempo*characterStyle.tempo));
   var kind=selfDialogueMode(sc,q)?monologueIntent(clause,expression,i,q.inner):dialogueIntent(clause,expression,i);
   var energy=quiet?.62:emphatic?1:.86+hs(seed+i*13)*.14;
-  return {at:at,duration:span,end:at+span,kind:kind,energy:energy,reflect:reflect,emphatic:emphatic};
+  return {at:at,duration:span,end:at+span,kind:kind,energy:energy,reflect:reflect,emphatic:emphatic,mouth:clauseMouthShapes(clause,span)};
  });
  beats.forEach(function(beat,i){beat.articulation=clauseArticulation(clauses[i],beat.kind,source.e[seg(source,beat.at)[0]])});
  return cache[q.id]={key:key,beats:beats};
@@ -14013,6 +14053,7 @@ function faceFieldDuration(key){
  if(key==='lk'||key==='op'||key==='pu')return .24;
  if(/^(sq|by|ba|bz|browArch|browBias)$/.test(key))return .31;
  if(key==='smileLead')return .34;
+ if(/^speech/.test(key))return .18;
  if(/^(w|c|o|mg|cheek)$/.test(key))return .47;
  return .5;
 }
@@ -14101,15 +14142,29 @@ function expressionOnset(q,t,e){
  });
  return e;
 }
-function expressionFor(sc,q,t,state,baseOnly){
- var e=exAt(q,t);e.lookY=0;
- if(q.b){
-  var clock=sc.s+t,timing=state.dialogue&&state.dialogue.timing;
-  var speaking=timing&&timing.scored?smoothUnit(timing.u/.11)*(1-smoothUnit((timing.u-.85)/.15)):1;
-  var tk=Math.abs(Math.sin(clock*10))*Math.abs(Math.sin(clock*3.3+1))*.55+.04;
-  e.o=mixNumber(e.o,Math.max(e.o,tk),ex(t+(q.expressionOffset||0),.2)*speaking);
+function applyScriptMouth(sc,q,t,e){
+ var timing=scoredDialogueTiming(sc,q,t),strength,open,width,round,teeth;
+ if(timing){
+  var score=dialogueScore(sc,q),beat=score.beats[timing.cycle],u=clamp(timing.u,0,1);
+  strength=smoothUnit(u/.12)*(1-smoothUnit((u-.84)/.16));
+  var tones=beat.mouth,phase=u*tones.length,i=Math.min(tones.length-1,Math.floor(phase)),next=tones[Math.min(tones.length-1,i+1)];
+  var join=smoothUnit((phase-i-.46)/.54),shape=tones[i].map(function(v,k){return mixNumber(v,next[k],join)});
+  open=shape[0]*(.78+.22*beat.energy);width=shape[1];round=shape[2];teeth=shape[3];
+ }else{
+  var fade=Math.min(.21,sc.d*.25);
+  strength=smoothUnit(t/Math.max(.001,fade))*(1-smoothUnit((t-sc.d+fade)/Math.max(.001,fade)));
+  open=.22+.44*Math.pow(Math.sin((sc.s+t)*12.2),2);width=1.04;round=.24;teeth=.23;
  }
- if(!q.inner)e=SpeechTrack.mouth(q,sc.s+t,e);e=actorExpression(sc,q,t,state,e);e=listenerFace(q,state,e,t);e=dialogueFace(q,state,e,t);
+ e.o=mixNumber(e.o,open,strength);e.w*=mixNumber(1,width,strength);
+ e.speechRound=round*strength;e.speechJaw=open*strength;e.speechTeeth=teeth*strength;
+}
+function expressionFor(sc,q,t,state,baseOnly){
+ var e=exAt(q,t);e.lookY=0;e.speechJaw=e.speechRound=e.speechTeeth=0;
+ if(!q.inner&&q.m!=='tidur'){
+  if(SpeechTrack.has())e=SpeechTrack.mouth(q,sc.s+t,e);
+  else if(q.b)applyScriptMouth(sc,q,t,e);
+ }
+ e=actorExpression(sc,q,t,state,e);e=listenerFace(q,state,e,t);e=dialogueFace(q,state,e,t);
  e.lk*=q.v?1:state.dir;e=manualFaceLook(q,t,e);
  if(q.stage.previous&&t<.5){
   var old=q.stage.previous,previousScene=q.stage.previousScene,previousState=actorState(previousScene,old,previousScene.d,sc.s),
@@ -15832,7 +15887,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:340,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:343,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
@@ -15844,6 +15899,7 @@ function scriptGuide(characters){
   facePerspective:{version:355,automatic:true,rules:['Mata, alis, hidung, dan kacamata mengikuti sudut kepala. Mata dan lensa di sisi jauh mengecil lalu menghilang saat wajah mendekati profil.']},
   facialActing:{version:358,automatic:true,rules:['Curiga, lega, kaget, dan senang punya bentuk alis, kelopak, dan pipi yang berbeda. Senyum dapat mulai dari salah satu sudut mulut.','Perubahan ekspresi mengikuti waktu cue dan tingkat halus, normal, atau kuat.']},
   faceIdentity:{version:361,automatic:true,rules:['Bentuk wajah mengatur lebar dahi, pipi, rahang, lengkung alis, dan garis dasar rambut. Profil otomatis memakai bentuk yang sesuai untuk anak, dewasa, dan lansia.','Pilihan bentuk wajah dan gaya rambut dari pengaturan karakter ikut dipakai di pratinjau, aset SVG, dan ekspor.']},
+  speechFace:{version:364,automatic:true,rules:['Mulut dan rahang mengikuti tempo dialog. Dengan audio, buka mulut berdasarkan energi suara dan kembali ke ekspresi saat jeda. Dengan bicara dan teks, bentuk mulut mengikuti perkiraan bunyi dari teks dan jeda antarklausa.','Bentuk mulut dibaurkan dengan senyum dan ekspresi yang sedang berjalan. Gunakan dalam_hati untuk narasi batin.']},
   handArticulation:{version:319,automatic:true,rules:['Jari menutup bertahap saat meraih dan membuka ketika melepas benda. Gelas, buku, dan HP memakai bentuk genggaman masing-masing.','Saat mengetik atau menggulir HP, ibu jari bergerak dari pangkal sampai ke ujung tanpa menggeser titik genggam benda.']},
   pairComposition:{version:322,automatic:true,rules:['Sutradara menjaga kedua karakter terlihat saat gestur ditujukan ke lawan main. Gunakan ke_ID untuk memilih penerima.','Pada dialog dan reaksi, kamera mempertahankan ruang pandang karakter. Bila potret terlalu dekat dengan lawan main di tepi, bingkai menyingkirkan potongan itu atau membuka ke dua karakter.']},
   sceneDepth:{version:325,automatic:true,rules:['Detail lantai, hiasan dinding, dan latar jauh punya kontras berbeda. Pada shot dekat, detail jauh lebih lembut supaya karakter terbaca.','Jejak bayangan meja, kursi, dan pintu mengikuti ukuran serta posisi benda di lantai. Pakai ID dan penempatan benda seperti biasa.']},
