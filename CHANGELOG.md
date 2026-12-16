@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V311–V313 — Bahasa tubuh dan arah tatap
+
+- Tambahkan pergeseran berat badan sebelum duduk dan bangun dari kursi sambil menjaga pijakan.
+- Dahulukan gerak mata saat melihat layar HP, lalu turunkan kepala dengan jeda singkat.
+- Tambahkan pandangan singkat ke bawah saat pendengar mempertimbangkan pertanyaan dan sesuaikan gerak bahu dengan responsnya.
+
 ## V308–V310 — Lapisan meja, lengan, dan benda
 
 - Pisahkan tepi meja dari alasnya saat karakter berada dekat permukaan meja.
