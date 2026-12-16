@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V356–V358 — Ekspresi alis, kelopak, dan pipi
+
+- Bentuk lengkung alis, tinggi kelopak, dan gerak pipi sesuai ekspresi.
+- Mulai senyum dari sudut mulut yang berbeda dan baurkan ekspresi mengikuti cue.
+
 ## V353–V355 — Perspektif wajah dan kacamata
 
 - Sesuaikan jarak, tinggi, dan lebar mata sesuai sudut kepala. Kecilkan mata dan lensa di sisi jauh secara bertahap.

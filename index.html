@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V355</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V358</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -3553,7 +3553,7 @@ function characterNameTaken(name,id){var owner=characterAliases(CH)[nm(name)];re
 function characterId(value){var id=value.trim().toUpperCase();return CH[id]?id:characterAliases(CH)[nm(value)]||id}
 
 /* ===== EKSPRESI (tambah di sini) ===== */
-var EXD={pu:1,by:0,ba:0,bz:0,op:1,sq:0,lk:0,te:0,w:5,c:0,o:0,mg:0,sw:0,bl:0,wr:0,vn:0,tm:0};
+var EXD={pu:1,by:0,ba:0,bz:0,op:1,sq:0,lk:0,te:0,w:5,c:0,o:0,mg:0,sw:0,bl:0,wr:0,vn:0,tm:0,cheek:0,browArch:0,browBias:0,smileLead:0};
 var EX={netral:{},
 senang:{pu:1.2,by:-2,sq:.4,w:7,c:4,o:.25,bl:.35},
 sedih:{pu:1.25,by:1,ba:-4.5,op:.8,te:.8,w:4,c:-3.5},
@@ -3589,7 +3589,20 @@ tenang:{by:-.5,op:.8,sq:.35,w:5,c:1.2},
 sakit:{by:1,ba:-3,op:.6,sq:.3,w:4,c:-2.5,o:.2,sw:.6,tm:.3},
 pusing:{by:0,ba:-1,op:.7,sq:.3,w:4,c:-1,o:.2,wr:.3,sw:.3},
 nangis:{pu:1.2,te:1,by:1,ba:-5,op:.5,sq:.4,w:6,c:-4,o:.9,mg:1.2},menyipit:{sq:.7,ba:2},melirik_kiri:{lk:-1},melirik_kanan:{lk:1},berkaca:{te:1,op:.9,w:4,c:-1.5,ba:-2}};
-function exv(n){var r={},o=EX[n];for(var k in EXD)r[k]=o[k]!==undefined?o[k]:EXD[k];return r}
+var FACE_MUSCLES={
+ curiga:{cheek:.31,browArch:.25,browBias:1.4,smileLead:.07},
+ lega:{cheek:.38,browArch:.77,browBias:.16,smileLead:.42},
+ kaget:{cheek:-.22,browArch:2.4,browBias:.2},
+ senang:{cheek:.86,browArch:1.05,browBias:.24,smileLead:1.18},
+ tertawa:{cheek:1,browArch:.85,smileLead:.6},
+ ragu:{cheek:.08,browArch:.35,browBias:.7},
+ marah:{cheek:.29,browArch:-.38,browBias:-.22}
+};
+function exv(n){
+ var r={},o=EX[n],muscles=FACE_MUSCLES[n]||{};
+ for(var k in EXD)r[k]=o[k]!==undefined?o[k]:muscles[k]!==undefined?muscles[k]:EXD[k];
+ return r;
+}
 var FACE_INTENSITY={halus:.55,normal:1,kuat:1.3};
 var FACE_SECONDARY_WEIGHT=.36;
 function parseFaceCue(text){
@@ -9105,7 +9118,7 @@ function eyePupilGeometry(profile,height,pupil,lookX,lookY){var rx=Math.min(prof
 function setupEyeDetails(R){
  if(R.eyeClips)return;
  var pupils=R.F?R.fp:R.pp;
- R.eyeClips=[];R.lids=[];R.eyeLights=[];R.eyeContours=[];
+ R.eyeClips=[];R.lids=[];R.eyeLights=[];R.eyeContours=[];R.cheekContours=[];
  pupils.forEach(function(pupil,i){
   var id='eye-window-'+R.rigKey+'-'+(R.F?'front':'side')+'-'+i,clip=mk('clipPath',{id:id,clipPathUnits:'userSpaceOnUse'},R.ff);
   R.eyeClips.push(mk('ellipse',{},clip));
@@ -9115,16 +9128,19 @@ function setupEyeDetails(R){
   var contour=mk('path',{'data-eye-contour':i,fill:'none',stroke:'#62423b','stroke-width':.9,'stroke-linecap':'round'},R.ff);
   R.ff.insertBefore(contour,light.nextSibling);R.eyeContours.push(contour);
   R.lids.push(mk('path',{'data-eyelid':i,fill:'none',stroke:'#14120f','stroke-width':1.5,'stroke-linecap':'round'},R.ff));
+  R.cheekContours.push(mk('path',{'data-cheek-lift':i,fill:'none',stroke:viewColor(R.skinBase,'#633b38',.42),'stroke-width':.76,'stroke-linecap':'round'},R.ff));
  });
 }
 
 function faceExpression(R,e,t,bk,fx,fy){
  setupEyeDetails(R);
+ var cheek=clamp(e.cheek||0,-.3,1.3),arch=clamp(e.browArch||0,-.7,3),bias=clamp(e.browBias||0,-2,2);
  var p=R.faceIdentity||FACE_PROFILES.oval,F=!!R.F,eyes=F?R.fs:R.sc,pupils=F?R.fp:R.pp,tears=F?R.ft:R.te,brows=F?R.fb:R.br,X=F?[-9,9]:[2,14],open=clamp(e.op,0,1.55)*(1-bk),height=Math.max(.5,p.eyeRY*open*(1-clamp(e.sq,0,1)*.62)),pupil=clamp(e.pu,.45,1.45),browY=p.eyeY-9+clamp(e.by,-5,4),tilt=clamp(e.ba,-5.5,5.5)*.46,eyeAlpha=ex(open,.2),asymmetry=clamp((e.bz||0)*.019+e.lk*e.sq*.10,-.14,.14);
  R.worldGaze=e.worldGaze;
  sa(R.ff,{transform:'translate('+fx+' '+(fy||0)+')'});
  for(var i=0;i<2;i++){
-  var x=X[i],sign=i?1:-1,eyeY=p.eyeY,eyeHeight=Math.max(.5,height*(1+sign*asymmetry));
+  var x=X[i],sign=i?1:-1,lift=cheek*(i?1.04:.96),eyeY=p.eyeY-lift*.46;
+  var eyeHeight=Math.max(.5,height*(1+sign*asymmetry-lift*.16));
   var gaze=eyePupilGeometry(p,eyeHeight,pupil,e.lk*(e.worldGaze?(R.headMirror||1):1),e.lookY);
   sa(eyes[i],{cx:x,cy:eyeY,rx:p.eyeRX,ry:eyeHeight,'fill-opacity':eyeAlpha});
   sa(R.eyeClips[i],{cx:x,cy:eyeY,rx:p.eyeRX,ry:eyeHeight});
@@ -9137,10 +9153,14 @@ function faceExpression(R,e,t,bk,fx,fy){
   sa(R.eyeContours[i],{d:lidArc,'stroke-opacity':R.K&&!LITE?eyeAlpha*(.15+heavy*.72):0});
   sa(R.lids[i],{d:'M'+(x-p.eyeRX*.85)+' '+eyeY+'Q'+x+' '+(eyeY+1.3)+' '+(x+p.eyeRX*.85)+' '+eyeY,'stroke-opacity':1-eyeAlpha});
   sa(tears[i],{cx:x,cy:eyeY+eyeHeight*.62,rx:p.eyeRX*.8,ry:2*e.te,'fill-opacity':Math.min(1,e.te*1.2)*.75});
-  sa(brows[i],{x1:x+sign*p.span,y1:browY-tilt+(i?e.bz:0),x2:x-sign*p.span*.88,y2:browY+tilt+(i?e.bz:0),'stroke-width':p.brow});
+  var outer=x+sign*p.span,inner=x-sign*p.span*.88,y=browY+(i?e.bz:0)+sign*bias;
+  sa(brows[i],{d:'M'+outer+' '+(y-tilt)+'Q'+(x+sign*p.span*.22)+' '+(y-arch-(i?0:bias*.16))+' '+inner+' '+(y+tilt),'stroke-width':p.brow});
+  var lower=eyeY+eyeHeight*.72+2;
+  sa(R.cheekContours[i],{d:'M'+(x+sign*.7)+' '+(lower+1.1)+'Q'+(x+sign*p.eyeRX*.8)+' '+(lower+1.5-lift*2.1)+' '+(x+sign*(p.eyeRX+1.7))+' '+(lower-1.25),
+   'stroke-opacity':R.K&&!LITE?Math.max(0,lift)*.52:0});
   if(F)sa(R.fl[i],{'fill-opacity':clamp(e.bl,0,1)*.48});
  }
- var mouth=F?R.fm:R.mo,mask=F?R.fmc:R.mc,tooth=F?R.ftt:R.tt,tongue=F?R.ftg:R.tg,cx=F?0:10,cy=F?14:11,w=clamp(e.w*p.mouth,2.2,7.4),curve=clamp(e.c*.58,-2.7,2.7),opening=clamp(e.o,0,1),j=Math.sin(t*25)*e.mg*.18,leftY=cy-curve*.2+j,rightY=cy-curve*.2-j,top=cy+curve-opening*6,bottom=cy+curve+opening*9,d='M'+(cx-w)+' '+leftY+'Q'+cx+' '+top+' '+(cx+w)+' '+rightY+'Q'+cx+' '+bottom+' '+(cx-w)+' '+leftY+'Z';
+ var mouth=F?R.fm:R.mo,mask=F?R.fmc:R.mc,tooth=F?R.ftt:R.tt,tongue=F?R.ftg:R.tg,cx=F?0:10,cy=F?14:11,w=clamp(e.w*p.mouth,2.2,7.4),curve=clamp(e.c*.58,-2.7,2.7),opening=clamp(e.o,0,1),j=Math.sin(t*25)*e.mg*.18,lead=clamp(e.smileLead||0,0,1.4)*(1-opening*.6)*(R.characterId.charCodeAt(0)%2?1:-1),leftY=cy-curve*.2+j+lead*.38,rightY=cy-curve*.2-j-lead*.62,top=cy+curve-opening*6,bottom=cy+curve+opening*9,d='M'+(cx-w)+' '+leftY+'Q'+cx+' '+top+' '+(cx+w)+' '+rightY+'Q'+cx+' '+bottom+' '+(cx-w)+' '+leftY+'Z';
  sa(mouth,{d:d,'fill-opacity':Math.min(1,opening*7),'stroke-width':1.45});sa(mask,{d:d});sa(tooth,{x:cx-w*.82,y:cy-opening*2,width:w*1.64,height:2.2,'fill-opacity':opening>.33?1:0});sa(tongue,{cx:cx,cy:cy+opening*3.2,rx:w*.48,ry:1.6,'fill-opacity':opening>.55?1:0});
  if(!R.smileCorners)R.smileCorners=mk('path',{'data-smile-corners':'',fill:'none',stroke:'#8d5951','stroke-width':.85,'stroke-linecap':'round'},R.mouthGroup);
  var smile=smoothUnit((e.c-.4)/2.3)*(1-opening*.78),left=cx-w,right=cx+w;
@@ -9234,7 +9254,7 @@ function renderHeadFacing(R,yaw,fx,fy){
  setupEyeDetails(R);R.ff.style.visibility='';if(R.angleView)yaw=mixNumber(yaw,R.angleView.yaw,R.angleView.mix);yaw=clamp(yaw,-1.1,1.1);var front=!!R.F,h=headFeatures(yaw,fx,fy,R.faceIdentity),abs=Math.abs(yaw),scale=h.half/(front?9:6),faceX=h.eyeX-(front?0:8)*scale,nativeX=front?0:10,nativeY=front?14:11,localX=(h.mouth[0]-faceX)/scale,mm=new DOMMatrix().translate(localX,h.mouth[1]-fy-nativeY).scale((1-.72*h.u)/scale,1).translate(-nativeX,0),contour=headContour(yaw,R.faceIdentity);
  viewMatrix(R.ff,new DOMMatrix().translate(faceX,fy).scale(scale,1));viewAttrs(R,R.mouthGroup,{transform:'matrix('+[mm.a,mm.b,mm.c,mm.d,mm.e,mm.f].join(' ')+')'});
  var p=R.faceIdentity,eyes=projectFacialEyes(h,p,front,faceX,scale);
- var pairs=front?[R.fs,R.fp,R.ft,R.fb,R.lids,R.eyeLights,R.eyeContours]:[R.sc,R.pp,R.te,R.br,R.lids,R.eyeLights,R.eyeContours];
+ var pairs=front?[R.fs,R.fp,R.ft,R.fb,R.lids,R.eyeLights,R.eyeContours,R.cheekContours]:[R.sc,R.pp,R.te,R.br,R.lids,R.eyeLights,R.eyeContours,R.cheekContours];
  pairs.forEach(function(pair){pair.forEach(function(node,i){
   var eye=eyes[i],m=eye.matrix;
   viewAttrs(R,node,{opacity:eye.alpha,transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'});
@@ -9295,7 +9315,7 @@ var f=R.faceClip=R.f2=mk('g',{'clip-path':'url(#'+R.headClipId+')'},hg),ff=R.ff=
 R.sc=[0,1].map(function(){return mk('ellipse',{fill:'#f4f4f4'},ff)});
 R.te=[0,1].map(function(){return mk('ellipse',{fill:'#8fd0ff'},ff)});
 R.pp=[0,1].map(function(){return mk('ellipse',{fill:'#14120f'},ff)});
-R.br=[0,1].map(function(){return mk('line',{stroke:'#14120f','stroke-width':2.4,'stroke-linecap':'round'},ff)});
+R.br=[0,1].map(function(){return mk('path',{fill:'none',stroke:'#14120f','stroke-width':2.4,'stroke-linecap':'round'},ff)});
 var mouth=R.mouthGroup=mk('g',{},ff);R.mo=mk('path',{fill:'#2a1010',stroke:'#1a1a1a','stroke-width':2,'stroke-linejoin':'round'},mouth);var mouthClipId='mouth-window-'+R.rigKey+'-side',mcp=mk('clipPath',{id:mouthClipId},mouth);R.mc=mk('path',{},mcp);R.tt=mk('rect',{fill:'#f6f3ea','clip-path':'url(#'+mouthClipId+')'},mouth);R.tg=mk('ellipse',{fill:'#e0707a','clip-path':'url(#'+mouthClipId+')'},mouth);
 R.bl=mk('ellipse',{cx:13,cy:7,rx:5,ry:3,fill:'#ff6b6b'},ff);R.nose=mk('path',{d:'M9 1Q13 6 9 7',fill:'none',stroke:'#4a4f5a','stroke-width':1.6,'stroke-linecap':'round'},ff);if(a.indexOf('kumis')>=0)mk('path',{d:'M2 8Q10 4 18 8Q10 10 2 8Z',fill:c.rambut},mouth);
 R.wr=mk('path',{d:'M2-19q5-3 10 0M3-16q4-2 8 0',stroke:'#3a3f4a','stroke-width':1.5,fill:'none','stroke-linecap':'round'},ff);
@@ -9749,7 +9769,7 @@ var clipGroup=R.faceClip=mk('g',{'clip-path':'url(#'+R.headClipId+')'},hg),ff=R.
 R.fs=[0,1].map(function(){return mk('ellipse',{fill:'#f4f4f4'},ff)});
 R.ft=[0,1].map(function(){return mk('ellipse',{fill:'#8fd0ff'},ff)});
 R.fp=[0,1].map(function(){return mk('ellipse',{fill:'#14120f'},ff)});
-R.fb=[0,1].map(function(){return mk('line',{stroke:'#14120f','stroke-width':2.4,'stroke-linecap':'round'},ff)});
+R.fb=[0,1].map(function(){return mk('path',{fill:'none',stroke:'#14120f','stroke-width':2.4,'stroke-linecap':'round'},ff)});
 R.nose=mk('path',{d:'M1 0Q-2 7 2 8',fill:'none',stroke:'#4a4f5a','stroke-width':1.6,'stroke-linecap':'round'},ff);
 var mouth=R.mouthGroup=mk('g',{},ff);R.fm=mk('path',{fill:'#2a1010',stroke:'#1a1a1a','stroke-width':2,'stroke-linejoin':'round'},mouth);
 var mouthClipId='mouth-window-'+R.rigKey+'-front',mcp=mk('clipPath',{id:mouthClipId},mouth);R.fmc=mk('path',{},mcp);
@@ -13977,8 +13997,9 @@ function actorExpression(sc,q,t,state,e){
 /* Presets ease from the actual face at each cue, including closely spaced cues. */
 function faceFieldDuration(key){
  if(key==='lk'||key==='op'||key==='pu')return .24;
- if(/^(sq|by|ba|bz)$/.test(key))return .31;
- if(/^(w|c|o|mg)$/.test(key))return .47;
+ if(/^(sq|by|ba|bz|browArch|browBias)$/.test(key))return .31;
+ if(key==='smileLead')return .34;
+ if(/^(w|c|o|mg|cheek)$/.test(key))return .47;
  return .5;
 }
 function expressionAge(sc,q,t){var s=seg(q,t),age=t+(q.expressionOffset||0)-s[1];if(s[0]||q.expressionOffset)return age;var name=q.e[0],old=q.stage.previous,previous=q.stage.previousScene;while(old&&previous){var before=seg(old,previous.d);if(old.e[before[0]]!==name)break;age+=previous.d+(old.expressionOffset||0)-before[1];if(before[0]||old.expressionOffset)break;previous=old.stage.previousScene;old=old.stage.previous}return age}
@@ -15797,7 +15818,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:334,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:337,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
@@ -15807,6 +15828,7 @@ function scriptGuide(characters){
   materialMotion:{version:349,automatic:true,rules:['Isi cangkir sedikit bergoyang ketika diangkat atau menyentuh meja. Halaman buku melengkung pada saat dibalik, dan bantalan sofa turun sedikit saat menerima beban.','Kurangi gerakan meredam goyangan cairan dan lengkung halaman. Tekanan bantalan tetap mengikuti posisi duduk.']},
   exchangeFraming:{version:352,automatic:true,rules:['Sutradara, Dekati objek, dan Cerita objek membingkai kedua tangan dan barang saat terjadi serah-terima. Setelah penerima memegang barang, kamera dapat mengikuti reaksinya.','Kamera menjaga area subtitle dan menyesuaikan panjang perpindahan dengan durasi adegan. Pilih halus untuk transisi bertahap.']},
   facePerspective:{version:355,automatic:true,rules:['Mata, alis, hidung, dan kacamata mengikuti sudut kepala. Mata dan lensa di sisi jauh mengecil lalu menghilang saat wajah mendekati profil.']},
+  facialActing:{version:358,automatic:true,rules:['Curiga, lega, kaget, dan senang punya bentuk alis, kelopak, dan pipi yang berbeda. Senyum dapat mulai dari salah satu sudut mulut.','Perubahan ekspresi mengikuti waktu cue dan tingkat halus, normal, atau kuat.']},
   handArticulation:{version:319,automatic:true,rules:['Jari menutup bertahap saat meraih dan membuka ketika melepas benda. Gelas, buku, dan HP memakai bentuk genggaman masing-masing.','Saat mengetik atau menggulir HP, ibu jari bergerak dari pangkal sampai ke ujung tanpa menggeser titik genggam benda.']},
   pairComposition:{version:322,automatic:true,rules:['Sutradara menjaga kedua karakter terlihat saat gestur ditujukan ke lawan main. Gunakan ke_ID untuk memilih penerima.','Pada dialog dan reaksi, kamera mempertahankan ruang pandang karakter. Bila potret terlalu dekat dengan lawan main di tepi, bingkai menyingkirkan potongan itu atau membuka ke dua karakter.']},
   sceneDepth:{version:325,automatic:true,rules:['Detail lantai, hiasan dinding, dan latar jauh punya kontras berbeda. Pada shot dekat, detail jauh lebih lembut supaya karakter terbaca.','Jejak bayangan meja, kursi, dan pintu mengikuti ukuran serta posisi benda di lantai. Pakai ID dan penempatan benda seperti biasa.']},
@@ -15968,7 +15990,7 @@ function scriptGuide(characters){
 }
 
 function guideDocument(guide){return {kind:'stickman-shorts-script-guide',version:1,createdAt:new Date().toISOString(),scriptGuide:guide||scriptGuide(clone(CH))}}
-async function database(){var characters=clone(CH),style=STY,outline=OUT,data={kind:'stickman-shorts-assets',version:1,createdAt:new Date().toISOString(),scriptGuide:scriptGuide(characters),coordinateSystem:{width:360,height:640,angleUnit:'degree'},sharedSvgDefs:sharedDefs,characters:[],characterViews:Object.keys(CHARACTER_VIEWS),characterPresets:clone(CHARACTER_PRESETS),professionPresets:clone(PROFESSION_PRESETS),backgrounds:[],props:[],objects:[],expressions:{defaults:clone(EXD),presets:clone(EX),intensities:clone(FACE_INTENSITY),secondaryWeight:FACE_SECONDARY_WEIGHT},soundEffects:clone(SoundEffects.catalog),objectMotions:clone(OBJECT_MOTIONS),motions:{note:'Sampel pose netral 3 detik pada 15 fps. Mesin gerakan prosedural lengkap tersedia di file HTML.',side:[],front:[]},environment:{times:clone(TM),presets:clone(SZ),particles:clone(PT)},options:{camera:KAM.slice(),directions:ARH.slice(),atmosphere:TAGS.slice(),accessories:ACS.slice(),hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),faceShapes:FACE_SHAPES.slice(),temperaments:clone(TEMPERAMENTS),defaultTemperaments:clone(DEFAULT_TEMPERAMENTS),professionTemperaments:clone(PROFESSION_TEMPERAMENTS)},aliases:{background:clone(BGA),expression:clone(EXA),motion:clone(MVA),object:clone(OBA),prop:clone(PRA)}};
+async function database(){var characters=clone(CH),style=STY,outline=OUT,data={kind:'stickman-shorts-assets',version:1,createdAt:new Date().toISOString(),scriptGuide:scriptGuide(characters),coordinateSystem:{width:360,height:640,angleUnit:'degree'},sharedSvgDefs:sharedDefs,characters:[],characterViews:Object.keys(CHARACTER_VIEWS),characterPresets:clone(CHARACTER_PRESETS),professionPresets:clone(PROFESSION_PRESETS),backgrounds:[],props:[],objects:[],expressions:{defaults:clone(EXD),presets:clone(EX),muscles:clone(FACE_MUSCLES),intensities:clone(FACE_INTENSITY),secondaryWeight:FACE_SECONDARY_WEIGHT},soundEffects:clone(SoundEffects.catalog),objectMotions:clone(OBJECT_MOTIONS),motions:{note:'Sampel pose netral 3 detik pada 15 fps. Mesin gerakan prosedural lengkap tersedia di file HTML.',side:[],front:[]},environment:{times:clone(TM),presets:clone(SZ),particles:clone(PT)},options:{camera:KAM.slice(),directions:ARH.slice(),atmosphere:TAGS.slice(),accessories:ACS.slice(),hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),faceShapes:FACE_SHAPES.slice(),temperaments:clone(TEMPERAMENTS),defaultTemperaments:clone(DEFAULT_TEMPERAMENTS),professionTemperaments:clone(PROFESSION_TEMPERAMENTS)},aliases:{background:clone(BGA),expression:clone(EXA),motion:clone(MVA),object:clone(OBA),prop:clone(PRA)}};
  for(var id of Object.keys(characters)){status.textContent='Menyiapkan karakter '+id+'…';data.characters.push({id:id,name:characterName(id,characters),definition:characters[id],style:style,outline:outline,svgSide:characterSVG(id,false,characters,style,outline),svgFront:characterSVG(id,true,characters,style,outline),svgViews:{}});var entry=data.characters[data.characters.length-1];await yieldUI();for(var angle of data.characterViews){entry.svgViews[angle]=characterSVG(id,true,characters,style,outline,angle);await yieldUI()}}
  for(var id of Object.keys(BG)){var bg=BG[id],furniture=backgroundFurniture(id);data.backgrounds.push({id:id,furniture:clone(furniture),groundY:bg.g,tileWidth:bg.tw,hasSky:!!bg.sk,layout:ROOM_LAYOUTS_V137[id]||null,landmark:clone(WORLD_LANDMARKS_V143[id]||null),midSvg:bg.mid,farSvg:bg.far,nearSvg:bg.near,obstacles:clone(SOLID_LIBRARY[id]||[]),svg:backgroundSVG(bg,id)})}
  status.textContent='Menyiapkan properti dan objek SVG…';await yieldUI();Object.keys(PROP).forEach(function(id){data.props.push({id:id,placement:clone(PROP_SIZE_INFO[id]),shapeSvg:PROP[id],svg:shapeSVG(PROP[id])})});Object.keys(OD).forEach(function(id){var o=OD[id];data.objects.push({id:id,interaction:publicAssetProfile(id),animation:AnimalActors.isAnimal(id)?{type:'animal',motions:AnimalActors.motions(id),species:ANIMAL_TYPES[id].species}:clone(OBJECT_MOTIONS[id]||null),placement:{baseScale:objectBaseScale(id),mediumHeight:Math.round(fullObjectBounds(id).height*objectBaseScale(id)*.8*100)/100,calibrated:!!OBJECT_SIZE_PROFILES[id],mediumWidth:Math.round(fullObjectBounds(id).width*objectBaseScale(id)*.8*100)/100,category:OBJECT_SIZE_PROFILES[id][2],surfacePreference:WALL_PLACEMENTS[id]?'indoor-wall':tabletopObject(id)||/^(pickup|computer|pot)$/.test((assetProfile(id)||{}).role)?'tabletop':'floor',wallKind:WALL_PLACEMENTS[id]||null,overrides:['lantai'].concat(WALL_PLACEMENTS[id]?['dinding']:[]).concat(tabletopObject(id)||/^(pickup|computer|pot)$/.test((assetProfile(id)||{}).role)?['meja']:[])},verticalOffset:o.fy,sway:o.sw||0,shapeSvg:o.s,svg:shapeSVG(o.s)})});
