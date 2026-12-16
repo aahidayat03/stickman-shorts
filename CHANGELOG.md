@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V305–V307 — Kamera mengikuti aksi
+
+- Jadikan lambaian, tunjuk, dan angkat tangan sebagai fokus kamera Sutradara. Jaga ruang untuk wajah dan tangan selama gerakan.
+- Saat serah-terima, hitung ruang untuk benda dan kedua tangan. Dekatkan kamera ketika genggaman bertemu dan beri ruang saat masing-masing menarik tangan.
+
 ## V302–V304 — Kontinuitas antar-shot
 
 - Jaga arah perpindahan wajah di layar ketika shot lebar beralih ke close-up karakter yang sama dalam posisi diam.
