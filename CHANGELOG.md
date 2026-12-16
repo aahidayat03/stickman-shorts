@@ -1,10 +1,16 @@
 # Riwayat perubahan Stickman Shorts
 
+## V338–V340 — Pencahayaan sesuai posisi di adegan
+
+- Nyalakan pencahayaan lokal dari lampu gantung, lampu baca, dan lampu meja. Bedakan warna cahaya jendela, cahaya langsung, dan pantulan permukaan.
+- Sesuaikan penerangan wajah, tangan, dan kilau properti berdasarkan letaknya. Pantulan meja serta bayangan lampu mengikuti suasana adegan.
+- Gunakan pencahayaan yang sama untuk pratinjau dan ekspor video. Sinkronkan Panduan AI V319 dan Database Aset V1.
+
 ## V335–V337 — Detail kafe, kamar, dan kantor
 
 - Beri kafe rak cangkir dan papan kopi, kamar cetakan dinding serta lampu baca, dan kantor panel kaca serta lampu meja.
 - Bedakan palet siang dan malam untuk kamar dan kantor. Redupkan detail dekor saat kamera mendekat.
-- Pertahankan posisi furnitur dan semua titik interaksi naskah.
+- Tempatkan dekor di sekitar furnitur dan titik interaksi naskah.
 
 ## V332–V334 — Volume dan detail karakter
 
