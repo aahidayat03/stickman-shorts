@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V374–V376 — Detail sesuai jarak kamera
+
+- Baurkan serat, jahitan, dan tombol berdasarkan ukuran benda di bingkai video.
+- Gunakan ukuran logis yang sama untuk pratinjau dan MP4. Sinkronkan Panduan AI V355 dan Database Aset V1.
+
 ## V371–V373 — Material latar dan objek
 
 - Arahkan serat kayu mengikuti bidang meja dan konter.

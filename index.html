@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V373</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V376</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4569,7 +4569,7 @@ var GLAZE_SURFACES={
 };
 function applyMaterialArtwork(){
  Object.keys(WOOD_SURFACES).forEach(function(id){
-  if(OD[id])OD[id].s+=objectArtworkLayer(id,WOOD_SURFACES[id],'data-wood-grain',55);
+  if(OD[id])OD[id].s+=objectArtworkLayer(id,WOOD_SURFACES[id],'data-wood-grain',205);
  });
  Object.keys(GLAZE_SURFACES).forEach(function(id){
   var info=GLAZE_SURFACES[id],asset=OD[id],property=PROP[id];
@@ -11325,7 +11325,7 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
     path('M195 435H385M203 550H382','none','#c6b29a',1,joinery);
     [247,291,335].forEach(function(x){path('M'+(x-2)+' 451v94','none','#374c47',1.3,joinery)});
     path('M196 554H386V560H196Z','#344440','none',1,joinery);
-    var grain=node('g',{'data-wood-grain':'counter','data-optical-detail':100,opacity:.64},joinery);
+    var grain=node('g',{'data-wood-grain':'counter','data-optical-detail':255,opacity:.64},joinery);
     path('M202 425Q227 423 250 425T302 425T349 425T381 424M203 427Q236 426 258 427T309 427T381 427','none','#806346',.68,grain);
    }
    var counter=node('g',{'data-location-cue':'coffee-shelf'},group);
@@ -11349,7 +11349,7 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
     path('M38 552H345V558H38Z','#43545a','none',1,rail);
     path('M38 552H344M31 447V550','none','#b8a68f',1.25,rail);
     circle(31,485,1.45,'#d5b48f',rail);circle(31,547,1.45,'#d5b48f',rail);
-    var seam=node('g',{'data-fabric-stitch':'linen','data-optical-detail':125,opacity:.63},rail);
+    var seam=node('g',{'data-fabric-stitch':'linen','data-optical-detail':244,opacity:.63},rail);
     node('path',{d:'M42 542Q110 546 173 542T282 542T340 542',fill:'none',stroke:'#d4dfd2','stroke-width':1.15,'stroke-dasharray':'1.3 3.6'},seam);
    }
    var picture=node('g',{'data-location-cue':'bedroom-print'},group);
@@ -11522,6 +11522,30 @@ function paintStageDepth(camera){
   var weight=LITE?1:mark.plane===0?.84-.27*close:mark.plane===1?.93-.31*close:.72+.28*texture;
   var alpha=+(mark.alpha*weight).toFixed(3);
   if(mark.last!==alpha){mark.last=alpha;sa(mark.node,{opacity:alpha})}
+ });
+}
+/* Measure in the logical video frame so export resolution and the phone viewport share the same detail. */
+function paintOpticalDetails(camera){
+ var view=$('cam'),marks=view.querySelectorAll('[data-optical-detail]');
+ if(!marks.length)return;
+ var transform=view.getCTM(),world=transform&&transform.inverse();
+ if(!world)return;
+ marks.forEach(function(node){
+  var alpha=0;
+  if(!LITE){
+   var ctm=node.getCTM();
+   if(ctm){
+    var bounds=node.opticalBounds||node.getBBox();
+    if(bounds.width||bounds.height){
+     node.opticalBounds=bounds;
+     var m=world.multiply(ctm),target=+node.getAttribute('data-optical-detail');
+     var size=Math.max(bounds.width*Math.hypot(m.a,m.b),bounds.height*Math.hypot(m.c,m.d))*camera.z;
+     alpha=smoothUnit((size-target*.72)/(target*.56));
+    }
+   }
+  }
+  var opacity=String(+alpha.toFixed(3));
+  if(node.style.opacity!==opacity)node.style.opacity=opacity;
  });
 }
 function updateStagePalette(A){
@@ -15698,7 +15722,7 @@ renderAssetState(sc,tt);renderExtendedAssets(sc,tt);AnimalActors.render(sc,tt);a
 /* kamera */
 var cs=camera.z,cx=camera.x,cy=camera.y;
 sa($('cam'),{transform:'translate(180 320) scale('+cs+') translate('+(-cx)+' '+(-cy)+')'});
-var leader=sc.cs[0],scroll=leader&&leader.stage.move&&leader.stage.move.virtual?motionSample(leader,tt).distance:sc.sp*tt;var off=sc.off+scroll;renderPersonalMaterials(sc,tt);stageParallax(camera,sc.bg,off)}
+var leader=sc.cs[0],scroll=leader&&leader.stage.move&&leader.stage.move.virtual?motionSample(leader,tt).distance:sc.sp*tt;var off=sc.off+scroll;renderPersonalMaterials(sc,tt);stageParallax(camera,sc.bg,off);paintOpticalDetails(camera)}
 /* hujan/angin/debu/kabut/kilat */
 RAIN_SHELTERS=sc&&!indoor&&Math.max(A.rain,wetness)>.01?rainShelters(sc):[];
 groundWeatherTrail(sc,tt,A,wetness,indoor,passers,RAIN_SHELTERS);
@@ -16017,7 +16041,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:352,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:355,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
@@ -16033,6 +16057,7 @@ function scriptGuide(characters){
   roomConstruction:{version:367,automatic:true,rules:['Kafe, kamar, dan kantor punya sambungan dinding dan lantai, kusen berlapis, serta tepi furnitur yang mengikuti susunan ruangan.']},
   objectConstruction:{version:370,automatic:true,rules:['Cangkir, HP, buku, dan kursi tertentu menampilkan tepi, sambungan, dan detail bentuk saat terlihat dari dekat. Detail ikut bergerak dan berputar bersama objek.']},
   surfaceMaterials:{version:373,automatic:true,rules:['Serat mengikuti permukaan kayu, jahitan mengikuti kain dan bantalan, serta kaca dan keramik memantulkan cahaya dengan karakter berbeda.']},
+  cameraDetail:{version:376,automatic:true,rules:['Detail halus seperti serat, jahitan, dan tombol dibaurkan menurut ukuran tampilannya di bingkai video. Detail yang lebih besar tetap membantu mengenali benda di shot lebar.','Mode Hemat menyederhanakan detail halus. Preview dan ekspor memakai perhitungan ukuran yang sama.']},
   handArticulation:{version:319,automatic:true,rules:['Jari menutup bertahap saat meraih dan membuka ketika melepas benda. Gelas, buku, dan HP memakai bentuk genggaman masing-masing.','Saat mengetik atau menggulir HP, ibu jari bergerak dari pangkal sampai ke ujung tanpa menggeser titik genggam benda.']},
   pairComposition:{version:322,automatic:true,rules:['Sutradara menjaga kedua karakter terlihat saat gestur ditujukan ke lawan main. Gunakan ke_ID untuk memilih penerima.','Pada dialog dan reaksi, kamera mempertahankan ruang pandang karakter. Bila potret terlalu dekat dengan lawan main di tepi, bingkai menyingkirkan potongan itu atau membuka ke dua karakter.']},
   sceneDepth:{version:325,automatic:true,rules:['Detail lantai, hiasan dinding, dan latar jauh punya kontras berbeda. Pada shot dekat, detail jauh lebih lembut supaya karakter terbaca.','Jejak bayangan meja, kursi, dan pintu mengikuti ukuran serta posisi benda di lantai. Pakai ID dan penempatan benda seperti biasa.']},
