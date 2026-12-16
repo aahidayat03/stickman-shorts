@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V364</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V367</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11207,15 +11207,39 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
   function calendar(x,y){var g=node('g',{'data-location-cue':'calendar'},group);rect(x+1,y+2,43,45,'#253b4522',2,g);rect(x,y,43,45,'#f3eee0',2,g);rect(x,y,43,10,'#b77b67',2,g);path('M'+(x+9)+' '+(y-2)+'v5M'+(x+34)+' '+(y-2)+'v5','none','#655e53',1.3,g);var d='';for(var row=0;row<3;row++)for(var col=0;col<5;col++)d+='M'+(x+6+col*7)+' '+(y+18+row*8)+'h2';path(d,'none','#8b8f87',1.5,g);rect(x+18,y+22,6,7,'#e4b5a0',1,g)}
   if(/^(bedroom|boarding-room|child-room|hotel)$/.test(kind))curtains({bedroom:'#9caa89','boarding-room':'#9d9381','child-room':'#81a2bc',hotel:'#a27783'}[kind]);
   if(/^(cafe|bedroom|office)$/.test(kind)){
-   var window=layer.querySelector('[data-bg-window="pane"],[data-bg-window="sky-pane"]');
-   if(window){
-    var sx=+window.getAttribute('x')-5,sy=+window.getAttribute('y')+ +window.getAttribute('height')+4,sw=+window.getAttribute('width')+10;
-    var sill=node('g',{'data-location-cue':'window-sill'},group),sillColor=kind==='office'?'#a7b6ba':'#927d68';
-    rect(sx,sy,sw,5,sillColor,1,sill);rect(sx+2,sy+5,sw-4,2,'#665b57',1,sill);
-    path('M'+(sx+2)+' '+(sy+1)+'h'+(sw-4),'none',blend(sillColor,'#f2e1ca',.53),.85,sill);
+   var floorY=bg.g,trimColor={cafe:'#6e665b',bedroom:'#8d7d69',office:'#809297'}[kind];
+   var baseboard=node('g',{'data-room-structure':'wall-floor-joint'},group);
+   rect(-2000,floorY-10,4000,9,trimColor,0,baseboard);
+   path('M-2000 '+(floorY-9)+'H2000','none',blend(trimColor,'#f5e8d1',.46),1,baseboard);
+   path('M-2000 '+floorY+'H2000','none','#2c333b',1.5,baseboard).setAttribute('opacity','.46');
+   rect(-2000,floorY,4000,7,linearWash('baseboard-shadow',[[0,'#303746',.20],[1,'#303746',0]],floorY,floorY+7),0,baseboard);
+
+   var pane=layer.querySelector('[data-bg-window="pane"],[data-bg-window="sky-pane"]');
+   if(pane){
+    var x=+pane.getAttribute('x'),y=+pane.getAttribute('y'),w=+pane.getAttribute('width'),h=+pane.getAttribute('height'),right=x+w,bottom=y+h;
+    var reveal=node('g',{'data-room-structure':'window-reveal'},group),trim=kind==='office'?'#a7b6ba':'#927d68';
+    path('M'+x+' '+y+'H'+right+'L'+(right-4)+' '+(y+4)+'H'+(x+4)+'V'+(bottom-4)+'L'+x+' '+bottom+'Z',
+     blend(trim,'#273544',.49),'none',1,reveal);
+    path('M'+right+' '+y+'V'+bottom+'H'+x+'L'+(x+4)+' '+(bottom-4)+'H'+(right-4)+'V'+(y+4)+'Z',
+     blend(trim,'#ede1ca',.30),'none',1,reveal);
+    path('M'+(x+4)+' '+(bottom-4)+'H'+(right-4)+'V'+(y+4),'none',blend(trim,'#2b3a43',.46),.9,reveal);
+    var sill=node('g',{'data-location-cue':'window-sill','data-room-structure':'window-sill'},group);
+    path('M'+(x-4)+' '+(bottom+1)+'H'+(right+4)+'L'+(right+7)+' '+(bottom+5)+'H'+(x-7)+'Z',
+     blend(trim,'#eee4d0',.22),'none',1,sill);
+    rect(x-7,bottom+5,w+14,4,trim,1,sill);
+    path('M'+(x-6)+' '+(bottom+8.5)+'H'+(right+6),'none',blend(trim,'#273544',.52),.95,sill);
    }
   }
   if(kind==='cafe'){
+   var cabinet=layer.querySelector('[data-solid="solid-counter"]');
+   if(cabinet){
+    var joinery=node('g',{'data-room-structure':'counter-joinery','data-new-location-art':'counter-joinery','pointer-events':'none'},cabinet);
+    path('M192 422H388L386 426H194Z','#c09a73','none',1,joinery);
+    path('M193 429H387V434H193Z','#665240','none',1,joinery);
+    path('M195 435H385M203 550H382','none','#c6b29a',1,joinery);
+    [247,291,335].forEach(function(x){path('M'+(x-2)+' 451v94','none','#374c47',1.3,joinery)});
+    path('M196 554H386V560H196Z','#344440','none',1,joinery);
+   }
    var counter=node('g',{'data-location-cue':'coffee-shelf'},group);
    rect(255,369,117,5,'#655449',1,counter);
    rect(251,365,124,5,'#9f7e62',1,counter);
@@ -11231,6 +11255,13 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
    path('M279 306h31m8 0h8M279 313h24m15 0h8M279 320h27m12 0h8','none','#bcbea8',1.15,menu);
   }
   if(kind==='bedroom'){
+   var bed=layer.querySelector('[data-solid="solid-bed-kamar"]');
+   if(bed){
+    var rail=node('g',{'data-room-structure':'bed-joinery','data-new-location-art':'bed-joinery','pointer-events':'none'},bed);
+    path('M38 552H345V558H38Z','#43545a','none',1,rail);
+    path('M38 552H344M31 447V550','none','#b8a68f',1.25,rail);
+    circle(31,485,1.45,'#d5b48f',rail);circle(31,547,1.45,'#d5b48f',rail);
+   }
    var picture=node('g',{'data-location-cue':'bedroom-print'},group);
    rect(231,277,74,60,'#a38a72',3,picture);rect(235,281,66,52,'#dfd9c7',1,picture);
    rect(240,286,56,42,'#bfc9bd',1,picture);
@@ -11244,12 +11275,19 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
    path('M284 400H304','none','#ead6b0',1.65,sconce);
   }
   if(kind==='office'){
-   var panel=node('g',{'data-location-cue':'office-glass'},group);
-   rect(280,270,88,91,'#869ca4',2,panel);
-   rect(283,273,82,85,linearWash('office-glass',[[0,'#bbcbd0',1],[1,'#92aeb8',1]],273,358),1,panel);
-   path('M285 302H363M285 333H363M325 276V356','none','#7d99a4',1.35,panel);
+   var panel=node('g',{'data-location-cue':'office-glass','data-room-structure':'partition-frame'},group);
+   rect(280,270,88,91,'#708792',2,panel);
+   rect(284,274,80,83,linearWash('office-glass',[[0,'#bbcbd0',1],[1,'#92aeb8',1]],274,357),1,panel);
+   path('M282 358V272H366M285 303H363M285 334H363M326 275V357','none','#d1dbd9',1.45,panel);
+   path('M285 301H363M285 332H363M324 275V357M284 359H366V275','none','#75909d',1.55,panel);
    path('M287 298l20-22m-20 75l20-15m24-8l27-25','none','#cadada',1.25,panel);
    var desk=layer.querySelector('[data-solid="solid-desk"]'),lamp=node('g',{'data-location-cue':'desk-lamp','data-room-light':'307,412,84,desk','data-new-location-art':'desk-lamp','pointer-events':'none'},desk||group);
+   if(desk){
+    var joinery=node('g',{'data-room-structure':'desk-joinery','data-new-location-art':'desk-joinery','pointer-events':'none'},desk);
+    path('M202 470H348V473H202Z','#c5a98c','none',1,joinery);
+    path('M203 478H346M213 486v68M335 486v68','none','#b9a18a',1.1,joinery);
+    circle(215,486,1.35,'#d0baa1',joinery);circle(335,486,1.35,'#d0baa1',joinery);
+   }
    rect(307,467,21,3,'#657781',1,lamp);
    path('M319 467v-31l-9-26','none','#637681',2.8,lamp);
    path('M304 403h13l3 7-24 7Z','#91a2a5','#687c85',1,lamp);
@@ -15887,7 +15925,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:343,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:346,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
@@ -15900,6 +15938,7 @@ function scriptGuide(characters){
   facialActing:{version:358,automatic:true,rules:['Curiga, lega, kaget, dan senang punya bentuk alis, kelopak, dan pipi yang berbeda. Senyum dapat mulai dari salah satu sudut mulut.','Perubahan ekspresi mengikuti waktu cue dan tingkat halus, normal, atau kuat.']},
   faceIdentity:{version:361,automatic:true,rules:['Bentuk wajah mengatur lebar dahi, pipi, rahang, lengkung alis, dan garis dasar rambut. Profil otomatis memakai bentuk yang sesuai untuk anak, dewasa, dan lansia.','Pilihan bentuk wajah dan gaya rambut dari pengaturan karakter ikut dipakai di pratinjau, aset SVG, dan ekspor.']},
   speechFace:{version:364,automatic:true,rules:['Mulut dan rahang mengikuti tempo dialog. Dengan audio, buka mulut berdasarkan energi suara dan kembali ke ekspresi saat jeda. Dengan bicara dan teks, bentuk mulut mengikuti perkiraan bunyi dari teks dan jeda antarklausa.','Bentuk mulut dibaurkan dengan senyum dan ekspresi yang sedang berjalan. Gunakan dalam_hati untuk narasi batin.']},
+  roomConstruction:{version:367,automatic:true,rules:['Kafe, kamar, dan kantor punya sambungan dinding dan lantai, kusen berlapis, serta tepi furnitur yang mengikuti susunan ruangan.']},
   handArticulation:{version:319,automatic:true,rules:['Jari menutup bertahap saat meraih dan membuka ketika melepas benda. Gelas, buku, dan HP memakai bentuk genggaman masing-masing.','Saat mengetik atau menggulir HP, ibu jari bergerak dari pangkal sampai ke ujung tanpa menggeser titik genggam benda.']},
   pairComposition:{version:322,automatic:true,rules:['Sutradara menjaga kedua karakter terlihat saat gestur ditujukan ke lawan main. Gunakan ke_ID untuk memilih penerima.','Pada dialog dan reaksi, kamera mempertahankan ruang pandang karakter. Bila potret terlalu dekat dengan lawan main di tepi, bingkai menyingkirkan potongan itu atau membuka ke dua karakter.']},
   sceneDepth:{version:325,automatic:true,rules:['Detail lantai, hiasan dinding, dan latar jauh punya kontras berbeda. Pada shot dekat, detail jauh lebih lembut supaya karakter terbaca.','Jejak bayangan meja, kursi, dan pintu mengikuti ukuran serta posisi benda di lantai. Pakai ID dan penempatan benda seperti biasa.']},

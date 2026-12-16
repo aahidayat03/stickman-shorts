@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V365–V367 — Konstruksi latar
+
+- Tambahkan kedalaman pada kusen dan ambang jendela. Bentuk sambungan dinding dan lantai di kafe, kamar, dan kantor.
+- Perjelas bibir konter, sambungan ranjang, dan rangka meja serta partisi kaca.
+
 ## V362–V364 — Mulut dan rahang saat dialog
 
 - Variasikan bentuk bibir saat dialog tertulis mengikuti bunyi dari teks dan jeda antarklausa.
