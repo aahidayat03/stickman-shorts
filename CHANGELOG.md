@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V347–V349 — Respons cairan, halaman, dan bantalan
+
+- Gerakkan permukaan minuman sebentar ketika cangkir diangkat dan menyentuh meja.
+- Lengkungkan halaman buku saat dibalik sambil mengikuti titik sentuh jari.
+- Tekan bantalan sofa dan ottoman sesuai posisi orang yang duduk, lalu pulihkan bentuknya saat karakter berdiri.
+
 ## V344–V346 — Lengan, bibir meja, dan kaki kursi
 
 - Batasi bagian lengan yang terlihat di depan bibir meja sesuai tinggi permukaannya.

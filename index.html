@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V346</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V349</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4834,7 +4834,7 @@ function bottles(y,c){return [-24,0,24].map(function(x){return R(x-7,y-25,14,25,
 function screen(w,h,c){return panel(-w/2,-h,w,h,ink)+R(-w/2+6,-h+6,w-12,h-16,c,2)}
 function add(id,s){if(OD[id]||OD3[id])throw Error('Duplicate object '+id);OD3[id]={fy:0,sw:0,s:'<g stroke="'+ink+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+s+'</g>'}}
 // Furniture and storage (10).
-add('sofa_dua_dudukan',legs(120,-22)+panel(-65,-76,130,61,blue)+panel(-55,-112,110,54,blue)+R(-56,-72,52,24,'#91cbdc',7)+R(4,-72,52,24,'#91cbdc',7)+R(-69,-81,16,55,blue,6)+R(53,-81,16,55,blue,6));
+add('sofa_dua_dudukan',legs(120,-22)+panel(-65,-76,130,61,blue)+panel(-55,-112,110,54,blue)+softCushion(R(-56,-72,52,24,'#91cbdc',7))+softCushion(R(4,-72,52,24,'#91cbdc',7))+R(-69,-81,16,55,blue,6)+R(53,-81,16,55,blue,6));
 add('kursi_kantor',R(-5,-51,10,43,steel)+P('M-37 -4L0 -13L37 -4','none',ink,5)+wheel(-35,-4,4)+wheel(35,-4,4)+panel(-39,-62,78,13,ink)+panel(-31,-133,62,61,blue)+R(-4,-76,8,14,steel));
 add('bangku_taman',legs(130,-42)+R(-73,-55,146,15,wood,3)+R(-65,-117,130,18,wood,3)+R(-65,-91,130,18,wood,3)+R(-61,-120,6,72,ink)+R(55,-120,6,72,ink));
 add('meja_belajar',legs(130,-79)+R(-73,-92,146,14,wood,3)+R(15,-77,45,52,'#c9a67d',3)+P('M20 -52H54','none')+R(31,-68,12,4,ink,2));
@@ -5354,7 +5354,7 @@ add('lemari_dapur',B(-86,-165,172,165,wood)+R(-77,-155,73,63,'#d4b28b',3)+R(4,-1
 add('kursi_bar',P('M0 -14V-100M-36 -2Q0 -18 36 -2','none',steel,7)+E(0,-107,42,12,red)+E(0,-66,24,6,'none')+P('M-34 -115V-148Q0 -169 34 -148V-115','none',red,14));
 add('meja_lipat',P('M-61 0L54 -94M61 0L-54 -94','none',steel,6)+R(-86,-108,172,15,wood,4)+P('M-81 -103H81M-5 -107V-94','none','#d4b28b',2));
 add('kursi_lipat',P('M-44 0L28 -90M44 0L-28 -90M-29 -69L-36 -137H36L29 -69','none',steel,5)+R(-40,-137,80,38,green,4)+R(-46,-76,92,14,green,3)+P('M-29 -119H29','none','#b4d5ae',2));
-add('ottoman',feet(106,-11)+B(-59,-63,118,52,purple)+E(0,-64,60,14,purple)+P('M-46 -35H46','none','#d1b7db',2)+C(-23,-66,3,ink)+C(23,-66,3,ink));
+add('ottoman',feet(106,-11)+B(-59,-63,118,52,purple)+softCushion(E(0,-64,60,14,purple))+P('M-46 -35H46','none','#d1b7db',2)+C(-23,-66,3,ink)+C(23,-66,3,ink));
 add('meja_samping',feet(67,-84)+R(-43,-96,86,13,wood,3)+R(-34,-81,68,28,'#cca67e',3)+R(-10,-70,20,5,ink,2)+R(-33,-26,66,7,wood));
 add('rak_sudut',P('M-55 0V-174M0 0V-192M55 0V-174','none',wood,6)+[-154,-101,-48].map(function(y){return P('M-55 '+y+'L0 '+(y-17)+'L55 '+y+'L0 '+(y+13)+'Z',wood)}).join('')+R(-10,-144,20,26,blue,3)+C(-10,-71,12,green)+R(18,-85,14,20,red,2));
 // Kitchen and food equipment (10).
@@ -5639,7 +5639,7 @@ add('meja_kasir',B(-87,-94,174,94,wood)+R(-95,-107,190,14,white,3)+R(-66,-68,132
 add('kios_koran',B(-79,-132,158,132,wood)+P('M-88 -133L-65 -182H65L88 -133Z',blue)+R(-57,-173,114,25,white,3)+T(0,-155,'KORAN',20)+R(-65,-116,130,81,'#e2d6be',3)+[-45,0,45].map(function(x){return R(x-18,-102,36,53,white,2)+P('M'+(x-13)+' -92h26m-26 8h26m-26 8h20','none',steel,2)}).join('')+R(-87,-35,174,11,wood,3));
 // Interiors and furniture (10).
 add('kursi_rebah',P('M-56 0L-25 -77M48 0L15 -73','none',wood,6)+P('M-59 -129L-24 -54H38L72 -28','none',blue,24)+P('M-45 -131L-18 -70M-21 -68H35M35 -67L63 -44','none','#a4d2dd',7)+P('M-38 -88H28','none',wood,6));
-add('sofa_sudut',feet(174,-19)+B(-94,-72,188,54,green)+B(-84,-119,166,56,green)+R(-86,-74,101,35,'#a2cbaa',7)+R(20,-74,67,58,'#a2cbaa',7)+R(-99,-84,17,66,green,6)+R(81,-88,18,71,green,6)+P('M17 -63V-20','none',ink,2));
+add('sofa_sudut',feet(174,-19)+B(-94,-72,188,54,green)+B(-84,-119,166,56,green)+softCushion(R(-86,-74,101,35,'#a2cbaa',7))+softCushion(R(20,-74,67,58,'#a2cbaa',7))+R(-99,-84,17,66,green,6)+R(81,-88,18,71,green,6)+P('M17 -63V-20','none',ink,2));
 add('meja_televisi',feet(163,-12)+B(-88,-60,176,48,wood)+R(-95,-68,190,9,wood,3)+R(-76,-49,68,28,ink,3)+R(1,-49,74,28,'#cba77e',3)+R(26,-39,24,5,ink,2));
 add('ranjang_lipat',P('M-67 0L49 -66M67 0L-49 -66','none',steel,6)+R(-88,-85,176,23,steel,4)+R(-81,-99,162,18,blue,5)+R(-72,-112,43,13,white,4)+P('M-88 -86V-115M88 -86V-107','none',steel,5));
 add('lemari_besi',feet(120,-11)+B(-64,-194,128,183,steel)+R(-55,-184,110,162,'#bdcbd1',4)+P('M0 -183V-23','none',ink,2)+vent(-44,-166,28,3)+vent(16,-166,28,3)+R(-17,-117,5,29,ink,2)+R(12,-117,5,29,ink,2));
@@ -5937,7 +5937,7 @@ add('meja_permainan_keluarga',feet(169,-77)+R(-95,-91,190,15,wood,4)+R(-56,-107,
 add('rak_board_game',feet(120,-11)+B(-67,-190,134,179,wood)+R(-58,-180,116,158,white,3)+[-133,-81,-29].map(function(y,i){return R(-59,y,118,7,wood)+R(-48,y-36,96,16,[red,blue,green][i],2)+R(-39,y-18,86,15,[gold,purple,red][i],2)+P('M-30 '+(y-27)+'H27','none',white,2)}).join(''));
 add('tempat_tidur_futon',R(-94,-20,188,20,wood,4)+R(-88,-44,176,27,white,8)+R(-83,-49,167,20,blue,6)+R(-77,-65,53,20,white,7)+P('M-84 -31H81','none','#acd3df',3)+P('M-71 -40V-24M-42 -40V-24','none',white,2));
 add('lemari_rotan',feet(126,-10)+B(-68,-193,136,183,wood)+R(-59,-183,118,162,'#d4b789',4)+[-41,-20,0,20,41].map(function(x){return P('M'+x+' -178V-26','none',wood,2)}).join('')+[-161,-137,-113,-89,-65,-41].map(function(y){return P('M-54 '+y+'H54','none',wood,2)}).join('')+P('M0 -181V-24','none',ink,3)+C(-12,-98,4,ink)+C(12,-98,4,ink));
-add('sofa_rotan',feet(177,-23)+P('M-89 -26V-104Q0 -163 89 -104V-26','none',wood,10)+P('M-70 -112V-49M-47 -126V-49M-24 -134V-49M0 -137V-49M24 -134V-49M47 -126V-49M70 -112V-49','none',wood,3)+R(-78,-63,156,35,blue,8)+R(-68,-111,66,52,blue,9)+R(2,-111,66,52,blue,9)+P('M-91 -73H-63M63 -73H91M-82 -23H82','none',wood,10));
+add('sofa_rotan',feet(177,-23)+P('M-89 -26V-104Q0 -163 89 -104V-26','none',wood,10)+P('M-70 -112V-49M-47 -126V-49M-24 -134V-49M0 -137V-49M24 -134V-49M47 -126V-49M70 -112V-49','none',wood,3)+softCushion(R(-78,-63,156,35,blue,8))+R(-68,-111,66,52,blue,9)+R(2,-111,66,52,blue,9)+P('M-91 -73H-63M63 -73H91M-82 -23H82','none',wood,10));
 add('meja_rotan',feet(120,-37)+E(0,-58,77,14,wood)+E(0,-62,75,14,'#d7bd90')+P('M-59 -65H59M-62 -56H62M-39 -72V-52M-13 -75V-49M13 -75V-49M39 -72V-52','none',wood,2)+P('M-53 -25H53','none',wood,5));
 // Healthcare, therapy, and examination (10).
 add('mesin_endoskopi',W(-43,-5,5)+W(43,-5,5)+B(-53,-137,106,127,white)+R(-43,-126,86,50,steel,4)+R(-34,-116,45,30,ink,3)+C(28,-102,8,blue)+R(-43,-63,86,37,'#b4d6df',3)+P('M-34 -48H34','none',steel,3)+P('M0 -137V-159','none',steel,7)+B(-47,-213,94,61,ink)+R(-39,-205,78,45,blue,3)+E(0,-182,17,12,'#d3ab99')+P('M51 -104Q93 -135 83 -74Q70 -42 92 -17','none',ink,4));
@@ -7050,7 +7050,7 @@ function bouquet(x,y,k,pink){var s=P('M'+x+' '+y+'v-'+(72*k),'none','#62895c',3*
 function crate(x,y,w,h,c){return R(x,y,w,h,c||wood,3)+slats(x+3,y+3,w-6,h-6,5,c||wood)+P('M'+(x+3)+' '+(y+h*.45)+'h'+(w-6),'none',darkWood,3)+detail('M'+(x+7)+' '+(y+7)+'l'+(w-14)+' '+(h-14))}
 function packageBox(x,y,w,h){return R(x,y,w,h,'#c9ab7d',2)+R(x+w*.4,y,w*.17,h,'#e7d5b0')+detail('M'+x+' '+(y+h*.25)+'h'+w)+R(x+4,y+h*.4,w*.25,h*.3,white)+detail('M'+(x+6)+' '+(y+h*.5)+'h'+w*.17,ink)}
 function add(id,s,h,kind,profile){if(OD[id]||OBA[id])throw Error('Duplicate detailed object '+id);OD12[id]={fy:0,sw:0,s:'<g stroke="'+ink+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+s+'</g>'};OD[id]=OD12[id];OBJECT_SIZE_PROFILES[id]=['h',h,kind];if(profile)FURNITURE_PROFILES[id]=profile}
-add('sofa_kain_dua_bantal',shadow(106)+feet(202,-20)+R(-104,-89,208,67,'#90aaa0',11)+R(-91,-126,182,58,'#9ab5a9',14)+R(-88,-76,85,25,'#abc2b4',8)+R(3,-76,85,25,'#abc2b4',8)+R(-111,-91,25,61,'#7e9e94',10)+R(86,-91,25,61,'#7e9e94',10)+R(-75,-107,40,36,'#d6bd8d',6)+R(35,-107,40,36,'#be8f7f',6)+detail('M-66 -101l22 24M44 -101l22 24M-77 -45H77M0 -74V-54','#dfe8d7'),115,'seating-fit',{role:'seat',surfaceY:-67,slots:2});
+add('sofa_kain_dua_bantal',shadow(106)+feet(202,-20)+R(-104,-89,208,67,'#90aaa0',11)+R(-91,-126,182,58,'#9ab5a9',14)+softCushion(R(-88,-76,85,25,'#abc2b4',8))+softCushion(R(3,-76,85,25,'#abc2b4',8))+R(-111,-91,25,61,'#7e9e94',10)+R(86,-91,25,61,'#7e9e94',10)+R(-75,-107,40,36,'#d6bd8d',6)+R(35,-107,40,36,'#be8f7f',6)+detail('M-66 -101l22 24M44 -101l22 24M-77 -45H77M0 -74V-54','#dfe8d7'),115,'seating-fit',{role:'seat',surfaceY:-67,slots:2});
 add('kursi_rotan_berbantal',shadow(58)+P('M-43 -5L-38 -63M43 -5L38 -63M-40 -20H40','none',darkWood,7)+P('M-49 -55Q-66 -100 -37 -130Q0 -155 37 -130Q66 -100 49 -55Z','#c5ac7f')+[-33,-20,-7,7,20,33].map(function(x){return P('M'+x+' -123Q'+x*.8+' -89 '+x*.7+' -59','none',darkWood,1)}).join('')+P('M-47 -104H47M-51 -87H51','none',darkWood,1)+R(-45,-66,90,18,'#a6b8a4',10)+P('M-55 -81L-48 -52M55 -81L48 -52','none',wood,6)+E(0,-3,48,3,darkWood),120,'seating-fit',{role:'seat',surfaceY:-57,slots:1});
 add('meja_lesehan_kayu',shadow(105)+feet(203,-48)+R(-107,-59,214,13,wood,5)+R(-98,-45,196,8,darkWood)+detail('M-94 -54H-20M-9 -54H81M-83 -37V-10M83 -37V-10'),55,'table',{role:'table',surfaceY:-59});
 add('lemari_tv_rumahan',shadow(105)+feet(208,-14)+R(-107,-103,214,89,wood,5)+R(-99,-95,90,69,'#906c50',3)+R(1,-95,97,69,'#d3b18a',3)+R(-84,-77,58,35,'#354454',4)+R(-76,-70,42,6,blue,2)+P('M46 -94V-26','none',darkWood,2)+R(28,-65,6,18,ink,2)+R(58,-65,6,18,ink,2)+detail('M-97 -20H97M-92 -99H-37'),125,'storage',{role:'obstacle'});
@@ -7253,7 +7253,7 @@ function bench(w,seatY,backY,c){return shadow(w/2)+feet(w-8,seatY)+R(-w/2,seatY-
 function shelfRack(w,h,n,content){return shadow(w/2)+feet(w,-13)+R(-w/2,-h,w,h-13,wood,3)+R(-w/2+6,-h+7,w-12,h-27,pale,2)+Array.from({length:n},(_,i)=>R(-w/2+4,-h+(h-22)*(i+1)/(n+1),w-8,5,wood)).join('')+(content||'')}
 function cupAt(x,y,c){return R(x-9,y-25,18,25,c||pale,5)+E(x,y-24,7,2,'#8d7155')+P('M'+(x+8)+' '+(y-19)+'q12 -2 10 8q-1 7 -10 4','none',c||pale,2.5)}
 section('Perabot rumah');
-add('sofa_satu_dudukan_lengan_kayu',shadow(67)+feet(132,-18)+R(-62,-102,124,80,'#9fb6a6',13)+R(-53,-74,106,28,'#b8cbb8',8)+R(-52,-134,104,65,'#a6bfae',15)+P('M-68 -24V-91H-49M68 -24V-91H49','none',wood,10)+detail('M-43 -126H43M-43 -53H44','#e8eddd')+R(-28,-115,56,35,'#d4bb8b',6),120,'seating-fit',{role:'seat',surfaceY:-59,slots:1});
+add('sofa_satu_dudukan_lengan_kayu',shadow(67)+feet(132,-18)+R(-62,-102,124,80,'#9fb6a6',13)+softCushion(R(-53,-74,106,28,'#b8cbb8',8))+R(-52,-134,104,65,'#a6bfae',15)+P('M-68 -24V-91H-49M68 -24V-91H49','none',wood,10)+detail('M-43 -126H43M-43 -53H44','#e8eddd')+R(-28,-115,56,35,'#d4bb8b',6),120,'seating-fit',{role:'seat',surfaceY:-59,slots:1});
 add('bangku_ujung_ranjang',shadow(104)+feet(208,-51)+R(-108,-64,216,17,'#a4b8a6',8)+R(-106,-47,212,8,wood)+P('M-85 -20H85','none',wood,4)+detail('M-97 -58H95M-76 -39V-8M76 -39V-8'),65,'seating-fit',{role:'seat',surfaceY:-55,slots:2});
 add('kursi_makan_sandaran_anyam',shadow(49)+feet(98,-70)+R(-48,-80,96,15,'#b8a47e',5)+R(-42,-151,7,75,wood)+R(35,-151,7,75,wood)+woven(-37,-146,74,56,'#c7b58b')+P('M-32 -25H32','none',darkWood,4),125,'seating-fit',{role:'seat',surfaceY:-71,slots:1});
 add('kursi_meja_lipat_kecil',shadow(48)+P('M-39 0L34 -66M39 0L-34 -66','none',steel,6)+R(-46,-72,92,14,wood,4)+R(-39,-128,78,31,wood,4)+P('M-33 -98V-65M33 -98V-65','none',steel,4)+detail('M-36 -120H35M-35 -66H35'),100,'seating-fit',{role:'seat',surfaceY:-64,slots:1});
@@ -8902,13 +8902,50 @@ function contact(sc,q,state,t){
 return {callable:callable,pettable:pettable,facing:facing,request:request,pose:pose,point:point,face:face,contact:contact,confirm:confirm,note:petNote};
 })();
 
+function softCushion(shape){return '<g data-soft-cushion="">'+shape+'</g>'}
+
 /* Render-only material responses leave physical roots and contact planes intact. */
 var ObjectResponses=(function(){
 var placed=['kotak_perkakas','kotak_p3k','tumpukan_buku','buku_terbuka'];
 function settle(sc,a,node,q,t){if(placed.indexOf(a.id)<0||!q||q.m!=='meletakkan')return;var art=node._settleArt;if(!art||art.parentNode!==node){art=mk('g',{'data-object-response':'settle-art'});while(node.firstChild)art.appendChild(node.firstChild);node.appendChild(art);node._settleArt=art}
  var span=Math.max(.001,Math.min(1.8,q.stage.duration-q.stage.ready)),at=q.stage.ready+.74*span,window=Math.min(.75,Math.max(0,sc.d-at-.01)),u=window>.2?(t-at)/window:-1,b=a.bounds,theta=0;if(!RM&&u>0&&u<1){var raw=Math.sin(u*Math.PI*2)*Math.sin(u*Math.PI)**2*(1-u)**2*8;theta=clamp(raw,-1.2,1.2)*(LITE?.5:1)}var half=b.width/2,limit=Math.asin(Math.min(1,2/Math.max(.001,half*a.sy)))*180/Math.PI;theta=clamp(theta,-limit,limit);var lift=Math.abs(Math.sin(theta*Math.PI/180))*half,pivot=[b.x+half,b.y+b.height];sa(art,{transform:theta?'translate(0 '+(-lift)+') rotate('+theta+' '+pivot.join(' ')+')':'matrix(1 0 0 1 0 0)','data-response-angle':theta});
 }
-function seat(sc,a,node,t){if(a.legacy||!/^sofa|^ottoman/.test(a.id))return;var group=node._seatPressure;if(!group||group.parentNode!==node){group=mk('g',{'data-object-response':'seat-pressure','pointer-events':'none'},node);node._seatPressure=group}sc.cs.forEach(function(q){var s=q.stage.support,weight=0;if(s&&s.type==='seat'&&s.assetKey===a.key&&s.style==='soft')weight=ex(restProgress(q,t)-.65,.25);else if(q.stage.seatRise&&q.stage.seatRise.support.assetKey===a.key){s=q.stage.seatRise.support;weight=1-ex(t/q.stage.seatRise.duration-.25,.75)}var shape=group.querySelector('[data-pressure-actor="'+q.id+'"]');if(!shape)shape=mk('path',{'data-pressure-actor':q.id,fill:'none',stroke:'#344a43','stroke-width':1.4,'stroke-linecap':'round'},group);var b=a.bounds,rx=Math.min(b.width*.16,20/Math.max(.1,a.sx)),cx=clamp(s?(s.x-a.x)/a.sx:0,b.x+rx,b.x+b.width-rx),cy=clamp(s?(s.y-a.y)/a.sy:a.profile.surfaceY||b.y+b.height*.5,b.y+3,b.y+b.height-4);sa(shape,{d:'M'+(cx-rx)+' '+(cy+1)+'Q'+cx+' '+(cy+3)+' '+(cx+rx)+' '+(cy+1),opacity:weight*.14})})}
+function seat(sc,a,node,t){
+ if(a.legacy||!/^(sofa|ottoman)/.test(a.id))return;
+ var cache=node._seatMaterial;
+ if(!cache||!node.contains(cache.group)){
+  var group=mk('g',{'data-object-response':'seat-pressure','pointer-events':'none'},node);
+  var cushions=Array.from(node.querySelectorAll('[data-soft-cushion]')).map(function(shape){
+   return {shape:shape,bounds:shape.getBBox(),weight:0};
+  });
+  cache=node._seatMaterial={group:group,cushions:cushions};
+ }
+ cache.cushions.forEach(function(cushion){cushion.weight=0});
+ Array.from(cache.group.children).forEach(function(mark){mark.setAttribute('opacity',0)});
+ var b=a.bounds;
+ sc.cs.forEach(function(q){
+  var st=q.stage,rise=st.seatRise,s=st.support||rise&&t<rise.duration&&rise.support;
+  var rig=RC[q.id+(q.v?'F':'')];
+  if(!s||s.assetKey!==a.key||s.style!=='soft'||!rig)return;
+  var weight=seatSurfaceLoad(q,s,viewWorld(rig));
+  if(weight<=.001)return;
+  var rx=Math.min(b.width*.14,21/Math.max(.1,a.sx)),x=(s.x-a.x)/(a.sx*(a.flipX||1)),cx=clamp(x,b.x+rx,b.x+b.width-rx),cy=(s.y-a.y)/a.sy;
+  var closest=null,distance=Infinity;
+  cache.cushions.forEach(function(cushion){
+   var box=cushion.bounds,d=Math.abs(x-clamp(x,box.x,box.x+box.width));
+   if(d<distance){closest=cushion;distance=d}
+  });
+  if(closest)closest.weight=Math.max(closest.weight,weight);
+  var mark=cache.group.querySelector('[data-pressure-actor="'+q.id+'"]');
+  if(!mark)mark=mk('path',{'data-pressure-actor':q.id,fill:'none',stroke:'#344a43','stroke-linecap':'round','stroke-width':1.3},cache.group);
+  var bend=2+weight*3.5;
+  sa(mark,{d:'M'+(cx-rx)+' '+(cy+2)+'Q'+cx+' '+(cy+bend*2)+' '+(cx+rx)+' '+(cy+2),opacity:weight*.27});
+ });
+ cache.cushions.forEach(function(cushion){
+  var box=cushion.bounds,depth=Math.min(6,box.height*.2)*cushion.weight*(RM?.65:1),sy=1-depth/Math.max(1,box.height);
+  sa(cushion.shape,{'data-seat-load':cushion.weight,transform:'matrix(1 0 0 '+sy+' 0 '+(box.y+box.height)*(1-sy)+')'});
+ });
+}
 return {placed:placed,settle:settle,seat:seat};
 })();
 
@@ -9899,15 +9936,76 @@ function bookOtherGrip(q,profile,grip,t){var turn=bookTurnAt(q,t),id=bookMateria
 function rememberPersonalResponses(sc,held){sc.cs.forEach(function(q){if(!PERSONAL_USE.test(q.m)&&! /^(pegang_hp|lihat_hp|duduk_pegang_hp)$/.test(q.m)&&(!PHONE_ACTION.test(q.m)||/menurunkan_hp$/.test(q.m)))return;var state=actorState(sc,q,sc.d,sc.s+sc.d),p=state.heldPlan;if(!p)return;var profile=personalPropProfile(q),grab=(profile.kind==='drink'?profile.grip:p.foreSide>0?profile.right:profile.left).slice(),flip=q.transferVisual?q.transferVisual.flipX||1:q.v?1:state.dir;if(q.transferVisual&&(q.transferVisual.flipX||1)*(q.v?1:state.dir)<0)grab[0]=-grab[0];var exit=personalExitMotion(sc,q,state),content=profile.kind==='phone'?itemPersonalState(q):personalStateAt(q,sc.d),asset=q.carriedAsset?Object.assign({},q.carriedAsset,{personalState:content}):null,visual=Object.assign({},q.transferVisual||{},{type:asset?'asset':'prop',id:asset?asset.id:personalPropId(q),prop:q.p,sx:Math.hypot(p.matrix.a,p.matrix.b)*state.scale,sy:Math.hypot(p.matrix.c,p.matrix.d)*state.scale,flipX:flip,sourceGrip:grab.slice(),angle:exit.angle,workSourceAngle:exit.angle,workSourceTime:sc.s+sc.d,workSourceDuration:exit.duration,workSourceVelocity:exit.velocity,kind:profile.handle?'handle':profile.kind==='drink'?'glass':profile.kind==='phone'?'phone':'book',phoneCarry:false,personalState:content});held[q.id]={prop:q.p,asset:asset,visual:visual,grip:grab}})}
 function polygonArea(p){var area=0;p.forEach(function(v,i){var w=p[(i+1)%p.length];area+=v[0]*w[1]-v[1]*w[0]});return Math.abs(area)/2}
 function halfPlane(p,nx,ny,k){var out=[];p.forEach(function(a,i){var b=p[(i+1)%p.length],da=nx*a[0]+ny*a[1]-k,db=nx*b[0]+ny*b[1]-k;if(da>=0)out.push(a);if((da>=0)!==(db>=0)){var t=da/(da-db);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}});return out}
-function liquidPolygon(points,remaining,m){var nx=m.b,ny=m.d,length=Math.hypot(nx,ny)||1;nx/=length;ny/=length;var values=points.map(function(p){return nx*p[0]+ny*p[1]}),lo=Math.min.apply(null,values)-.001,hi=Math.max.apply(null,values)+.001,total=polygonArea(points);for(var i=0;i<30;i++){var k=(lo+hi)/2,area=polygonArea(halfPlane(points,nx,ny,k));if(area>total*remaining)lo=k;else hi=k}return {points:remaining<1e-8?[]:halfPlane(points,nx,ny,(lo+hi)/2),normal:[nx,ny]}}
+function liquidPolygon(points,remaining,m,motion){var nx=m.b*Math.cos(motion)+m.a*Math.sin(motion),ny=m.d*Math.cos(motion)+m.c*Math.sin(motion),length=Math.hypot(nx,ny)||1;nx/=length;ny/=length;var values=points.map(function(p){return nx*p[0]+ny*p[1]}),lo=Math.min.apply(null,values)-.001,hi=Math.max.apply(null,values)+.001,total=polygonArea(points);for(var i=0;i<30;i++){var k=(lo+hi)/2,area=polygonArea(halfPlane(points,nx,ny,k));if(area>total*remaining)lo=k;else hi=k}return {points:remaining<1e-8?[]:halfPlane(points,nx,ny,(lo+hi)/2),normal:[nx,ny]}}
 function ellipsePolygon(cx,cy,rx,ry){var p=[];for(var i=0;i<32;i++){var a=i*Math.PI/16;p.push([cx+Math.cos(a)*rx,cy+Math.sin(a)*ry])}return p}
 var LIQUID_MATERIALS={gelas:{polygon:[[-3,-12.7],[3.8,-12.7],[3.8,-1.7],[-3,-1.7]],color:'#3f88b4',remove:'#7fb6e0'},botol_air:{polygon:[[-4,-22],[5.8,-22],[5.8,2],[-4,2]],color:'#7db9db',body:true},botol:{polygon:[[-3,-24],[5,-24],[5,2],[-3,2]],color:'#438ec6',body:true},es_teh:{polygon:[[-6,-20],[8,-20],[6,3],[-4,3]],color:'#d6973b',body:true},kopi:{polygon:ellipsePolygon(1,-18,7.4,2),color:'#96603a',opaque:true},teh_cangkir:{polygon:ellipsePolygon(1,-14,8.3,2),color:'#c98b3b',opaque:true},kopi_besar:{polygon:ellipsePolygon(0,-120,46,8),color:'#96603a',opaque:true}};
+var materialClipSerial=0;
 var BOOK_WINDOWS={buku:[2,-10,11,8],buku_baca:[-7,-26,14,35],buku_baca_d:[-20,-33,40,4],buku_terbuka:[-84,-116,168,106]};
 function materialRoot(node){var first=node.querySelector('path,rect,ellipse:not([data-table-contact])');return first&&first.parentNode}
-function materialCache(node,id){var cache=node._personalMaterial;if(cache&&cache.id===id&&node.contains(cache.root))return cache;var root=materialRoot(node);if(!root)return null;cache=node._personalMaterial={id:id,root:root};var liquid=LIQUID_MATERIALS[id];if(liquid){var children=Array.from(root.children),body=children.find(function(n){return /^(path|rect)$/.test(n.tagName)});if(liquid.body&&body)sa(body,{fill:'#dcebf0','fill-opacity':.7});if(liquid.remove)children.forEach(function(n){if(n.getAttribute('fill')===liquid.remove)sa(n,{opacity:0})});if(liquid.opaque)children.forEach(function(n){if(n.tagName==='ellipse'&&Number(n.getAttribute('cy'))<0){sa(n,{fill:'#342b25'});cache.rim=n}});cache.layer=mk('g',{'data-liquid-response':id,stroke:'none'},root);if(cache.rim)root.insertBefore(cache.layer,cache.rim.nextSibling);else if(body)root.insertBefore(cache.layer,body.nextSibling);cache.fill=mk('polygon',{fill:liquid.color,'fill-opacity':.9},cache.layer);cache.surface=mk('path',{fill:'none',stroke:'#e1f3ee','stroke-width':id==='kopi_besar'?1.5:.45},cache.layer);cache.ice=Array.from(root.querySelectorAll('rect')).filter(function(n){return id==='es_teh'&&/^(#fff|#d0edf2)$/.test(n.getAttribute('fill')||'')});}
- if(BOOK_WINDOWS[id]){cache.layer=mk('g',{'data-book-response':id,stroke:'none'},root);cache.leaf=mk('polygon',{fill:'#fff9df',stroke:'#aab2ad','stroke-width':id==='buku_terbuka'?1:.45,'stroke-linejoin':'round'},cache.layer);cache.fold=mk('path',{fill:'none',stroke:'#bdc7c0','stroke-width':id==='buku_terbuka'?1:.35},cache.layer);cache.numbers=Array.from(root.querySelectorAll('text')).filter(function(n){return id==='buku_terbuka'&&/^[12]$/.test(n.textContent)});}return cache}
-function renderItemMaterial(node,id,content,turn){if(!LIQUID_MATERIALS[id]&&!BOOK_WINDOWS[id])return;var cache=materialCache(node,id);if(!cache)return;content=Object.assign({consumed:0,page:0},content||{});if(LIQUID_MATERIALS[id]){var config=LIQUID_MATERIALS[id],m=cache.root.getCTM()||{b:0,d:1},remaining=1-clamp(content.consumed,0,1),shape=liquidPolygon(config.polygon,remaining,m);sa(cache.layer,{'data-remaining':remaining,'data-gravity':shape.normal.join(' ')});sa(cache.fill,{points:shape.points.length?shape.points.map(function(p){return p.join(' ')}).join(' '):Array(3).fill(config.polygon[0].join(' ')).join(' '),opacity:remaining>0?1:0});var edge=[],level=Math.min.apply(null,shape.points.map(function(p){return shape.normal[0]*p[0]+shape.normal[1]*p[1]}));shape.points.forEach(function(p,i){var q=shape.points[(i+1)%shape.points.length];if(Math.abs(shape.normal[0]*p[0]+shape.normal[1]*p[1]-level)<1e-5&&Math.abs(shape.normal[0]*q[0]+shape.normal[1]*q[1]-level)<1e-5)edge=[p,q]});sa(cache.surface,{d:remaining>0&&edge.length?'M'+edge[0].join(' ')+'L'+edge[1].join(' '):''});cache.ice.forEach(function(n){sa(n,{transform:'translate(0 '+(content.consumed*10)+')'})});}
- else{var active=turn&&turn.weight>.001,leaf=bookLeaf(id,turn?turn.progress:0),win=BOOK_WINDOWS[id],poly=leaf.points;poly=halfPlane(poly,1,0,win[0]);poly=halfPlane(poly,-1,0,-win[0]-win[2]);poly=halfPlane(poly,0,1,win[1]);poly=halfPlane(poly,0,-1,-win[1]-win[3]);sa(cache.layer,{'data-page':content.page,'data-turn':active?turn.progress:0});sa(cache.leaf,{points:active&&poly.length>=3?poly.map(function(p){return p.join(' ')}).join(' '):Array(3).fill(win[0]+' '+win[1]).join(' '),opacity:active?1:0});sa(cache.fold,{d:active&&poly.length?'M'+poly[0].join(' ')+'L'+poly[poly.length-1].join(' '):''});cache.numbers.forEach(function(n,i){n.textContent=String(content.page*2+i+1)})}}
+function materialCache(node,id){var cache=node._personalMaterial;if(cache&&cache.id===id&&node.contains(cache.root))return cache;var root=materialRoot(node);if(!root)return null;cache=node._personalMaterial={id:id,root:root};var liquid=LIQUID_MATERIALS[id];if(liquid){var children=Array.from(root.children),body=children.find(function(n){return /^(path|rect)$/.test(n.tagName)});if(liquid.body&&body)sa(body,{fill:'#dcebf0','fill-opacity':.7});if(liquid.remove)children.forEach(function(n){if(n.getAttribute('fill')===liquid.remove)sa(n,{opacity:0})});if(liquid.opaque)children.forEach(function(n){if(n.tagName==='ellipse'&&Number(n.getAttribute('cy'))<0){sa(n,{fill:'#342b25'});cache.rim=n}});cache.layer=mk('g',{'data-liquid-response':id,stroke:'none'},root);if(cache.rim)root.insertBefore(cache.layer,cache.rim.nextSibling);else if(body)root.insertBefore(cache.layer,body.nextSibling);cache.fill=mk('polygon',{fill:liquid.color,'fill-opacity':.9},cache.layer);cache.surface=mk('path',{fill:'none',stroke:'#e1f3ee','stroke-width':id==='kopi_besar'?1.5:.45},cache.layer);if(liquid.opaque){
+ var key='liquid-window-'+(++materialClipSerial),clip=mk('clipPath',{id:key,clipPathUnits:'userSpaceOnUse'},cache.layer);
+ cache.rippleWindow=mk('polygon',{},clip);
+ cache.ripple=mk('path',{'data-liquid-ripple':'','clip-path':'url(#'+key+')',fill:'none',stroke:'#f1ca9a','stroke-linecap':'round','stroke-width':id==='kopi_besar'?1.8:.45,opacity:0},cache.layer);
+ }cache.ice=Array.from(root.querySelectorAll('rect')).filter(function(n){return id==='es_teh'&&/^(#fff|#d0edf2)$/.test(n.getAttribute('fill')||'')});}
+ if(BOOK_WINDOWS[id]){
+  var bounds=BOOK_WINDOWS[id],key='book-window-'+(++materialClipSerial);
+  cache.layer=mk('g',{'data-book-response':id,stroke:'none','clip-path':'url(#'+key+')'},root);
+  var clip=mk('clipPath',{id:key,clipPathUnits:'userSpaceOnUse'},cache.layer);
+  mk('rect',{x:bounds[0],y:bounds[1],width:bounds[2],height:bounds[3]},clip);
+  cache.leaf=mk('path',{'data-turning-page':'',fill:'#fff9df',stroke:'#aab2ad','stroke-width':id==='buku_terbuka'?1:.45,'stroke-linejoin':'round'},cache.layer);
+  cache.fold=mk('path',{fill:'none',stroke:'#bdc7c0','stroke-width':id==='buku_terbuka'?1:.35},cache.layer);
+  cache.numbers=Array.from(root.querySelectorAll('text')).filter(function(n){return id==='buku_terbuka'&&/^[12]$/.test(n.textContent)});
+ }
+ return cache;
+}
+function cupSurfaceResponse(q,t){
+ if(RM||!q||!tableItemAction(q))return 0;
+ var st=q.stage,taking=q.m==='mengambil',span=Math.min(1.8,st.duration-st.ready);
+ var elapsed=t-st.ready-span*(taking?TABLE_CONTACT.grasp:TABLE_CONTACT.touchdown);
+ if(elapsed<=0||elapsed>=1.2)return 0;
+ return (taking?1:-.72)*Math.sin(elapsed*11.5)*Math.exp(-elapsed*3.7)*(1-smoothUnit((elapsed-.86)/.34));
+}
+function paintLiquidMaterial(cache,config,content,motion){
+ var m=cache.root.getCTM()||new DOMMatrix(),remaining=1-clamp(content.consumed,0,1);
+ var shape=liquidPolygon(config.polygon,remaining,m,motion*.16),points=shape.points;
+ var outline=points.map(function(p){return p.join(' ')}).join(' ');
+ sa(cache.layer,{'data-remaining':remaining,'data-gravity':shape.normal.join(' '),'data-surface-motion':motion});
+ sa(cache.fill,{points:outline,opacity:remaining>0?1:0});
+ var edge=[],level=Math.min.apply(null,points.map(function(p){return shape.normal[0]*p[0]+shape.normal[1]*p[1]}));
+ points.forEach(function(p,i){
+  var q=points[(i+1)%points.length];
+  if(Math.abs(shape.normal[0]*p[0]+shape.normal[1]*p[1]-level)<1e-5&&Math.abs(shape.normal[0]*q[0]+shape.normal[1]*q[1]-level)<1e-5)edge=[p,q];
+ });
+ sa(cache.surface,{d:edge.length?'M'+edge[0].join(' ')+'L'+edge[1].join(' '):''});
+ if(cache.ripple){
+  sa(cache.rippleWindow,{points:outline});
+  var x=config.polygon[0][0],y=config.polygon[0][1],radius=x-config.polygon[16][0],depth=config.polygon[8][1]-y,center=x-radius*.5;
+  var wave=depth*motion;
+  var chord=[center-radius*.29,center+radius*.29],offset=depth*.34*(1-remaining);
+  sa(cache.ripple,{d:'M'+chord[0]+' '+(y+offset+wave*.28)+'Q'+center+' '+(y+offset-wave*.8)+' '+chord[1]+' '+(y+offset-wave*.12),
+   opacity:Math.abs(motion)*smoothUnit((remaining-.62)/.31)*.84});
+ }
+ cache.ice.forEach(function(n){sa(n,{transform:'translate(0 '+(content.consumed*10)+')'})});
+}
+function paintBookMaterial(cache,id,content,turn){
+ var active=turn&&turn.weight>.001,u=active?turn.progress:0,leaf=bookLeaf(id,u);
+ var a=leaf.points[0],b=leaf.points[1],c=leaf.points[2],d=leaf.points[3],height=Math.abs(d[1]-a[1]);
+ var curve=RM?0:Math.sin(Math.PI*u),bow=curve*Math.min(height*.22,9);
+ var top=[(a[0]+b[0])/2,(a[1]+b[1])/2-bow],bottom=[(c[0]+d[0])/2,(c[1]+d[1])/2-bow*.6];
+ sa(cache.layer,{'data-page':content.page,'data-turn':u,'data-page-curl':bow});
+ sa(cache.leaf,{d:active?'M'+a.join(' ')+'Q'+top.join(' ')+' '+b.join(' ')+'L'+c.join(' ')+'Q'+bottom.join(' ')+' '+d.join(' ')+'Z':'',
+  fill:viewColor('#fff9df','#ddcfab',curve*.38)});
+ sa(cache.fold,{d:active?'M'+a.join(' ')+'L'+d.join(' '):''});
+ cache.numbers.forEach(function(n,i){n.textContent=String(content.page*2+i+1)});
+}
+function renderItemMaterial(node,id,content,turn,motion){
+ if(!LIQUID_MATERIALS[id]&&!BOOK_WINDOWS[id])return;
+ var cache=materialCache(node,id);
+ if(!cache)return;
+ content=Object.assign({consumed:0,page:0},content||{});
+ if(LIQUID_MATERIALS[id])paintLiquidMaterial(cache,LIQUID_MATERIALS[id],content,motion||0);
+ else paintBookMaterial(cache,id,content,turn);
+}
 function renderPropHighlights(node,world){
  Array.from(node.querySelectorAll('[data-specular]')).forEach(function(mark){
   var ctm=mark.getCTM();if(!ctm)return;
@@ -9925,7 +10023,7 @@ function renderPersonalMaterials(sc,t){
  Object.values(RC).forEach(function(R){
   var q=R.renderSpec,state=R.renderState;if(!q||!state||R.g.style.display==='none'||!q.p)return;
   var age=clamp(sc.s+t-q.stage.sceneStart,0,q.stage.duration),id=q.carriedAsset?q.carriedAsset.id:personalPropId(q);
-  renderItemMaterial(R.pr,id,personalStateAt(q,age),state.heldPlan&&state.heldPlan.pageTurn);
+  renderItemMaterial(R.pr,id,personalStateAt(q,age),state.heldPlan&&state.heldPlan.pageTurn,LIQUID_MATERIALS[id]?cupSurfaceResponse(q,age):0);
   renderPropHighlights(R.pr,world);
  });
  (sc.handovers||[]).forEach(function(h,i){
@@ -9939,7 +10037,7 @@ function renderPersonalMaterials(sc,t){
   if(!node)return;
   if(LIQUID_MATERIALS[material]||BOOK_WINDOWS[material]){
    var memory=sc.assetInitial[a.key]||{},work=sc.assetActions.find(function(q){return q.stage.assetTarget.key===a.key&&q.m==='meletakkan'});
-   renderItemMaterial(node,material,work?itemPersonalState(work):memory.personalState,null);
+   renderItemMaterial(node,material,work?itemPersonalState(work):memory.personalState,null,LIQUID_MATERIALS[material]?cupSurfaceResponse(work,t):0);
   }
   renderPropHighlights(node,world);
  });
@@ -14010,6 +14108,10 @@ function restContacts(q,state,t){
 function seatFloor(sc,q,state){var floor=BG[sc.bg].g+state.groundDepth,s=state.support;if(s&&s.type==='seat'&&s.asset)return floor+((s.groundY===undefined?BG[sc.bg].g:s.groundY)-BG[sc.bg].g)*ex(restProgress(q,state.seatClock||0),.65);var origin=q.stage&&q.stage.seatOrigin;if(origin&&origin.groundY!==undefined&&q.stage.seatRise){var span=q.stage.seatRise.duration*.28;return floor+(origin.groundY-BG[sc.bg].g)*(1-ex(state.seatClock||0,span))}return floor}
 function seatModel(q){var s=q.stage.support;return s&&s.type==='seat'&&s.asset?s:null}
 function seatRadius(q){var c=CH[q.id],bw=characterBodyWidth(c),radius=(isCartoonStyle()?23:15)*bw*(q.v?1:.7);return Math.max(radius,q.v?18:12)+(OUT?2:0)}
+function seatSurfaceLoad(q,seat,matrix){
+ var scale=Math.max(.001,Math.abs(matrix.d)),gap=Math.abs(seat.y-matrix.f-seatRadius(q)*scale);
+ return 1-smoothUnit((gap-1.5*scale)/(8*scale));
+}
 function bindSeatModels(sc){sc.cs.forEach(function(q){var st=q.stage,s=st.support,old=st.previous;if(s&&s.type==='seat'){var a=sc.assets.find(function(a){return a.key===s.assetKey})||sc.assets.find(function(a){return a.legacy&&a.profile.role==='seat'});if(a){s.asset=a;s.style=/^sofa|ottoman/.test(a.id)?'soft':a.id==='kursi_kantor'?'office':'bench';s.table=sc.assets.filter(function(p){return p.profile.role==='table'&&p.grounded&&Math.abs(p.x-s.x)<150&&p.y+p.profile.surfaceY*p.sy<s.y+5&&p.y+p.profile.surfaceY*p.sy>s.y-100}).sort(function(a,b){return Math.abs(a.x-s.x)-Math.abs(b.x-s.x)})[0]}}if(old&&s&&s.type==='seat'&&seatModel(old)&&old.v===q.v&&old.stage.dir===st.dir&&old.stage.support.assetKey===s.assetKey&&restProgress(old,old.stage.duration)>.98)st.seatShift={fromX:old.stage.support.x,duration:Math.max(.001,Math.min(.65,sc.d*.45))};if(old&&!s&&((!q.a||/^(berbalik|hadap_kiri|hadap_kanan)$/.test(q.a))&&/^(bangun|berdiri|diam|jongkok)$/.test(q.m)||isLocomotion(q))&&seatModel(old)){st.seatRise={from:old,support:old.stage.support,duration:Math.max(.001,Math.min(sc.d*.6,.95*(CH[q.id].badan==='tua'?1.2:CH[q.id].badan==='anak'?.9:1)))};st.seatRise.support=Object.assign({},old.stage.support,{table:old.stage.support.table&&sc.assets.find(function(a){return a.key===old.stage.support.table.key})});st.seatOrigin=old.stage.support}else if(old&&!s&&old.stage.seatOrigin&&Math.abs(st.x0-old.stage.seatOrigin.asset.x)<old.stage.seatOrigin.asset.bounds.width*old.stage.seatOrigin.asset.sx/2+45)st.seatOrigin=old.stage.seatOrigin})}
 function seatBracePhase(q,t){var st=q.stage;if(st.seatRise)return ex(t/st.seatRise.duration,.2)*(1-ex(t/st.seatRise.duration-.45,.3));var u=restProgress(q,t);return ex(u-.2,.2)*(1-ex(u-.65,.25))}
 function applySeatWeightShift(q,P,t){
@@ -14707,8 +14809,7 @@ function finishActorVisuals(q,R,sc,t,state,zoom,headMotion,A){
   if(seat&&(seat.type!=='seat'||!Number.isFinite(seat.y)))seat=null;
   if(seat&&!r.seatContact)r.seatContact=mk('ellipse',{'data-seat-contact':'',fill:'url(#contact-soft)',rx:21,ry:3.3},r.contactShadows);
   if(r.seatContact){
-   var seatScale=Math.abs(matrix.d),gap=seat?Math.abs(seat.y-matrix.f-seatRadius(q)*seatScale):Infinity;
-   var weight=1-smoothUnit((gap-1.5*seatScale)/(8*seatScale));
+   var seatScale=Math.abs(matrix.d),weight=seat?seatSurfaceLoad(q,seat,matrix):0;
    var a=seat&&seat.asset,half=a?Math.min(21,a.bounds.width*a.sx/(2*seatScale)):21;
    sa(r.seatContact,{cx:0,cy:seat?(seat.y-matrix.f)/matrix.d+.7:0,rx:half,ry:2.2+(1-weight)*1.1,opacity:weight*.82});
   }
@@ -15624,13 +15725,14 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:325,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:328,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
   shotLighting:{version:340,automatic:true,rules:['Wajah, tangan, dan pantulan properti mengikuti posisi sumber cahaya di latar. Coba siang untuk cahaya jendela atau malam,lampu_hangat untuk lampu kafe, kamar, dan kantor.','Efek mengikuti frame yang sama di pratinjau dan ekspor. Siluet dan mode Hemat tetap mengikuti pengaturan adegan.']},
   physicalContact:{version:343,automatic:true,rules:['Untuk mengambil benda dari meja, jari mengunci sebelum benda terangkat. Saat meletakkan, benda mencapai permukaan sebelum jari membuka. Bayangan kontak mengikuti jarak dasar benda dari meja.','Bayangan duduk mengikuti jarak pinggul ke kursi. Saat serah-terima HP, jari kedua karakter mengarah ke sisi perangkat yang mereka pegang.']},
   furnitureDepth:{version:346,automatic:true,rules:['Lengan yang menjangkau benda di meja terlihat di atas permukaan. Bibir meja menutup bagian lengan di bawahnya sesuai posisi karakter.','Kursi makan, kursi kantor, kursi lipat, dan kursi bar memakai kedalaman sandaran dan kaki kursi saat karakter berada di antaranya.']},
+  materialMotion:{version:349,automatic:true,rules:['Isi cangkir sedikit bergoyang ketika diangkat atau menyentuh meja. Halaman buku melengkung pada saat dibalik, dan bantalan sofa turun sedikit saat menerima beban.','Kurangi gerakan meredam goyangan cairan dan lengkung halaman. Tekanan bantalan tetap mengikuti posisi duduk.']},
   handArticulation:{version:319,automatic:true,rules:['Jari menutup bertahap saat meraih dan membuka ketika melepas benda. Gelas, buku, dan HP memakai bentuk genggaman masing-masing.','Saat mengetik atau menggulir HP, ibu jari bergerak dari pangkal sampai ke ujung tanpa menggeser titik genggam benda.']},
   pairComposition:{version:322,automatic:true,rules:['Sutradara menjaga kedua karakter terlihat saat gestur ditujukan ke lawan main. Gunakan ke_ID untuk memilih penerima.','Pada dialog dan reaksi, kamera mempertahankan ruang pandang karakter. Bila potret terlalu dekat dengan lawan main di tepi, bingkai menyingkirkan potongan itu atau membuka ke dua karakter.']},
   sceneDepth:{version:325,automatic:true,rules:['Detail lantai, hiasan dinding, dan latar jauh punya kontras berbeda. Pada shot dekat, detail jauh lebih lembut supaya karakter terbaca.','Jejak bayangan meja, kursi, dan pintu mengikuti ukuran serta posisi benda di lantai. Pakai ID dan penempatan benda seperti biasa.']},
