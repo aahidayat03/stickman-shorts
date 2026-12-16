@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V349</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V352</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11843,7 +11843,15 @@ function settleHandoverPlans(sc,held){
  });
 }
 function handoverShoulder(q,state,back){if(q.v){var g=frontSkeleton(q.id,state.P),p=frontPoint(back?[g.x2,g.sy2]:[g.x1,g.sy1],state.P);return {x:state.x+p[0]*state.scale,y:state.y+p[1]*state.scale}}var a=state.P.ph*Math.PI/180;return {x:state.x+state.dir*Math.sin(a)*70*state.scale,y:state.y-(Math.cos(a)*70+(state.P.shrug||0))*state.scale}}
-function handoverClock(sc,h,t){if(h.deferred)return 0;var ready=h.ready===undefined?Math.max(h.giver.stage.ready,h.receiver.stage.ready):h.ready,span=Math.max(.001,Math.min(2.8,sc.d-ready));return clamp((t-ready)/span,0,1)}
+function handoverTiming(sc,h){
+ var ready=h.ready===undefined?Math.max(h.giver.stage.ready,h.receiver.stage.ready):h.ready;
+ return {ready:ready,span:Math.max(.001,Math.min(2.8,sc.d-ready))};
+}
+function handoverClock(sc,h,t){
+ if(h.deferred)return 0;
+ var timing=handoverTiming(sc,h);
+ return clamp((t-timing.ready)/timing.span,0,1);
+}
 function handoverPhases(h,u){
  var take=h.accepted?naturalSwing((u-.49)/.10):0;
  var letGo=h.accepted?naturalSwing((u-.62)/.14):0;
@@ -14925,6 +14933,26 @@ function keepActionInFrame(camera,box,sc){
  return {z:z,x:clamp(camera.x,box.right-152/z,box.left+152/z),
   y:clamp(camera.y,box.bottom-(band.bottom-320)/z,box.top-(band.top-320)/z)};
 }
+/* Give the exchange a shared shot before reframing the recipient's face. */
+function cameraExchange(sc,h,t,box,start,limit,entry,cut){
+ var phase=handoverClock(sc,h,t),timing=handoverTiming(sc,h);
+ var lift=cameraRamp(phase-.18,.28),detail=cameraFitTarget(box,limit*(.76+.24*lift),sc);
+ var contact=keepActionInFrame(blendDialogueCamera(start,detail,entry),box,sc);
+ var reactionStart=timing.ready+timing.span*.78;
+ var canReact=h.accepted&&!h.deferred&&sc.d-reactionStart>=.38;
+ var weight=canReact?(cut?Number(phase>=.94):cameraRamp(t-reactionStart,Math.min(.66,timing.span*.20))):0;
+ if(weight<=0)return Object.assign(contact,{shot:'Serah-terima',focus:h.giver.id,rack:0,cover:box});
+ var q=h.receiver,at=Math.min(sc.d,timing.ready+timing.span*.96);
+ var state=actorState(sc,q,at,sc.s+at),actual=actorState(sc,q,t,sc.s+t);
+ var face=cameraUnion(cameraPortraitBounds(q,state,74),cameraPortraitBounds(q,actual,74));
+ var lead=cameraPortraitLook(q,state,at,h.giver)*14*state.scale;
+ var portrait=cameraPortraitFit(face,sc,3.15,state.head[1],lead),bridge=cameraUnion(box,face);
+ var from=weight<.5?box:bridge,to=weight<.5?bridge:face,w=weight<.5?weight*2:weight*2-1;
+ var cover={left:mixNumber(from.left,to.left,w),right:mixNumber(from.right,to.right,w),
+  top:mixNumber(from.top,to.top,w),bottom:mixNumber(from.bottom,to.bottom,w)};
+ var camera=keepActionInFrame(blendDialogueCamera(contact,portrait,weight),cover,sc);
+ return Object.assign(camera,{shot:weight<.5?'Serah-terima':'Reaksi',focus:weight<.5?h.giver.id:q.id,rack:weight*.7,cover:cover});
+}
 function cameraGestureBounds(q,state){
  var held=q.p?cameraHeldBounds(q,state):null,contact=state.handoverPlan;
  if(contact){var transfer=q.stage.handover,item=transfer.item,box=cameraMappedBox(item.bounds,contact.matrix,7);
@@ -15052,8 +15080,10 @@ function directorShot(sc,t,wide){
   return {camera:gesture.camera,cover:gesture.cover,kind:'Gestur',focus:q.id,amount:0};
  }
  if(!sc.cameraFrame.fixed&&q.stage.handover){
-  var box=cameraHandoverBounds(sc,q.stage.handover,local),contact=cameraFitTarget(box,2.5,sc),progress=blend?cameraRamp(local,blend)*cameraRamp(sc.d-local,blend):1;
-  return {camera:keepActionInFrame(blendDialogueCamera(safeWide,contact,progress),box,sc),kind:'Serah-terima',focus:q.id,amount:0};
+  var progress=blend?cameraRamp(local,blend):1;
+  var h=q.stage.handover,box=cameraHandoverBounds(sc,h,local);
+  var exchange=cameraExchange(sc,h,local,box,safeWide,2.9,progress,RM||spec.cut);
+  return {camera:exchange,cover:exchange.cover,kind:exchange.shot,focus:exchange.focus,amount:exchange.rack};
  }
  if(clock<opening)return {camera:safeWide,kind:'Pembuka',focus:null,amount:0};
  if(active){
@@ -15116,19 +15146,22 @@ function directedCamera(sc,t){
  if(sc.cam==='dekati_objek'){
   var duration=sc.sourceDuration||sc.d,clock=t+(sc.segmentOffset||0),progress=RM||spec.cut?1:cameraRamp(clock,Math.min(2.2,duration*.62)),previous=cameraRoot(sc).previousScene,start=previous&&previous.bg===sc.bg?cameraFor(previous,previous.d):wide;
   if(sc.cameraTarget.type==='handover'){
-   var transfer=sc.handovers[sc.cameraTarget.index],phase=handoverClock(sc,transfer,t),contact=cameraRamp(phase-.12,.28)*cameraRamp(.94-phase,.24);
-   var shot=blendDialogueCamera(start,cameraFitTarget(box,2.8+contact*1.4,sc),progress);
-   return keepActionInFrame(shot,box,sc);
+   return cameraExchange(sc,sc.handovers[sc.cameraTarget.index],t,box,start,4.05,progress,RM||spec.cut);
   }
   return blendDialogueCamera(start,focus,progress);
  }
  if(sc.cam==='makro_objek'){var detail=cameraMacroDetail(sc,sc.cameraTarget,t,spec.detail);return detail?cameraFitTarget(detail,14,sc):wide}if(sc.cam==='fokus_objek')return focus;
- var clock=cameraShotClock(sc,t),reaction=clock.reaction?cameraReaction(sc,t,spec.actor):focus;
+ var clock=cameraShotClock(sc,t);
+ if(sc.cam==='cerita_objek'&&sc.cameraTarget.type==='handover'){
+  var h=sc.handovers[sc.cameraTarget.index];
+  if(!spec.actor||spec.actor===h.receiver.id)return cameraExchange(sc,h,t,box,wide,3.4,clock.style==='cut'?1:cameraRamp(t,.7),clock.style==='cut');
+ }
+ var reaction=clock.reaction?cameraReaction(sc,t,spec.actor):focus;
  if(clock.shots===1)return focus;if(clock.style==='cut')return clock.clock<clock.first?wide:clock.reaction&&clock.clock>=clock.second?reaction:focus;
  var span=Math.min(.9,clock.duration*.16),shot=blendDialogueCamera(wide,focus,cameraRamp(clock.clock-clock.first,span));if(clock.reaction)shot=blendDialogueCamera(shot,reaction,cameraRamp(clock.clock-clock.second,span));return shot;
 }
 function cameraReadout(sc,t,camera){if(!sc||DIRECTED_CAMERAS.indexOf(sc.cam)<0)return '';
- if(sc.cam==='sutradara')return 'Sutradara · '+camera.shot+(camera.focus?' · '+characterName(camera.focus):'');var name=sc.cameraTarget?sc.cameraTarget.id:'belum ada target',spec=sc.cameraSpec;if(sc.cam==='dekati_objek')return sc.cameraTarget?'Mendekati objek · '+(sc.cameraTarget.owner?characterName(sc.cameraTarget.owner)+' · ':'')+name:'Shot luas · pilih barang untuk didekati';if(sc.cam==='establishing_tinggi')return 'Pembuka tinggi · komposisi 2D atas → lokasi';if(sc.cam==='sejajar_mata')return cameraEyeSetup(sc).busy>=cameraEyeSetup(sc).duration-.001?'Sejajar mata · shot lebar menjaga aksi':'Sejajar mata · '+(spec.actor?[spec.actor,spec.peer].filter(Boolean).map(characterName).join(' & '):'percakapan bersama');if(sc.cam==='makro_objek')return sc.cameraTarget?'Makro · '+name+(spec.detail&&spec.detail!=='utuh'?' · '+spec.detail:''):'Shot luas · pilih objek untuk makro';if(sc.cam==='luas')return 'Shot luas · mengenalkan tempat';if(sc.cam==='fokus_objek')return 'Fokus objek · '+name;if(sc.cam==='reaksi')return 'Reaksi · '+characterName(spec.actor||sc.cs[0].id);if(!sc.cameraTarget)return 'Shot luas · pilih objek penting di kolom objek';var c=cameraShotClock(sc,t);if(c.shots===1)return 'Shot 1/1 · objek '+name;var step=c.clock<c.first?1:c.reaction&&c.clock>=c.second?3:2;return 'Shot '+step+'/'+(c.reaction?3:2)+' · '+(step===1?'tempat':step===2?'objek '+name:'reaksi '+characterName(spec.actor||sc.cs[0].id))}
+ if(sc.cam==='sutradara')return 'Sutradara · '+camera.shot+(camera.focus?' · '+characterName(camera.focus):'');if(camera.shot==='Reaksi'&&camera.focus)return 'Reaksi · '+characterName(camera.focus);var name=sc.cameraTarget?sc.cameraTarget.id:'belum ada target',spec=sc.cameraSpec;if(sc.cam==='dekati_objek')return sc.cameraTarget?'Mendekati objek · '+(sc.cameraTarget.owner?characterName(sc.cameraTarget.owner)+' · ':'')+name:'Shot luas · pilih barang untuk didekati';if(sc.cam==='establishing_tinggi')return 'Pembuka tinggi · komposisi 2D atas → lokasi';if(sc.cam==='sejajar_mata')return cameraEyeSetup(sc).busy>=cameraEyeSetup(sc).duration-.001?'Sejajar mata · shot lebar menjaga aksi':'Sejajar mata · '+(spec.actor?[spec.actor,spec.peer].filter(Boolean).map(characterName).join(' & '):'percakapan bersama');if(sc.cam==='makro_objek')return sc.cameraTarget?'Makro · '+name+(spec.detail&&spec.detail!=='utuh'?' · '+spec.detail:''):'Shot luas · pilih objek untuk makro';if(sc.cam==='luas')return 'Shot luas · mengenalkan tempat';if(sc.cam==='fokus_objek')return 'Fokus objek · '+name;if(sc.cam==='reaksi')return 'Reaksi · '+characterName(spec.actor||sc.cs[0].id);if(!sc.cameraTarget)return 'Shot luas · pilih objek penting di kolom objek';var c=cameraShotClock(sc,t);if(c.shots===1)return 'Shot 1/1 · objek '+name;var step=c.clock<c.first?1:c.reaction&&c.clock>=c.second?3:2;return 'Shot '+step+'/'+(c.reaction?3:2)+' · '+(step===1?'tempat':step===2?'objek '+name:'reaksi '+characterName(spec.actor||sc.cs[0].id))}
 function planCameraFrames(scenes){
  planCameraDirections(scenes);
  var groups=[];scenes.forEach(function(sc,i){
@@ -15725,7 +15758,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:328,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:331,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
@@ -15733,6 +15766,7 @@ function scriptGuide(characters){
   physicalContact:{version:343,automatic:true,rules:['Untuk mengambil benda dari meja, jari mengunci sebelum benda terangkat. Saat meletakkan, benda mencapai permukaan sebelum jari membuka. Bayangan kontak mengikuti jarak dasar benda dari meja.','Bayangan duduk mengikuti jarak pinggul ke kursi. Saat serah-terima HP, jari kedua karakter mengarah ke sisi perangkat yang mereka pegang.']},
   furnitureDepth:{version:346,automatic:true,rules:['Lengan yang menjangkau benda di meja terlihat di atas permukaan. Bibir meja menutup bagian lengan di bawahnya sesuai posisi karakter.','Kursi makan, kursi kantor, kursi lipat, dan kursi bar memakai kedalaman sandaran dan kaki kursi saat karakter berada di antaranya.']},
   materialMotion:{version:349,automatic:true,rules:['Isi cangkir sedikit bergoyang ketika diangkat atau menyentuh meja. Halaman buku melengkung pada saat dibalik, dan bantalan sofa turun sedikit saat menerima beban.','Kurangi gerakan meredam goyangan cairan dan lengkung halaman. Tekanan bantalan tetap mengikuti posisi duduk.']},
+  exchangeFraming:{version:352,automatic:true,rules:['Sutradara, Dekati objek, dan Cerita objek membingkai kedua tangan dan barang saat terjadi serah-terima. Setelah penerima memegang barang, kamera dapat mengikuti reaksinya.','Kamera menjaga area subtitle dan menyesuaikan panjang perpindahan dengan durasi adegan. Pilih halus untuk transisi bertahap.']},
   handArticulation:{version:319,automatic:true,rules:['Jari menutup bertahap saat meraih dan membuka ketika melepas benda. Gelas, buku, dan HP memakai bentuk genggaman masing-masing.','Saat mengetik atau menggulir HP, ibu jari bergerak dari pangkal sampai ke ujung tanpa menggeser titik genggam benda.']},
   pairComposition:{version:322,automatic:true,rules:['Sutradara menjaga kedua karakter terlihat saat gestur ditujukan ke lawan main. Gunakan ke_ID untuk memilih penerima.','Pada dialog dan reaksi, kamera mempertahankan ruang pandang karakter. Bila potret terlalu dekat dengan lawan main di tepi, bingkai menyingkirkan potongan itu atau membuka ke dua karakter.']},
   sceneDepth:{version:325,automatic:true,rules:['Detail lantai, hiasan dinding, dan latar jauh punya kontras berbeda. Pada shot dekat, detail jauh lebih lembut supaya karakter terbaca.','Jejak bayangan meja, kursi, dan pintu mengikuti ukuran serta posisi benda di lantai. Pakai ID dan penempatan benda seperti biasa.']},

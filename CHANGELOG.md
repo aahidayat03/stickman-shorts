@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V350–V352 — Framing serah-terima dan reaksi
+
+- Pertahankan kedua tangan dan benda di dalam bingkai sampai perpindahan selesai.
+- Alihkan framing dan fokus ke penerima setelah genggaman stabil dan durasi adegan mencukupi.
+- Sinkronkan Panduan AI V331 dan Database Aset V1.
+
 ## V347–V349 — Respons cairan, halaman, dan bantalan
 
 - Gerakkan permukaan minuman sebentar ketika cangkir diangkat dan menyentuh meja.
