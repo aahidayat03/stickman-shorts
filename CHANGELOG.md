@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V359–V361 — Siluet dan identitas wajah
+
+- Bedakan dahi, pipi, rahang, dan lengkung alis sesuai bentuk wajah yang dipilih.
+- Selaraskan lebar dan tinggi garis rambut dengan siluet kepala untuk tiap profil.
+
 ## V356–V358 — Ekspresi alis, kelopak, dan pipi
 
 - Bentuk lengkung alis, tinggi kelopak, dan gerak pipi sesuai ekspresi.
