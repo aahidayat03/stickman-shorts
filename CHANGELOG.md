@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V341–V343 — Kontak tangan, properti, dan kursi
+
+- Kunci genggaman sebelum benda terangkat dari meja. Turunkan benda ke permukaan sebelum membuka jari.
+- Ikat bayangan benda ke permukaan meja dan atur kekuatannya berdasarkan jarak. Munculkan bayangan duduk saat pinggul mendekati kursi.
+- Hadapkan jari ke sisi HP yang dipegang dan pindahkan tumpuan visual secara halus saat pemilik berganti.
+- Sinkronkan Panduan AI V322 dan Database Aset V1.
+
 ## V338–V340 — Pencahayaan sesuai posisi di adegan
 
 - Nyalakan pencahayaan lokal dari lampu gantung, lampu baca, dan lampu meja. Bedakan warna cahaya jendela, cahaya langsung, dan pantulan permukaan.

@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V340</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V343</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -9252,17 +9252,19 @@ var HSH=[
 function singleObjectAction(q){return !!(q.stage&&q.stage.activity&&q.stage.assetTarget&&/^(mengambil|meletakkan|membuka_pintu|menutup_pintu|membuka_lemari|menutup_lemari|membuka_laci|menutup_laci|menyalakan|mematikan)$/.test(q.m))}
 function smoothRelease(v){v=clamp(v,0,1);return v*v*v*(v*(v*6-15)+10)}
 var FLOOR_DEPOSIT={contact:.54,release:.69};
+var TABLE_CONTACT={grasp:.48,touchdown:.68,release:.82};
 function floorDeposit(q){return q.stage.floorReach&&q.stage.activity==='meletakkan'}
+function tableItemAction(q){return q.stage.tableSupport&&q.stage.activity===q.m&&/^(mengambil|meletakkan)$/.test(q.m)}
 function placementRecovery(q,t){
  if(floorDeposit(q))return naturalSwing((activityTime(q,t)-FLOOR_DEPOSIT.release)/(1-FLOOR_DEPOSIT.release));
- var st=q.stage,room=st.duration-st.ready,release=.68*Math.max(.001,Math.min(1.8,room));
+ var st=q.stage,room=st.duration-st.ready,release=(tableItemAction(q)?TABLE_CONTACT.release:.68)*Math.max(.001,Math.min(1.8,room));
  return smoothUnit((t-st.ready-release)/Math.max(.001,Math.min(1,room-release)));
 }
 function objectActionPhases(q,t){
  if(!singleObjectAction(q))return null;
  var st=q.stage,u=activityTime(q,t),span=Math.max(.001,Math.min(1.8,st.duration-st.ready)),door=/pintu$/.test(q.m),
   taking=q.m==='mengambil',placing=q.m==='meletakkan',release=placing?1-propertyOpacity(q,t):ex(u-(door?.43:.64),door?.07:.08),
-  curl=placing?1-release:ex(u-.31,taking?.13:door?.07:.09);
+  curl=placing?1-release:taking&&tableItemAction(q)?propertyOpacity(q,t):ex(u-.31,taking?.13:door?.07:.09);
  if(!taking&&!placing)curl*=1-release;
  if(!placing)curl=Math.max(curl,1-ex(u,.1));
  // Keep the placement point until the fingers open, then release the arm solve into the base pose.
@@ -9454,6 +9456,12 @@ function handTargets(sc,q,state,t){
    hold.x=state.x+(q.v?0:dir*25*scale)-(other.x-hold.x)*.5;
   }
   top=q.m==='meletakkan'?point:{x:mixNumber(point.x,end.x,settle),y:mixNumber(point.y,end.y,settle)};
+  if(tableItemAction(q)){
+   var clearance=clamp(target.bounds.height*target.sy*.34,7,24);
+   if(q.m==='mengambil'){
+    top.y-=clearance*naturalSwing((u-TABLE_CONTACT.grasp)/.25)*(1-naturalSwing((u-.76)/.24));
+   }else top={x:point.x,y:point.y-clearance*(1-smoothRelease((u-.22)/(TABLE_CONTACT.touchdown-.22)))};
+  }
   weight=phases?phases.reach:ex(u,.3);
   if(st.tableReach&&st.tableReach.forward&&u<.3){
    var approach=smoothRelease((u-.12)/.18);
@@ -9515,11 +9523,17 @@ function activityHands(sc,q,state,t){
  alignPersonalGrip(q,state,targets);
 }
 function alignPersonalGrip(q,state,targets){if(targets.personal&&targets.weight<1){var plan=state.heldPlan,actual=heldLocal(q,state,wristPoint(q,state)),dx=actual.x-plan.a.x,dy=actual.y-plan.a.y;plan.matrix.e+=dx;plan.matrix.f+=dy;[plan.a,plan.b,plan.focus,plan.rim].forEach(function(point){if(point){point.x+=dx;point.y+=dy}})}}
-function propertyOpacity(q,t){if(!q.stage.activity)return 1;var u=activityTime(q,t);if(floorDeposit(q))return 1-ex(u-FLOOR_DEPOSIT.contact,FLOOR_DEPOSIT.release-FLOOR_DEPOSIT.contact);return q.m==='mengambil'?ex(u-.48,.2):q.m==='meletakkan'?1-ex(u-.48,.2):1}
+function propertyOpacity(q,t){
+ if(!q.stage.activity)return 1;
+ var u=activityTime(q,t);
+ if(floorDeposit(q))return 1-ex(u-FLOOR_DEPOSIT.contact,FLOOR_DEPOSIT.release-FLOOR_DEPOSIT.contact);
+ if(tableItemAction(q))return q.m==='mengambil'?smoothRelease((u-.32)/(TABLE_CONTACT.grasp-.32)):1-smoothRelease((u-TABLE_CONTACT.touchdown)/(TABLE_CONTACT.release-TABLE_CONTACT.touchdown));
+ return q.m==='mengambil'?ex(u-.48,.2):q.m==='meletakkan'?1-ex(u-.48,.2):1;
+}
 function heldAssetOpacity(q,t){
  var u=activityTime(q,t);
  if(floorDeposit(q))return Number(u<FLOOR_DEPOSIT.contact);
- if(q.stage.tableSupport&&/^(mengambil|meletakkan)$/.test(q.m))return Number(q.m==='mengambil'?u>=.48:u<.68);
+ if(tableItemAction(q))return Number(q.m==='mengambil'?u>=TABLE_CONTACT.grasp:u<TABLE_CONTACT.touchdown);
  return propertyOpacity(q,t);
 }
 function renderOrdinarySmallGrip(q,R,state){if(!q.p||state.heldPlan||q.carriedAsset||q.transferVisual||q.stage.activity||q.stage.partner||q.stage.handover||q.stage.selfTransfer)return;var profile=PERSONAL_PROPS[R.pk];if(!profile||! /^(phone|drink)$/.test(profile.kind))return;var node=R.gp,hand=R.F?R.h1:R.h;sa(node,{'data-grip-kind':profile.kind});setGripShape(node,profile.kind);sa(hand,{opacity:0});gripBacking(R,node,0)}
@@ -9533,7 +9547,7 @@ function renderActivityVisual(sc,q,R,state,t){
 function wristPoint(q,state){var P=state.P,r=Math.PI/180,sx=Math.sin(P.ph*r)*70,sy=-Math.cos(P.ph*r)*70-(P.shrug||0),ex0=sx+Math.sin(P.ua*r)*44,ey=sy+Math.cos(P.ua*r)*44;return {x:state.x+state.dir*(ex0+Math.sin((P.ua+P.fa)*r)*40)*state.scale,y:state.y+(ey+Math.cos((P.ua+P.fa)*r)*40)*state.scale}}
 function renderAssetState(sc,t){
  sc.assets.forEach(function(a){if(a.legacy)return;var node=a.source==='object'?OBL[a.objectIndex]:$('cam').querySelector('[data-instance="'+a.key+'"]');if(!node)return;var sprite=a.propVisual;if(sprite&&node.placedPropId!==sprite.id){node.innerHTML='<g stroke="#101018" stroke-width="1.2" stroke-linejoin="round">'+heldShape(sprite.id)+'</g>';node.placedPropId=sprite.id}else if(!sprite&&node.placedPropId){node.innerHTML=closeupObjectShape(a.id,OD[a.id].s);delete node.placedPropId}var memory=sc.assetInitial[a.key]||{},q=sc.assetActions.find(function(q){return q.stage.assetTarget.key===a.key}),u=q?activityTime(q,t):0,x=a.x,y=a.y,sx=a.sx*(a.flipX||1),sy=a.sy,rotationB=0,rotationC=0,opacity=memory.hidden?0:1;
-  if(q&&floorDeposit(q))opacity=1-heldAssetOpacity(q,t);
+  if(q&&(floorDeposit(q)||tableItemAction(q)))opacity=1-heldAssetOpacity(q,t);
   else if(q&&/^(mengambil|meletakkan)$/.test(q.m)){
    var taking=q.m==='mengambil',r=RC[q.id+(q.v?'F':'')],source=new DOMMatrix().translate(a.x,a.y).scale(a.sx*(a.flipX||1),a.sy),held=r&&$('cam').getCTM().inverse().multiply(r.pr.getCTM()),u0=taking?(q.stage.floorReach?.48:.32):.68,blend=taking?ex(u-u0,q.stage.floorReach?.20:.16):1-ex(u-u0,.04);
    if(held){var matrixKeys=['a','b','c','d','e','f'];var values=matrixKeys.map(function(k){return mixNumber(source[k],held[k],blend)});var moved=new DOMMatrix(values);x=moved.e;y=moved.f;sx=moved.a;sy=moved.d;rotationB=moved.b;rotationC=moved.c}opacity=1-heldAssetOpacity(q,t);
@@ -9555,7 +9569,7 @@ function renderAssetState(sc,t){
 /* Place the tabletop shadow under the base while the asset is supported. */
 function renderTableContact(a,node,q,u){
  var shadow=node.tableContact;
- if(!a.mountKey||a.grounded||LITE){if(shadow)shadow.setAttribute('opacity',0);return}
+ if(!a.mountKey||a.grounded||LITE||q&&tableItemAction(q)){if(shadow)shadow.setAttribute('opacity',0);return}
  var b=a.bounds,width=b.width*Math.abs(a.sx),height=b.height*Math.abs(a.sy);
  if(width>128||height>110)return;
  if(!shadow||!node.contains(shadow)){
@@ -9941,7 +9955,9 @@ function carriedAngle(q,t){
   start=Number.isFinite(v.workSourceTime)?v.workSourceTime:q.stage.sceneStart,duration=v.workSourceDuration||.35,
   u=clamp(Math.max(0,q.stage.sceneStart+t-start)/duration,0,1),velocity=Number.isFinite(v.workSourceVelocity)?v.workSourceVelocity:0,
   remaining=angle*(2*u*u*u-3*u*u+1)+duration*velocity*(u*u*u-2*u*u+u);
- return floorDeposit(q)?remaining*(1-naturalSwing((activityTime(q,t)-.20)/(FLOOR_DEPOSIT.contact-.20))):remaining;
+ if(floorDeposit(q))return remaining*(1-naturalSwing((activityTime(q,t)-.20)/(FLOOR_DEPOSIT.contact-.20)));
+ if(q.m==='meletakkan'&&tableItemAction(q))return remaining*(1-smoothRelease((activityTime(q,t)-.34)/(TABLE_CONTACT.touchdown-.34)));
+ return remaining;
 }
 function personalEntryAngle(q,t,target){var st=q.stage;if(!q.transferVisual||!st.previous||!(PERSONAL_USE.test(q.m)||PHONE_ACTION.test(q.m)||/^(pegang_hp|lihat_hp|duduk_pegang_hp)$/.test(q.m))||st.personalRun&&st.personalRun.offset>0)return target;return mixNumber(carriedAngle(q,t)*(q.v?1:st.dir),target,ex(t-st.ready,.45))}
 
@@ -11550,7 +11566,9 @@ function settleReachActions(sc,held){
   }
   if(!short&&!nav.blocked){
    var grip=actionAssetGrip(q,target);
+   var tableDeposit=q.m==='meletakkan'&&tableItemAction(q);
    var probes=deposit?[FLOOR_DEPOSIT.contact,(FLOOR_DEPOSIT.contact+FLOOR_DEPOSIT.release)*.5,FLOOR_DEPOSIT.release]:
+    tableDeposit?[TABLE_CONTACT.touchdown,(TABLE_CONTACT.touchdown+TABLE_CONTACT.release)*.5,TABLE_CONTACT.release]:
     st.floorReach?[.40,.43,.46]:[.32,.39,.46];
    probes.forEach(function(u){
     var t=st.ready+Math.min(1.8,room)*u,state=actorState(sc,q,t,sc.s+t),hand=wristPoint(q,state);
@@ -11746,8 +11764,22 @@ function handoverPlan(sc,h,t){var g=positionedCore(sc,h.giver,t,sc.s+t),r=positi
   giverWeight:1,receiverWeight:phase.reach,giverGrip:phase.giver,receiverGrip:phase.receiver,owner:phase.owner};
 }
 function handoverTarget(sc,q,state,t){var h=q.stage.handover;if(!h)return null;var p=handoverPlan(sc,h,t),giving=h.giver===q;state.handoverPlan=p;return {a:giving?p.giver:p.receiver,weight:giving?p.giverWeight:p.receiverWeight}}
+function alignHandoverItem(h,p,visible){
+ var giver=visible[h.giver.id],receiver=visible[h.receiver.id],owner=visible[p.owner];
+ var world=$('cam').getCTM().inverse();
+ function correction(r,grip){
+  var hand=r.F?r.h1:r.h,m=world.multiply(hand.getCTM()),point=heldPoint(p.matrix,grip);
+  return [m.e-point.x,m.f-point.y];
+ }
+ var offset;
+ if(h.accepted&&giver&&receiver){
+  var a=correction(giver,p.giverAnchor),b=correction(receiver,h.receiverGrip),transfer=naturalSwing((p.u-.56)/.12);
+  offset=[mixNumber(a[0],b[0],transfer),mixNumber(a[1],b[1],transfer)];
+ }else if(owner)offset=correction(owner,p.owner===h.giver.id?p.giverAnchor:h.receiverGrip);
+ if(offset){p.matrix.e+=offset[0];p.matrix.f+=offset[1]}
+}
 function renderHandoverActor(sc,q,R,state,t){var h=q.stage.handover;if(!h)return;if(state.handoverExit){if(!h.accepted&&h.giver===q||h.accepted&&h.receiver===q)renderCarriedProp(Object.assign({},q,{stage:Object.assign({},q.stage,{handover:null})}),R,state,t);else{R.pr.style.opacity='0';R.gp.style.opacity='0';sa(R.F?R.h1:R.h,{opacity:1})}return}var p=state.handoverPlan||handoverPlan(sc,h,t),giver=h.giver===q,hand=R.F?R.h1:R.h,back=R.F?R.h2:R.bh,m=rigHandMatrix(R,hand),amount=giver?p.giverGrip:p.receiverGrip;R.pr.style.opacity='0';R.gp.style.display='';R.gp.style.opacity=String(amount);if(R.gp2)R.gp2.style.display='none';R.gk=null;sa(R.gp,{fill:hand.getAttribute('fill'),stroke:hand.getAttribute('fill'),'data-grip-kind':h.item.kind,transform:'translate('+m.e+' '+m.f+') scale('+(hand.sc||1)+')'});if(p.receiverWeight>.035&&amount<.999){hand.curl=amount;drawHandForm(hand,6)}setGripShape(R.gp,h.item.kind,amount);sa(hand,{opacity:1-amount});sa(back,{opacity:1});gripBacking(R,R.gp,0);}
-function renderHandovers(sc,t,entries){(sc.handovers||[]).forEach(function(h,i){var p=handoverPlan(sc,h,t),visible={};[h.giver,h.receiver].forEach(function(q){var rigs=[RC[q.id+(q.v?'F':'')],RC[q.id+'V'],RC[q.id+'T']];rigs.forEach(function(r){if(r&&r.g.style.display!=='none'){r.pr.style.opacity='0';sa(r.pr,{transform:'matrix(1 0 0 1 0 0)'})}});visible[q.id]=rigs.find(function(r){return r&&r.g.style.display!=='none'&&Number(r.g.style.opacity||1)>.5})});var owner=visible[p.owner],q=p.owner===h.giver.id?h.giver:h.receiver;if(owner){var hand=owner.F?owner.h1:owner.h,actual=new DOMPoint().matrixTransform(hand.getCTM()).matrixTransform($('cam').getCTM().inverse()),grip=q===h.giver?p.giverAnchor:h.receiverGrip,wanted=heldPoint(p.matrix,grip);p.matrix.e+=actual.x-wanted.x;p.matrix.f+=actual.y-wanted.y}var giverDepth=depthAt(h.giver,t),receiverDepth=depthAt(h.receiver,t),
+function renderHandovers(sc,t,entries){(sc.handovers||[]).forEach(function(h,i){var p=handoverPlan(sc,h,t),visible={};[h.giver,h.receiver].forEach(function(q){var rigs=[RC[q.id+(q.v?'F':'')],RC[q.id+'V'],RC[q.id+'T']];rigs.forEach(function(r){if(r&&r.g.style.display!=='none'){r.pr.style.opacity='0';sa(r.pr,{transform:'matrix(1 0 0 1 0 0)'})}});visible[q.id]=rigs.find(function(r){return r&&r.g.style.display!=='none'&&Number(r.g.style.opacity||1)>.5})});alignHandoverItem(h,p,visible);var giverDepth=depthAt(h.giver,t),receiverDepth=depthAt(h.receiver,t),
   transfer=h.accepted?ex(p.u-.57,.2):0,shared=Math.min(p.giverGrip,p.receiverGrip),
   itemDepth=mixNumber(mixNumber(giverDepth,receiverDepth,transfer),Math.max(giverDepth,receiverDepth),shared)+.025;
  var item=contactLayer(entries,'handover-item-'+i,itemDepth,{'data-handover-item':i,'data-owner':p.owner,transform:'matrix('+[p.matrix.a,p.matrix.b,p.matrix.c,p.matrix.d,p.matrix.e,p.matrix.f].join(' ')+')'});item.innerHTML=h.item.type==='asset'?OD[h.item.id].s:heldShape(h.item.id);
@@ -11761,12 +11793,20 @@ function renderHandovers(sc,t,entries){(sc.handovers||[]).forEach(function(h,i){
   reach.style.filter=r.g.style.filter;reach.appendChild(open);
   if(grip<=.001)return;
   var g=contactLayer(entries,'handover-hand-'+q.id,Math.max(z,itemDepth)+.014,{'data-handover-hand':q.id,transform:transform});
-  var near=r.gp.cloneNode(true),fingers=near.querySelector('[data-grip-fingers]');
+  var near=r.gp.cloneNode(true),fingers=near.querySelector('[data-grip-fingers]'),hand=viewWorld(r,r.gp);
+  if(h.item.kind==='phone'){
+   var edge=q===h.giver?h.giverGrip:h.receiverGrip,center=h.item.bounds.x+h.item.bounds.width*.5;
+   if((center-edge[0])*(p.matrix.a*hand.a+p.matrix.b*hand.b)<0){
+    hand.a=-hand.a;hand.b=-hand.b;
+    viewMatrix(near,viewWorld(r).inverse().multiply(hand));
+   }
+  }
   g.style.filter=r.g.style.filter;g.appendChild(near);
+  r.gp.style.opacity='0';
   if(fingers&&/^(phone|book|glass|drink)$/.test(h.item.kind)){
    var id='handover-grip-'+q.id,clip=mk('clipPath',{id:id,clipPathUnits:'userSpaceOnUse'},g),shape=mk('polygon',{},clip);
    var matrix=new DOMMatrix([p.matrix.a,p.matrix.b,p.matrix.c,p.matrix.d,p.matrix.e,p.matrix.f]);
-   if(placeGripWindow(shape,h.item.bounds,viewWorld(r,r.gp),matrix))sa(fingers,{'clip-path':'url(#'+id+')'});
+   if(placeGripWindow(shape,h.item.bounds,hand,matrix))sa(fingers,{'clip-path':'url(#'+id+')'});
   }
  })})}
 function pairInteractions(sc){
@@ -12036,8 +12076,28 @@ function assetDrawDepth(sc,a,t){
  if(!a)return 0;
  var z=a.depth||0,q=sc.assetActions.find(function(p){return p.stage.assetTarget===a});
  if(!q||!/^(mengambil|meletakkan)$/.test(q.m))return z;
+ if(tableItemAction(q))return z;
  var u=activityTime(q,t),attached=q.m==='mengambil'?ex(u-.32,.16):1-ex(u-.68,.04);
  return mixNumber(z,depthAt(q,t)+.005,attached);
+}
+function renderMountedContacts(sc,t,entries){
+ if(LITE)return;
+ sc.assetActions.forEach(function(q){
+  if(!tableItemAction(q))return;
+  var a=q.stage.assetTarget,b=a.bounds,width=b.width*Math.abs(a.sx),height=b.height*Math.abs(a.sy);
+  if(a.grounded||width>128||height>110)return;
+  var x0=b.x+b.width*.5,y0=b.y+b.height,cx=a.x+x0*a.sx*(a.flipX||1),cy=a.y+y0*a.sy;
+  var rig=RC[q.id+(q.v?'F':'')],lift=0,offset=0;
+  if(rig&&heldAssetOpacity(q,t)){
+   var base=viewPoint(viewWorld(rig,rig.pr),[x0,y0]);
+   lift=Math.max(0,cy-base[1]);offset=Math.abs(base[0]-cx);
+  }
+  var distance=Math.hypot(lift/25,offset/34),weight=1-smoothUnit(distance);
+  if(weight<=.001)return;
+  var solid=sc.solids.find(function(o){return o.assetKey===a.mountKey}),depth=Math.max((a.depth||0)-.003,solid?solid.z1+.006:-Infinity);
+  var group=contactLayer(entries,'mounted-contact-'+a.key,depth,{'pointer-events':'none'});
+  mk('ellipse',{'data-table-contact':a.key,cx:cx,cy:cy,rx:width*(.53+.14*(1-weight)),ry:2.2+1.3*(1-weight),fill:'url(#contact-soft)',stroke:'none',opacity:.72*weight},group);
+ });
 }
 /* At the table edge, the apron and the base sit on opposite sides of the actor. */
 function renderTableEdges(sc,t,entries){
@@ -12095,7 +12155,7 @@ function sortSceneDepth(sc,t){
  clearContactLayers();
  var entries=[];SOLID_NODES.forEach(function(node){var asset=sc.assets.find(function(a){return a.key===node.getAttribute('data-instance')});entries.push({node:node,depth:assetDrawDepth(sc,asset,t),key:node.getAttribute('data-solid'),order:0})});sc.ob.forEach(function(o,i){if(o.solidId&&OBL[i])entries.push({node:OBL[i],depth:o.f?10000:assetDrawDepth(sc,sc.assets.find(function(a){return a.source==='object'&&a.objectIndex===i}),t),key:o.solidId,order:1});else{var a=sc.assets.find(function(a){return a.source==='object'&&a.objectIndex===i&&a.mountKey});if(a&&OBL[i])entries.push({node:OBL[i],depth:o.f?10000:assetDrawDepth(sc,a,t),key:a.key,order:1.1})}});
  sc.cs.forEach(function(q){var r=RC[q.id+(q.v?'F':'')],z=depthAt(q,t);if(r)entries.push({node:r.g,depth:z,key:'actor-'+q.id});var v=RC[q.id+'V'];if(v&&q.stage.viewTurn&&t<q.stage.viewTurn.duration)entries.push({node:v.g,depth:z+.00005,key:'view-'+q.id});var vf=RC[q.id+'VF'];if(vf&&vf.g.style.display!=='none')entries.push({node:vf.g,depth:z+.00008,key:'view-face-'+q.id});var f=RC[q.id+'T'];if(f&&f.g.style.display!=='none')entries.push({node:f.g,depth:z+.0001,key:'turn-'+q.id})});
- renderTableEdges(sc,t,entries);renderContactArms(sc,t,entries);socialArmLayer(sc,t,entries);renderHandovers(sc,t,entries);
+ renderTableEdges(sc,t,entries);renderMountedContacts(sc,t,entries);renderContactArms(sc,t,entries);socialArmLayer(sc,t,entries);renderHandovers(sc,t,entries);
  entries.sort(function(a,b){return a.depth-b.depth||(a.order===undefined?2:a.order)-(b.order===undefined?2:b.order)||a.key.localeCompare(b.key)});var layer=$('chars'),tail=layer.lastElementChild;
  for(var i=entries.length-1;i>=0;i--){
   var piece=entries[i].node;
@@ -14628,11 +14688,14 @@ function finishActorVisuals(q,R,sc,t,state,zoom,headMotion,A){
   if(r.sd&&stageCast)r.sd.setAttribute('fill-opacity',0);
   if(!r.contactShadows){r.contactShadows=mk('g',{'data-character-part':'foot-contact-shadows'},r.g);r.g.insertBefore(r.contactShadows,r.sd?r.sd.nextSibling:r.g.firstChild);r.footContacts=[0,1].map(function(){return mk('ellipse',{fill:'url(#contact-soft)',rx:13,ry:2.4},r.contactShadows)})}
   var matrix=r.g.transform.baseVal.consolidate();if(!matrix)return;matrix=matrix.matrix;var hidden=isFloorAction(q)||q.m==='tidur'||Math.abs(matrix.b)+Math.abs(matrix.c)>.001||Math.abs(matrix.d)<.01;r.contactShadows.style.display=hidden?'none':'';if(hidden)return;
-  var seat=st.support&&st.support.type==='seat'&&Number.isFinite(st.support.y)?st.support:null;
+  var rise=q.stage.seatRise,seat=st.support||rise&&t<rise.duration&&rise.support;
+  if(seat&&(seat.type!=='seat'||!Number.isFinite(seat.y)))seat=null;
   if(seat&&!r.seatContact)r.seatContact=mk('ellipse',{'data-seat-contact':'',fill:'url(#contact-soft)',rx:21,ry:3.3},r.contactShadows);
   if(r.seatContact){
-   var weight=seat?clamp(st.supportWeight||0,0,1):0;
-   sa(r.seatContact,{cx:0,cy:seat?(seat.y-matrix.f)/matrix.d+1.2:0,opacity:weight*.82});
+   var seatScale=Math.abs(matrix.d),gap=seat?Math.abs(seat.y-matrix.f-seatRadius(q)*seatScale):Infinity;
+   var weight=1-smoothUnit((gap-1.5*seatScale)/(8*seatScale));
+   var a=seat&&seat.asset,half=a?Math.min(21,a.bounds.width*a.sx/(2*seatScale)):21;
+   sa(r.seatContact,{cx:0,cy:seat?(seat.y-matrix.f)/matrix.d+.7:0,rx:half,ry:2.2+(1-weight)*1.1,opacity:weight*.82});
   }
   var sample=motionSample(q,t),profile=gaitProfile(q),scale=st.scale,phase=((sample.distance/profile.cycle+q.stage.stepOffset)%1+1)%1,plan=q.stage.nav&&q.stage.move&&!q.stage.move.virtual&&sample.weight>.1?(q.stage.move.precision?[precisionFoot(q,sample,1),precisionFoot(q,sample,2)]:routeStrideFeet(q,sample.distance,phase,profile.stance,profile.cycle,(q.m==='lari'?34:12)*profile.lift,scale)):null;
   (r.F?[r.s1,r.s2]:[r.f,r.bf]).forEach(function(foot,i){var x=+foot.getAttribute(r.F?'cx':'x1'),y=+foot.getAttribute(r.F?'cy':'y1'),sole=r.F?r.sa:r.fw,z=plan?routePoint(q.stage.nav,plan[i].param).z:st.groundDepth||0,floor=(BG[sc.bg].g+z-matrix.f)/matrix.d,contact=1-smoothUnit(Math.abs(y+sole-floor)/10),center=r.F?x:(x+(+foot.getAttribute('x2')))*.5;
@@ -15546,11 +15609,12 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:319,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:322,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
   shotLighting:{version:340,automatic:true,rules:['Wajah, tangan, dan pantulan properti mengikuti posisi sumber cahaya di latar. Coba siang untuk cahaya jendela atau malam,lampu_hangat untuk lampu kafe, kamar, dan kantor.','Efek mengikuti frame yang sama di pratinjau dan ekspor. Siluet dan mode Hemat tetap mengikuti pengaturan adegan.']},
+  physicalContact:{version:343,automatic:true,rules:['Untuk mengambil benda dari meja, jari mengunci sebelum benda terangkat. Saat meletakkan, benda mencapai permukaan sebelum jari membuka. Bayangan kontak mengikuti jarak dasar benda dari meja.','Bayangan duduk mengikuti jarak pinggul ke kursi. Saat serah-terima HP, jari kedua karakter mengarah ke sisi perangkat yang mereka pegang.']},
   handArticulation:{version:319,automatic:true,rules:['Jari menutup bertahap saat meraih dan membuka ketika melepas benda. Gelas, buku, dan HP memakai bentuk genggaman masing-masing.','Saat mengetik atau menggulir HP, ibu jari bergerak dari pangkal sampai ke ujung tanpa menggeser titik genggam benda.']},
   pairComposition:{version:322,automatic:true,rules:['Sutradara menjaga kedua karakter terlihat saat gestur ditujukan ke lawan main. Gunakan ke_ID untuk memilih penerima.','Pada dialog dan reaksi, kamera mempertahankan ruang pandang karakter. Bila potret terlalu dekat dengan lawan main di tepi, bingkai menyingkirkan potongan itu atau membuka ke dua karakter.']},
   sceneDepth:{version:325,automatic:true,rules:['Detail lantai, hiasan dinding, dan latar jauh punya kontras berbeda. Pada shot dekat, detail jauh lebih lembut supaya karakter terbaca.','Jejak bayangan meja, kursi, dan pintu mengikuti ukuran serta posisi benda di lantai. Pakai ID dan penempatan benda seperti biasa.']},
