@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V308–V310 — Lapisan meja, lengan, dan benda
+
+- Pisahkan tepi meja dari alasnya saat karakter berada dekat permukaan meja.
+- Tampilkan lengan yang menjangkau di depan permukaan meja. Letakkan jari genggaman di atas benda saat serah-terima, dengan pantulan mengikuti cahaya adegan.
+
 ## V305–V307 — Kamera mengikuti aksi
 
 - Jadikan lambaian, tunjuk, dan angkat tangan sebagai fokus kamera Sutradara. Jaga ruang untuk wajah dan tangan selama gerakan.
