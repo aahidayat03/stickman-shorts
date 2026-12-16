@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V317–V319 — Bentuk tangan dan genggaman
+
+- Bentuk jari untuk gelas, buku, HP, dan pegangan dengan panjang serta tekukan yang berbeda.
+- Gerakkan pangkal dan ujung ibu jari saat mengetuk dan menggulir HP. Hubungkan perubahan bentuk jari dengan fase meraih, menggenggam, dan melepas.
+
 ## V314–V316 — Wajah, tangan, dan subtitle di layar HP
 
 - Tambahkan cahaya lembut pada wajah dan tangan dalam adegan gelap. Pertahankan efek siluet.
