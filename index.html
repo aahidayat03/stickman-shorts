@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V334</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V337</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -10736,7 +10736,13 @@ var BG_PALETTE_STOPS=[],STAGE_PALETTE_WEIGHT=-1;
 var STAGE_PALETTES={
  kafe:{wall:['#b8a696','#808498','#5d697f'],floor:['#948579','#677080','#474e66'],
   panel:['#748a88','#496373'],wood:['#c6996a','#9a684a','#644553'],solid:['#82918b','#586f73','#444c62'],
-  ambient:'#99abc6',lamp:'#ffd1a0'}
+  ambient:'#99abc6',lamp:'#ffd1a0'},
+ kamar:{wall:['#c0b8b0','#9ca8b7','#748493'],floor:['#a7988a','#796f77','#54566a'],
+  panel:['#a7aaa2','#687f86'],wood:['#c19a7c','#937a67','#65586b'],solid:['#a8c0bd','#708a93','#4c6274'],
+  ambient:'#aabbd6',lamp:'#ffdab5'},
+ kantor:{wall:['#c9d5db','#9baeba','#708595'],floor:['#a0adb2','#747e8c','#515e72'],
+  panel:['#9aaebc','#617988'],wood:['#b4a195','#8d7d71','#596070'],solid:['#a3b5b9','#758791','#4e6073'],
+  ambient:'#a2c0d7',lamp:'#ffddae'}
 };
 var STAGE_ART={
  taman:{colors:{'#7fb34f':'#91aa80','#8dc05a':'#91a875','#6b4f33':'#738075','#3f8a3f':'#678c77','#4a9a46':'#7d9f87',
@@ -10764,8 +10770,9 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
  });
  function paletteStop(stop,day,role,index){
   var colors=STAGE_PALETTES[id]&&STAGE_PALETTES[id][role];
-  if(colors)stop.setAttribute('data-stage-night',colors[index]);
-  if(colors)stop.setAttribute('data-stage-day',day);
+  if(!colors)return;
+  stop.setAttribute('data-stage-night',colors[index]);
+  stop.setAttribute('data-stage-day',day);
  }
  function linearWash(key,stops,y1,y2,role){
   var g=node('linearGradient',{id:prefix+'-'+key,gradientUnits:'userSpaceOnUse',x1:0,x2:0,y1:y1,y2:y2},defs);
@@ -10776,7 +10783,7 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
   var bedroom=id==='kamar',base=bedroom?'#e2d8c5':'#dee5e7',edge=bedroom?'#788675':'#778d96',
    highlight=bedroom?'#f4e5ce':'#edf5f1',panelY=bedroom?367:342;
   paint(node('rect',{x:-2000,y:-600,width:4000,height:bg.g+600},backdrop),'wall',base);
-  var lower=linearWash('room-panel',[[0,bedroom?'#bdc4ac':'#b5c7ce',.66],[1,edge,.78]],panelY,bg.g);
+  var lower=linearWash('room-panel',[[0,bedroom?'#bdc4ac':'#b5c7ce',.66],[1,edge,.78]],panelY,bg.g,'panel');
   node('rect',{x:-2000,y:panelY,width:4000,height:bg.g-panelY,fill:lower},backdrop);
   var trim=node('g',{'data-new-location-art':'room-trim','pointer-events':'none'},near);
   near.insertBefore(trim,near.firstChild);
@@ -10956,7 +10963,7 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
  }
  // Location cues are decorative background artwork, separate from authored interactive assets.
  function locationDetails(){
-  var styles={kamar:'bedroom',kamar_kos:'boarding-room',kamar_anak:'child-room',kamar_hotel:'hotel',ruang_tamu:'living-room',kantor:'office',dapur:'kitchen',jalan_desa:'village',teras_rumah:'porch',rumah_joglo:'joglo',rumah_kebun:'garden-house',kabin_kayu:'cabin',trotoar:'sidewalk',kawasan_ruko:'shops',jalan_kota:'city'},kind=styles[id];if(!kind)return;
+  var styles={kafe:'cafe',kamar:'bedroom',kamar_kos:'boarding-room',kamar_anak:'child-room',kamar_hotel:'hotel',ruang_tamu:'living-room',kantor:'office',dapur:'kitchen',jalan_desa:'village',teras_rumah:'porch',rumah_joglo:'joglo',rumah_kebun:'garden-house',kabin_kayu:'cabin',trotoar:'sidewalk',kawasan_ruko:'shops',jalan_kota:'city'},kind=styles[id];if(!kind)return;
   var layer=doc.querySelector('[data-layer="near"]'),group=node('g',{'data-bg-location-detail':kind,'pointer-events':'none',style:''},layer),ink='#354454';
   function rect(x,y,w,h,color,r,parent){return node('rect',{x:x,y:y,width:w,height:h,rx:r||0,fill:color},parent||group)}
   function path(d,color,stroke,width,parent){return node('path',{d:d,fill:color||'none',stroke:stroke||'none','stroke-width':width||1,'stroke-linecap':'round','stroke-linejoin':'round'},parent||group)}
@@ -10970,6 +10977,55 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
   }
   function calendar(x,y){var g=node('g',{'data-location-cue':'calendar'},group);rect(x+1,y+2,43,45,'#253b4522',2,g);rect(x,y,43,45,'#f3eee0',2,g);rect(x,y,43,10,'#b77b67',2,g);path('M'+(x+9)+' '+(y-2)+'v5M'+(x+34)+' '+(y-2)+'v5','none','#655e53',1.3,g);var d='';for(var row=0;row<3;row++)for(var col=0;col<5;col++)d+='M'+(x+6+col*7)+' '+(y+18+row*8)+'h2';path(d,'none','#8b8f87',1.5,g);rect(x+18,y+22,6,7,'#e4b5a0',1,g)}
   if(/^(bedroom|boarding-room|child-room|hotel)$/.test(kind))curtains({bedroom:'#9caa89','boarding-room':'#9d9381','child-room':'#81a2bc',hotel:'#a27783'}[kind]);
+  if(/^(cafe|bedroom|office)$/.test(kind)){
+   var window=layer.querySelector('[data-bg-window="pane"],[data-bg-window="sky-pane"]');
+   if(window){
+    var sx=+window.getAttribute('x')-5,sy=+window.getAttribute('y')+ +window.getAttribute('height')+4,sw=+window.getAttribute('width')+10;
+    var sill=node('g',{'data-location-cue':'window-sill'},group),sillColor=kind==='office'?'#a7b6ba':'#927d68';
+    rect(sx,sy,sw,5,sillColor,1,sill);rect(sx+2,sy+5,sw-4,2,'#665b57',1,sill);
+    path('M'+(sx+2)+' '+(sy+1)+'h'+(sw-4),'none',blend(sillColor,'#f2e1ca',.53),.85,sill);
+   }
+  }
+  if(kind==='cafe'){
+   var counter=node('g',{'data-location-cue':'coffee-shelf'},group);
+   rect(255,369,117,5,'#655449',1,counter);
+   rect(251,365,124,5,'#9f7e62',1,counter);
+   path('M258 366H367M263 374v7M360 374v7','none','#69564e',1.7,counter);
+   [[262,'#aebbb3'],[280,'#d8c9b0'],[297,'#aebbb3']].forEach(function(c){
+    var x=c[0];path('M'+(x+9)+' 352q9 0 3 7h-4','none',c[1],1.8,counter);
+    path('M'+x+' 350h11l-1 11q-4 3-9 0Z',c[1],'none',1,counter);
+   });
+   rect(311,342,13,22,'#8d785f',2,counter);rect(312,341,11,3,'#b9a487',1,counter);
+   var menu=node('g',{'data-location-cue':'coffee-menu',transform:'translate(-12 0)'},group);
+   rect(264,278,78,55,'#8b7560',3,menu);rect(268,282,70,47,'#666f69',1,menu);
+   text(303,297,'KOPI',9,'#e7dac0',menu);
+   path('M279 306h31m8 0h8M279 313h24m15 0h8M279 320h27m12 0h8','none','#bcbea8',1.15,menu);
+  }
+  if(kind==='bedroom'){
+   var picture=node('g',{'data-location-cue':'bedroom-print'},group);
+   rect(231,277,74,60,'#a38a72',3,picture);rect(235,281,66,52,'#dfd9c7',1,picture);
+   rect(240,286,56,42,'#bfc9bd',1,picture);
+   circle(280,297,5.5,'#e8cfac',picture);
+   path('M240 320l18-18 13 10 13-6 12 10v12h-56Z','#9baa9d','none',1,picture);
+   path('M240 322q13-6 28-4t28 1v9h-56Z','#839e98','none',1,picture);
+   var sconce=node('g',{'data-location-cue':'bedroom-sconce','data-room-light':'294,400,88,bedside'},group);
+   rect(304,395,6,14,'#847367',2,sconce);
+   path('M307 403h-13v-9','none','#857362',2.4,sconce);
+   path('M286 391h16l5 10h-26Z','#d1bc99','#aa9279',.85,sconce);
+   path('M284 400H304','none','#ead6b0',1.65,sconce);
+  }
+  if(kind==='office'){
+   var panel=node('g',{'data-location-cue':'office-glass'},group);
+   rect(280,270,88,91,'#869ca4',2,panel);
+   rect(283,273,82,85,linearWash('office-glass',[[0,'#bbcbd0',1],[1,'#92aeb8',1]],273,358),1,panel);
+   path('M285 302H363M285 333H363M325 276V356','none','#7d99a4',1.35,panel);
+   path('M287 298l20-22m-20 75l20-15m24-8l27-25','none','#cadada',1.25,panel);
+   var desk=layer.querySelector('[data-solid="solid-desk"]'),lamp=node('g',{'data-location-cue':'desk-lamp','data-room-light':'307,412,84,desk','data-new-location-art':'desk-lamp','pointer-events':'none'},desk||group);
+   rect(307,467,21,3,'#657781',1,lamp);
+   path('M319 467v-31l-9-26','none','#637681',2.8,lamp);
+   path('M304 403h13l3 7-24 7Z','#91a2a5','#687c85',1,lamp);
+   path('M297 416l21-6','none','#f2d8ae',1.55,lamp);
+  }
   if(kind==='boarding-room')calendar(254,315);
   if(kind==='child-room'){var g=node('g',{'data-location-cue':'bunting'},group);path('M185 313Q250 341 322 313','none','#aa9478',1,g);[[208,321,'#d7b86e'],[250,326,'#c89088'],[292,321,'#80a49b']].forEach(function(a){var x=a[0],y=a[1];path('M'+x+' '+y+'l3 6l7 1l-5 4l1 7l-6 -4l-6 4l1 -7l-5 -4l7 -1Z',a[2],'none',1,g)})}
   if(kind==='living-room'){var g=node('g',{'data-location-cue':'wall-clock'},group);circle(70,218,25,'#b38c65',g);circle(70,218,20.5,'#eee5d1',g);path('M70 201v3M87 218h-3M70 235v-3M53 218h3M70 218l-7 -7M70 218l8 -5','none','#5e645b',1.8,g);circle(70,218,2,'#5e645b',g)}
@@ -15428,9 +15484,10 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:313,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:316,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
+  roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Rak, gambar dinding, dan dekor latar tidak menambah target interaksi. Gunakan nama properti dan objek dari Database Aset untuk akses interaktif.']},
   handArticulation:{version:319,automatic:true,rules:['Jari menutup bertahap saat meraih dan membuka ketika melepas benda. Gelas, buku, dan HP memakai bentuk genggaman masing-masing.','Saat mengetik atau menggulir HP, ibu jari bergerak dari pangkal sampai ke ujung tanpa menggeser titik genggam benda.']},
   pairComposition:{version:322,automatic:true,rules:['Sutradara menjaga kedua karakter terlihat saat gestur ditujukan ke lawan main. Gunakan ke_ID untuk memilih penerima.','Pada dialog dan reaksi, kamera mempertahankan ruang pandang karakter. Bila potret terlalu dekat dengan lawan main di tepi, bingkai menyingkirkan potongan itu atau membuka ke dua karakter.']},
   sceneDepth:{version:325,automatic:true,rules:['Detail lantai, hiasan dinding, dan latar jauh punya kontras berbeda. Pada shot dekat, detail jauh lebih lembut supaya karakter terbaca.','Jejak bayangan meja, kursi, dan pintu mengikuti ukuran serta posisi benda di lantai. Pakai ID dan penempatan benda seperti biasa.']},

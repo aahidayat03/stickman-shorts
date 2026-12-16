@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V335–V337 — Detail kafe, kamar, dan kantor
+
+- Beri kafe rak cangkir dan papan kopi, kamar cetakan dinding serta lampu baca, dan kantor panel kaca serta lampu meja.
+- Bedakan palet siang dan malam untuk kamar dan kantor. Redupkan detail dekor saat kamera mendekat.
+- Pertahankan posisi furnitur dan semua titik interaksi naskah.
+
 ## V332–V334 — Volume dan detail karakter
 
 - Tambahkan gradasi pada sambungan leher dan bahu serta bayangan lembut di kerah.
