@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V329–V331 — Palet kafe malam
+
+- Padukan cahaya lampu hangat dan kayu dengan palet dinding serta lantai yang lebih dingin.
+- Sinkronkan perubahan palet dengan peralihan suasana. Pertahankan warna kostum dan keterbacaan subtitle.
+
 ## V326–V328 — Gerak lanjutan rambut, kain, dan aksesori
 
 - Beri poni, kuncir, ujung kain, dan tas jeda serta ayunan yang berbeda setelah karakter berputar atau berhenti.
