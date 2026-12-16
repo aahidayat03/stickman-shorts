@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V352</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V355</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -9156,11 +9156,30 @@ function headFeatures(yaw,fx,fy,identity){var p=identity||FACE_PROFILES.oval;var
 function identityFrontWidth(i,y,p){p=p||FACE_PROFILES.oval;return p.width*(1+(p.jaw-1)*clamp((y-5)/18,0,1))}
 function identityProfileX(i,point,p){p=p||FACE_PROFILES.oval;var x=point[0];if(i>=7&&i<=10)x=20+(x-20)*p.nose;if(point[1]>14)x*=1+(p.jaw-1)*.7;return x}
 function identityHeight(y,p){p=p||FACE_PROFILES.oval;return y>12?p.chin:1}
-function headContour(yaw,identity){var p=identity||FACE_PROFILES.oval,h=headFeatures(yaw),u=ease(h.u),sign=h.sign,front=[[0.0,-24.0],[7.68252,-24.0],[14.90074,-20.32214],[19.41641,-14.10685],[21.72588,-10.92813],[23.21961,-7.23102],[23.76643,-3.34015],[24.07786,-1.12427],[24.07786,1.12427],[23.76643,3.34015],[23.33761,6.39142],[22.32523,9.33156],[20.78461,12.0],[18.82006,15.40271],[16.05013,18.27105],[12.71806,20.35315],[8.29843,23.11484],[3.09996,24.36289],[-2.09174,23.90867],[-16.11849,22.68149],[-26.08041,9.69887],[-23.63539,-4.16756],[-21.6129,-15.63766],[-11.64705,-24.0],[-0.0,-24.0]],profile=[[-3,-25],[7,-25],[16,-21],[18,-14],[19,-9],[18,-6],[19,-3],[20.5,-1],[24,0],[24,2.3],[24,4],[20.8,4.2],[20.8,7],[21,8.5],[21,10],[21,12],[22,19],[13.5,24],[1,23],[-17,23],[-25,12],[-24,-3],[-24,-18],[-17,-25],[-3,-25]];return front.map(function(p,i){return(i===0?'M':(i-1)%3===0?'C':' ')+(mixNumber(p[0]*identityFrontWidth(i,p[1],identity),identityProfileX(i,profile[i],identity),u)*sign)+' '+mixNumber(p[1]*identityHeight(p[1],identity),profile[i][1]*identityHeight(profile[i][1],identity),u)}).join(' ')+'Z'}
+function headContour(yaw,identity){var p=identity||FACE_PROFILES.oval,h=headFeatures(yaw),u=ease(h.u),sign=h.sign,front=[[0.0,-24.0],[7.68252,-24.0],[14.90074,-20.32214],[19.41641,-14.10685],[21.72588,-10.92813],[23.21961,-7.23102],[23.76643,-3.34015],[24.07786,-1.12427],[24.07786,1.12427],[23.76643,3.34015],[23.33761,6.39142],[22.32523,9.33156],[20.78461,12.0],[18.82006,15.40271],[16.05013,18.27105],[12.71806,20.35315],[8.29843,23.11484],[3.09996,24.36289],[-2.09174,23.90867],[-16.11849,22.68149],[-26.08041,9.69887],[-23.63539,-4.16756],[-21.6129,-15.63766],[-11.64705,-24.0],[-0.0,-24.0]],profile=[[-3,-25],[7,-25],[16,-21],[18,-14],[19,-9],[18,-6],[19,-3],[20.5,-1],[24,0],[24,2.3],[24,4],[20.8,4.2],[20.8,7],[20.6,8.4],[20.2,10.5],[20,13.8],[20.6,19.5],[12.5,24],[.6,23.4],[-17,23],[-25,12],[-24,-3],[-24,-18],[-17,-25],[-3,-25]];return front.map(function(p,i){return(i===0?'M':(i-1)%3===0?'C':' ')+(mixNumber(p[0]*identityFrontWidth(i,p[1],identity),identityProfileX(i,profile[i],identity),u)*sign)+' '+mixNumber(p[1]*identityHeight(p[1],identity),profile[i][1]*identityHeight(profile[i][1],identity),u)}).join(' ')+'Z'}
 function createHeadSkin(R,skin,hg){R.skinBase=skin;R.faceIdentity=characterFace(CH[R.characterId],R.characterId);var key='head-contour-'+R.rigKey+'-'+(R.F?'front':'side'),clip=mk('clipPath',{id:key},hg);R.headClipPath=mk('path',{d:headContour(0,R.faceIdentity)},clip);R.headClipId=key;return mk('path',{d:headContour(0,R.faceIdentity),fill:skin,stroke:'#1a1a1a','stroke-width':3},hg)}
 /* Glasses temples attach to the projected outer rim and tuck beneath hair/ears. */
 function setupGlassesTemples(R,hg){R.glassesTemples=mk('g',{'data-character-part':'glasses-temples',fill:'none',stroke:'#272522','stroke-width':1.2,'stroke-linecap':'round'},hg);R.templeArms=[0,1].map(function(i){return mk('path',{'data-glasses-temple':i},R.glassesTemples)});hg.insertBefore(R.glassesTemples,R.faceClip)}
-function renderGlassesTemples(R,h,farWidth){if(!R.templeArms)return;var far=h.sign>0?1:0,radius=(R.F?7.5:6.5)*(1-.28*h.u);R.templeArms.forEach(function(node,i){var sign=i?1:-1,weight=i===far?farWidth:1,x=h.eyeX+sign*(h.half+radius*weight),y=R.faceIdentity.eyeY,endX=mixNumber(sign*23,-h.sign*((R.ears||[]).length?11:24),h.u),endY=2+h.u;viewAttrs(R,node,{d:'M'+x+' '+y+'Q'+mixNumber(x,endX,.55)+' '+(y-1.2)+' '+endX+' '+endY,opacity:weight})})}
+function projectFacialEyes(h,p,front,faceX,scale){
+ var lens=front?7.5:6.5;
+ return [-1,1].map(function(side){
+  var far=side===h.sign,retreat=far?smoothUnit((h.u-.18)/.64):0;
+  var x=h.eyeX+side*h.half+h.sign*h.sn*(far?1.2:-.72);
+  var y=p.eyeY+(far?-.67:.34)*h.sn;
+  var width=(1-.20*h.u)*(1-.86*retreat),height=1-.34*retreat,alpha=1-smoothUnit((retreat-.44)/.56);
+  var nativeX=front?side*9:8+side*6;
+  return {x:x,y:y,alpha:alpha,rim:lens*width,nativeX:nativeX,
+   matrix:new DOMMatrix().translate((x-faceX)/scale,y).scale(width/scale,height).translate(-nativeX,-p.eyeY)};
+ });
+}
+function renderGlassesTemples(R,h,eyes){
+ if(!R.templeArms)return;
+ R.templeArms.forEach(function(node,i){
+  var eye=eyes[i],sign=i?1:-1,x=eye.x+sign*eye.rim,y=eye.y;
+  var endX=mixNumber(sign*23,-h.sign*((R.ears||[]).length?11:24),h.u),endY=2+h.u;
+  viewAttrs(R,node,{d:'M'+x+' '+y+'Q'+mixNumber(x,endX,.55)+' '+(y-1.2)+' '+endX+' '+endY,opacity:eye.alpha});
+ });
+}
 /* The angle modifies a single rig. Joint contacts still use the native front/side pose. */
 function characterAnglePose(angle,head,shoulder){
  var absolute=Math.abs(angle),back=smoothUnit((absolute-1.42)/1.55);
@@ -9214,19 +9233,39 @@ function renderRearHead(R,view){
 function renderHeadFacing(R,yaw,fx,fy){
  setupEyeDetails(R);R.ff.style.visibility='';if(R.angleView)yaw=mixNumber(yaw,R.angleView.yaw,R.angleView.mix);yaw=clamp(yaw,-1.1,1.1);var front=!!R.F,h=headFeatures(yaw,fx,fy,R.faceIdentity),abs=Math.abs(yaw),scale=h.half/(front?9:6),faceX=h.eyeX-(front?0:8)*scale,nativeX=front?0:10,nativeY=front?14:11,localX=(h.mouth[0]-faceX)/scale,mm=new DOMMatrix().translate(localX,h.mouth[1]-fy-nativeY).scale((1-.72*h.u)/scale,1).translate(-nativeX,0),contour=headContour(yaw,R.faceIdentity);
  viewMatrix(R.ff,new DOMMatrix().translate(faceX,fy).scale(scale,1));viewAttrs(R,R.mouthGroup,{transform:'matrix('+[mm.a,mm.b,mm.c,mm.d,mm.e,mm.f].join(' ')+')'});
- var far=yaw>0?1:0,farWidth=1-ex(h.u-.3,.4),nativeEyes=front?[-9,9]:[2,14];(front?[R.fs,R.fp,R.ft,R.fb,R.lids,R.eyeLights,R.eyeContours]:[R.sc,R.pp,R.te,R.br,R.lids,R.eyeLights,R.eyeContours]).forEach(function(pair){pair.forEach(function(node,i){var m=new DOMMatrix().translate(nativeEyes[i],R.faceIdentity.eyeY).scale((1-.28*h.u)*(i===far?farWidth:1)/scale,i===far?.72+.28*farWidth:1).translate(-nativeEyes[i],-R.faceIdentity.eyeY);viewAttrs(R,node,{opacity:i===far?farWidth:1,transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'})})});(R.lenses||[]).forEach(function(node,i){var m=new DOMMatrix().translate(nativeEyes[i],0).scale((1-.28*h.u)*(i===far?farWidth:1)/scale,1).translate(-nativeEyes[i],0);viewAttrs(R,node,{cy:R.faceIdentity.eyeY,opacity:i===far?farWidth:1,transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'})});
+ var p=R.faceIdentity,eyes=projectFacialEyes(h,p,front,faceX,scale);
+ var pairs=front?[R.fs,R.fp,R.ft,R.fb,R.lids,R.eyeLights,R.eyeContours]:[R.sc,R.pp,R.te,R.br,R.lids,R.eyeLights,R.eyeContours];
+ pairs.forEach(function(pair){pair.forEach(function(node,i){
+  var eye=eyes[i],m=eye.matrix;
+  viewAttrs(R,node,{opacity:eye.alpha,transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'});
+ })});
+ (R.lenses||[]).forEach(function(node,i){
+  var eye=eyes[i],m=eye.matrix;
+  viewAttrs(R,node,{cy:p.eyeY,opacity:eye.alpha,transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'});
+ });
  if(R.lenses&&!R.lensGlints)R.lensGlints=R.lenses.map(function(lens,i){
   var glint=mk('path',{'data-lens-glint':i,fill:'none',stroke:'#fffae5','stroke-width':.8,'stroke-linecap':'round'},R.ff);
   R.ff.insertBefore(glint,lens.nextSibling);return glint;
  });
  (R.lensGlints||[]).forEach(function(glint,i){
-  var x=nativeEyes[i],y=R.faceIdentity.eyeY,shift=h.sign*h.sn*1.2,r=front?7.5:6.5;
-  sa(glint,{d:'M'+(x-r*.54+shift)+' '+(y-r*.34)+'l'+(r*.62)+' '+(-r*.29)+' M'+(x-r*.16+shift)+' '+(y-r*.18)+'l'+(r*.34)+' '+(-r*.16),
-   transform:R.lenses[i].getAttribute('transform'),opacity:LITE?0:(i===far?farWidth:1)*.72});
+  var eye=eyes[i],x=eye.nativeX,y=p.eyeY,shift=h.sign*h.sn*1.2,r=front?7.5:6.5;
+  viewAttrs(R,glint,{d:'M'+(x-r*.54+shift)+' '+(y-r*.34)+'l'+(r*.62)+' '+(-r*.29)+' M'+(x-r*.16+shift)+' '+(y-r*.18)+'l'+(r*.34)+' '+(-r*.16),
+   transform:R.lenses[i].getAttribute('transform'),opacity:LITE?0:eye.alpha*.72});
  });
- if(R.glassesBridge){var lensRadius=front?7.5:6.5,leftRadius=lensRadius*(1-.28*h.u)*(far===0?farWidth:1),rightRadius=lensRadius*(1-.28*h.u)*(far===1?farWidth:1),left=(h.eyeX-h.half+leftRadius-faceX)/scale,right=(h.eyeX+h.half-rightRadius-faceX)/scale;viewAttrs(R,R.glassesBridge,{d:'M'+left+' '+R.faceIdentity.eyeY+'H'+right,opacity:farWidth})}
- renderGlassesTemples(R,h,farWidth);if(front)R.fl.forEach(function(node,i){viewAttrs(R,node,{opacity:i===far?farWidth:1})});
- if(R.nose){var nx=(h.sign*17*h.sn*R.faceIdentity.nose+fx-faceX)/scale;viewAttrs(R,R.nose,{d:'M'+nx+' 0Q'+(nx+h.sign*2/scale)+' 5 '+nx+' 7',opacity:1-ex(h.u-.12,.52)})}
+ if(R.glassesBridge){
+  var left=eyes[0],right=eyes[1],lx=(left.x+left.rim-faceX)/scale,rx=(right.x-right.rim-faceX)/scale;
+  viewAttrs(R,R.glassesBridge,{d:'M'+lx+' '+left.y+'Q'+((lx+rx)*.5)+' '+((left.y+right.y)*.5-.9)+' '+rx+' '+right.y,
+   opacity:Math.min(left.alpha,right.alpha)*smoothUnit((rx-lx)*scale/2)});
+ }
+ renderGlassesTemples(R,h,eyes);
+ if(front)R.fl.forEach(function(node,i){viewAttrs(R,node,{opacity:eyes[i].alpha})});
+ if(R.nose){
+  var center=h.sign*h.sn*(16.2+p.nose*1.1)+fx,start=(center-h.sign*h.sn*1.6-faceX)/scale;
+  var tip=(center+h.sign*h.sn*2.9-faceX)/scale,end=(center-h.sign*h.sn*.68-faceX)/scale;
+  var bridge=-.8+2.8*h.u;
+  viewAttrs(R,R.nose,{d:'M'+start+' '+bridge+'Q'+tip+' 4 '+tip+' 5.2Q'+tip+' 6.9 '+end+' 7.5',
+   opacity:1-.52*smoothUnit(h.u),'stroke-width':1.35});
+ }
  viewAttrs(R,R.headSkin,{d:contour,transform:'scale(1 1)'});viewAttrs(R,R.headClipPath,{d:contour});if(R.headShade)viewAttrs(R,R.headShade,{transform:'scale('+h.sign+' 1)',opacity:.1*h.sn,'clip-path':'url(#'+R.headClipId+')'});
  if(!R.earOverlays)R.earOverlays=(R.ears||[]).map(function(ear,i){var node=ear.cloneNode(true);node.setAttribute('data-ear-overlay',i);R.hg.insertBefore(node,R.faceClip);return node});
  (R.ears||[]).forEach(function(ear,i){R.hg.insertBefore(ear,R.headSkin);var sign=i?1:-1,far=1-ex(Math.max(0,yaw*sign),.65),nearX=mixNumber(sign*24,-h.sign*10,h.u),transform='translate('+nearX+' 3) scale('+(1-.08*h.u)+')';viewAttrs(R,ear,{opacity:far,transform:transform});viewAttrs(R,R.earOverlays[i],{opacity:ex(-yaw*sign,.5),transform:transform})});
@@ -15758,7 +15797,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:331,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:334,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
@@ -15767,6 +15806,7 @@ function scriptGuide(characters){
   furnitureDepth:{version:346,automatic:true,rules:['Lengan yang menjangkau benda di meja terlihat di atas permukaan. Bibir meja menutup bagian lengan di bawahnya sesuai posisi karakter.','Kursi makan, kursi kantor, kursi lipat, dan kursi bar memakai kedalaman sandaran dan kaki kursi saat karakter berada di antaranya.']},
   materialMotion:{version:349,automatic:true,rules:['Isi cangkir sedikit bergoyang ketika diangkat atau menyentuh meja. Halaman buku melengkung pada saat dibalik, dan bantalan sofa turun sedikit saat menerima beban.','Kurangi gerakan meredam goyangan cairan dan lengkung halaman. Tekanan bantalan tetap mengikuti posisi duduk.']},
   exchangeFraming:{version:352,automatic:true,rules:['Sutradara, Dekati objek, dan Cerita objek membingkai kedua tangan dan barang saat terjadi serah-terima. Setelah penerima memegang barang, kamera dapat mengikuti reaksinya.','Kamera menjaga area subtitle dan menyesuaikan panjang perpindahan dengan durasi adegan. Pilih halus untuk transisi bertahap.']},
+  facePerspective:{version:355,automatic:true,rules:['Mata, alis, hidung, dan kacamata mengikuti sudut kepala. Mata dan lensa di sisi jauh mengecil lalu menghilang saat wajah mendekati profil.']},
   handArticulation:{version:319,automatic:true,rules:['Jari menutup bertahap saat meraih dan membuka ketika melepas benda. Gelas, buku, dan HP memakai bentuk genggaman masing-masing.','Saat mengetik atau menggulir HP, ibu jari bergerak dari pangkal sampai ke ujung tanpa menggeser titik genggam benda.']},
   pairComposition:{version:322,automatic:true,rules:['Sutradara menjaga kedua karakter terlihat saat gestur ditujukan ke lawan main. Gunakan ke_ID untuk memilih penerima.','Pada dialog dan reaksi, kamera mempertahankan ruang pandang karakter. Bila potret terlalu dekat dengan lawan main di tepi, bingkai menyingkirkan potongan itu atau membuka ke dua karakter.']},
   sceneDepth:{version:325,automatic:true,rules:['Detail lantai, hiasan dinding, dan latar jauh punya kontras berbeda. Pada shot dekat, detail jauh lebih lembut supaya karakter terbaca.','Jejak bayangan meja, kursi, dan pintu mengikuti ukuran serta posisi benda di lantai. Pakai ID dan penempatan benda seperti biasa.']},

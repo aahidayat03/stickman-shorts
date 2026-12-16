@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V353–V355 — Perspektif wajah dan kacamata
+
+- Sesuaikan jarak, tinggi, dan lebar mata sesuai sudut kepala. Kecilkan mata dan lensa di sisi jauh secara bertahap.
+- Sambungkan bingkai kacamata ke posisi lensa dan rapikan siluet hidung serta rahang saat menoleh.
+
 ## V350–V352 — Framing serah-terima dan reaksi
 
 - Pertahankan kedua tangan dan benda di dalam bingkai sampai perpindahan selesai.
