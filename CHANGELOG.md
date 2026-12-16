@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V368–V370 — Bentuk properti dan furnitur
+
+- Perjelas bibir dan sambungan pegangan cangkir, sisi casing dan tombol HP, serta tepi halaman buku.
+- Tambahkan sambungan yang terlihat pada kursi makan dan kursi lipat.
+
 ## V365–V367 — Konstruksi latar
 
 - Tambahkan kedalaman pada kusen dan ambang jendela. Bentuk sambungan dinding dan lantai di kafe, kamar, dan kantor.
