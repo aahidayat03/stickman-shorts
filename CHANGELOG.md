@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V314–V316 — Wajah, tangan, dan subtitle di layar HP
+
+- Tambahkan cahaya lembut pada wajah dan tangan dalam adegan gelap. Pertahankan efek siluet.
+- Hitung area aman kamera berdasarkan tinggi subtitle. Gunakan alas tipis pada subtitle Shorts saat cahaya dan cuaca mengganggu keterbacaan.
+- Sinkronkan Panduan AI V295 dan Database Aset V1.
+
 ## V311–V313 — Bahasa tubuh dan arah tatap
 
 - Tambahkan pergeseran berat badan sebelum duduk dan bangun dari kursi sambil menjaga pijakan.
