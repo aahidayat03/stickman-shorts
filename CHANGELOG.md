@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V386–V388 — Gerimis pada kaca
+
+- Gerakkan tetes dan jejak air di kaca menggunakan waktu proyek. Tampilkan pantulan lampu pada bidang basah di luar jendela dan pudarkan sisa hujan secara bertahap.
+- `makro_objek:jendela:cut` membingkai jendela bawaan kafe, kamar, atau kantor saat jendela tambahan tidak ditempatkan.
+- Sinkronkan Panduan AI V367 dan Database Aset V1.
+
 ## V383–V385 — Bekas pemakaian benda
 
 - Tambahkan bekas halus pada tepi meja dan sudut sampul buku saat kamera mendekat.
