@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V404–V406 — Kusen dan rak di depan kamera
+
+- Gambar kusen dan tepi rak di lapis depan kafe, kamar, dan kantor. Karakter yang lewat bisa terlihat sebagian di baliknya.
+- Buka ruang gambar secara bertahap saat tepi tersebut mendekati wajah, tangan aktif, atau objek yang menjadi fokus.
+
 ## V401–V403 — Paralaks interior
 
 - Geser pola dinding dan dua lapis pemandangan di balik jendela pada laju berbeda saat kamera bergerak di kafe, kamar, dan kantor.
