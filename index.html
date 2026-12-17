@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V397</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V400</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11488,7 +11488,7 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
  }
  // Location cues are decorative background artwork, separate from authored interactive assets.
  function locationDetails(){
-  var styles={kafe:'cafe',kamar:'bedroom',kamar_kos:'boarding-room',kamar_anak:'child-room',kamar_hotel:'hotel',ruang_tamu:'living-room',kantor:'office',dapur:'kitchen',jalan_desa:'village',teras_rumah:'porch',rumah_joglo:'joglo',rumah_kebun:'garden-house',kabin_kayu:'cabin',trotoar:'sidewalk',kawasan_ruko:'shops',jalan_kota:'city'},kind=styles[id];if(!kind)return;
+  var styles={kafe:'cafe',kamar:'bedroom',kamar_kos:'boarding-room',kamar_anak:'child-room',kamar_hotel:'hotel',ruang_tamu:'living-room',kantor:'office',dapur:'kitchen',warung:'shop-stall',bengkel:'workshop',jalan_desa:'village',teras_rumah:'porch',rumah_joglo:'joglo',rumah_kebun:'garden-house',kabin_kayu:'cabin',trotoar:'sidewalk',kawasan_ruko:'shops',jalan_kota:'city'},kind=styles[id];if(!kind)return;
   var layer=doc.querySelector('[data-layer="near"]'),group=node('g',{'data-bg-location-detail':kind,'pointer-events':'none',style:''},layer),ink='#354454';
   function rect(x,y,w,h,color,r,parent){return node('rect',{x:x,y:y,width:w,height:h,rx:r||0,fill:color},parent||group)}
   function path(d,color,stroke,width,parent){return node('path',{d:d,fill:color||'none',stroke:stroke||'none','stroke-width':width||1,'stroke-linecap':'round','stroke-linejoin':'round'},parent||group)}
@@ -11615,6 +11615,99 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
   if(kind==='living-room'){var g=node('g',{'data-location-cue':'wall-clock'},group);circle(70,218,25,'#b38c65',g);circle(70,218,20.5,'#eee5d1',g);path('M70 201v3M87 218h-3M70 235v-3M53 218h3M70 218l-7 -7M70 218l8 -5','none','#5e645b',1.8,g);circle(70,218,2,'#5e645b',g)}
   if(kind==='office'){var pane=layer.querySelector('[data-bg-window]');if(pane){var x=+pane.getAttribute('x'),y=+pane.getAttribute('y'),w=+pane.getAttribute('width'),g=node('g',{'data-location-cue':'blinds'},group);rect(x-5,y-9,w+10,9,'#c2c9c7',2,g);var d='';for(var i=0;i<5;i++)d+='M'+(x+3)+' '+(y+6+i*7)+'h'+(w-6);path(d,'none','#e0e3dc',3.2,g);path('M'+(x+w-2)+' '+(y-1)+'v86','none','#7c8b88',.9,g);circle(x+w-2,y+86,1.6,'#7c8b88',g)}calendar(226,302)}
   if(kind==='kitchen'){var g=node('g',{'data-location-cue':'backsplash'},group);rect(20,226,320,154,'#d8e1d9',1,g);var d='';for(var x=20;x<=340;x+=40)d+='M'+x+' 226v154';for(var y=226;y<=380;y+=31)d+='M20 '+y+'H340';path(d,'none','#b6c4bb',1,g);path('M21 227H339','none','#eef0e6',1.5,g);path('M202 260H315','none','#687b7a',3,g);[220,258,296].forEach(function(x){path('M'+x+' 260v10','none','#687b7a',1.2,g)});path('M220 272v29M258 272v24M296 272v27','none','#7f9291',3,g);node('ellipse',{cx:220,cy:308,rx:6,ry:9,fill:'#91a4a1'},g);rect(251,294,14,19,'#91a4a1',3,g);path('M255 298v10M260 298v10','none','#dce6de',1,g);circle(296,306,8,'#91a4a1',g);circle(296,306,5,'#d8e1d9',g);var panels=node('g',{'data-location-cue':'cabinet-handles'},group);[90,270].forEach(function(x){path('M'+x+' 124v82M'+(x-7)+' 158v16M'+(x+7)+' 158v16','none','#715a42',1.8,panels)})}
+  if(/^(kitchen|shop-stall|workshop)$/.test(kind)){
+   var layout=node('g',{'data-location-layout':kind,'pointer-events':'none'},layer);
+   if(kind==='kitchen'){
+    var counters=node('g',{'data-location-cue':'kitchen-worktop'},layout);
+    var oak=linearWash('kitchen-oak',[[0,'#c2a581',1],[.36,'#a98b6e',1],[1,'#6d5646',1]],433,560);
+    rect(-120,437,720,123,oak,0,counters);
+    path('M-120 436L-77 416H549L600 436V448H-120Z','#c8c6b8','#7e827b',1.8,counters);
+    path('M-110 438H596V448H-110Z','#929991','none',1,counters);
+    path('M-82 420H552M-100 437H585','none','#e8e5d5',1.9,counters);
+    for(var x=-110;x<590;x+=93){
+     rect(x,457,86,88,'#927255',3,counters);
+     rect(x+3,460,80,82,oak,2,counters);
+     path('M'+(x+10)+' 466h65m-2 4v64','none','#bca284',.9,counters);
+     rect(x+33,468,23,4,'#565b53',2,counters);
+    }
+    path('M-120 553H600V560H-120Z','#624d42','none',1,counters);
+    var uppers=node('g',{'data-location-cue':'kitchen-upper-cabinets'},layout);
+    [18,198].forEach(function(x){
+     path('M'+x+' 120h144v88l-8 8H'+(x+7)+'Z','#7e6b56','#665845',1.6,uppers);
+     for(var i=0;i<2;i++){
+      var door=x+2+i*70;rect(door,122,69,85,'#ad9677',3,uppers);
+      rect(door+6,129,57,69,'#bba184',2,uppers);
+      path('M'+(door+9)+' 132h51v63','none','#d6c2a1',.91,uppers);
+      rect(door+(i?7:57),161,3,16,'#625d51',1,uppers);
+     }
+    });
+    var sink=node('g',{'data-location-cue':'kitchen-sink'},layout);
+    path('M27 426L48 411H143L159 426Q158 431 149 433H36Z','#85999b','#61797e',1.4,sink);
+    path('M42 423L56 414H134L145 423Q133 429 92 429Q57 429 42 423Z','#556f77','none',1,sink);
+    path('M77 423v-24q0-12 12-12h4q9 0 10 11v3','none','#c8d8d7',4.4,sink);
+    path('M77 419v-20q0-11 12-11h4q9 0 10 10','none','#edf3ed',1.2,sink);
+    var range=node('g',{'data-location-cue':'kitchen-range'},layout);
+    path('M231 425L245 410H321L334 425V431H231Z','#4e5b60','#35434a',1.3,range);
+    [262,304].forEach(function(x){node('ellipse',{cx:x,cy:418,rx:14,ry:4.4,fill:'#354046',stroke:'#7f8a8b','stroke-width':1.4},range)});
+    path('M249 410v-15h26v15Z','#778e8e','#3d575c',1.5,range);
+    path('M245 396h34m-20-4h9','none','#bfc9be',2.4,range);
+   }else if(kind==='shop-stall'){
+    var rack=node('g',{'data-location-cue':'warung-shelves'},layout);
+    rect(22,268,130,154,'#654a37',2,rack);rect(29,274,116,140,'#85664a',2,rack);
+    var packs=['#a45440','#c59242','#608179','#cfab7c'];
+    [313,355,404].forEach(function(y,row){
+     for(var i=0;i<4;i++){
+      var x=35+i*26,tall=[21,30,24,27][(i+row)%4],color=packs[(i+row)%4];
+      rect(x,y-tall,15,tall-2,color,2,rack);
+      path('M'+(x+1)+' '+(y-tall+3)+'h13m-10 5h7m-7 3h9','none','#f1dcb0',.85,rack);
+     }
+     path('M25 '+y+'H151V'+(y+6)+'H25Z','#b49065','none',1,rack);
+     path('M28 '+(y+1)+'H149','none','#dcc5a0',1.1,rack);
+    });
+    var edge=node('g',{'data-location-cue':'warung-counter'},layout);
+    var counter=linearWash('warung-counter',[[0,'#ac8764',1],[.55,'#91704f',1],[1,'#6c4d37',1]],433,556);
+    rect(170,438,190,118,counter,2,edge);
+    path('M174 440H356M177 548H353M181 450V541M349 450V541','none','#c8a87b',1.3,edge);
+    path('M174 400L187 388H344L359 400V438H174Z','#b5c0a7','#715541',1.8,edge);
+    rect(180,405,173,28,'#4e6a64',1,edge);
+    [192,225,255,291,322].forEach(function(x,i){
+     var y=417-i%2*4;rect(x,y,22,431-y,packs[i%packs.length],1.8,edge);
+     path('M'+(x+2)+' '+(y+3)+'h18','none','#efd5a3',1.3,edge);
+    });
+    path('M181 405H352L347 433H181Z','#e5ebd140','none',1,edge);
+    path('M191 430l30-23m101 24 26-23M267 405v28','none','#ebead5',1.45,edge).setAttribute('opacity','.64');
+    var canopy=node('g',{'data-location-cue':'warung-awning'},layout);
+    path('M-120 62H600V101H-120Z','#a95441','none',1,canopy);
+    for(var x=-120;x<600;x+=64)path('M'+x+' 62h32v39h-32Z','#d5b285','none',1,canopy);
+    path('M-120 101H600','none','#764a3a',2.2,canopy);
+   }else{
+    var tools=node('g',{'data-location-cue':'workshop-pegboard'},layout);
+    rect(23,151,178,144,'#42525b',4,tools);rect(28,156,168,132,'#63747a',2,tools);
+    var holes='';for(var row=0;row<8;row++)for(var col=0;col<11;col++){
+     holes+='M'+(36+15*col)+' '+(165+16*row)+'h.7';
+    }
+    path(holes,'none','#2c444b',1.8,tools).setAttribute('opacity','.68');
+    path('M55 179l-6-10-4 10 6 8v45l4 7 4-7v-45l6-8-4-10Z','#c4cdd0','#405855',1.3,tools);
+    path('M87 173h17l6 6-6 6H95v52h-6v-52h-4v-8Z','#b7c7cb','#43585d',1.5,tools);
+    path('M123 178l8 12 7-10m-7 10-5 19v24m5-43 8 19v22','none','#d0a074',5,tools);
+    path('M161 175v30m-6 0h12v29q-6 8-12 0Z','#a58150','#d9c7a7',1.9,tools);
+    path('M29 285H193','none','#a2aeb0',1.4,tools);
+    var bench=node('g',{'data-location-cue':'workshop-bench'},layout);
+    rect(32,431,12,127,'#465961',2,bench);rect(184,431,13,127,'#465961',2,bench);
+    path('M42 530L61 510H181L192 530Z','#68797a','#40535c',1.3,bench);
+    path('M27 421L50 408H182L210 421V434H27Z','#9c8062','#43535a',1.65,bench);
+    path('M29 424H208M52 411H180','none','#c9b095',1.6,bench);
+    rect(140,407,50,13,'#58747e',2,bench);rect(153,391,30,17,'#729095',3,bench);
+    path('M143 395h14m23 6h17m-45-5v10','none','#354953',3.2,bench);
+    rect(58,492,39,27,'#9a7358',3,bench);path('M62 500H92m-20 7h11','none','#d2b395',2,bench);
+    var tires=node('g',{'data-location-cue':'workshop-tire-stack'},layout);
+    [[250,470,33],[280,520,39]].forEach(function(item){
+     var cx=item[0],cy=item[1],r=item[2];
+     node('circle',{cx:cx,cy:cy,r:r-4,fill:'none',stroke:'#556066','stroke-width':3,'stroke-dasharray':'3 4'},tires);
+     path('M'+(cx-r*.65)+' '+(cy-r*.4)+'Q'+cx+' '+(cy-r*.97)+' '+(cx+r*.54)+' '+(cy-r*.53),'none','#788286',1.5,tires);
+    });
+   }
+  }
   if(kind==='village'){var floor=layer.querySelector('rect[data-bg-role="floor"]');if(floor)layer.insertBefore(group,floor.nextSibling);var g=node('g',{'data-location-cue':'bamboo-fence'},group);[[-100,136],[236,550]].forEach(function(span){rect(span[0],501,span[1]-span[0],5,'#a28a56',1,g);rect(span[0],521,span[1]-span[0],5,'#a28a56',1,g);for(var x=span[0];x<span[1];x+=23){path('M'+x+' 535v-51l3 -5l3 5v51Z','#c1a16a','#8e7a50',.8,g);path('M'+(x+1)+' 500h4M'+(x+1)+' 519h4','none','#8e7a50',1,g)}})}
   if(kind==='porch'){var g=node('g',{'data-location-cue':'hanging-planter'},group);path('M70 124L53 183M70 124L87 183','none','#a19271',1.4,g);path('M52 180H88L82 201H58Z','#bb8867','#876b50',1.2,g);path('M70 182Q48 153 45 174Q58 185 70 182Q91 153 96 175Q81 187 70 182Q60 147 73 150Q83 162 70 182','#6a9b70','none',1,g)}
   if(kind==='joglo'){var g=node('g',{'data-location-cue':'door-carving'},group);path('M157 409H203V498H157ZM180 423l13 19l-13 19l-13 -19ZM180 471l9 12l-9 11l-9 -11Z','none','#8f694b',1.4,g);path('M164 415H196M164 491H174M186 491H196','none','#dcc392',1.2,g)}
@@ -16503,7 +16596,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:376,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:379,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
@@ -16527,6 +16620,7 @@ function scriptGuide(characters){
   roomPerspective:{version:391,automatic:true,rules:['Kafe, kamar, dan kantor memakai garis lantai menuju titik perspektif ruangan. Tambahkan lantai_jauh pada meja atau kursi untuk meletakkannya di bidang lebih jauh, misalnya meja_bulat:kanan:sedang:lantai_jauh.','Benda di meja mengikuti posisinya. Kamera bergerak di atas koordinat ruangan yang sama.']},
   objectVolume:{version:394,automatic:true,rules:['Sisi casing HP, bibir serta gagang cangkir, dan tumpukan halaman buku berubah mengikuti sudut yang dirender. Gunakan close-up untuk melihat perubahan saat memegang HP, minum, atau membaca.']},
   storageInteriors:{version:397,automatic:true,rules:['Aksi membuka_laci dan menutup_laci memperlihatkan dasar dan rel laci. Aksi membuka_lemari dan menutup_lemari memperlihatkan rak dan isi di balik panel pintu.','Bukaan dan arah laci diteruskan saat kamera atau karakter berganti dalam latar yang sama.']},
+  locationIdentity:{version:400,automatic:true,backgrounds:['dapur','warung','bengkel'],rules:['Dapur memakai zona cuci dan masak. Warung menampilkan rak dagangan, etalase, dan kanopi kain. Bengkel memakai panel perkakas, meja dengan ragum, dan tumpukan ban.','Perlengkapan bawaan tersebut adalah latar visual. Gunakan objek dari katalog saat karakter perlu berinteraksi.']},
   handArticulation:{version:319,automatic:true,rules:['Jari menutup bertahap saat meraih dan membuka ketika melepas benda. Gelas, buku, dan HP memakai bentuk genggaman masing-masing.','Saat mengetik atau menggulir HP, ibu jari bergerak dari pangkal sampai ke ujung tanpa menggeser titik genggam benda.']},
   pairComposition:{version:322,automatic:true,rules:['Sutradara menjaga kedua karakter terlihat saat gestur ditujukan ke lawan main. Gunakan ke_ID untuk memilih penerima.','Pada dialog dan reaksi, kamera mempertahankan ruang pandang karakter. Bila potret terlalu dekat dengan lawan main di tepi, bingkai menyingkirkan potongan itu atau membuka ke dua karakter.']},
   sceneDepth:{version:325,automatic:true,rules:['Detail lantai, hiasan dinding, dan latar jauh punya kontras berbeda. Pada shot dekat, detail jauh lebih lembut supaya karakter terbaca.','Jejak bayangan meja, kursi, dan pintu mengikuti ukuran serta posisi benda di lantai. Pakai ID dan penempatan benda seperti biasa.']},

@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V398–V400 — Identitas visual dapur, warung, dan bengkel
+
+- Bentuk area cuci, area masak, dan deretan kabinet dapur sebagai zona yang berbeda.
+- Susun rak barang, etalase kaca, dan kanopi kain untuk warung. Detailkan panel perkakas, meja ragum, dan ban untuk bengkel.
+- Sinkronkan Panduan AI V379 dan Database Aset V1.
+
 ## V395–V397 — Bagian dalam laci dan lemari
 
 - Buka laci untuk memperlihatkan bidang dalam dan rel yang mengikuti panel depan.
