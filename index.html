@@ -11855,7 +11855,7 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
   node('ellipse',{cx:.69,cy:.35,rx:.134,ry:.064,opacity:.17},lamp);
   var rain=node('g',{'data-pane-drips':'',opacity:0},parent);
   var visible=node('g',{'data-optical-detail':198},rain);
-  node('rect',{x:x+4,y:y+4,width:w-8,height:h-8,opacity:0},visible);
+  node('rect',{x:x+4,y:y+4,width:w-8,height:h-8,opacity:0,'data-optical-bounds':''},visible);
   for(var i=0;i<10;i++){
    var drop=node('g',{'data-pane-drop':i,opacity:0},visible);
    node('path',{fill:'none',stroke:'#c8e3ef','stroke-width':.72,'stroke-linecap':'round'},drop);
@@ -11987,7 +11987,7 @@ function paintOpticalDetails(camera){
   if(!LITE){
    var ctm=node.getCTM();
    if(ctm){
-    var bounds=node.opticalBounds||node.getBBox();
+    var bounds=node.opticalBounds||(node.querySelector('[data-optical-bounds]')||node).getBBox();
     if(bounds.width||bounds.height){
      node.opticalBounds=bounds;
      var m=world.multiply(ctm),target=+node.getAttribute('data-optical-detail');

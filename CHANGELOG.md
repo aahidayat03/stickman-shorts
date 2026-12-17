@@ -5,6 +5,7 @@
 - Angkat uap dari panci atau kompor saat karakter memasak dan pudarkan sesudah aksi selesai.
 - Nyalakan atau matikan lampu meja dan lampu lantai lewat aksi naskah. Cahaya lokal memberi terang pada permukaan dan benda di sekitarnya.
 - Pantulkan warna layar HP pada jari terdekat dan sesuaikan kekuatannya ketika layar disentuh.
+- Ukur keterlihatan tetes dari ukuran bidang kaca agar konsisten saat memutar, menggeser timeline, dan mengekspor.
 - Sinkronkan Panduan AI V391 dan Database Aset V1.
 
 ## V407–V409 — Perpindahan fokus antarsubjek
