@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V410–V412 — Detail latar yang merespons aksi
+
+- Angkat uap dari panci atau kompor saat karakter memasak dan pudarkan sesudah aksi selesai.
+- Nyalakan atau matikan lampu meja dan lampu lantai lewat aksi naskah. Cahaya lokal memberi terang pada permukaan dan benda di sekitarnya.
+- Pantulkan warna layar HP pada jari terdekat dan sesuaikan kekuatannya ketika layar disentuh.
+- Sinkronkan Panduan AI V391 dan Database Aset V1.
+
 ## V407–V409 — Perpindahan fokus antarsubjek
 
 - Pindahkan pusat fokus dari wajah ke objek saat kamera mendekat. Baurkan kembali fokus ke wajah pada shot reaksi berikutnya.

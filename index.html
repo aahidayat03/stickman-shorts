@@ -1194,7 +1194,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V409</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V412</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4651,7 +4651,7 @@ function sceneryMaterial(id,n){var color=n.getAttribute('fill');if(!/^#[0-9a-f]{
 function sceneryDecoration(id){return sceneryPlant(id)||/^(batu_|tong_|tempat_sampah(?:_|$)|kerucut_|kotak_|palet_|bakul_|keranjang_|tumpukan_)/.test(id)}
 function backgroundFurniture(bg){
  if(FURNITURE_CACHE[bg])return FURNITURE_CACHE[bg];var g=mk('g',{visibility:'hidden'},$('sv')),items=[],rects=SOLID_LIBRARY[bg]||(SOLID_LIBRARY[bg]=[]);g.innerHTML=BG[bg].near;
- Array.from(g.querySelectorAll('[data-asset]')).forEach(function(node,i){var id=node.getAttribute('data-asset'),profile=assetProfile(id)||(tabletopObject(id)?{role:'decoration',tabletop:true}:null);if(OBJECT_PROPORTIONS[id]&&!node.hasAttribute('data-proportions')){node.setAttribute('transform',(node.getAttribute('transform')||'')+' scale('+objectBaseScale(id)+')');node.setAttribute('data-proportions','physical-v1')}if(!profile||!OD[id])return;var matrix=g.getCTM().inverse().multiply(node.getCTM());if(Math.abs(matrix.b)>.001||Math.abs(matrix.c)>.001)return;var b=fullObjectBounds(id),sx=Math.abs(matrix.a),sy=Math.abs(matrix.d),key='bg-'+bg+'-'+i,grounded=profile.role!=='wall'&&Math.abs(matrix.f+(b.y+b.height)*sy-BG[bg].g)<80,solid=grounded&&profile.role!=='pickup'&&profile.role!=='pot'&&profile.role!=='computer'&&!profile.tabletop;
+ Array.from(g.querySelectorAll('[data-asset]')).forEach(function(node,i){var id=node.getAttribute('data-asset'),profile=assetProfile(id)||(tabletopObject(id)?{role:'decoration',tabletop:true}:null);if(OBJECT_PROPORTIONS[id]&&!node.hasAttribute('data-proportions')){node.setAttribute('transform',(node.getAttribute('transform')||'')+' scale('+objectBaseScale(id)+')');node.setAttribute('data-proportions','physical-v1')}if(!profile||!OD[id])return;var matrix=g.getCTM().inverse().multiply(node.getCTM());if(Math.abs(matrix.b)>.001||Math.abs(matrix.c)>.001)return;var b=fullObjectBounds(id),sx=Math.abs(matrix.a),sy=Math.abs(matrix.d),key='bg-'+bg+'-'+i,grounded=profile.role!=='wall'&&Math.abs(matrix.f+(b.y+b.height)*sy-BG[bg].g)<80,solid=grounded&&profile.role!=='pickup'&&profile.role!=='pot'&&profile.role!=='computer'&&!profile.tabletop&&!profile.taskLamp;
   node.setAttribute('data-instance',key);var item={key:key,id:id,source:'background',profile:profile,x:matrix.e,y:matrix.f,sx:sx,sy:sy,bounds:b,grounded:grounded,groundY:matrix.f+(b.y+b.height)*sy,depth:matrix.f+(b.y+b.height)*sy-BG[bg].g,solid:solid};items.push(item);
   if(solid){var solidId='solid-'+key;node.setAttribute('data-solid',solidId);item.solidId=solidId;rects.push({id:solidId,x0:matrix.e+b.x*sx,x1:matrix.e+(b.x+b.width)*sx,z0:item.depth-14,z1:item.depth+14,assetKey:key})}
  });
@@ -11078,9 +11078,12 @@ Object.assign(MVA,{buka_lemari:'membuka_lemari',tutup_lemari:'menutup_lemari',bu
 function storageProfile(id){var cabinets={lemari_besi:{first:[-55,-184,110,162],box:[-55,-184,110,162],handles:[[-14.5,-102.5],[14.5,-102.5]]},lemari_rotan:{first:[-59,-183,118,162],box:[-59,-183,118,162],handles:[[-12,-98],[12,-98]]},kulkas:{first:[-48,-184,96,184],box:[-48,-184,96,184],single:true,handles:[[31.5,-83]]},loker:{first:[-61,-168,58,76],box:[-61,-168,122,159],handles:[[-18.5,-129],[45.5,-129]]}};
  var drawers={meja_belajar:{box:[15,-77,45,26],color:'#c9a67d'},meja_samping:{box:[-34,-81,68,28],color:'#cca67e'},meja_kerja_bengkel:{box:[-64,-90,49,37],color:'#96a9b6'}};
  if(cabinets[id])return Object.assign({role:'cabinet',storage:'doors'},cabinets[id]);if(drawers[id])return Object.assign({storage:'drawer'},drawers[id]);return null}
+var TASK_LAMPS={lampu_meja:{head:-73,reach:166,button:[5,-9],pool:56},lampu_lantai:{head:-150,reach:255,button:[4,-15],pool:92}};
 var powerAssets=['kipas_berdiri','kipas_dinding','mesin_cuci','pengering_pakaian','mesin_jahit','mesin_adonan','mesin_cokelat','mesin_penggiling_padi','mesin_kopi_roasting','generator_listrik'];
 function applyExtendedProfiles(){['lemari_besi','lemari_rotan','kulkas','loker','meja_belajar','meja_samping','meja_kerja_bengkel'].forEach(function(id){FURNITURE_PROFILES[id]=Object.assign({},FURNITURE_PROFILES[id]||{},storageProfile(id))});powerAssets.forEach(function(id){var buttons={kipas_berdiri:[0,-64],kipas_dinding:[0,-12],mesin_cuci:[40,-104],pengering_pakaian:[-33,-103],mesin_jahit:[-30,-70],mesin_adonan:[-1,-116],mesin_cokelat:[38,-12],mesin_penggiling_padi:[30,-64],mesin_kopi_roasting:[47,-121],generator_listrik:[36,-48]};FURNITURE_PROFILES[id]=Object.assign({role:'machine'},FURNITURE_PROFILES[id]||{},{power:true,powerButton:buttons[id]})});FURNITURE_PROFILES.kunci_besar={role:'pickup',props:['kunci']};['kotak_p3k','kotak_perkakas','tumpukan_buku','bantal_meditasi','pot_monstera','bola_dunia','lampu_meja'].forEach(function(id){if(OD[id])FURNITURE_PROFILES[id]={role:'pickup',props:['@object:'+id]}})}
-applyExtendedProfiles();FURNITURE_PROFILES.kotak_perkakas.grab=[0,-73];FURNITURE_PROFILES.kotak_p3k.grab=[0,-82];FURNITURE_PROFILES.hp_besar.props=['hp_pegang','hp'];
+applyExtendedProfiles();
+Object.keys(TASK_LAMPS).forEach(function(id){var lamp=TASK_LAMPS[id];FURNITURE_PROFILES[id]={role:'machine',power:true,taskLamp:lamp,powerButton:lamp.button,tabletop:id==='lampu_meja'};});
+FURNITURE_PROFILES.kotak_perkakas.grab=[0,-73];FURNITURE_PROFILES.kotak_p3k.grab=[0,-82];FURNITURE_PROFILES.hp_besar.props=['hp_pegang','hp'];
 Object.assign(FURNITURE_PROFILES.gerbang,{handle:[0,-70]});Object.assign(FURNITURE_PROFILES.gerbang_benteng,{handle:[25,-80]});Object.assign(FURNITURE_PROFILES.pintu,{handle:[21,-72]});Object.assign(FURNITURE_PROFILES.pintu_cold_storage,{handle:[44,-85]});Object.assign(FURNITURE_PROFILES.pintu_kedap_udara,{handle:[0,-78]});Object.assign(FURNITURE_PROFILES.pintu_darurat,{handle:[0,-94]});
 function publicAssetProfile(id){var p=assetProfile(id);if(!p&&!isRoadVehicle(id))return null;var out=p?JSON.parse(JSON.stringify(p)):{role:'vehicle'};if(isRoadVehicle(id))out.vehicle=JSON.parse(JSON.stringify(VEHICLE_SPECS[id]));if(p&&p.role==='pickup'||PHYSICS_OBJECTS.indexOf(id)>=0)out.physics={floorActions:OBJECT_PHYSICS_TOKENS.filter(function(token){return token!=='pecah'||FRAGILE_OBJECTS.indexOf(id)>=0})};if(out.props&&out.props.some(function(s){return s.indexOf('@object:')===0})){out.carryObject=id;out.props=[]}return out}
 function heldShape(id){if(id&&id.indexOf('@object:')===0){var name=id.slice(8),b=fullObjectBounds(name),k=Math.min(1,18/b.width,26/b.height);return '<g transform="scale('+k+')">'+OD[name].s+'</g>'}return PROP[id]||''}
@@ -11187,10 +11190,73 @@ function paintStorage(a,node,pose){
  sa(layer.querySelector('[data-storage-drawer]'),{transform:'translate('+dx+' '+dy+')'});
 }
 function assetNode(a){return a.source==='object'?OBL[a.objectIndex]:$('cam').querySelector('[data-instance="'+a.key+'"]')}
-function finalizeAssetPower(sc,world){sc.assetActions.forEach(function(q){if(!/^(menyalakan|mematikan)$/.test(q.m))return;var a=q.stage.assetTarget,old=sc.assetInitial[a.key]||{},when=sc.s+q.stage.ready+Math.min(1.8,sc.d-q.stage.ready)*.55,on=q.m==='menyalakan',current=old.powered===false?(old.haltedClock||0):when-(old.clockShift||0),next=Object.assign({},sc.assetFinal[a.key]||old,{powered:on});if(on)next.clockShift=when-current;else next.haltedClock=current;q.stage.powerWhen=when;sc.assetFinal[a.key]=next});world[sc.bg]=sc.assetFinal}
+function finalizeAssetPower(sc,world){sc.assetActions.forEach(function(q){if(!/^(menyalakan|mematikan)$/.test(q.m))return;var a=q.stage.assetTarget,old=sc.assetInitial[a.key]||{},when=sc.s+q.stage.ready+Math.min(1.8,sc.d-q.stage.ready)*.55,on=q.m==='menyalakan',current=old.powered===false?(old.haltedClock||0):when-(old.clockShift||0),next=Object.assign({},sc.assetFinal[a.key]||old,{powered:on});if(on)next.clockShift=when-current;else next.haltedClock=current;q.stage.powerWhen=when;if(a.profile.taskLamp){next.taskLampSwitch=when;next.taskLampPrevious=old.powered}sc.assetFinal[a.key]=next});world[sc.bg]=sc.assetFinal}
 function assetPowerClock(sc,root,T){var a=sc.assets.find(function(a){return assetNode(a)===root});if(!a||!a.profile.power)return T;var state=sc.assetInitial[a.key]||{},q=sc.assetActions.find(function(q){return q.stage.assetTarget.key===a.key&&/^(menyalakan|mematikan)$/.test(q.m)});if(q&&T>=q.stage.powerWhen)state=sc.assetFinal[a.key];return state.powered===false?state.haltedClock||0:T-(state.clockShift||0)}
-function renderExtendedAssets(sc,t){sc.assets.forEach(function(a){var p=a.profile,node=assetNode(a);if(!node)return;var initial=sc.assetInitial[a.key]||{},q=sc.assetActions.find(function(q){return q.stage.assetTarget.key===a.key});
- if(p.power){var state=initial;if(q&&q.stage.powerWhen!==undefined&&sc.s+t>=q.stage.powerWhen)state=sc.assetFinal[a.key];var lamp=node.querySelector('[data-power-state]');if(!lamp)lamp=mk('circle',{'data-power-state':'1',cx:p.powerButton[0],cy:p.powerButton[1],r:3,stroke:'#243442','stroke-width':1},node);sa(lamp,{fill:state.powered===false?'#77828b':'#8deb83'})}
+function taskLampAmount(sc,a,q,A,T){
+ var state=sc.assetInitial[a.key]||{};
+ if(q&&q.stage.powerWhen!==undefined&&T>=q.stage.powerWhen)state=sc.assetFinal[a.key];
+ var natural=a.source==='background'?clamp(A.lamp*.85,0,.72):0;
+ var target=state.powered===undefined?natural:Number(state.powered);
+ if(!Number.isFinite(state.taskLampSwitch))return target;
+ var start=state.taskLampPrevious===undefined?natural:Number(state.taskLampPrevious);
+ return mixNumber(start,target,smoothUnit((T-state.taskLampSwitch)/.32));
+}
+function paintTaskLamp(node,a,amount){
+ var mark=node.querySelector('[data-task-lamp]');
+ if(!mark&&amount<=.001)return;
+ if(!mark){
+  var p=a.profile.taskLamp,defs=$('sv').querySelector('defs');
+  if(!$('task-lamp-gradient')){
+   var glow=mk('radialGradient',{id:'task-lamp-gradient'},defs);
+   [[0,'#fff2c7',.79],[.43,'#ffd894',.52],[1,'#ffdcaa',0]].forEach(function(s){mk('stop',{offset:s[0],'stop-color':s[1],'stop-opacity':s[2]},glow)});
+  }
+  mark=mk('g',{'data-task-lamp':a.id,'pointer-events':'none'});
+  node.insertBefore(mark,node.firstChild);
+  mk('ellipse',{'data-task-lamp-pool':'',cx:0,cy:-2,rx:p.pool,ry:p.pool*.18,fill:'url(#task-lamp-gradient)'},mark);
+  mk('ellipse',{cx:0,cy:p.head+11,rx:p.pool*.59,ry:p.pool*.60,fill:'url(#task-lamp-gradient)'},mark);
+  var bulb=mk('ellipse',{'data-task-lamp-bulb':'',cx:0,cy:p.head+.6,rx:p.pool*.17,ry:3.1,fill:'#fff0bb','pointer-events':'none'},node);
+  mark.bulb=bulb;
+ }
+ sa(mark,{opacity:amount.toFixed(4)});
+ if(mark.bulb)sa(mark.bulb,{opacity:amount.toFixed(4)});
+}
+function cookSteamAt(sc,a,t){
+ var actor=sc.assetActions.find(function(q){return q.m==='memasak'&&q.stage.assetTarget.key===a.key});
+ var current=actor?ex(t-actor.stage.ready,.54):0;
+ var previous=sc.previousScene,age=Math.max(0,t);
+ while(previous&&age<1.1){
+  var past=previous.assetActions.find(function(q){return q.m==='memasak'&&q.stage.assetTarget.key===a.key});
+  if(past)return Math.max(current,ex(previous.d-past.stage.ready,.54)*(1-smoothUnit(age/1.1)));
+  age+=previous.d;previous=previous.previousScene;
+ }
+ return current;
+}
+function paintCookingSteam(node,a,amount,T){
+ var mark=node.querySelector('[data-pot-steam]');
+ if(!mark&&amount<=.001)return;
+ if(!mark){
+  mark=mk('g',{'data-pot-steam':a.id,fill:'none','stroke-linecap':'round','pointer-events':'none'},node);
+  for(var i=0;i<4;i++){
+   var plume=mk('g',{},mark);
+   mk('path',{stroke:'#657d85','stroke-width':6.4,'stroke-opacity':.44},plume);
+   mk('path',{stroke:'#f8f5e8','stroke-width':3.6},plume);
+  }
+ }
+ sa(mark,{opacity:amount.toFixed(4)});
+ if(amount<=.001)return;
+ var rim=a.id==='wajan'?-47:a.id==='panci_sup'?-75:a.profile.surfaceY-3;
+ Array.from(mark.children).forEach(function(plume,i){
+  var phase=RM?.37+i*.12:(Math.max(0,T)*(.50+i*.035)+i*.247)%1;
+  var x=(i-1.5)*16+Math.sin(phase*4+i)*8,y=rim-phase*62,reach=8+phase*14;
+  var d='M'+x.toFixed(3)+' '+y.toFixed(3)+'q'+(-reach*.45).toFixed(3)+' '+(-reach*.33).toFixed(3)+' 0 '+(-reach*.72).toFixed(3)+'t2 '+(-reach*.55).toFixed(3);
+  sa(plume,{opacity:(Math.sin(phase*Math.PI)*(LITE?(i<2?.52:0):.88)).toFixed(4)});
+  Array.from(plume.children).forEach(function(path){sa(path,{d:d})});
+ });
+}
+function renderExtendedAssets(sc,t,A){sc.assets.forEach(function(a){var p=a.profile,node=assetNode(a);if(!node)return;var initial=sc.assetInitial[a.key]||{},q=sc.assetActions.find(function(q){return q.stage.assetTarget.key===a.key});
+ if(p.taskLamp)paintTaskLamp(node,a,taskLampAmount(sc,a,q,A,sc.s+t));
+ if(/^(pot|stove)$/.test(p.role))paintCookingSteam(node,a,cookSteamAt(sc,a,t),sc.s+t);
+ if(p.power&&!p.taskLamp){var state=initial;if(q&&q.stage.powerWhen!==undefined&&sc.s+t>=q.stage.powerWhen)state=sc.assetFinal[a.key];var lamp=node.querySelector('[data-power-state]');if(!lamp)lamp=mk('circle',{'data-power-state':'1',cx:p.powerButton[0],cy:p.powerButton[1],r:3,stroke:'#243442','stroke-width':1},node);sa(lamp,{fill:state.powered===false?'#77828b':'#8deb83'})}
  if(p.storage)paintStorage(a,node,storageFrame(sc,a,q,t));
  })}
 
@@ -11454,7 +11520,7 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
  // Light sources are anchored to existing fixtures; only paint is added, never physical objects.
  function fixtureLighting(){
   var layer=doc.querySelector('[data-layer="near"]'),floor=layer.querySelector('rect[data-bg-role="floor"]'),sources=[],profiles={lampu_meja:[0,-73,105],lampu_lantai:[0,-150,135],lampu_jalan:[42,-204,145],lampu_berdiri_rotan:[0,-152,110],tiang_lampu_kampung:[62,-286,150]};
-  Array.from(layer.querySelectorAll('[data-asset]')).forEach(function(asset){var profile=profiles[asset.getAttribute('data-asset')];if(!profile)return;var chain=[],matrix=new DOMMatrix();for(var n=asset;n&&n!==layer;n=n.parentNode)chain.unshift(n);chain.forEach(function(n){var transform=n.transform&&n.transform.baseVal.numberOfItems?n.transform.baseVal.consolidate():null;if(transform)matrix=matrix.multiply(transform.matrix)});var point=new DOMPoint(profile[0],profile[1]).matrixTransform(matrix);sources.push({x:point.x,y:point.y,radius:profile[2],fixture:asset.getAttribute('data-asset')})});
+  Array.from(layer.querySelectorAll('[data-asset]')).forEach(function(asset){var name=asset.getAttribute('data-asset'),profile=profiles[name];if(!profile||TASK_LAMPS[name])return;var chain=[],matrix=new DOMMatrix();for(var n=asset;n&&n!==layer;n=n.parentNode)chain.unshift(n);chain.forEach(function(n){var transform=n.transform&&n.transform.baseVal.numberOfItems?n.transform.baseVal.consolidate():null;if(transform)matrix=matrix.multiply(transform.matrix)});var point=new DOMPoint(profile[0],profile[1]).matrixTransform(matrix);sources.push({x:point.x,y:point.y,radius:profile[2],fixture:asset.getAttribute('data-asset')})});
   layer.querySelectorAll('[data-room-light]').forEach(function(lamp){
    var a=lamp.getAttribute('data-room-light').split(',');
    sources.push({x:+a[0],y:+a[1],radius:+a[2],fixture:a[3],art:lamp});
@@ -12078,7 +12144,7 @@ function groundWeatherTrail(sc,t,A,wet,indoor,actors,shelters){
 function indoorFillLamp(indoor){
  return indoor&&!BG_LOCAL_LIGHTS.length?{x:105,y:BG[CUR].g-330,radius:370}:null;
 }
-function updateLocalLighting(A,T,indoor){
+function updateLocalLighting(A,T,indoor,sc){
  LOCAL_LIGHT_FIELD=[];
  var palette=STAGE_PALETTES[CUR],lampColor=palette?palette.lamp:'#ffcf89',dark=clamp((A.oa-.16)/.35,0,1);
  var weight=clamp(A.lamp*.9+dark*.6*(1-clamp(A.roomDark,0,1)),0,1)*(1-A.sil);
@@ -12095,6 +12161,12 @@ function updateLocalLighting(A,T,indoor){
    var y=desk?474:floor-12,bounceColor=viewColor(palette.wood[1],lampColor,.68);
    LOCAL_LIGHT_FIELD.push({x:light.x,y:y,radius:radius*.7,strength:strength*(desk?.15:.13),color:bounceColor,kind:'bounce'});
   }
+ });
+ if(sc&&!LITE)sc.assets.forEach(function(a){
+  var p=a.profile.taskLamp;if(!p)return;
+  var q=sc.assetActions.find(function(actor){return actor.stage.assetTarget===a}),amount=taskLampAmount(sc,a,q,A,T);
+  if(amount>.005)LOCAL_LIGHT_FIELD.push({x:a.x,y:a.y+p.head*a.sy,radius:Math.max(85,p.reach*Math.abs(a.sy)*2.7),
+   strength:amount*.77,color:'#ffdda4',kind:'lamp',fixture:'task-lamp'});
  });
  var fallback=indoorFillLamp(indoor);
  if(fallback&&!LITE&&A.lamp>.005)LOCAL_LIGHT_FIELD.push(Object.assign(fallback,{strength:A.lamp*.48*flicker*(1-A.sil),color:lampColor,kind:'lamp'}));
@@ -15513,8 +15585,13 @@ function subjectFill(A,scale,zoom,point){
  }
  return {amount:clamp(amount,0,.24)*visibility,color:color};
 }
-function finishReadableHands(R,A,state,zoom,updateGrip){
+function finishReadableHands(R,A,state,zoom,updateGrip,t){
  var hands=R.F?[R.h1,R.h2]:[R.h,R.bh];
+ var q=R.renderSpec,profile=updateGrip&&state.heldPlan&&state.heldPlan.kind==='phone'&&q&&personalPropProfile(q);
+ var nearScreen=profile&&R.pr.style.display!=='none'&&Number(R.pr.style.opacity||1)>.1&&!(RM||LITE);
+ var screen=nearScreen?viewPoint(viewWorld(R,R.pr),profile.center):null;
+ var motion=screen&&phoneMotion(q,Math.max(0,t));
+ var screenStrength=screen?clamp((A.oa-.09)*.52,.035,.24)*(1-A.sil):0;
  hands.forEach(function(hand,i){
   var paint=R.handColors&&R.handColors[2][R.paintHand?1-i:i];
   if(!paint&&hand.readableBase===undefined)hand.readableBase=hand.getAttribute('fill');
@@ -15522,6 +15599,14 @@ function finishReadableHands(R,A,state,zoom,updateGrip){
   if(!/^(#|rgb)/.test(color||''))return;
   var light=subjectFill(A,state.scale,zoom,viewWorld(R,hand));
   var fill=light.amount>0?viewColor(color,light.color,light.amount):color;
+  if(updateGrip){
+   var pos=screen&&viewPoint(viewWorld(R,hand),[0,4]);
+   var near=pos?1-smoothUnit(Math.hypot(pos[0]-screen[0],pos[1]-screen[1])/(28*state.scale)):0;
+   var tap=motion?Math.max(motion.taps[i]||0,motion.swipe||0):0;
+   var spill=near*screenStrength*(.62+.38*tap);
+   if(spill>.001){fill=viewColor(fill,'#b6e4fc',spill);sa(hand,{'data-screen-spill':spill.toFixed(4)});}
+   else hand.removeAttribute('data-screen-spill');
+  }
   sa(hand,{fill:fill});
   if(updateGrip)[i?R.gp2:R.gp,R.palms&&R.palms[i]].forEach(function(node){
    if(node&&node.style.display!=='none'&&/^(#|rgb)/.test(node.getAttribute('fill')||''))sa(node,{fill:fill});
@@ -15665,7 +15750,7 @@ function finishTieDrape(R,force){
 }
 function finishActorVisuals(q,R,sc,t,state,zoom,headMotion,A){
  var art=STAGE_ART[sc.bg],stageCast=actorHasStageShadow(q,art);
- [R,RC[q.id+'V'],RC[q.id+'T'],RC[q.id+'VF']].forEach(function(r){if(!r||r.g.style.display==='none')return;finishWardrobeLighting(r);var st=r.renderState||state,readable=subjectFill(A,st.scale,zoom,viewWorld(r,r.hg));resetGroundReachArt(r);finishSmallDetails(r,st,zoom);finishSkinVolume(r,readable);finishNeckVolume(r,readable);if(r.hairFringe||r.rp||r.pt||r.hj||r.sct)renderHeadFollowThrough(r,headFeatures(r.headFacing.yaw),headMotion);finishTieDrape(r,headMotion.tie);finishHeadMaterials(r,st,zoom);finishSipElbow(q,r,t);finishFaceGesture(q,r,t);finishReadableHands(r,A,st,zoom,true);frontCarryLayers(r);frontFaceLayers(r);finishArmVolume(r,st,zoom);finishGroundReachHand(r);finishCarrySupportGrip(r);finishGripContact(r);finishFootwear(r,st,zoom);finishCharacterInk(r,st,zoom);if(r.sd)sa(r.sd,{fill:'url(#contact-soft)','fill-opacity':.78*(1-(r.supportWeight||0))});
+ [R,RC[q.id+'V'],RC[q.id+'T'],RC[q.id+'VF']].forEach(function(r){if(!r||r.g.style.display==='none')return;finishWardrobeLighting(r);var st=r.renderState||state,readable=subjectFill(A,st.scale,zoom,viewWorld(r,r.hg));resetGroundReachArt(r);finishSmallDetails(r,st,zoom);finishSkinVolume(r,readable);finishNeckVolume(r,readable);if(r.hairFringe||r.rp||r.pt||r.hj||r.sct)renderHeadFollowThrough(r,headFeatures(r.headFacing.yaw),headMotion);finishTieDrape(r,headMotion.tie);finishHeadMaterials(r,st,zoom);finishSipElbow(q,r,t);finishFaceGesture(q,r,t);finishReadableHands(r,A,st,zoom,true,t);frontCarryLayers(r);frontFaceLayers(r);finishArmVolume(r,st,zoom);finishGroundReachHand(r);finishCarrySupportGrip(r);finishGripContact(r);finishFootwear(r,st,zoom);finishCharacterInk(r,st,zoom);if(r.sd)sa(r.sd,{fill:'url(#contact-soft)','fill-opacity':.78*(1-(r.supportWeight||0))});
   if(r.sd&&stageCast)r.sd.setAttribute('fill-opacity',0);
   if(!r.contactShadows){r.contactShadows=mk('g',{'data-character-part':'foot-contact-shadows'},r.g);r.g.insertBefore(r.contactShadows,r.sd?r.sd.nextSibling:r.g.firstChild);r.footContacts=[0,1].map(function(){return mk('ellipse',{fill:'url(#contact-soft)',rx:13,ry:2.4},r.contactShadows)})}
   var matrix=r.g.transform.baseVal.consolidate();if(!matrix)return;matrix=matrix.matrix;var hidden=isFloorAction(q)||q.m==='tidur'||Math.abs(matrix.b)+Math.abs(matrix.c)>.001||Math.abs(matrix.d)<.01;r.contactShadows.style.display=hidden?'none':'';if(hidden)return;
@@ -16374,7 +16459,7 @@ BG_WINDOW_LIGHTS.forEach(function(n){n.setAttribute('opacity',A.daylight.toFixed
 updateStagePalette(A);
 var indoor=!BG[curBG].sk,roomAlpha=roomExposure(A,indoor);sa($('ov'),{fill:rgb(A.oc),opacity:roomAlpha});backgroundWeather(A,T,indoor,roomAlpha);
  var wetness=outdoorWetness(sc,t,A,indoor),passers=indoor||RM||!(wetness>.04||A.wind>.04||A.dust>.04||A.pk==='salju')?[]:passingWeatherActors(sc,t);
- updateRainSurfaces(A,T,indoor,wetness);updateFoliageWind(A,T,indoor,passers);updateLocalLighting(A,T,indoor);updateRoomGlazing(A,T,sc,tt);updateCityLighting(A,wetness);
+ updateRainSurfaces(A,T,indoor,wetness);updateFoliageWind(A,T,indoor,passers);updateLocalLighting(A,T,indoor,sc);updateRoomGlazing(A,T,sc,tt);updateCityLighting(A,wetness);
 var actorFilter=A.sil>.02?'brightness('+(1-A.sil)+')':'';$('chars').style.filter='';
 var dc=RM?.25:1;
 /* karakter */
@@ -16387,7 +16472,7 @@ var state=actorState(sc,q,tt,T);prepareActorRig(q,R,sc,tt,A,state);var E=express
 renderActor(q,R,state,E,T,j==0);finishReadableHands(R,A,state,visualZoom,false);renderActivityVisual(sc,q,R,state,tt);var headMotion=renderSecondaryMotion(sc,q,R,state,tt,T);finishViewProjection(q,R,T);renderTypingHands(sc,q,R,state,tt);finishActorVisuals(q,R,sc,tt,state,visualZoom,headMotion,A)});
 var objectScene=sc.sourceIndex===undefined?ix:sc.sourceIndex;if(OBi!==objectScene){OBL.forEach(function(n){n.remove()});OBi=objectScene;OBB.innerHTML='';OBF.innerHTML='';OBL=sc.ob.map(function(o){var g=mk('g',{},o.solidId?$('chars'):o.f?OBF:OBB);g.innerHTML='<g stroke="#101018" stroke-width="3" stroke-linejoin="round">'+OD[o.n].s+'</g>';return g})}
 var gy0=BG[sc.bg].g;sc.ob.forEach(function(o,j){var g=OBL[j],parent=o.solidId?$('chars'):o.f?OBF:OBB;if(g.parentNode!==parent)parent.appendChild(g);var d=OD[o.n],kk=o.cameraFocusReveal?1:ex(Math.max(0,t)+(sc.segmentOffset||0),.4),z=Math.max(.001,o.s*kk*(1+.08*Math.sin(kk*Math.PI))),by=d.fy?Math.sin(T*2+j)*3:0,fl=d.fy>0,up=o.up||(!o.px&&fl),ox=up?xs.reduce(function(a,b){return a+b},0)/xs.length:(!o.px&&!fl?290:o.x),oy=up?gy0-290+by:gy0-d.fy+by;if(!o.solidId&&screenSizedObject(o.n))z*=1/Math.pow(camS(sc,t),up?1.2:.6);if(!up&&d.fy===0)oy=objectRestY(o.n,gy0,z);sa(g,{transform:'translate('+ox+','+oy+') rotate('+(d.sw?Math.sin(T*1.6)*d.sw:0)+') scale('+Math.max(.001,z)+')'})});
-renderAssetState(sc,tt);renderExtendedAssets(sc,tt);AnimalActors.render(sc,tt);animateSceneObjects(sc,T);finishSceneVisuals(sc,tt);sortSceneDepth(sc,tt);
+renderAssetState(sc,tt);renderExtendedAssets(sc,tt,A);AnimalActors.render(sc,tt);animateSceneObjects(sc,T);finishSceneVisuals(sc,tt);sortSceneDepth(sc,tt);
 /* kamera */
 var cs=camera.z,cx=camera.x,cy=camera.y;
 sa($('cam'),{transform:'translate(180 320) scale('+cs+') translate('+(-cx)+' '+(-cy)+')'});
@@ -16710,7 +16795,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:388,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:391,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
@@ -16735,6 +16820,7 @@ function scriptGuide(characters){
   roomParallax:{version:403,automatic:true,rules:['Kafe, kamar, dan kantor memiliki pergeseran berbeda untuk pola dinding dan pemandangan di balik jendela. Kusen, pantulan, dan tetes di kaca tetap satu bidang. Gunakan geser_kiri atau geser_kanan untuk melihatnya.']},
   roomForeground:{version:406,automatic:true,rules:['Kusen dan ujung rak di kafe, kamar, dan kantor dapat menutup sebagian karakter yang lewat. Pada dialog, aksi tangan, dan detail benda, tepi gambar membuka ruang untuk subjek.']},
   depthFocus:{version:409,automatic:true,rules:['Pada dekati_objek, perhatian bergeser dari wajah ke barang saat kamera mendekat. Gunakan reaksi:ID:halus untuk mengembalikan perhatian ke wajah. Kurangi gerakan dan Mode Hemat menyederhanakan efek fokus.','Teks layar berada di lapisan terpisah dan tetap jelas saat fokus berubah.']},
+  practicalSceneDetails:{version:412,automatic:true,rules:['Uap muncul dari panci atau kompor saat memasak dan mereda setelah aksi berhenti. Lampu meja dan lampu lantai dapat dinyalakan atau dimatikan dengan menyalakan:pakai_lampu_meja atau mematikan:pakai_lampu_meja sesuai aset yang dipakai.','Cahaya HP mengenai jari yang dekat layar saat memakai HP. Efeknya lebih jelas pada malam hari dan saat tombol disentuh.']},
   objectVolume:{version:394,automatic:true,rules:['Sisi casing HP, bibir serta gagang cangkir, dan tumpukan halaman buku berubah mengikuti sudut yang dirender. Gunakan close-up untuk melihat perubahan saat memegang HP, minum, atau membaca.']},
   storageInteriors:{version:397,automatic:true,rules:['Aksi membuka_laci dan menutup_laci memperlihatkan dasar dan rel laci. Aksi membuka_lemari dan menutup_lemari memperlihatkan rak dan isi di balik panel pintu.','Bukaan dan arah laci diteruskan saat kamera atau karakter berganti dalam latar yang sama.']},
   locationIdentity:{version:400,automatic:true,backgrounds:['dapur','warung','bengkel'],rules:['Dapur memakai zona cuci dan masak. Warung menampilkan rak dagangan, etalase, dan kanopi kain. Bengkel memakai panel perkakas, meja dengan ragum, dan tumpukan ban.','Perlengkapan bawaan tersebut adalah latar visual. Gunakan objek dari katalog saat karakter perlu berinteraksi.']},
