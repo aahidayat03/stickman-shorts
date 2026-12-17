@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V394</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V397</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -9704,7 +9704,7 @@ function handTargets(sc,q,state,t){
  if(q.m==='mengetik_komputer'){var typing=typingContacts(q,state);if(typing){typing.weight=ex(t-st.ready,.5);return typing}top={x:point.x-9,y:point.y};second={x:point.x+9,y:point.y};weight=ex(t-st.ready,.5)}
  else if(q.m==='memasak'){top={x:point.x+Math.sin(t*4.7)*9,y:point.y+Math.cos(t*4.7)*4};second={x:point.x-17,y:point.y+3};weight=ex(t-st.ready,.5)}
  else{
-  if(target.profile.storage){var wasOpen=!!((sc.assetInitial[target.key]||{}).open),opening=/^membuka_/.test(q.m),fraction=ex(u-.3,.45),open=mixNumber(wasOpen?1:0,opening?1:0,fraction);point=storageGrip(target,open,st.dir)}
+  if(target.profile.storage){var storage=storageFrame(sc,target,q,t);point=storageGrip(target,storage.open,target.profile.storage==='drawer'?storage.dir:st.dir)}
   if(/pintu$/.test(q.m)){var open0=!!((sc.assetInitial[target.key]||{}).open),f=ex(Math.min(u,.5)-.3,.45),open=q.m==='membuka_pintu'?mixNumber(open0?1:0,1,f):mixNumber(open0?1:0,0,f);point=doorGrip(target,open)}
   var door=/pintu$/.test(q.m),phases=objectActionPhases(q,t),settle=phases?phases.settle:door?ex(u-.5,.3):ex(u-.72,.28),end=q.m==='mengambil'?hold:home;
   if(st.widePickup&&q.m==='mengambil'){
@@ -11074,7 +11074,7 @@ var SoundEffects=(function(){
 /* Additional interactions use explicit asset capabilities and retain state on the project timeline. */
 ['membuka_lemari','menutup_lemari','membuka_laci','menutup_laci','menyalakan','mematikan'].forEach(function(id){MV[id]=function(t){return MV.membuka_pintu(t)};MVF[id]=function(t){return MVF.membuka_pintu(t)}});
 Object.assign(MVA,{buka_lemari:'membuka_lemari',tutup_lemari:'menutup_lemari',buka_laci:'membuka_laci',tutup_laci:'menutup_laci',nyalakan:'menyalakan',matikan:'mematikan'});
-function storageProfile(id){var cabinets={lemari_besi:{first:[-55,-184,110,162],box:[-55,-184,110,162]},lemari_rotan:{first:[-59,-183,118,162],box:[-59,-183,118,162]},kulkas:{first:[-48,-184,96,184],box:[-48,-184,96,184]},loker:{first:[-61,-168,58,76],box:[-61,-168,122,159]}};
+function storageProfile(id){var cabinets={lemari_besi:{first:[-55,-184,110,162],box:[-55,-184,110,162],handles:[[-14.5,-102.5],[14.5,-102.5]]},lemari_rotan:{first:[-59,-183,118,162],box:[-59,-183,118,162],handles:[[-12,-98],[12,-98]]},kulkas:{first:[-48,-184,96,184],box:[-48,-184,96,184],single:true,handles:[[31.5,-83]]},loker:{first:[-61,-168,58,76],box:[-61,-168,122,159],handles:[[-18.5,-129],[45.5,-129]]}};
  var drawers={meja_belajar:{box:[15,-77,45,26],color:'#c9a67d'},meja_samping:{box:[-34,-81,68,28],color:'#cca67e'},meja_kerja_bengkel:{box:[-64,-90,49,37],color:'#96a9b6'}};
  if(cabinets[id])return Object.assign({role:'cabinet',storage:'doors'},cabinets[id]);if(drawers[id])return Object.assign({storage:'drawer'},drawers[id]);return null}
 var powerAssets=['kipas_berdiri','kipas_dinding','mesin_cuci','pengering_pakaian','mesin_jahit','mesin_adonan','mesin_cokelat','mesin_penggiling_padi','mesin_kopi_roasting','generator_listrik'];
@@ -11083,18 +11083,114 @@ applyExtendedProfiles();FURNITURE_PROFILES.kotak_perkakas.grab=[0,-73];FURNITURE
 Object.assign(FURNITURE_PROFILES.gerbang,{handle:[0,-70]});Object.assign(FURNITURE_PROFILES.gerbang_benteng,{handle:[25,-80]});Object.assign(FURNITURE_PROFILES.pintu,{handle:[21,-72]});Object.assign(FURNITURE_PROFILES.pintu_cold_storage,{handle:[44,-85]});Object.assign(FURNITURE_PROFILES.pintu_kedap_udara,{handle:[0,-78]});Object.assign(FURNITURE_PROFILES.pintu_darurat,{handle:[0,-94]});
 function publicAssetProfile(id){var p=assetProfile(id);if(!p&&!isRoadVehicle(id))return null;var out=p?JSON.parse(JSON.stringify(p)):{role:'vehicle'};if(isRoadVehicle(id))out.vehicle=JSON.parse(JSON.stringify(VEHICLE_SPECS[id]));if(p&&p.role==='pickup'||PHYSICS_OBJECTS.indexOf(id)>=0)out.physics={floorActions:OBJECT_PHYSICS_TOKENS.filter(function(token){return token!=='pecah'||FRAGILE_OBJECTS.indexOf(id)>=0})};if(out.props&&out.props.some(function(s){return s.indexOf('@object:')===0})){out.carryObject=id;out.props=[]}return out}
 function heldShape(id){if(id&&id.indexOf('@object:')===0){var name=id.slice(8),b=fullObjectBounds(name),k=Math.min(1,18/b.width,26/b.height);return '<g transform="scale('+k+')">'+OD[name].s+'</g>'}return PROP[id]||''}
-function storageGrip(a,open,dir){var p=a.profile,b=p.box;if(p.storage==='drawer')return {x:a.x+(b[0]+b[2]/2-dir*22*open)*a.sx,y:a.y+(b[1]+b[3]*.5+5*open)*a.sy};var side=dir===-1?1:-1,x=b[0]+b[2]*(side<0?.38:.62),hinge=side<0?b[0]:b[0]+b[2];return {x:a.x+(hinge+(x-hinge)*(1-.72*open))*a.sx,y:a.y+(b[1]+b[3]*.54)*a.sy}}
+function storageFrame(sc,a,q,t){
+ var initial=sc.assetInitial[a.key]||{},start=initial.storageOpen===undefined?Number(!!initial.open):initial.storageOpen;
+ var changing=q&&/^(membuka|menutup)_/.test(q.m);
+ var open=changing?mixNumber(start,Number(q.m.indexOf('membuka_')===0),ex(activityTime(q,t)-.3,.45)):start;
+ var dir=start>.001&&initial.storageDir?initial.storageDir:q?q.stage.dir:1;
+ return {open:open,dir:dir};
+}
+function rememberStoragePose(sc){
+ sc.assetActions.forEach(function(q){
+  var a=q.stage.assetTarget;
+  if(!a.profile.storage||!/^(membuka|menutup)_/.test(q.m))return;
+  var result=storageFrame(sc,a,q,sc.d);
+  sc.assetFinal[a.key]=Object.assign({},sc.assetFinal[a.key],{storageOpen:result.open,storageDir:result.dir});
+ });
+}
+function cabinetPanelMatrix(p,side,open){
+ var b=p.box,hinge=b[0]+(side==='right'?b[2]:0);
+ var squeeze=1-.72*open,slant=(side==='right'?-1:1)*.075*open;
+ return [squeeze,slant,0,1,hinge*(1-squeeze),-hinge*slant];
+}
+function storageGrip(a,open,dir){
+ var p=a.profile,b=p.box;
+ if(p.storage==='drawer')return {x:a.x+(b[0]+b[2]/2-dir*22*open)*a.sx,y:a.y+(b[1]+b[3]*.5+5*open)*a.sy};
+ var side=!p.single&&dir===-1?'right':'left',grip=p.handles[side==='right'?1:0];
+ var m=cabinetPanelMatrix(p,side,open);
+ return {x:a.x+(m[0]*grip[0]+m[4])*a.sx,y:a.y+(m[1]*grip[0]+grip[1]+m[5])*a.sy};
+}
+function storageCavity(layer,id,box){
+ var x=box[0],y=box[1],w=box[2],h=box[3];
+ var cavity=mk('g',{'data-storage-cavity':id},layer);
+ var warm=id==='lemari_rotan',cold=id==='kulkas';
+ mk('rect',{x:x,y:y,width:w,height:h,rx:2,fill:cold?'#adc8ce':warm?'#534736':'#293c46',stroke:'#4e6069','stroke-width':2},cavity);
+ mk('path',{d:'M'+x+' '+y+'H'+(x+w)+'L'+(x+w-8)+' '+(y+9)+'H'+(x+8)+'ZM'+x+' '+y+'L'+(x+8)+' '+(y+9)+'V'+(y+h-8)+'L'+x+' '+(y+h)+'Z',fill:cold?'#7796a5':'#172a32',opacity:.67},cavity);
+ if(h<40)return cavity;
+ var shelfRows=id==='loker'?[.51]:[.33,.67];
+ shelfRows.concat([.98]).forEach(function(at,i){
+  var level=y+h*at,g=mk('g',{'data-storage-shelf':i},cavity);
+  mk('path',{d:'M'+(x+4)+' '+level+'H'+(x+w-4)+'L'+(x+w-10)+' '+(level-6)+'H'+(x+10)+'Z',fill:cold?'#e4f2f1':warm?'#a48663':'#869aa2'},g);
+  var types=warm?['#ded1aa','#92a994','#bb956a']:cold?['#efe2be','#9bb8ad','#d5aa89']:['#8fa7a0','#ae8a65','#b9bbb4'];
+  for(var j=0;j<3;j++){
+   var width=w*(warm?.22:cold?.11:.13),height=h*(warm?.048:cold?.115:.105),left=x+w*(.15+j*.24)+(i%2)*2;
+   mk('rect',{x:left,y:level-height-4,width:width,height:height,rx:warm?2:1,fill:types[(i+j)%3]},g);
+   mk('path',{d:'M'+(left+2)+' '+(level-height-2)+'h'+(width-4)+'m0 3h'+(4-width),fill:'none',stroke:'#f2efdf','stroke-width':.85,opacity:.65},g);
+  }
+ });
+ if(id==='loker')mk('rect',{x:x+w*.5-2,y:y+1,width:4,height:h-2,fill:'#a7b9c1'},cavity);
+ return cavity;
+}
+function mountStorageDoors(node,a){
+ var p=a.profile,b=p.box;
+ var match=Array.from(node.querySelectorAll('rect')).find(function(r){return ['x','y','width','height'].every(function(k,i){return Number(r.getAttribute(k))===p.first[i]})});
+ if(!match)return null;
+ var parent=match.parentNode,front=mk('g',{});
+ for(var next=match;next;){var following=next.nextSibling;front.appendChild(next);next=following}
+ var layer=mk('g',{'data-storage-layer':'doors'},parent),defs=mk('defs',{},layer);
+ storageCavity(layer,a.id,b);
+ (p.single?['left']:['left','right']).forEach(function(side){
+  var id='storage-'+a.key.replace(/[^a-z0-9_-]/gi,'_')+'-'+side,clip=mk('clipPath',{id:id},defs);
+  var width=b[2]*(p.single?1:.5),outer=b[0]+(side==='right'?width:0);
+  mk('rect',{x:outer,y:b[1]-2,width:width,height:b[3]+4},clip);
+  var door=mk('g',{'data-storage-door':side},layer);
+  mk('path',{'data-storage-door-edge':side,fill:a.id==='lemari_rotan'?'#99734f':'#849ba6'},door);
+  var inside=mk('g',{'clip-path':'url(#'+id+')'},door);
+  inside.appendChild(front.cloneNode(true));
+ });
+ return layer;
+}
+function mountStorageDrawer(node,a){
+ var b=a.profile.box,x=b[0],y=b[1],w=b[2],h=b[3];
+ var layer=mk('g',{'data-storage-layer':'drawer'},node);
+ storageCavity(layer,a.id,b);
+ mk('path',{'data-drawer-tray':'',fill:'#75888d',stroke:'#435765','stroke-width':1.2},layer);
+ mk('path',{'data-drawer-rails':'',fill:'none',stroke:'#bdc9cb','stroke-width':1.65,'stroke-linecap':'round'},layer);
+ var drawer=mk('g',{'data-storage-drawer':'1'},layer);
+ mk('rect',{x:x,y:y,width:w,height:h,rx:3,fill:a.profile.color,stroke:'#354454','stroke-width':2},drawer);
+ mk('path',{d:'M'+(x+4)+' '+(y+2)+'H'+(x+w-4)+'M'+(x+4)+' '+(y+h-3)+'H'+(x+w-4),fill:'none',stroke:'#d9d4c2','stroke-width':1,opacity:.54},drawer);
+ mk('rect',{x:x+w*.32,y:y+h*.5-2,width:w*.36,height:4,rx:2,fill:'#354454'},drawer);
+ return layer;
+}
+function paintStorage(a,node,pose){
+ var p=a.profile,b=p.box,open=pose.open,layer=node.querySelector('[data-storage-layer]');
+ if(!layer)layer=p.storage==='doors'?mountStorageDoors(node,a):mountStorageDrawer(node,a);
+ if(!layer)return;
+ sa(layer,{'data-storage-open':open.toFixed(5)});
+ if(p.storage==='doors'){
+  layer.querySelectorAll('[data-storage-door]').forEach(function(door){
+   var side=door.getAttribute('data-storage-door'),m=cabinetPanelMatrix(p,side,open);
+   var width=b[2]*(p.single?1:.5),free=b[0]+width,thick=(side==='left'?1:-1)*Math.min(13,width*.23)*open;
+   sa(door,{transform:'matrix('+m.join(' ')+')'});
+   sa(door.firstElementChild,{d:open>.001?'M'+free+' '+b[1]+'h'+thick+'v'+b[3]+'h'+(-thick)+'Z':'','data-edge-thickness':Math.abs(thick)});
+  });
+  return;
+ }
+ var x=b[0],y=b[1],w=b[2],h=b[3],dx=-pose.dir*22*open,dy=5*open;
+ var backX=x+pose.dir*5,backY=y+4;
+ var tray='M'+(x+dx)+' '+(y+dy)+'L'+backX+' '+backY+'H'+(backX+w-3)+'L'+(x+w+dx)+' '+(y+dy)+'Z';
+ var rail=y+h*.72;
+ var rails='M'+(x+3)+' '+rail+'L'+(x+4+dx)+' '+(rail+dy)+'M'+(x+w-3)+' '+rail+'L'+(x+w-4+dx)+' '+(rail+dy);
+ sa(layer.querySelector('[data-drawer-tray]'),{d:open>.001?tray:''});
+ sa(layer.querySelector('[data-drawer-rails]'),{d:open>.001?rails:''});
+ sa(layer.querySelector('[data-storage-drawer]'),{transform:'translate('+dx+' '+dy+')'});
+}
 function assetNode(a){return a.source==='object'?OBL[a.objectIndex]:$('cam').querySelector('[data-instance="'+a.key+'"]')}
 function finalizeAssetPower(sc,world){sc.assetActions.forEach(function(q){if(!/^(menyalakan|mematikan)$/.test(q.m))return;var a=q.stage.assetTarget,old=sc.assetInitial[a.key]||{},when=sc.s+q.stage.ready+Math.min(1.8,sc.d-q.stage.ready)*.55,on=q.m==='menyalakan',current=old.powered===false?(old.haltedClock||0):when-(old.clockShift||0),next=Object.assign({},sc.assetFinal[a.key]||old,{powered:on});if(on)next.clockShift=when-current;else next.haltedClock=current;q.stage.powerWhen=when;sc.assetFinal[a.key]=next});world[sc.bg]=sc.assetFinal}
 function assetPowerClock(sc,root,T){var a=sc.assets.find(function(a){return assetNode(a)===root});if(!a||!a.profile.power)return T;var state=sc.assetInitial[a.key]||{},q=sc.assetActions.find(function(q){return q.stage.assetTarget.key===a.key&&/^(menyalakan|mematikan)$/.test(q.m)});if(q&&T>=q.stage.powerWhen)state=sc.assetFinal[a.key];return state.powered===false?state.haltedClock||0:T-(state.clockShift||0)}
-function renderExtendedAssets(sc,t){sc.assets.forEach(function(a){var p=a.profile,node=assetNode(a);if(!node)return;var initial=sc.assetInitial[a.key]||{},q=sc.assetActions.find(function(q){return q.stage.assetTarget.key===a.key}),u=q?activityTime(q,t):0;
+function renderExtendedAssets(sc,t){sc.assets.forEach(function(a){var p=a.profile,node=assetNode(a);if(!node)return;var initial=sc.assetInitial[a.key]||{},q=sc.assetActions.find(function(q){return q.stage.assetTarget.key===a.key});
  if(p.power){var state=initial;if(q&&q.stage.powerWhen!==undefined&&sc.s+t>=q.stage.powerWhen)state=sc.assetFinal[a.key];var lamp=node.querySelector('[data-power-state]');if(!lamp)lamp=mk('circle',{'data-power-state':'1',cx:p.powerButton[0],cy:p.powerButton[1],r:3,stroke:'#243442','stroke-width':1},node);sa(lamp,{fill:state.powered===false?'#77828b':'#8deb83'})}
- if(!p.storage)return;var open=initial.open?1:0;if(q&&/^(membuka|menutup)_/.test(q.m))open=mixNumber(open,q.m.indexOf('membuka_')===0?1:0,ex(u-.3,.45));var layer=node.querySelector('[data-storage-layer]'),b=p.box;
- if(!layer){
-  if(p.storage==='doors'){var match=Array.from(node.querySelectorAll('rect')).find(function(r){return ['x','y','width','height'].every(function(k,i){return Number(r.getAttribute(k))===p.first[i]})});if(!match)return;var parent=match.parentNode,front=mk('g',{});var next=match;while(next){var following=next.nextSibling;front.appendChild(next);next=following}layer=mk('g',{'data-storage-layer':'doors'},parent);mk('rect',{x:b[0],y:b[1],width:b[2],height:b[3],fill:'#334553',stroke:'#96a9b6','stroke-width':3},layer);[.33,.66].forEach(function(f){mk('path',{d:'M'+(b[0]+4)+' '+(b[1]+b[3]*f)+'h'+(b[2]-8),stroke:'#adb8bb','stroke-width':3},layer)});var defs=mk('defs',{},layer);['left','right'].forEach(function(side){var id='storage-'+a.key.replace(/[^a-z0-9_-]/gi,'_')+'-'+side,clip=mk('clipPath',{id:id},defs);mk('rect',{x:b[0]+(side==='right'?b[2]/2:0),y:b[1]-2,width:b[2]/2,height:b[3]+4},clip);var door=mk('g',{'data-storage-door':side},layer),inside=mk('g',{'clip-path':'url(#'+id+')'},door);inside.appendChild(front.cloneNode(true))})
-  }else{layer=mk('g',{'data-storage-layer':'drawer'},node);mk('rect',{x:b[0],y:b[1],width:b[2],height:b[3],fill:'#334553',stroke:'#354454','stroke-width':2},layer);var drawer=mk('g',{'data-storage-drawer':'1'},layer);mk('rect',{x:b[0],y:b[1],width:b[2],height:b[3],rx:3,fill:p.color,stroke:'#354454','stroke-width':2},drawer);mk('rect',{x:b[0]+b[2]*.32,y:b[1]+b[3]*.4,width:b[2]*.36,height:4,rx:2,fill:'#354454'},drawer)}
- }
- if(p.storage==='doors'){['left','right'].forEach(function(side){var hinge=side==='left'?b[0]:b[0]+b[2];sa(layer.querySelector('[data-storage-door="'+side+'"]'),{transform:'translate('+hinge+' 0) scale('+(1-.72*open)+' 1) translate('+(-hinge)+' 0)'})})}else{var dir=q?q.stage.dir:1;sa(layer.querySelector('[data-storage-drawer]'),{transform:'translate('+(-dir*22*open)+' '+(5*open)+')'})}
+ if(p.storage)paintStorage(a,node,storageFrame(sc,a,q,t));
  })}
 
 function pose(m,t){return MV[m](t)}
@@ -12994,7 +13090,7 @@ function planScenes(scenes){
   var bed=sc.bg==='kamar'?{x:185,y:470}:sc.bg==='rumah_sakit'?{x:185,y:424}:null;
   if(bed){var sleeper=sc.cs.find(function(q){return q.m==='tidur'});if(sleeper){sleeper.stage.support={type:'bed',x:bed.x,y:bed.y};sleeper.stage.x1=bed.x;sleeper.stage.dir=1}}
   planAssetActions(sc,held,world);bindRoadRiders(sc);sc.cs.forEach(function(q){validateUsage(sc,q)});bindSeatModels(sc);sc.cs.forEach(function(q){bindBedExit(q);planSeatedApproach(sc,q)});planHandSwaps(sc,held);planHandovers(sc,held);pairInteractions(sc);
-  PetInteraction.facing(sc);planConversationSpacing(sc);finalizeMotion(sc,scenes[index+1]);planStandOffs(sc,scenes[index+1]);coordinateConversationSteps(sc);planNavigation(sc);sc.cs.forEach(function(q){if(q.stage.ride){q.stage.x1=riderPoint(q,sc.d,'seat').x;q.stage.move=null;q.stage.nav=null;q.stage.ready=0}});planPickupReach(sc,scenes[index+1]);planGroundInteractions(sc);settleReachActions(sc,held);settleHandoverPlans(sc,held);planToolResponses(sc);planGuitarRuns(sc);planPersonalResponses(sc);finalizeAssetPower(sc,world);rememberLoweredPhones(sc,held);rememberPersonalResponses(sc,held);rememberToolUsage(sc,held);rememberWorkProps(sc,held);finishHandSwaps(sc,held);rememberHoldingHands(sc,held);
+  PetInteraction.facing(sc);planConversationSpacing(sc);finalizeMotion(sc,scenes[index+1]);planStandOffs(sc,scenes[index+1]);coordinateConversationSteps(sc);planNavigation(sc);sc.cs.forEach(function(q){if(q.stage.ride){q.stage.x1=riderPoint(q,sc.d,'seat').x;q.stage.move=null;q.stage.nav=null;q.stage.ready=0}});planPickupReach(sc,scenes[index+1]);planGroundInteractions(sc);settleReachActions(sc,held);settleHandoverPlans(sc,held);planToolResponses(sc);planGuitarRuns(sc);planPersonalResponses(sc);rememberStoragePose(sc);finalizeAssetPower(sc,world);rememberLoweredPhones(sc,held);rememberPersonalResponses(sc,held);rememberToolUsage(sc,held);rememberWorkProps(sc,held);finishHandSwaps(sc,held);rememberHoldingHands(sc,held);
   sc.cs.forEach(function(q){bindExpressionEvents(sc,q)});
  });
  scenes.forEach(planTableMoisture);
@@ -14519,7 +14615,7 @@ function attentionFor(sc,q,t,skipPrevious){
 function objectActionAttention(sc,q,state,t){var phases=objectActionPhases(q,t);if(!phases||workingBack(q))return null;var a=q.stage.assetTarget,b=a.bounds,u=phases.u,age=(t-q.stage.ready)/Math.max(.001,Math.min(1.8,q.stage.duration-q.stage.ready)),point={x:a.x+(b.x+b.width*.5)*a.sx*(a.flipX||1),y:a.y+(b.y+b.height*.5)*a.sy};
  if(/^(mengambil|meletakkan)$/.test(q.m)){var asset=q.carriedAsset,visual=q.transferVisual,box=asset?fullObjectBounds(asset.id):visual?handoverBounds(visual.id):b,grab=q.heldGrip||(asset?carriedAnchor(q):visual&&visual.sourceGrip),sx=asset?asset.sx:visual&&visual.sx,sy=asset?asset.sy:visual&&visual.sy;
   if(grab){var wrist=wristPoint(q,state),r=carriedAngle(q,t)*Math.PI/180,c=Math.cos(r),sn=Math.sin(r),dx=(box.x+box.width*.5-grab[0])*sx*(visual?visual.flipX||1:asset.flipX||1),dy=(box.y+box.height*.5-grab[1])*sy,held={x:wrist.x+c*dx-sn*dy,y:wrist.y+sn*dx+c*dy},blend=q.m==='mengambil'?ex(u-.32,.16):1-ex(u-.68,.04);point={x:mixNumber(point.x,held.x,blend),y:mixNumber(point.y,held.y,blend)}}
- }else if(a.profile.role==='door'){var initial=(sc.assetInitial[a.key]||{}).open?1:0;point=doorGrip(a,mixNumber(initial,q.m==='membuka_pintu'?1:0,ex(u-.3,.45)))}else if(a.profile.storage){var initial=(sc.assetInitial[a.key]||{}).open?1:0;point=storageGrip(a,mixNumber(initial,/^membuka_/.test(q.m)?1:0,ex(u-.3,.45)),q.stage.dir)}else point=activityFocus(q);
+ }else if(a.profile.role==='door'){var initial=(sc.assetInitial[a.key]||{}).open?1:0;point=doorGrip(a,mixNumber(initial,q.m==='membuka_pintu'?1:0,ex(u-.3,.45)))}else if(a.profile.storage){var storage=storageFrame(sc,a,q,t);point=storageGrip(a,storage.open,a.profile.storage==='drawer'?storage.dir:q.stage.dir)}else point=activityFocus(q);
  return {point:point,weight:1-ex(age-1,.3),phase:u<.32?'antisipasi':u<.72?'kontak':u<1?'mereda':'selesai'};
 }
 function actorExpression(sc,q,t,state,e){
@@ -16407,7 +16503,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:373,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:376,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
@@ -16430,6 +16526,7 @@ function scriptGuide(characters){
   windowWeather:{version:388,automatic:true,rules:['Pakai malam,gerimis,lampu_hangat di kafe, kamar, atau kantor. Tetes dan jejak air bergerak di kaca, lampu terpantul di permukaan basah di luar, dan sisa air memudar saat hujan berhenti.','Pakai makro_objek:jendela:cut tanpa menambahkan jendela di kolom objek untuk membingkai jendela bawaan. Gerakan tetes memakai waktu proyek sehingga menyambung saat pindah shot.']},
   roomPerspective:{version:391,automatic:true,rules:['Kafe, kamar, dan kantor memakai garis lantai menuju titik perspektif ruangan. Tambahkan lantai_jauh pada meja atau kursi untuk meletakkannya di bidang lebih jauh, misalnya meja_bulat:kanan:sedang:lantai_jauh.','Benda di meja mengikuti posisinya. Kamera bergerak di atas koordinat ruangan yang sama.']},
   objectVolume:{version:394,automatic:true,rules:['Sisi casing HP, bibir serta gagang cangkir, dan tumpukan halaman buku berubah mengikuti sudut yang dirender. Gunakan close-up untuk melihat perubahan saat memegang HP, minum, atau membaca.']},
+  storageInteriors:{version:397,automatic:true,rules:['Aksi membuka_laci dan menutup_laci memperlihatkan dasar dan rel laci. Aksi membuka_lemari dan menutup_lemari memperlihatkan rak dan isi di balik panel pintu.','Bukaan dan arah laci diteruskan saat kamera atau karakter berganti dalam latar yang sama.']},
   handArticulation:{version:319,automatic:true,rules:['Jari menutup bertahap saat meraih dan membuka ketika melepas benda. Gelas, buku, dan HP memakai bentuk genggaman masing-masing.','Saat mengetik atau menggulir HP, ibu jari bergerak dari pangkal sampai ke ujung tanpa menggeser titik genggam benda.']},
   pairComposition:{version:322,automatic:true,rules:['Sutradara menjaga kedua karakter terlihat saat gestur ditujukan ke lawan main. Gunakan ke_ID untuk memilih penerima.','Pada dialog dan reaksi, kamera mempertahankan ruang pandang karakter. Bila potret terlalu dekat dengan lawan main di tepi, bingkai menyingkirkan potongan itu atau membuka ke dua karakter.']},
   sceneDepth:{version:325,automatic:true,rules:['Detail lantai, hiasan dinding, dan latar jauh punya kontras berbeda. Pada shot dekat, detail jauh lebih lembut supaya karakter terbaca.','Jejak bayangan meja, kursi, dan pintu mengikuti ukuran serta posisi benda di lantai. Pakai ID dan penempatan benda seperti biasa.']},

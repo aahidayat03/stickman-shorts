@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V395–V397 — Bagian dalam laci dan lemari
+
+- Buka laci untuk memperlihatkan bidang dalam dan rel yang mengikuti panel depan.
+- Beri pintu lemari ketebalan dan tampilkan isi rak melalui celah yang berubah sesuai bukaan. Gunakan lokasi gagang yang sama untuk gambar dan arah tangan.
+- Pertahankan bukaan dan arah laci setelah pemotongan kamera serta saat timeline digeser.
+
 ## V392–V394 — Volume benda saat berubah sudut
 
 - Tampakkan sisi casing HP sesuai kemiringannya. Bentuk bibir dan garis dalam gagang cangkir ikut berubah saat cangkir dimiringkan.
