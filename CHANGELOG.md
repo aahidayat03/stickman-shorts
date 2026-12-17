@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V377–V379 — Bayangan dari lampu dan jendela
+
+- Arahkan bayangan furnitur sesuai lampu atau jendela terdekat di kafe, kamar, dan kantor.
+- Saat benda terangkat, geser bayangan di atas meja lalu lembutkan tepinya dan pudarkan intensitasnya mengikuti jarak.
+- Batasi bayangan tangan ke halaman saat tangan melintas di atas buku terbuka di meja.
+
 ## V374–V376 — Detail sesuai jarak kamera
 
 - Baurkan serat, jahitan, dan tombol berdasarkan ukuran benda di bingkai video.
