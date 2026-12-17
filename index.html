@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V391</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V394</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4583,6 +4583,17 @@ var PROP_WEAR={
  buku_baca:[['M-7.9 9.6l1.2-.25m.4 .78 1.1-.4M6.7 3.6l.52-.15','#caa67b',.55]],
  buku_baca_d:[['M-18.8 1.3l2.4-.75m32 .3 3-.3','#b99162',.67]]
 };
+var HANDSET_EDGES={hp:[-4.5,-13,5.1,-13,-.1,-.1],hp_pegang:[-5.2,-20.5,5.25,-24.8,8,3.8],
+ hp_pegang_d:[-8.1,-26.1,8.1,-26.1,-1,-1],hp_besar:[-60,-153,60,-153,-17,-17]};
+var CUP_DEPTH={kopi:[1,-18,7.2,2.5,8.6,13.3,-13,-4],kopi_besar:[0,-120,47,11,50,80,-95,-38],
+ teh_cangkir:[1,-14,7.9,2.4,9.3,14.4,-9,-3]};
+var BOOK_EDGES={buku:[1,-2.7,12,-2.7,-7,.48],buku_baca:[-8,11,7,4.8,-20,.55],
+ buku_baca_d:[-19,1.5,19,1.5,-28,.62],buku_terbuka:[-86,-18,86,-18,-112,2.2]};
+function itemVolumeMarkup(id){
+ var colors=HANDSET_EDGES[id]?['#6f8b9e','#c3d5dc']:CUP_DEPTH[id]?['#d2bca6','#fff5df']:['#cab083','#8a624b'];
+ return '<g data-item-volume="'+id+'" pointer-events="none" stroke="none">'+
+  '<path fill="'+colors[0]+'"/><path fill="none" stroke="'+colors[1]+'" stroke-linecap="round"/></g>';
+}
 function applyMaterialArtwork(){
  Object.keys(WOOD_SURFACES).forEach(function(id){
   if(OD[id])OD[id].s+=objectArtworkLayer(id,WOOD_SURFACES[id],'data-wood-grain',205);
@@ -4600,6 +4611,8 @@ function applyMaterialArtwork(){
   PROP[id]+=objectArtworkLayer(id,PROP_WEAR[id],'data-surface-wear',14);
  });
  OD.es_teh.s=PROP.es_teh;
+ ['hp_besar','kopi_besar','buku_terbuka'].forEach(function(id){OD[id].s+=itemVolumeMarkup(id)});
+ ['hp','hp_pegang','hp_pegang_d','kopi','teh_cangkir','buku','buku_baca','buku_baca_d'].forEach(function(id){PROP[id]+=itemVolumeMarkup(id)});
 }
 function applyCloseupArtwork(){
  CLOSEUP_OBJECT_IDS.forEach(function(id){if(OD[id])OD[id].s=closeupObjectShape(id,OD[id].s)});
@@ -10212,7 +10225,39 @@ function renderItemMaterial(node,id,content,turn,motion){
  if(LIQUID_MATERIALS[id])paintLiquidMaterial(cache,LIQUID_MATERIALS[id],content,motion||0);
  else paintBookMaterial(cache,id,content,turn);
 }
+function renderItemVolume(mark,world){
+ var ctm=mark.getCTM();if(!ctm)return;
+ var m=world.multiply(ctm),id=mark.getAttribute('data-item-volume');
+ var yaw=clamp(m.b/(Math.hypot(m.a,m.b)||1),-1,1),pitch=Math.abs(m.c)/(Math.hypot(m.c,m.d)||1);
+ var face=mark.firstElementChild,line=mark.lastElementChild,edge=HANDSET_EDGES[id],d='',accent='',stroke,visibility=1;
+ if(edge){
+  var left=yaw<-.035,x=left?edge[0]:edge[2],y=left?edge[1]:edge[3],foot=left?edge[4]:edge[5];
+  var width=(edge[2]-edge[0])*(.030+.102*Math.abs(yaw)),inset=left?width:-width;
+  visibility=.19+.81*smoothUnit(Math.abs(yaw)/.19);
+  d='M'+x+' '+y+'L'+(x+inset)+' '+(y+2*width)+'V'+(foot-width)+'L'+x+' '+foot+'Z';
+  accent='M'+(x+inset*.45)+' '+(y+width*2.4)+'V'+(foot-width*1.6);stroke=width*.16;
+ }else if(CUP_DEPTH[id]){
+  var b=CUP_DEPTH[id],cx=b[0],cy=b[1],r=b[2],lip=b[3]*(.72+.47*pitch),skew=yaw*r*.10;
+  d='M'+(cx-r)+' '+cy+'Q'+(cx+skew)+' '+(cy+lip)+' '+(cx+r)+' '+cy+
+   'Q'+(cx+skew)+' '+(cy+lip*1.39)+' '+(cx-r)+' '+cy+'Z';
+  var handle=b[5]-pitch*(b[5]-b[4])*.22,hy=(b[6]+b[7])*.5;
+  accent='M'+(cx-r*.94)+' '+(cy+.12*lip)+'Q'+(cx+skew)+' '+(cy+lip*.98)+' '+(cx+r*.94)+' '+(cy+.12*lip)+
+   'M'+b[4]+' '+b[6]+'Q'+handle+' '+(b[6]-lip*.28)+' '+handle+' '+hy+'Q'+handle+' '+b[7]+' '+b[4]+' '+b[7];
+  stroke=Math.max(.32,r*.037);
+ }else{
+  var b=BOOK_EDGES[id],left=b[0],right=b[2],y0=b[1],y1=b[3],middle=(left+right)*.5;
+  var pages=mark.parentNode.querySelector('[data-book-response]'),turn=pages?+pages.getAttribute('data-turn'):0;
+  var spread=1+pitch*.7+Math.sin(turn*Math.PI)*.54,thick=b[5]*spread;
+  d='M'+left+' '+(y0-thick)+'Q'+middle+' '+((y0+y1)*.5-thick*1.7)+' '+right+' '+(y1-thick)+
+   'V'+y1+'Q'+middle+' '+((y0+y1)*.5-thick*.35)+' '+left+' '+y0+'Z';
+  accent='M'+middle+' '+b[4]+'Q'+(middle+yaw*thick*1.9)+' '+((b[4]+y0)*.5)+' '+middle+' '+((y0+y1)*.5-thick*.85);
+  stroke=b[5]*.38;
+ }
+ sa(mark,{opacity:visibility*(LITE?.42:.88),'data-volume-angle':yaw.toFixed(4)});
+ sa(face,{d:d});sa(line,{d:accent,'stroke-width':stroke,opacity:.69});
+}
 function renderPropHighlights(node,world){
+ node.querySelectorAll('[data-item-volume]').forEach(function(mark){renderItemVolume(mark,world)});
  node.querySelectorAll('[data-screen-glare]').forEach(function(mark){
   var ctm=mark.getCTM();if(!ctm)return;
   var m=world.multiply(ctm),center=viewPoint(m,[.5,.5]),light=localLightAt(center[0],center[1]);
@@ -16362,7 +16407,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:370,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:373,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
@@ -16384,6 +16429,7 @@ function scriptGuide(characters){
   surfaceWear:{version:385,automatic:true,rules:['Ujung sampul buku dan tepi beberapa meja mendapat bekas pemakaian halus saat kamera dekat.','Tambahkan es_teh:kanan:kecil bersama meja_bulat di kolom objek. Gunakan mengambil:pakai_es_teh dan meletakkan:pakai_es_teh untuk melihat jejak kondensasi yang bertahan sebentar setelah gelas diangkat.']},
   windowWeather:{version:388,automatic:true,rules:['Pakai malam,gerimis,lampu_hangat di kafe, kamar, atau kantor. Tetes dan jejak air bergerak di kaca, lampu terpantul di permukaan basah di luar, dan sisa air memudar saat hujan berhenti.','Pakai makro_objek:jendela:cut tanpa menambahkan jendela di kolom objek untuk membingkai jendela bawaan. Gerakan tetes memakai waktu proyek sehingga menyambung saat pindah shot.']},
   roomPerspective:{version:391,automatic:true,rules:['Kafe, kamar, dan kantor memakai garis lantai menuju titik perspektif ruangan. Tambahkan lantai_jauh pada meja atau kursi untuk meletakkannya di bidang lebih jauh, misalnya meja_bulat:kanan:sedang:lantai_jauh.','Benda di meja mengikuti posisinya. Kamera bergerak di atas koordinat ruangan yang sama.']},
+  objectVolume:{version:394,automatic:true,rules:['Sisi casing HP, bibir serta gagang cangkir, dan tumpukan halaman buku berubah mengikuti sudut yang dirender. Gunakan close-up untuk melihat perubahan saat memegang HP, minum, atau membaca.']},
   handArticulation:{version:319,automatic:true,rules:['Jari menutup bertahap saat meraih dan membuka ketika melepas benda. Gelas, buku, dan HP memakai bentuk genggaman masing-masing.','Saat mengetik atau menggulir HP, ibu jari bergerak dari pangkal sampai ke ujung tanpa menggeser titik genggam benda.']},
   pairComposition:{version:322,automatic:true,rules:['Sutradara menjaga kedua karakter terlihat saat gestur ditujukan ke lawan main. Gunakan ke_ID untuk memilih penerima.','Pada dialog dan reaksi, kamera mempertahankan ruang pandang karakter. Bila potret terlalu dekat dengan lawan main di tepi, bingkai menyingkirkan potongan itu atau membuka ke dua karakter.']},
   sceneDepth:{version:325,automatic:true,rules:['Detail lantai, hiasan dinding, dan latar jauh punya kontras berbeda. Pada shot dekat, detail jauh lebih lembut supaya karakter terbaca.','Jejak bayangan meja, kursi, dan pintu mengikuti ukuran serta posisi benda di lantai. Pakai ID dan penempatan benda seperti biasa.']},

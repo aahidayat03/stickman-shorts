@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V392–V394 — Volume benda saat berubah sudut
+
+- Tampakkan sisi casing HP sesuai kemiringannya. Bentuk bibir dan garis dalam gagang cangkir ikut berubah saat cangkir dimiringkan.
+- Gambar ketebalan tumpukan halaman dan lengkung punggung ketika buku dibuka atau halamannya dibalik.
+
 ## V389–V391 — Perspektif ruang dan furnitur
 
 - Arahkan garis lantai dan bidang atas konter, ranjang, serta meja kerja menuju perspektif ruang masing-masing.
