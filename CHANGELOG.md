@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V389–V391 — Perspektif ruang dan furnitur
+
+- Arahkan garis lantai dan bidang atas konter, ranjang, serta meja kerja menuju perspektif ruang masing-masing.
+- Tempatkan meja atau kursi di bidang belakang kafe, kamar, dan kantor dengan `lantai_jauh`. Ukuran, pijakan, bayangan, dan posisi benda yang menumpang dihitung pada bidang tersebut.
+
 ## V386–V388 — Gerimis pada kaca
 
 - Gerakkan tetes dan jejak air di kaca menggunakan waktu proyek. Tampilkan pantulan lampu pada bidang basah di luar jendela dan pudarkan sisa hujan secara bertahap.
