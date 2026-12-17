@@ -1193,7 +1193,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V400</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V403</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11733,18 +11733,24 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
   windowBoxes.push([x,y,w,h]);
   var g=node('g',{'data-room-exterior':id,transform:'translate('+x+' '+y+') scale('+w+' '+h+')'},parent);
   node('rect',{'data-view-sky':'',width:1,height:1,fill:'#b2d7dc'},g);
+  var skyline=node('g',{'data-window-distance':'skyline'},g);
+  var street=node('g',{'data-window-distance':'street'},g);
   var rural=id==='kamar';
   node('path',{'data-view-far':'',fill:'#7c9eab',d:rural?
    'M0 .70Q.15 .52 .38 .64Q.63 .39 1 .65V1H0Z':
-   'M0 .64H.09V.52H.27V.66H.41V.44H.57V.61H.73V.48H.88V.56H1V1H0Z'},g);
+   'M0 .64H.09V.52H.27V.66H.41V.44H.57V.61H.73V.48H.88V.56H1V1H0Z'},skyline);
   node('path',{'data-view-near':'',fill:'#637e84',d:rural?
    'M0 .78Q.21 .65 .46 .83Q.65 .68 .77 .74Q.92 .64 1 .73V1H0Z':
-   'M0 .87L.22 .73L.45 .84L.57 .71H.86V.79H1V1H0Z'},g);
-  var lights=node('g',{'data-view-lights':'',fill:'#ffc789',opacity:0},g);
-  (rural?[[.65,.78],[.70,.78]]:[[.15,.57],[.22,.57],[.47,.52],[.47,.59],[.77,.55],[.82,.55],[.69,.75]]).forEach(function(p){
+   'M0 .87L.22 .73L.45 .84L.57 .71H.86V.79H1V1H0Z'},street);
+  var lights=node('g',{'data-view-lights':'',fill:'#ffc789',opacity:0},skyline);
+  var nearby=node('g',{'data-view-near-lights':'',fill:'#ffcc92',opacity:0},street);
+  (rural?[]:[[.15,.57],[.22,.57],[.47,.52],[.47,.59],[.77,.55],[.82,.55]]).forEach(function(p){
    node('rect',{x:p[0],y:p[1],width:.023,height:.023,rx:.003},lights);
   });
-  var wet=node('g',{'data-view-wet':'',opacity:0},g);
+  [[.20,.80],[.69,rural?.76:.75]].forEach(function(p){
+   node('rect',{x:p[0],y:p[1],width:.020,height:.020,rx:.003},nearby);
+  });
+  var wet=node('g',{'data-view-wet':'',opacity:0},street);
   var wetId=prefix+'-view-wet';
   if(!made.viewWet){
    made.viewWet=true;
@@ -11962,6 +11968,7 @@ function updateRoomGlazing(A,T,sc,t){
   sa(window.view.querySelector('[data-view-far]'),{fill:viewColor('#7c9eab','#354c66',dusk)});
   sa(window.view.querySelector('[data-view-near]'),{fill:viewColor('#637e84','#1d333f',dusk)});
   sa(window.view.querySelector('[data-view-lights]'),{opacity:LITE?0:dusk*.95});
+  sa(window.view.querySelector('[data-view-near-lights]'),{opacity:LITE?0:dusk*.87});
   sa(window.view.querySelector('[data-view-wet]'),{opacity:clamp(wet*2,0,.95)});
   sa(window.view.querySelector('[data-view-wet-lamp]'),{opacity:clamp(dusk*.78+lamp*.38,.09,1)});
   sa(window.reflection,{opacity:LITE?0:(.17+.12*day+.55*dusk)*(1-A.sil)});
@@ -16142,13 +16149,26 @@ function cameraFor(sc,t){
  return cameraExitFrame(sc,t,result);
 }
 
+function roomParallax(camera,bg){
+ if(!ROOM_PROJECTION[bg])return 0;
+ var dx=RM||LITE?0:clamp(camera.x-180,-124,124);
+ BG_WINDOW_WEATHER.forEach(function(w){
+  if(!w.view)return;
+  var far=w.windowSkyline||(w.windowSkyline=w.view.querySelector('[data-window-distance="skyline"]'));
+  var near=w.windowStreet||(w.windowStreet=w.view.querySelector('[data-window-distance="street"]'));
+  var width=w.box[2],sky=clamp(dx*.27/width,-.25,.25),street=clamp(dx*.14/width,-.15,.15);
+  sa(far,{transform:'translate('+(sky-.27).toFixed(4)+' 0) scale(1.54 1)'});
+  sa(near,{transform:'translate('+(street-.17).toFixed(4)+' 0) scale(1.34 1)'});
+ });
+ return dx*.11;
+}
 function stageParallax(camera,bg,offset){
  var moving=BG[bg].sk&&!RM&&!LITE,shift=moving?clamp(camera.x-180,-180,180):0;
  var height=moving?clamp(camera.y-365,-170,170):0;
  sa(SK2,{transform:'translate('+(shift*.7)+' '+(height*.54)+')'});
  // Offset the distant repeating artwork while anchored scenery and contacts stay aligned.
  var tile=+PF.getAttribute('width')||BG[bg].tw;
- sa(PF,{patternTransform:'translate('+(BG[bg].sk?(shift*.27-offset)%tile:0)+' 0)'});
+ sa(PF,{patternTransform:'translate('+(BG[bg].sk?(shift*.27-offset)%tile:roomParallax(camera,bg)).toFixed(4)+' 0)'});
  paintStageDepth(camera);
 }
 function camS(sc,t){t+=sc.segmentOffset||0;var duration=sc.sourceDuration||sc.d,u=cameraRamp(t,duration),e=cameraRamp(t,Math.min(1.35,duration*.65));return sc.cam=='zoom_masuk'?Math.pow(1.4,u):sc.cam=='zoom_keluar'?Math.pow(1.4,1-u):sc.cam=='zoom_wajah'?Math.pow(2.7,e):(sc.cam=='geser_kiri'||sc.cam=='geser_kanan')?1.2:1}
@@ -16596,7 +16616,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:379,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:382,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
@@ -16618,6 +16638,7 @@ function scriptGuide(characters){
   surfaceWear:{version:385,automatic:true,rules:['Ujung sampul buku dan tepi beberapa meja mendapat bekas pemakaian halus saat kamera dekat.','Tambahkan es_teh:kanan:kecil bersama meja_bulat di kolom objek. Gunakan mengambil:pakai_es_teh dan meletakkan:pakai_es_teh untuk melihat jejak kondensasi yang bertahan sebentar setelah gelas diangkat.']},
   windowWeather:{version:388,automatic:true,rules:['Pakai malam,gerimis,lampu_hangat di kafe, kamar, atau kantor. Tetes dan jejak air bergerak di kaca, lampu terpantul di permukaan basah di luar, dan sisa air memudar saat hujan berhenti.','Pakai makro_objek:jendela:cut tanpa menambahkan jendela di kolom objek untuk membingkai jendela bawaan. Gerakan tetes memakai waktu proyek sehingga menyambung saat pindah shot.']},
   roomPerspective:{version:391,automatic:true,rules:['Kafe, kamar, dan kantor memakai garis lantai menuju titik perspektif ruangan. Tambahkan lantai_jauh pada meja atau kursi untuk meletakkannya di bidang lebih jauh, misalnya meja_bulat:kanan:sedang:lantai_jauh.','Benda di meja mengikuti posisinya. Kamera bergerak di atas koordinat ruangan yang sama.']},
+  roomParallax:{version:403,automatic:true,rules:['Kafe, kamar, dan kantor memiliki pergeseran berbeda untuk pola dinding dan pemandangan di balik jendela. Kusen, pantulan, dan tetes di kaca tetap satu bidang. Gunakan geser_kiri atau geser_kanan untuk melihatnya.']},
   objectVolume:{version:394,automatic:true,rules:['Sisi casing HP, bibir serta gagang cangkir, dan tumpukan halaman buku berubah mengikuti sudut yang dirender. Gunakan close-up untuk melihat perubahan saat memegang HP, minum, atau membaca.']},
   storageInteriors:{version:397,automatic:true,rules:['Aksi membuka_laci dan menutup_laci memperlihatkan dasar dan rel laci. Aksi membuka_lemari dan menutup_lemari memperlihatkan rak dan isi di balik panel pintu.','Bukaan dan arah laci diteruskan saat kamera atau karakter berganti dalam latar yang sama.']},
   locationIdentity:{version:400,automatic:true,backgrounds:['dapur','warung','bengkel'],rules:['Dapur memakai zona cuci dan masak. Warung menampilkan rak dagangan, etalase, dan kanopi kain. Bengkel memakai panel perkakas, meja dengan ragum, dan tumpukan ban.','Perlengkapan bawaan tersebut adalah latar visual. Gunakan objek dari katalog saat karakter perlu berinteraksi.']},

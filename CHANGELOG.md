@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V401–V403 — Paralaks interior
+
+- Geser pola dinding dan dua lapis pemandangan di balik jendela pada laju berbeda saat kamera bergerak di kafe, kamar, dan kantor.
+- Pertahankan kusen, pantulan, dan tetes di bidang kaca. Furnitur dan barang di atasnya tetap pada posisi fisik masing-masing.
+
 ## V398–V400 — Identitas visual dapur, warung, dan bengkel
 
 - Bentuk area cuci, area masak, dan deretan kabinet dapur sebagai zona yang berbeda.
