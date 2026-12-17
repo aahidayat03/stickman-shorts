@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V380–V382 — Kaca dan permukaan mengilap
+
+- Tampilkan siluet luar ruangan melalui kaca kafe, kamar, dan kantor. Naikkan pantulan dari dalam saat malam.
+- Geser kilau layar mengikuti sudut HP terhadap lampu dan jendela. Batasi kilau ke bidang layar.
+
 ## V377–V379 — Bayangan dari lampu dan jendela
 
 - Arahkan bayangan furnitur sesuai lampu atau jendela terdekat di kafe, kamar, dan kantor.
