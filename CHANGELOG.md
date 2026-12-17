@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V407–V409 — Perpindahan fokus antarsubjek
+
+- Pindahkan pusat fokus dari wajah ke objek saat kamera mendekat. Baurkan kembali fokus ke wajah pada shot reaksi berikutnya.
+- Redupkan dekor dan tepi gambar secara halus di sekitar subjek. Subtitle tetap di lapisan tersendiri.
+
 ## V404–V406 — Kusen dan rak di depan kamera
 
 - Gambar kusen dan tepi rak di lapis depan kafe, kamar, dan kantor. Karakter yang lewat bisa terlihat sebagian di baliknya.
