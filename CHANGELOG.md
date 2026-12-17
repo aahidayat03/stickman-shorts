@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V383–V385 — Bekas pemakaian benda
+
+- Tambahkan bekas halus pada tepi meja dan sudut sampul buku saat kamera mendekat.
+- `es_teh` bisa diletakkan di meja, diambil, diminum, lalu ditaruh kembali. Lingkar air menempel ke meja, bertahan saat gelas diangkat, dan memudar bertahap.
+
 ## V380–V382 — Kaca dan permukaan mengilap
 
 - Tampilkan siluet luar ruangan melalui kaca kafe, kamar, dan kantor. Naikkan pantulan dari dalam saat malam.
