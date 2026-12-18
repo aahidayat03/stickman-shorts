@@ -1194,7 +1194,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V427</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V430</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4458,6 +4458,34 @@ var CLOSEUP157_PROP_IDS=CLOSEUP157_PROPS_A.ids.concat(CLOSEUP157_PROPS_B.ids);
 function closeupRect(x,y,w,h,fill,r){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+(r||0)+'" fill="'+fill+'"/>'}
 function closeupPath(d,color,width){return '<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round"/>'}
 function closeupText(x,y,text,size,color){return '<text x="'+x+'" y="'+y+'" text-anchor="middle" font-family="sans-serif" font-size="'+size+'" font-weight="600" fill="'+color+'" stroke="none">'+text+'</text>'}
+function glassCaseArt(x,y,w,h,kind){
+ var rect=closeupRect,line=closeupPath,cabinet=kind==='cabinet',buffet=kind==='buffet',
+  rows=buffet?[47,90]:cabinet?[33,62,91]:[48,91];
+ function merchandise(px,py,scale,tone){
+  var color=['#bb8c71','#c5ac78','#7f9e91'][tone],art;
+  if(cabinet)art=rect(-8,-17,16,17,color,1.8)+rect(-7,-17,14,4,'#c6d0bf',1)+line('M-4 -7H4','#e9e5d4',1.3);
+  else if(buffet)art='<ellipse cy="-3" rx="15" ry="5" fill="#b5c1b8"/><ellipse cy="-5" rx="11" ry="3" fill="'+color+'"/>'+line('M-10 -1H10','#e6e9d8',1);
+  else art=rect(-11,-14,22,13,color,2)+'<ellipse cy="-14" rx="11" ry="3.8" fill="#ede7d1"/><circle cy="-18" r="2.7" fill="#ad6e62"/>'+line('M-10 -6H10','#e1c5ab',1);
+  return '<g transform="translate('+px+' '+py+') scale('+scale+')">'+art+'</g>';
+ }
+ function shelf(at,row){
+  var rear=[27,72,116].map(function(px,i){return merchandise(px+(row%2)*7,at-8,.67,(i+row+1)%3)}).join('');
+  var front=[38,81,125].map(function(px,i){return merchandise(px-(row%2)*7,at-1,1,(i+row)%3)}).join('');
+  return '<g data-case-shelf="'+row+'"><path d="M8 '+(at-8)+'H149L156 '+at+'H4Z" fill="#8faba5"/>'+
+   '<g data-case-stock="rear" opacity=".65">'+rear+'</g><g data-case-stock="front">'+front+'</g>'+
+   rect(3,at,154,3,'#658184',.5)+line('M5 '+at+'H155','#c8d8d1',1.25)+'</g>';
+ }
+ var frame=cabinet?'#665d52':'#5f7373';
+ return '<g data-glass-case="'+kind+'" stroke="none">'+
+  '<svg data-case-pane="" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" viewBox="0 0 160 100" preserveAspectRatio="none" overflow="hidden">'+
+  rect(0,0,160,100,'#637c7d')+'<path data-case-return="" d="M0 0L14 9V87L0 100Z M160 0L147 9V87L160 100Z" fill="#3e575c"/>'+
+  rect(14,7,133,4,'#adc3b7',1)+rows.map(shelf).join('')+
+  '<g data-case-reflection="" fill="#e0f3ee" pointer-events="none"><path d="M-10 43L31 0H47L-10 63Z M68 105L171 8V23L82 105Z" opacity=".22"/>'+
+  '<path d="M8 42L42 7 M108 81L152 36" fill="none" stroke="#edf7ef" stroke-width="1.1" stroke-opacity=".62"/>'+
+  '<rect width="160" height="100" fill="#a7d2d2" opacity=".10"/></g></svg>'+
+  '<g data-case-frame="">'+line('M'+x+' '+y+'h'+w+'v'+h+'h-'+w+'Z',frame,2.5)+
+  (kind==='cake'?'':line('M'+(x+w/2)+' '+y+'v'+h,frame,2.7))+'</g></g>';
+}
 function closeupScreen(matrix,desktop){
  var r=closeupRect,p=closeupPath;
  var kind=desktop?'computer':'phone',art=r(.04,.04,.92,.92,'#edf5f8',.035)+r(.04,.04,.92,.14,'#347a9b',.035)+
@@ -5032,7 +5060,7 @@ add('kerucut_jalan',R(-40,-9,80,9,ink,3)+P('M-28 -10L-8 -106H8L28 -10Z','#ee9855
 add('papan_petunjuk',R(-5,-180,10,180,wood)+P('M-67 -174H39L65 -150L39 -126H-67Z',blue)+T(-7,-144,'KELUAR',15,white)+P('M67 -116H-39L-65 -92L-39 -68H67Z',green)+T(6,-86,'MASUK',15,white));
 add('telepon_umum',panel(-40,-161,80,161,blue)+R(-31,-149,62,106,white,3)+R(-20,-131,40,19,'#4e7479')+P('M-21 -108Q-33 -70 -9 -57','none',ink,9)+P('M-17 -63Q-38 -18 -3 -31','none',ink,2)+R(3,-105,20,29,steel,3)+T(13,-86,'123',7));
 // Food and retail (10).
-add('etalase_kue',R(-75,-31,150,31,wood,3)+R(-75,-131,150,100,'#bddfe6',3)+P('M-72 -82H72M-72 -37H72','none',white,4)+[-49,0,49].map(function(x,i){return R(x-15,-65,30,25,[red,gold,white][i],4)+E(x,-67,15,5,white)+C(x,-76,5,red)}).join('')+R(-81,-140,162,10,steel,3));
+add('etalase_kue',R(-75,-31,150,31,wood,3)+glassCaseArt(-73,-131,146,99,'cake')+R(-81,-140,162,10,steel,3));
 add('gerobak_es_krim',wheel(-52,-18,17)+wheel(52,-18,17)+panel(-67,-89,134,63,'#d59dc1')+R(-73,-100,146,14,white)+P('M0 -101V-191','none',steel,4)+P('M-90 -181Q0 -248 90 -181Z',gold)+C(0,-61,18,white)+P('M-13 -53L0 -33L13 -53Z',wood));
 add('panggangan_sate',legs(118,-65)+R(-68,-96,136,32,ink,3)+R(-60,-91,120,20,red)+[-49,-28,-7,14,35].map(function(x){return P('M'+x+' -102l18 18','none',wood,3)+C(x+5,-97,5,gold)+C(x+12,-90,5,gold)}).join(''));
 add('panci_sup',E(0,-8,47,8,ink)+R(-48,-72,96,63,steel,15)+E(0,-73,48,10,gold)+E(0,-74,38,6,'#eab46b')+P('M-48 -58H-63V-40H-48M48 -58H63V-40H48','none',steel,6));
@@ -5490,7 +5518,7 @@ function vent(x,y,w,n){var s='';for(var i=0;i<n;i++)s+=P('M'+x+' '+(y+i*7)+'h'+w
 function add(id,s,fy){if(OD[id]||OD5[id])throw Error('Duplicate object '+id);OD5[id]={fy:fy||0,sw:0,s:'<g stroke="'+ink+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+s+'</g>'}}
 // Furniture and storage (10).
 add('tempat_tidur_tingkat',R(-85,-203,9,203,wood)+R(76,-203,9,203,wood)+R(-78,-52,156,15,wood)+R(-78,-153,156,15,wood)+R(-75,-173,150,20,blue,5)+R(-75,-72,150,20,green,5)+R(-65,-183,43,11,white,4)+R(-65,-82,43,11,white,4)+P('M-75 -193H74M-75 -193V-155M-29 -193V-155M18 -193V-155M65 -193V-155M-55 0V-144M-22 0V-144M-55 -22H-22M-55 -49H-22M-55 -77H-22M-55 -105H-22','none',wood,5));
-add('lemari_kaca',feet(120,-12)+B(-65,-191,130,179,wood)+R(-56,-181,112,138,'#a9d5dc',3)+P('M0 -181V-43M-55 -136H55M-55 -90H55','none',white,4)+R(-20,-116,6,21,ink,2)+R(14,-116,6,21,ink,2)+P('M-45 -167L-17 -144M20 -115L42 -95','none','#e8f3ef',3)+R(-55,-35,110,13,wood));
+add('lemari_kaca',feet(120,-12)+B(-65,-191,130,179,wood)+glassCaseArt(-56,-181,112,138,'cabinet')+R(-20,-116,6,21,ink,2)+R(14,-116,6,21,ink,2)+R(-55,-35,110,13,wood));
 add('rak_piring',R(-74,-123,8,123,steel)+R(66,-123,8,123,steel)+R(-74,-49,148,9,steel)+R(-74,-8,148,8,steel)+[-45,-15,15,45].map(function(x){return E(x,-83,12,35,white)}).join('')+P('M-69 -119H69M-69 -46H69','none',steel,5)+R(-42,-34,29,25,blue,3)+R(6,-34,29,25,gold,3));
 add('lemari_dapur',B(-86,-165,172,165,wood)+R(-77,-155,73,63,'#d4b28b',3)+R(4,-155,73,63,'#d4b28b',3)+R(-77,-84,154,73,white,3)+R(-18,-132,5,19,ink,2)+R(13,-132,5,19,ink,2)+P('M-77 -53H77M0 -83V-12','none',steel,2)+R(-30,-42,17,4,ink,2)+R(13,-42,17,4,ink,2));
 add('kursi_bar',P('M0 -14V-100M-36 -2Q0 -18 36 -2','none',steel,7)+E(0,-107,42,12,red)+E(0,-66,24,6,'none')+P('M-34 -115V-148Q0 -169 34 -148V-115','none',red,14));
@@ -5507,7 +5535,7 @@ add('mesin_adonan',B(-54,-134,108,38,red)+R(-54,-112,24,103,red,6)+P('M-25 -69H6
 add('penggiling_daging',R(-48,-13,96,13,steel,3)+R(-30,-70,60,58,steel,5)+R(-56,-101,98,34,steel,8)+E(-57,-84,12,19,ink)+C(-57,-84,10,steel)+C(-61,-88,2,ink)+C(-55,-82,2,ink)+C(-59,-77,2,ink)+P('M-14 -100V-132H33V-100Z',white)+E(10,-133,37,7,white)+P('M43 -87H64V-52H77','none',ink,5)+C(78,-52,7,wood));
 add('mesin_es_krim',B(-56,-169,112,169,white)+R(-45,-157,90,39,blue,4)+T(0,-132,'SOFT',16,white)+R(-44,-108,88,59,steel,4)+P('M-22 -111V-69M22 -111V-69','none',ink,6)+R(-31,-72,18,11,ink)+R(13,-72,18,11,ink)+P('M-47 -30H47','none',steel,7)+P('M-18 -53L0 -27L18 -53Z',gold));
 add('freezer_box',B(-84,-96,168,96,white)+R(-89,-112,178,18,steel,4)+P('M0 -110V-95','none',ink,3)+R(-12,-91,24,7,ink,2)+R(58,-29,15,13,green,2)+vent(-68,-38,35,4)+W(-61,-5,5)+W(61,-5,5));
-add('etalase_prasmanan',feet(174,-49)+R(-95,-89,190,40,steel,5)+[-64,0,64].map(function(x){return R(x-28,-81,56,24,white,4)+E(x,-77,22,7,[green,gold,red][(x+64)/64])}).join('')+P('M-91 -90V-149H91V-90','none',steel,5)+R(-86,-144,172,30,'#c4e4e799',4));
+add('etalase_prasmanan',feet(174,-49)+R(-95,-89,190,40,steel,5)+glassCaseArt(-88,-146,176,64,'buffet')+P('M-91 -90V-149H91V-90','none',steel,5)+R(-90,-82,180,5,steel,1));
 add('mesin_cokelat',E(0,-11,55,11,steel)+E(0,-29,52,14,wood)+R(-8,-123,16,91,steel)+E(0,-112,23,8,wood)+E(0,-82,36,9,wood)+E(0,-46,47,12,wood)+P('M-21 -112V-88M21 -112V-88M-32 -82V-53M32 -82V-53M-44 -46V-31M44 -46V-31','none','#7d553b',5));
 add('pemeras_jeruk',B(-43,-61,86,61,steel)+P('M-30 -61V-93H30V-61Z',white)+E(0,-94,31,8,white)+P('M-16 -94L0 -120L16 -94Z',gold)+P('M21 -59H45L33 -43H21','none',ink,3)+R(-19,-40,38,31,blue,3)+P('M-30 -110L17 -146L36 -139','none',steel,7)+C(23,-132,18,gold));
 // Garden and farming (10).
@@ -17118,7 +17146,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:406,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:409,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  glassCabinetDepth:{version:430,automatic:true,objects:['etalase_kue','etalase_prasmanan','lemari_kaca'],rules:['Rak punya bidang belakang dan bibir depan. Pantulan berada di dalam kaca, di depan barang pajangan dan di balik bingkai.']},
   fingerOcclusion:{version:427,automatic:true,rules:['Gagang cangkir menutup sebagian jari. Jempol mengikuti bidang layar HP yang terlihat saat mengetik atau menggulir. Halaman yang sedang dibalik dapat menutup jari penyangga sambil tetap memperlihatkan jempol.']},
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},

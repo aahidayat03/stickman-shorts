@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V428–V430 — Kedalaman etalase kaca
+
+- Susun isi etalase kue, etalase prasmanan, dan lemari kaca di depan serta di belakang rak.
+- Batasi pantulan pada bidang kaca dan gambar bingkai di depannya.
+
 ## V425–V427 — Jari dan benda yang dipegang
 
 - Pisahkan bagian jari di depan dan di balik gagang cangkir serta halaman yang sedang dibalik.
