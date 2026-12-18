@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V413–V415 — Layar mengikuti aksi tangan
+
+- Tampilkan isi layar HP generik untuk membaca, mengetik, dan menggulir. Jumlah ketikan dan posisi gulir diteruskan saat perangkat dibawa ke shot berikutnya.
+- Gerakkan kursor dan baris dokumen pada laptop atau komputer yang dipakai mengetik.
+
 ## V410–V412 — Detail latar yang merespons aksi
 
 - Angkat uap dari panci atau kompor saat karakter memasak dan pudarkan sesudah aksi selesai.
