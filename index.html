@@ -1194,7 +1194,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V430</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V433</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4799,6 +4799,7 @@ function sceneObjectTravel(a,assets,sign,distance){
 function sampleObjectPhysics(plan,time){
  var u=clamp((time-plan.start)/plan.duration,0,1),lift=0,travel=0,broken=plan.mode==='pecah'&&u>=.58;
  if(plan.dx)travel=plan.dx*(isVehicleMotion(plan.mode)?naturalSwing(u):smoothUnit(u));
+ if(plan.maxTravel!==undefined)travel=Math.sign(travel)*Math.min(Math.abs(travel),plan.maxTravel);
  if(plan.mode==='angkat')lift=plan.height*smoothUnit(u/.28)*(1-smoothUnit((u-.63)/.37));
  if(/^(jatuh|memantul|pecah)$/.test(plan.mode)){
   if(u<.58)lift=plan.height*(1-(u/.58)**2);
@@ -4828,7 +4829,8 @@ function planObjectPhysics(sc,next){
   if(mode){
    var sign=/_kiri$/.test(mode)?-1:1,driving=isVehicleMotion(mode),moving=driving||/^(dorong|tarik)_/.test(mode);
    var duration=Math.max(.01,Math.min(sc.sourceDuration||sc.d,driving?3.3:moving?1.7:1.25));
-   active={mode:mode,x:a.x,dx:moving?sceneObjectTravel(a,sc.assets,sign,driving?158:/^dorong/.test(mode)?62:47):0,start:sc.s,duration:duration,
+   var push=/^dorong_/.test(mode),obstacles=push?sc.assets.filter(function(b){return !lightImpactTarget(sc,a,b)}):sc.assets;
+   active={mode:mode,x:a.x,dx:moving?sceneObjectTravel(a,obstacles,sign,driving?158:push?62:47):0,start:sc.s,duration:duration,
     height:clamp(a.bounds.height*a.sy*.74,21,63)};
    if(driving){active.facing=sign;active.rollStart=a.vehicleRoll}
    if(vehicleMode&&!driving){active.doorFrom=a.vehicleDoor;active.doorTo=mode==='buka_pintu'?1:0;}
@@ -4844,6 +4846,71 @@ function planObjectPhysics(sc,next){
    next[a.key].vehicleDoor=state.door===undefined?a.vehicleDoor:state.door;
    next[a.key].vehicleRoll=active.rollStart===undefined?a.vehicleRoll:active.rollStart+Math.abs(state.travel)/a.sx;
   }
+ });
+}
+var LIGHT_CONTACT_OBJECTS=/^(uang|koin_emas|tumpukan_kertas)$/;
+function lightImpactTarget(sc,source,a){
+ var saved=sc.assetInitial[a.key]||{},object=sc.ob[a.objectIndex];
+ return a!==source&&a.grounded&&LIGHT_CONTACT_OBJECTS.test(a.id)&&Math.abs(source.groundY-a.groundY)<=3&&
+  !saved.hidden&&!saved.physicsPlan&&!saved.lightContact&&!(object&&object.physics)&&
+  !sc.assetActions.some(function(q){return q.stage.assetTarget===a});
+}
+function lightContactPosition(contact,time){
+ var travel=sampleObjectPhysics(contact.plan,time).travel;
+ var pushed=Math.max(0,Math.abs(travel)-contact.gap);
+ var slide=smoothUnit((time-contact.stop)/.23);
+ return contact.x+Math.sign(contact.plan.dx)*(pushed+contact.coast*slide);
+}
+function planLightContacts(sc){
+ var end=sc.s+sc.d,initial=sc.assetInitial,next=sc.assetFinal;
+ sc.assets.forEach(function(a){
+  var saved=initial[a.key]||{};
+  if(a.grounded&&!a.physicsPlan&&saved.lightContact)a.lightContact=saved.lightContact;
+ });
+ sc.assets.forEach(function(a){
+  var plan=a.physicsPlan;
+  if(!plan||!/^dorong_/.test(plan.mode)||plan.contacted||!plan.dx||a.lightContact)return;
+  var sign=Math.sign(plan.dx),source=placementFootprint(Object.assign({},a,{x:plan.x})),hit;
+  sc.assets.forEach(function(b){
+   if(!lightImpactTarget(sc,a,b))return;
+   var target=placementFootprint(b),gap=sign>0?target.left-source.right:source.left-target.right;
+   if(gap<-.001||gap>Math.abs(plan.dx)||hit&&gap>=hit.gap)return;
+   var atStart=Math.abs(sampleObjectPhysics(plan,sc.s).travel),atEnd=Math.abs(sampleObjectPhysics(plan,end).travel);
+   if(gap<atStart-.001||gap>atEnd)return;
+   hit={asset:b,gap:Math.max(0,gap)};
+  });
+  if(!hit)return;
+  var target=hit.asset,available=Math.abs(sceneObjectTravel(target,sc.assets.filter(function(b){return b!==a}),sign,4.4));
+  var push=target.lightContact?0:Math.min(2.2,available*.6,Math.abs(plan.dx)-hit.gap);
+  var distance=hit.gap+push,lo=0,hi=1;
+  for(var i=0;i<18;i++){var u=(lo+hi)/2;if(smoothUnit(u)*Math.abs(plan.dx)<distance)lo=u;else hi=u}
+  a.physicsPlan=Object.assign({},plan,{maxTravel:distance,contacted:true});
+  var stop=plan.start+plan.duration*hi;
+  next[a.key]=Object.assign({},next[a.key],{physicsX:sampleObjectPhysics(a.physicsPlan,end).x,physicsPlan:end<stop?a.physicsPlan:null});
+  if(push>.001)target.lightContact={plan:a.physicsPlan,x:target.x,gap:hit.gap,stop:stop,coast:Math.min(available-push,push*.72)};
+ });
+ sc.assets.forEach(function(a){
+  var c=a.lightContact;if(!c)return;
+  next[a.key]=Object.assign({},next[a.key],{physicsX:lightContactPosition(c,end),lightContact:end<c.stop+.23?c:null});
+ });
+}
+function planPaperContacts(sc){
+ var end=sc.s+sc.d,next=sc.assetFinal;
+ sc.assets.forEach(function(paper){
+  if(paper.id!=='tumpukan_kertas'||!paper.mountKey||paper.propVisual||(sc.assetInitial[paper.key]||{}).hidden)return;
+  var saved=(sc.assetInitial[paper.key]||{}).paperTouches||[],box=placementFootprint(paper);
+  var pulses=saved.filter(function(p){return p.at+p.duration>sc.s});
+  sc.assetActions.forEach(function(q){
+   var st=q.stage,book=st.assetTarget;
+   if(q.m!=='meletakkan'||!tableItemAction(q)||book.mountKey!==paper.mountKey||!(/^(buku_terbuka|tumpukan_buku)$/.test(book.id)))return;
+   var b=placementFootprint(book),side=(b.left+b.right)<(box.left+box.right)?-1:1;
+   var gap=side<0?box.left-b.right:b.left-box.right;
+   if(gap>10)return;
+   var at=sc.s+st.ready+Math.max(.001,Math.min(1.8,st.duration-st.ready))*TABLE_CONTACT.touchdown;
+   if(at<end)pulses.push({at:at,duration:.38,side:side,strength:clamp(1-gap/14,.2,1)});
+  });
+  paper.paperTouches=pulses;
+  if(pulses.length||saved.length)next[paper.key]=Object.assign({},next[paper.key],{paperTouches:pulses.filter(function(p){return p.at+p.duration>end})});
  });
 }
 function renderRoadVehicle(a,node,state){
@@ -4958,7 +5025,7 @@ function planAssetActions(sc,held,world){
    if(chair&&Math.abs(grip.x-chair.x)<(target.profile.keyboard?145:105)){seats[chair.key]=1;var seatX=chair.x+(grip.x>=chair.x?1:-1)*Math.min(18,chair.bounds.width*chair.sx*.28);st.support={type:'seat',x:seatX,y:chair.y+chair.profile.surfaceY*chair.sy,assetKey:chair.key,groundY:chair.groundY,depth:chair.depth};st.x1=seatX;planTypingSeat(q,chair,sc)}
   }
  });
- var next=Object.assign({},sc.assetInitial);sc.assetActions.forEach(function(q){var target=q.stage.assetTarget;if(q.m==='mengambil')next[target.key]=Object.assign({},next[target.key],{hidden:true,deferredPickup:null});if(q.m==='meletakkan')next[target.key]={hidden:false,sx:target.sx,sy:target.sy,flipX:target.flipX||1,propVisual:target.propVisual,personalState:itemPersonalState(q)};if(/^membuka_(pintu|lemari|laci)$/.test(q.m))next[target.key]=Object.assign({},next[target.key],{open:true});if(/^menutup_(pintu|lemari|laci)$/.test(q.m))next[target.key]=Object.assign({},next[target.key],{open:false})});sc.assets.filter(function(a){return a.stationFitted}).forEach(function(a){next[a.key]=Object.assign({},next[a.key],{stationMount:a.mountKey||null,stationFit:{x:a.x,y:a.y,sx:a.sx,sy:a.sy}})});sc.assetFinal=next;planObjectPhysics(sc,next);world[sc.bg]=next;
+ var next=Object.assign({},sc.assetInitial);sc.assetActions.forEach(function(q){var target=q.stage.assetTarget;if(q.m==='mengambil')next[target.key]=Object.assign({},next[target.key],{hidden:true,deferredPickup:null});if(q.m==='meletakkan')next[target.key]={hidden:false,sx:target.sx,sy:target.sy,flipX:target.flipX||1,propVisual:target.propVisual,personalState:itemPersonalState(q)};if(/^membuka_(pintu|lemari|laci)$/.test(q.m))next[target.key]=Object.assign({},next[target.key],{open:true});if(/^menutup_(pintu|lemari|laci)$/.test(q.m))next[target.key]=Object.assign({},next[target.key],{open:false})});sc.assets.filter(function(a){return a.stationFitted}).forEach(function(a){next[a.key]=Object.assign({},next[a.key],{stationMount:a.mountKey||null,stationFit:{x:a.x,y:a.y,sx:a.sx,sy:a.sy}})});sc.assetFinal=next;planObjectPhysics(sc,next);planLightContacts(sc);world[sc.bg]=next;
  sc.ob.forEach(function(o,index){var a=sc.assets.find(function(a){return a.objectIndex===index}),state=a&&sc.assetInitial[a.key];o.assetHidden=!!(state&&state.hidden);o.doorOpenInitial=!!(a&&a.profile.role==='door'&&state&&state.open)});
 }
 /* Keyboard contacts use the drawn key bed, independent of monitor/tower bounds. */
@@ -9906,15 +9973,29 @@ function renderAssetState(sc,t){
   }
   var physics=a.physicsPlan?sampleObjectPhysics(a.physicsPlan,sc.s+t):null;
   if(physics){x=physics.x;y-=physics.lift}
+  if(a.lightContact)x=lightContactPosition(a.lightContact,sc.s+t);
   renderPhysicsState(a,node,physics);renderRoadVehicle(a,node,physics);
   node.style.opacity=String(opacity);var matrix=new DOMMatrix([sx,rotationB,rotationC,sy,x,y]),parent=node.parentNode;if(parent!==$('chars')&&parent!==$('near')&&parent!==OBB&&parent!==OBF){var m=$('cam').getCTM().inverse().multiply(parent.getCTM());matrix=m.inverse().multiply(matrix)}sa(node,{transform:'matrix('+[matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f].join(' ')+')'});
   ObjectResponses.settle(sc,a,node,q,t);ObjectResponses.seat(sc,a,node,t);
   renderTableContact(a,node,q,u);
+  renderPaperContact(a,node,sc.s+t);
 
   if(a.profile.role==='door'){
    var panel=node.querySelector('[data-door-panel]'),opening=node.querySelector('[data-door-opening]');if(!panel){panel=mk('g',{'data-door-panel':'1'});while(node.firstChild)panel.appendChild(node.firstChild);opening=mk('rect',{'data-door-opening':'1',x:a.bounds.x,y:a.bounds.y,width:a.bounds.width,height:a.bounds.height,fill:'#243442',rx:3});node.appendChild(opening);node.appendChild(panel)}var open=memory.open?1:0;if(q){var f=ex(u-.3,.45);open=mixNumber(open,q.m==='membuka_pintu'?1:0,f)}sa(opening,{opacity:open});sa(panel,{transform:'translate('+a.bounds.x+' 0) scale('+(1-.7*open)+' 1) translate('+(-a.bounds.x)+' 0)'});
   }
  });
+}
+function renderPaperContact(a,node,time){
+ var shape=node.querySelector('[data-paper-corner]');
+ if(!a.paperTouches||!a.paperTouches.length){if(shape)sa(shape,{opacity:0});return}
+ var best=0,side=0;
+ a.paperTouches.forEach(function(p){
+  var u=clamp((time-p.at)/p.duration,0,1),w=Math.sin(Math.PI*u)**2*(1-u)*p.strength;
+  if(w>best){best=w;side=p.side}
+ });
+ if(!shape)shape=mk('path',{'data-paper-corner':'',fill:'#fffaf0',stroke:'#9ba9aa','stroke-width':1.3,'pointer-events':'none'},node);
+ var x=side<0?-54:66,inset=x-side*24,lift=(RM?0:LITE?5:10)*best;
+ sa(shape,{d:'M'+inset+' -85Q'+(x-side*8)+' -84 '+x+' '+(-85-lift)+'L'+x+' -76Z',opacity:lift>.04?Math.min(1,lift*.8):0,'data-paper-lift':lift});
 }
 
 /* Place the tabletop shadow under the base while the asset is supported. */
@@ -13630,7 +13711,7 @@ function planScenes(scenes){
   var bed=sc.bg==='kamar'?{x:185,y:470}:sc.bg==='rumah_sakit'?{x:185,y:424}:null;
   if(bed){var sleeper=sc.cs.find(function(q){return q.m==='tidur'});if(sleeper){sleeper.stage.support={type:'bed',x:bed.x,y:bed.y};sleeper.stage.x1=bed.x;sleeper.stage.dir=1}}
   planAssetActions(sc,held,world);bindRoadRiders(sc);sc.cs.forEach(function(q){validateUsage(sc,q)});bindSeatModels(sc);sc.cs.forEach(function(q){bindBedExit(q);planSeatedApproach(sc,q)});planHandSwaps(sc,held);planHandovers(sc,held);pairInteractions(sc);
-  PetInteraction.facing(sc);planConversationSpacing(sc);finalizeMotion(sc,scenes[index+1]);planStandOffs(sc,scenes[index+1]);coordinateConversationSteps(sc);planNavigation(sc);sc.cs.forEach(function(q){if(q.stage.ride){q.stage.x1=riderPoint(q,sc.d,'seat').x;q.stage.move=null;q.stage.nav=null;q.stage.ready=0}});planPickupReach(sc,scenes[index+1]);planGroundInteractions(sc);settleReachActions(sc,held);settleHandoverPlans(sc,held);planToolResponses(sc);planGuitarRuns(sc);planPersonalResponses(sc);rememberStoragePose(sc);rememberComputerScreen(sc);finalizeAssetPower(sc,world);rememberLoweredPhones(sc,held);rememberPersonalResponses(sc,held);rememberToolUsage(sc,held);rememberWorkProps(sc,held);finishHandSwaps(sc,held);rememberHoldingHands(sc,held);
+  PetInteraction.facing(sc);planConversationSpacing(sc);finalizeMotion(sc,scenes[index+1]);planStandOffs(sc,scenes[index+1]);coordinateConversationSteps(sc);planNavigation(sc);sc.cs.forEach(function(q){if(q.stage.ride){q.stage.x1=riderPoint(q,sc.d,'seat').x;q.stage.move=null;q.stage.nav=null;q.stage.ready=0}});planPickupReach(sc,scenes[index+1]);planGroundInteractions(sc);settleReachActions(sc,held);planPaperContacts(sc);settleHandoverPlans(sc,held);planToolResponses(sc);planGuitarRuns(sc);planPersonalResponses(sc);rememberStoragePose(sc);rememberComputerScreen(sc);finalizeAssetPower(sc,world);rememberLoweredPhones(sc,held);rememberPersonalResponses(sc,held);rememberToolUsage(sc,held);rememberWorkProps(sc,held);finishHandSwaps(sc,held);rememberHoldingHands(sc,held);
   sc.cs.forEach(function(q){bindExpressionEvents(sc,q)});
  });
  scenes.forEach(planTableMoisture);
@@ -17146,7 +17227,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:409,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:412,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  contactDetails:{version:433,automatic:true,rules:['Sudut tumpukan kertas terangkat singkat bila buku diletakkan cukup dekat pada meja yang sama. Benda ringan di lantai seperti koin, uang atau kertas bergeser setelah tersenggol benda yang sedang didorong.']},
   glassCabinetDepth:{version:430,automatic:true,objects:['etalase_kue','etalase_prasmanan','lemari_kaca'],rules:['Rak punya bidang belakang dan bibir depan. Pantulan berada di dalam kaca, di depan barang pajangan dan di balik bingkai.']},
   fingerOcclusion:{version:427,automatic:true,rules:['Gagang cangkir menutup sebagian jari. Jempol mengikuti bidang layar HP yang terlihat saat mengetik atau menggulir. Halaman yang sedang dibalik dapat menutup jari penyangga sambil tetap memperlihatkan jempol.']},
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},

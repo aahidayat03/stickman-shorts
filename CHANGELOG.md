@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V431–V433 — Respons kecil saat kontak
+
+- Angkat sudut tumpukan kertas sejenak saat buku menyentuh area meja di dekatnya.
+- Geser benda ringan sedikit ketika tersenggol di lantai dan teruskan posisi barunya di shot berikutnya.
+
 ## V428–V430 — Kedalaman etalase kaca
 
 - Susun isi etalase kue, etalase prasmanan, dan lemari kaca di depan serta di belakang rak.
