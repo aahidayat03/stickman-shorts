@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V440–V442 — Sambungan genggaman dan aksi
+
+- Pertahankan sudut dan genggaman cangkir, HP, atau buku saat berpindah dari mengambil ke memakai.
+- Teruskan ketikan dan guliran HP pada shot berikutnya, termasuk fase jempol di layar.
+
 ## V437–V439 — Urutan ambil dan taruh
 
 - Susun tatapan, jangkauan, kunci jari, dan angkat dalam satu urutan kontak meja.
