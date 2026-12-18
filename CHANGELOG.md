@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V443–V445 — Framing aksi dan subtitle
+
+- Pilih tekukan siku yang mengurangi risiko lengan menutupi mata saat kontak.
+- Beri ruang pada shot sutradara dan shot objek untuk tangan, benda, dan permukaan saat terjadi kontak.
+- Selaraskan batas potongan subtitle yang dekat dengan momen kontak. Gunakan awal frasa terdeteksi saat audio dan potongan teks cocok.
+- Sinkronkan Panduan AI V424 dan Database Aset V1.
+
 ## V440–V442 — Sambungan genggaman dan aksi
 
 - Pertahankan sudut dan genggaman cangkir, HP, atau buku saat berpindah dari mengambil ke memakai.
