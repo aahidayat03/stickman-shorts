@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V419–V421 — Pantulan karakter dan benda
+
+- Pantulkan pose karakter dan posisi benda kecil pada bidang cermin. Batasi pantulan ke dalam kaca.
+- Tambahkan pantulan yang lebih samar pada meja seni kaca serta lantai kantor dan dapur. Intensitas berkurang saat benda naik dari lantai.
+
 ## V416–V418 — Gelas bening, es, dan pembiasan
 
 - Letakkan es pada permukaan es teh dan ikuti arah gravitasi ketika gelas dimiringkan. Es tetap terpotong di dalam dinding gelas.
