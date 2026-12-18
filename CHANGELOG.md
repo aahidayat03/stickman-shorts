@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V437–V439 — Urutan ambil dan taruh
+
+- Susun tatapan, jangkauan, kunci jari, dan angkat dalam satu urutan kontak meja.
+- Tahan genggaman saat benda turun. Mulai membuka jari setelah benda menyentuh meja.
+
 ## V434–V436 — Dekor ruangan yang konsisten
 
 - Variasikan bentuk kemasan dan susunan isi rak warung.

@@ -1194,7 +1194,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V436</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V439</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4906,7 +4906,7 @@ function planPaperContacts(sc){
    var b=placementFootprint(book),side=(b.left+b.right)<(box.left+box.right)?-1:1;
    var gap=side<0?box.left-b.right:b.left-box.right;
    if(gap>10)return;
-   var at=sc.s+st.ready+Math.max(.001,Math.min(1.8,st.duration-st.ready))*TABLE_CONTACT.touchdown;
+   var at=sc.s+tableContactTime(q,'touchdown');
    if(at<end)pulses.push({at:at,duration:.38,side:side,strength:clamp(1-gap/14,.2,1)});
   });
   paper.paperTouches=pulses;
@@ -9613,9 +9613,25 @@ var HSH=[
 function singleObjectAction(q){return !!(q.stage&&q.stage.activity&&q.stage.assetTarget&&/^(mengambil|meletakkan|membuka_pintu|menutup_pintu|membuka_lemari|menutup_lemari|membuka_laci|menutup_laci|menyalakan|mematikan)$/.test(q.m))}
 function smoothRelease(v){v=clamp(v,0,1);return v*v*v*(v*(v*6-15)+10)}
 var FLOOR_DEPOSIT={contact:.54,release:.69};
-var TABLE_CONTACT={grasp:.48,touchdown:.68,release:.82};
+var TABLE_CONTACT={reachStart:.14,reachEnd:.32,lock:.435,grasp:.48,lowerStart:.25,touchdown:.68,release:.82};
 function floorDeposit(q){return q.stage.floorReach&&q.stage.activity==='meletakkan'}
 function tableItemAction(q){return q.stage.tableSupport&&q.stage.activity===q.m&&/^(mengambil|meletakkan)$/.test(q.m)}
+function tableContactTime(q,beat){
+ var st=q.stage;
+ return st.ready+Math.max(.001,Math.min(1.8,st.duration-st.ready))*TABLE_CONTACT[beat];
+}
+function tableItemBeat(q,t){
+ var st=q.stage,c=TABLE_CONTACT,taking=q.m==='mengambil',u=activityTime(q,t),
+  reached=smoothRelease((u-c.reachStart)/(c.reachEnd-c.reachStart)),
+  grip=taking?smoothRelease((u-c.reachEnd)/(c.lock-c.reachEnd)):1-smoothRelease((u-c.touchdown)/(c.release-c.touchdown));
+ return {u:u,look:ex(t-Math.max(0,st.ready-.22),.13),
+  head:ex(t-Math.max(0,st.ready-.085),.20),
+  reach:reached*(taking?1:1-placementRecovery(q,t)),
+  prepare:Math.sin(Math.PI*smoothRelease(u/c.reachEnd)),
+  curl:grip,release:taking?0:1-grip,
+  settle:smoothRelease((u-c.grasp)/(1-c.grasp)),
+  lower:smoothRelease((u-c.lowerStart)/(c.touchdown-c.lowerStart))};
+}
 function placementRecovery(q,t){
  if(floorDeposit(q))return naturalSwing((activityTime(q,t)-FLOOR_DEPOSIT.release)/(1-FLOOR_DEPOSIT.release));
  var st=q.stage,room=st.duration-st.ready,release=(tableItemAction(q)?TABLE_CONTACT.release:.68)*Math.max(.001,Math.min(1.8,room));
@@ -9623,9 +9639,10 @@ function placementRecovery(q,t){
 }
 function objectActionPhases(q,t){
  if(!singleObjectAction(q))return null;
+ if(tableItemAction(q))return tableItemBeat(q,t);
  var st=q.stage,u=activityTime(q,t),span=Math.max(.001,Math.min(1.8,st.duration-st.ready)),door=/pintu$/.test(q.m),
   taking=q.m==='mengambil',placing=q.m==='meletakkan',release=placing?1-propertyOpacity(q,t):ex(u-(door?.43:.64),door?.07:.08),
-  curl=placing?1-release:taking&&tableItemAction(q)?propertyOpacity(q,t):ex(u-.31,taking?.13:door?.07:.09);
+  curl=placing?1-release:ex(u-.31,taking?.13:door?.07:.09);
  if(!taking&&!placing)curl*=1-release;
  if(!placing)curl=Math.max(curl,1-ex(u,.1));
  // Keep the placement point until the fingers open, then release the arm solve into the base pose.
@@ -9636,7 +9653,10 @@ function objectActionPhases(q,t){
   prepare:Math.sin(Math.PI*smoothRelease(u/.3)),curl:curl,
   settle:smoothRelease((u-(taking?.48:door?.5:.72))/(taking?.52:door?.3:.28)),release:release};
 }
-function prepareObjectReach(q,P,t){var phase=objectActionPhases(q,t);if(!phase||t<q.stage.ready)return P;var settle=(1-phase.reach)*ex(t-q.stage.ready,Math.min(.12,Math.max(.001,q.stage.duration-q.stage.ready)*.1));if(q.v){P.tl+=q.stage.dir*3*phase.prepare;var sk=workingBack(q)?'s2':'s1',ek=workingBack(q)?'e2':'e1';P[sk]=mixNumber(P[sk],12,settle);P[ek]=mixNumber(P[ek],8,settle)}else{P.ph-=2.5*phase.prepare;var sk=workingBack(q)?'ub':'ua',ek=workingBack(q)?'fb':'fa';P[sk]=mixNumber(P[sk],6,settle);P[ek]=mixNumber(P[ek],10,settle)}return P}
+function prepareObjectReach(q,P,t){var phase=objectActionPhases(q,t);if(!phase||t<q.stage.ready)return P;
+ var settle=tableItemAction(q)&&q.m==='meletakkan'?0:(1-phase.reach)*ex(t-q.stage.ready,Math.min(.12,Math.max(.001,q.stage.duration-q.stage.ready)*.1));
+ if(q.v){P.tl+=q.stage.dir*3*phase.prepare;var sk=workingBack(q)?'s2':'s1',ek=workingBack(q)?'e2':'e1';P[sk]=mixNumber(P[sk],12,settle);P[ek]=mixNumber(P[ek],8,settle)}else{P.ph-=2.5*phase.prepare;var sk=workingBack(q)?'ub':'ua',ek=workingBack(q)?'fb':'fa';P[sk]=mixNumber(P[sk],6,settle);P[ek]=mixNumber(P[ek],10,settle)}return P
+}
 HSH[6]='<path d="M-4 0Q0-2 4 0L4 7Q2 10-1 10Q-4 9-4 5Z" stroke="none"/><g data-reach-fingers="1" fill="none" stroke-width="2.6" stroke-linecap="round"><path/><path/><path/><path/></g><path data-reach-thumb="1" d="M3 2L7 6" fill="none" stroke-width="2.8" stroke-linecap="round"/><path data-reach-crease="1" d="M-2 5H2M-2 7H2" fill="none" stroke="#5d4435" stroke-width=".7"/>';
 HSH[7]='<path data-hand-silhouette="typing" d="M-2.7 0Q0-1 2.7 0L3 5Q5 5 5 7Q4.6 8.3 3 7.5L2.8 8H-2.8Z" stroke-width=".8" stroke-opacity=".85" stroke-linejoin="round"/><g data-typing-fingers="1" fill="none" stroke-width="2.3" stroke-linecap="round"><path data-typing-tip="1" d="M0 6Q.5 9 0 13"/><path d="M-2 6Q-2.5 9-2 12"/><path d="M2 6Q2.8 8 2.4 11"/></g><path data-hand-crease="typing" d="M-1.5 3Q0 4 1.5 3" fill="none" stroke-width=".65" stroke-opacity=".5"/>';
 function renderTypingHands(sc,q,R,state,t){if(q.m!=='mengetik_komputer'||!q.stage.assetTarget||q.p)return;var target=handTargets(sc,q,state,t);if(!target||!target.typing)return;var weight=target.weight,nodes=R.F?[R.h1,R.h2]:[R.h,R.bh],parent=viewWorld(R),inverse=parent.inverse();nodes.forEach(function(node,i){if(node.k!==7)return;var current=viewWorld(R,node),angle=Math.atan2(current.b,current.a)*180/Math.PI,desired=q.v?0:-state.dir*90,delta=Math.atan2(Math.sin((desired-angle)*Math.PI/180),Math.cos((desired-angle)*Math.PI/180))*180/Math.PI,turn=angle+delta*weight,handScale=(node.sc||1)*state.scale,m=new DOMMatrix().translate(current.e,current.f).rotate(turn).scale(handScale,handScale),local=inverse.multiply(m);sa(node,{transform:'matrix('+[local.a,local.b,local.c,local.d,local.e,local.f].join(' ')+')','data-typing-hand':i});var fingers=node.querySelector('[data-typing-fingers]'),clock=(sc.s+t)*COMPUTER_KEY_CLOCK+i*2.3;Array.from(fingers.children).forEach(function(path,j){var lift=Math.max(0,Math.sin(clock+j*1.7))*1.1*weight,x=[0,-2,2.4][j],y=[13,12,11][j];sa(path,{d:q.v?'M'+x+' 6Q'+(x+.5)+' 9 '+x+' '+(y-lift):'M'+x+' 6Q'+(x+.5)+' 9 '+(x+state.dir*lift)+' '+y})})})}
@@ -9884,7 +9904,7 @@ function handTargets(sc,q,state,t){
    var clearance=clamp(target.bounds.height*target.sy*.34,7,24);
    if(q.m==='mengambil'){
     top.y-=clearance*naturalSwing((u-TABLE_CONTACT.grasp)/.25)*(1-naturalSwing((u-.76)/.24));
-   }else top={x:point.x,y:point.y-clearance*(1-smoothRelease((u-.22)/(TABLE_CONTACT.touchdown-.22)))};
+   }else top={x:point.x,y:point.y-clearance*(1-phases.lower)};
   }
   weight=phases?phases.reach:ex(u,.3);
   if(st.tableReach&&st.tableReach.forward&&u<.3){
@@ -9951,7 +9971,7 @@ function propertyOpacity(q,t){
  if(!q.stage.activity)return 1;
  var u=activityTime(q,t);
  if(floorDeposit(q))return 1-ex(u-FLOOR_DEPOSIT.contact,FLOOR_DEPOSIT.release-FLOOR_DEPOSIT.contact);
- if(tableItemAction(q))return q.m==='mengambil'?smoothRelease((u-.32)/(TABLE_CONTACT.grasp-.32)):1-smoothRelease((u-TABLE_CONTACT.touchdown)/(TABLE_CONTACT.release-TABLE_CONTACT.touchdown));
+ if(tableItemAction(q))return tableItemBeat(q,t).curl;
  return q.m==='mengambil'?ex(u-.48,.2):q.m==='meletakkan'?1-ex(u-.48,.2):1;
 }
 function heldAssetOpacity(q,t){
@@ -12826,9 +12846,10 @@ function settleReachActions(sc,held){
   }
   if(!short&&!nav.blocked){
    var grip=actionAssetGrip(q,target);
-   var tableDeposit=q.m==='meletakkan'&&tableItemAction(q);
+   var table=tableItemAction(q),tableDeposit=q.m==='meletakkan'&&table;
    var probes=deposit?[FLOOR_DEPOSIT.contact,(FLOOR_DEPOSIT.contact+FLOOR_DEPOSIT.release)*.5,FLOOR_DEPOSIT.release]:
     tableDeposit?[TABLE_CONTACT.touchdown,(TABLE_CONTACT.touchdown+TABLE_CONTACT.release)*.5,TABLE_CONTACT.release]:
+    table?[TABLE_CONTACT.reachEnd,TABLE_CONTACT.lock,TABLE_CONTACT.grasp]:
     st.floorReach?[.40,.43,.46]:[.32,.39,.46];
    probes.forEach(function(u){
     var t=st.ready+Math.min(1.8,room)*u,state=actorState(sc,q,t,sc.s+t),hand=wristPoint(q,state);
@@ -15286,7 +15307,7 @@ function attentionFor(sc,q,t,skipPrevious){
 /* Follow the physical object during lift/lower, then release task fixation. */
 function objectActionAttention(sc,q,state,t){var phases=objectActionPhases(q,t);if(!phases||workingBack(q))return null;var a=q.stage.assetTarget,b=a.bounds,u=phases.u,age=(t-q.stage.ready)/Math.max(.001,Math.min(1.8,q.stage.duration-q.stage.ready)),point={x:a.x+(b.x+b.width*.5)*a.sx*(a.flipX||1),y:a.y+(b.y+b.height*.5)*a.sy};
  if(/^(mengambil|meletakkan)$/.test(q.m)){var asset=q.carriedAsset,visual=q.transferVisual,box=asset?fullObjectBounds(asset.id):visual?handoverBounds(visual.id):b,grab=q.heldGrip||(asset?carriedAnchor(q):visual&&visual.sourceGrip),sx=asset?asset.sx:visual&&visual.sx,sy=asset?asset.sy:visual&&visual.sy;
-  if(grab){var wrist=wristPoint(q,state),r=carriedAngle(q,t)*Math.PI/180,c=Math.cos(r),sn=Math.sin(r),dx=(box.x+box.width*.5-grab[0])*sx*(visual?visual.flipX||1:asset.flipX||1),dy=(box.y+box.height*.5-grab[1])*sy,held={x:wrist.x+c*dx-sn*dy,y:wrist.y+sn*dx+c*dy},blend=q.m==='mengambil'?ex(u-.32,.16):1-ex(u-.68,.04);point={x:mixNumber(point.x,held.x,blend),y:mixNumber(point.y,held.y,blend)}}
+  if(grab){var wrist=wristPoint(q,state),r=carriedAngle(q,t)*Math.PI/180,c=Math.cos(r),sn=Math.sin(r),dx=(box.x+box.width*.5-grab[0])*sx*(visual?visual.flipX||1:asset.flipX||1),dy=(box.y+box.height*.5-grab[1])*sy,held={x:wrist.x+c*dx-sn*dy,y:wrist.y+sn*dx+c*dy},blend=tableItemAction(q)?heldAssetOpacity(q,t):q.m==='mengambil'?ex(u-.32,.16):1-ex(u-.68,.04);point={x:mixNumber(point.x,held.x,blend),y:mixNumber(point.y,held.y,blend)}}
  }else if(a.profile.role==='door'){var initial=(sc.assetInitial[a.key]||{}).open?1:0;point=doorGrip(a,mixNumber(initial,q.m==='membuka_pintu'?1:0,ex(u-.3,.45)))}else if(a.profile.storage){var storage=storageFrame(sc,a,q,t);point=storageGrip(a,storage.open,a.profile.storage==='drawer'?storage.dir:q.stage.dir)}else point=activityFocus(q);
  return {point:point,weight:1-ex(age-1,.3),phase:u<.32?'antisipasi':u<.72?'kontak':u<1?'mereda':'selesai'};
 }
@@ -17278,7 +17299,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:415,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:418,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  tableActionBeats:{version:439,automatic:true,rules:['Saat mengambil benda kecil dari meja, mata mendahului kepala, lalu tangan menjangkau. Jari menutup lebih dulu sebelum benda terangkat. Saat meletakkan, benda menyentuh meja sebelum genggaman terbuka.']},
   locationDecor:{version:436,automatic:true,backgrounds:['warung','kantor','bengkel'],rules:['Isi rak warung, map kantor, dan perkakas bengkel mengikuti susunan tetap per lokasi. Arah kamera, pencahayaan, dan potongan shot mempertahankan posisi dekor.']},
   contactDetails:{version:433,automatic:true,rules:['Sudut tumpukan kertas terangkat singkat bila buku diletakkan cukup dekat pada meja yang sama. Benda ringan di lantai seperti koin, uang atau kertas bergeser setelah tersenggol benda yang sedang didorong.']},
   glassCabinetDepth:{version:430,automatic:true,objects:['etalase_kue','etalase_prasmanan','lemari_kaca'],rules:['Rak punya bidang belakang dan bibir depan. Pantulan berada di dalam kaca, di depan barang pajangan dan di balik bingkai.']},
