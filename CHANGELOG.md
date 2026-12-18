@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V422–V424 — Detail tipis saat zoom dan ekspor
+
+- Baurkan garis layar, tepi es, dan detail bibir gelas sesuai lebar garis yang benar-benar tampil setelah skala dan kemiringan.
+- Baurkan pantulan lantai serta meja ketika hasil proyeksinya terlalu kecil. Gunakan acuan bingkai 720p yang sama di pratinjau dan MP4.
+- Sinkronkan Panduan AI V403 dan Database Aset V1.
+
 ## V419–V421 — Pantulan karakter dan benda
 
 - Pantulkan pose karakter dan posisi benda kecil pada bidang cermin. Batasi pantulan ke dalam kaca.

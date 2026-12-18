@@ -1194,7 +1194,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V421</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V424</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4467,8 +4467,8 @@ function closeupScreen(matrix,desktop){
   p('M.12 .3H.25M.12 .39H.22M.12 .48H.25','#87a7b3',.017):
   r(.09,.23,.54,.19,'#c1dce7',.035)+r(.35,.48,.56,.19,'#bbd9cd',.035)+p('M.15 .29H.51M.15 .35H.43M.42 .54H.83M.42 .6H.72','#658b9c',.017)+
   r(.1,.76,.8,.12,'#fff',.035)+r(.78,.79,.075,.06,'#4c9b8a',.02);
- return '<g data-screen-ui="'+kind+'" transform="matrix('+matrix.join(' ')+')" stroke="none">'+art+
-  '<g data-screen-idle="">'+content+'</g><g data-screen-running="" opacity="0"/></g>';
+ return '<g data-screen-ui="'+kind+'" transform="matrix('+matrix.join(' ')+')" stroke="none">'+art.replace(/<path /g,'<path data-optical-stroke="" ')+
+  '<g data-screen-idle="">'+content.replace(/<path /g,'<path data-optical-stroke="" ')+'</g><g data-screen-running="" opacity="0"/></g>';
 }
 function screenGlare(inset){
  return '<path data-screen-glare="'+inset+'" d="M.08 .27L.92 .08V.25L.08 .47Z" fill="#e8f8ff" stroke="none" opacity=".22"/>';
@@ -4600,7 +4600,7 @@ var BOOK_EDGES={buku:[1,-2.7,12,-2.7,-7,.48],buku_baca:[-8,11,7,4.8,-20,.55],
 function itemVolumeMarkup(id){
  var colors=HANDSET_EDGES[id]?['#6f8b9e','#c3d5dc']:CUP_DEPTH[id]?['#d2bca6','#fff5df']:['#cab083','#8a624b'];
  return '<g data-item-volume="'+id+'" pointer-events="none" stroke="none">'+
-  '<path fill="'+colors[0]+'"/><path fill="none" stroke="'+colors[1]+'" stroke-linecap="round"/></g>';
+  '<path fill="'+colors[0]+'"/><path data-optical-stroke="" fill="none" stroke="'+colors[1]+'" stroke-linecap="round"/></g>';
 }
 function applyMaterialArtwork(){
  Object.keys(WOOD_SURFACES).forEach(function(id){
@@ -10196,13 +10196,13 @@ function makeGlassOptics(cache,info,id){
  var clipId='glass-body-'+(++materialClipSerial),clip=mk('clipPath',{id:clipId,clipPathUnits:'userSpaceOnUse'},group);
  mk('polygon',{points:points.map(function(p){return p.join(' ')}).join(' ')},clip);
  var inside=mk('g',{'clip-path':'url(#'+clipId+')'},group);
- var trace=mk('path',{'data-glass-refraction':'',fill:'none',stroke:'#3f5e6a','stroke-width':.65,opacity:.36},inside);
- var shine=mk('path',{'data-glass-ray-highlight':'',fill:'none',stroke:'#e4f2f2','stroke-width':.42,opacity:.54},inside);
+ var trace=mk('path',{'data-glass-refraction':'','data-optical-stroke':'',fill:'none',stroke:'#3f5e6a','stroke-width':.65,opacity:.36},inside);
+ var shine=mk('path',{'data-glass-ray-highlight':'','data-optical-stroke':'',fill:'none',stroke:'#e4f2f2','stroke-width':.42,opacity:.54},inside);
  var ice=[];
  for(var i=0;i<(info.ice||0);i++){
   var cube=mk('g',{'data-floating-ice':i},inside);
   mk('rect',{x:-2.35,y:-1.85,width:4.7,height:3.7,rx:.62,fill:'#e4f4f2','fill-opacity':.77,stroke:'#afccd0','stroke-width':.5},cube);
-  mk('path',{d:'M-1.6 -1.15H1.6M-1.55 -.35l.9 .7',fill:'none',stroke:'#fff','stroke-width':.44},cube);
+  mk('path',{'data-optical-stroke':'',d:'M-1.6 -1.15H1.6M-1.55 -.35l.9 .7',fill:'none',stroke:'#fff','stroke-width':.44},cube);
   ice.push(cube);
  }
  return {trace:trace,shine:shine,ice:ice,info:info,box:cameraRect(points,0)};
@@ -10410,9 +10410,9 @@ function renderScreenContent(node,state){
  if(!layer.firstChild){
   mk('path',{'data-screen-paper':'',fill:'#f8fcfc'},layer);
   mk('path',{'data-screen-bubbles':'',fill:'#bbdcd4'},layer);
-  mk('path',{'data-screen-rows':'',stroke:'#436f81','stroke-width':.023,'stroke-linecap':'round',fill:'none'},layer);
+  mk('path',{'data-screen-rows':'','data-optical-stroke':'',stroke:'#436f81','stroke-width':.023,'stroke-linecap':'round',fill:'none'},layer);
   mk('path',{'data-screen-compose':'',fill:'#c9e2da'},layer);
-  mk('path',{'data-screen-caret':'',stroke:'#217e88','stroke-width':.026},layer);
+  mk('path',{'data-screen-caret':'','data-optical-stroke':'',stroke:'#217e88','stroke-width':.026},layer);
  }
  var rows='',bubbles='',paper=desktop?'M.085 .23H.91V.90H.085Z':'M.086 .22H.914V.89H.086Z';
  var compose=desktop?'M.125 .28H.28V.34H.125Z M.125 .39H.28V.44H.125Z':'M.12 .765H.88V.86H.12Z';
@@ -12138,9 +12138,16 @@ function paintStageDepth(camera,focus){
  });
 }
 /* Measure in the logical video frame so export resolution and the phone viewport share the same detail. */
+var OPTICAL_PIXELS_PER_UNIT=2;
+function strokeCoverage(m,width,zoom){
+ // The determinant divided by the longest axis also handles skewed screen artwork.
+ var longest=Math.max(Math.hypot(m.a,m.b),Math.hypot(m.c,m.d));
+ var scale=longest>0?Math.abs(m.a*m.d-m.b*m.c)/longest:0;
+ return width*scale*zoom*OPTICAL_PIXELS_PER_UNIT;
+}
 function paintOpticalDetails(camera){
- var view=$('cam'),marks=view.querySelectorAll('[data-optical-detail]');
- if(!marks.length)return;
+ var view=$('cam'),marks=view.querySelectorAll('[data-optical-detail]'),strokes=view.querySelectorAll('[data-optical-stroke]');
+ if(!marks.length&&!strokes.length)return;
  var transform=view.getCTM(),world=transform&&transform.inverse();
  if(!world)return;
  marks.forEach(function(node){
@@ -12159,6 +12166,13 @@ function paintOpticalDetails(camera){
   }
   var opacity=String(+alpha.toFixed(3));
   if(node.style.opacity!==opacity)node.style.opacity=opacity;
+ });
+ strokes.forEach(function(node){
+  var ctm=node.getCTM(),width=Number(node.getAttribute('stroke-width')||1);
+  var coverage=ctm?strokeCoverage(world.multiply(ctm),width,camera.z):0;
+  var alpha=smoothUnit((coverage-.6)/1.10)*(LITE?.72:1);
+  var authored=Number(node.getAttribute('stroke-opacity')||1),opacity=String(+(alpha*authored).toFixed(3));
+  if(node.style.strokeOpacity!==opacity)node.style.strokeOpacity=opacity;
  });
 }
 function updateStagePalette(A){
@@ -13371,13 +13385,15 @@ function mirrorProjection(sc,a,host,world,camera){
   drawReflection(layer,source,item.key,local,world,weight*.43);
  });
 }
-function surfaceReflection(layer,source,item,world,receiver,base,opacity){
+function surfaceReflection(layer,source,item,world,receiver,base,opacity,zoom){
  var scale=receiver?.38:.27;
  var projection=new DOMMatrix([1,0,0,-scale,0,base*(1+scale)+1.2]);
  var local=receiver?world.multiply(receiver.getCTM()).inverse().multiply(projection):projection;
- drawReflection(layer,source,item.key,local,world,opacity*Number(source.style.opacity||1));
+ var height=item.bounds.height*Math.abs(item.sy)*scale,coverage=height*zoom*OPTICAL_PIXELS_PER_UNIT;
+ var edge=smoothUnit((coverage-.95)/4.6);
+ drawReflection(layer,source,item.key,local,world,opacity*Number(source.style.opacity||1)*edge);
 }
-function paintedFloor(sc,t,items,world){
+function paintedFloor(sc,t,items,world,zoom){
  var host=$('floor-reflections');
  host.replaceChildren();
  if(!POLISHED_ROOMS[sc.bg]||LITE||!items.length)return;
@@ -13387,15 +13403,15 @@ function paintedFloor(sc,t,items,world){
  items.filter(function(a){return a.grounded&&!a.mountKey}).slice(0,8).forEach(function(a){
   var node=assetNode(a);if(!node||Number(node.style.opacity||1)<.02)return;
   var lift=a.physicsPlan?sampleObjectPhysics(a.physicsPlan,sc.s+t).lift:0;
-  surfaceReflection(layer,node,a,world,null,a.groundY+1,POLISHED_ROOMS[sc.bg]*(1-smoothUnit(lift/85)));
+  surfaceReflection(layer,node,a,world,null,a.groundY+1,POLISHED_ROOMS[sc.bg]*(1-smoothUnit(lift/85)),zoom);
  });
 }
-function paintGlassTable(table,items,world){
+function paintGlassTable(table,items,world,zoom){
  var node=assetNode(table);if(!node)return;
  var top=table.profile.surfaceY,group=reflectionLayer(node,null,'data-table-reflection',mk('rect',{x:-89,y:top-1,width:178,height:13,rx:2}));
  var layer=group.querySelector('[data-reflection-clipped]');layer.replaceChildren();
  items.filter(function(a){return a.mountKey===table.key;}).slice(0,5).forEach(function(a){
-  var source=assetNode(a);if(source)surfaceReflection(layer,source,a,world,node,table.y+top*table.sy,.29);
+  var source=assetNode(a);if(source)surfaceReflection(layer,source,a,world,node,table.y+top*table.sy,.29,zoom);
  });
 }
 function renderSceneReflections(sc,t,camera){
@@ -13406,8 +13422,8 @@ function renderSceneReflections(sc,t,camera){
  var m=$('cam').getCTM().inverse(),world=new DOMMatrix([m.a,m.b,m.c,m.d,m.e,m.f]);
  var items=sc.assets.filter(function(a){return a.profile.role==='pickup'||a.id==='bunga_besar'||a.id==='lampu_meja'});
  mirrors.slice(0,4).forEach(function(a){var node=assetNode(a);if(node)mirrorProjection(sc,a,node,world,camera)});
- tables.slice(0,4).forEach(function(a){paintGlassTable(a,items,world)});
- paintedFloor(sc,t,items,world);
+ tables.slice(0,4).forEach(function(a){paintGlassTable(a,items,world,camera.z)});
+ paintedFloor(sc,t,items,world,camera.z);
 }
 function sortSceneDepth(sc,t){
  clearContactLayers();
@@ -17044,7 +17060,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:400,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:403,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
@@ -17073,6 +17089,7 @@ function scriptGuide(characters){
   interactiveScreens:{version:415,automatic:true,rules:['Isi HP generik merespons membaca_hp, mengetik_hp, dan menggulir_hp. Tampilan mengikuti perangkat yang dibawa dan gerakan jempol.','Aksi mengetik_komputer menambah baris dan menggeser kursor pada laptop_besar atau komputer_desktop yang dipakai.']},
   transparentDrinks:{version:418,automatic:true,rules:['Es di es_teh mengikuti permukaan minuman saat gelas dimiringkan. Pada gelas dan es_teh, tepi meja atau garis latar yang terlihat melalui dinding gelas dibelokkan sedikit.']},
   surfaceReflections:{version:421,automatic:true,rules:['Cermin_besar dan cermin_rias memantulkan karakter yang lewat serta benda kecil di area pantul. Meja_seni_kaca dan lantai kantor atau dapur menampilkan pantulan benda sekitar yang lebih samar. Mode Hemat menyederhanakan pantulan.']},
+  fineDetailStability:{version:424,automatic:true,rules:['Garis halus, teks ilustratif layar, tepi es, dan pantulan muncul bertahap sesuai seberapa besar terlihat di bingkai. Ukuran acuannya sama untuk pratinjau dan ekspor 720p, dan siluet utama tetap utuh.']},
   objectVolume:{version:394,automatic:true,rules:['Sisi casing HP, bibir serta gagang cangkir, dan tumpukan halaman buku berubah mengikuti sudut yang dirender. Gunakan close-up untuk melihat perubahan saat memegang HP, minum, atau membaca.']},
   storageInteriors:{version:397,automatic:true,rules:['Aksi membuka_laci dan menutup_laci memperlihatkan dasar dan rel laci. Aksi membuka_lemari dan menutup_lemari memperlihatkan rak dan isi di balik panel pintu.','Bukaan dan arah laci diteruskan saat kamera atau karakter berganti dalam latar yang sama.']},
   locationIdentity:{version:400,automatic:true,backgrounds:['dapur','warung','bengkel'],rules:['Dapur memakai zona cuci dan masak. Warung menampilkan rak dagangan, etalase, dan kanopi kain. Bengkel memakai panel perkakas, meja dengan ragum, dan tumpukan ban.','Perlengkapan bawaan tersebut adalah latar visual. Gunakan objek dari katalog saat karakter perlu berinteraksi.']},
