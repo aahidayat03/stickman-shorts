@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V434–V436 — Dekor ruangan yang konsisten
+
+- Variasikan bentuk kemasan dan susunan isi rak warung.
+- Tambahkan map dan baki kertas di kantor, serta perkakas dan baki komponen di bengkel. Susunannya tetap saat kamera berganti.
+- Sinkronkan Panduan AI V415 dan Database Aset V1.
+
 ## V431–V433 — Respons kecil saat kontak
 
 - Angkat sudut tumpukan kertas sejenak saat buku menyentuh area meja di dekatnya.
