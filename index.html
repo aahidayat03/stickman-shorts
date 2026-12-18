@@ -9695,7 +9695,9 @@ function finishGripContact(R){
  nodes.forEach(function(grip,i){
   var fingers=grip&&grip.querySelector('[data-grip-fingers]');
   if(!fingers)return;
-  fingers.removeAttribute('mask');fingers.removeAttribute('data-finger-occlusion');
+  fingers.removeAttribute('data-finger-occlusion');
+  var contact=grip.querySelector('[data-grip-overlap]');
+  if(contact)sa(contact,{display:'none'});
   grip.querySelector('[data-prop-thumb]').removeAttribute('data-screen-contact');
   if(!item||!item.width||!item.height||grip.style.display==='none'||!/^(phone|book|glass|drink)$/.test(grip.gripKind||'')){
    fingers.removeAttribute('clip-path');
@@ -9719,14 +9721,17 @@ var CUP_GRIP_ARCS={
 };
 function gripOcclusion(R,i){
  if(!R.gripOcclusions)R.gripOcclusions=[];
- if(!R.gripOcclusions[i]){
+ var grip=i?R.gp2:R.gp,back=R.gripOcclusions[i];
+ if(!back||!grip.contains(back.group)){
   var id='grip-occlusion-'+(++materialClipSerial);
-  var mask=mk('mask',{id:id,maskUnits:'userSpaceOnUse',maskContentUnits:'userSpaceOnUse',x:-20,y:-20,width:40,height:40},R.g);
-  mk('rect',{x:-20,y:-20,width:40,height:40,fill:'#fff',stroke:'none'},mask);
-  var local=mk('g',{},mask);
-  R.gripOcclusions[i]={id:id,local:local,path:mk('path',{},local)};
+  var group=mk('g',{'data-grip-overlap':'','clip-path':'url(#'+id+')'});
+  grip.insertBefore(group,grip.querySelector('[data-thumb-joint]'));
+  var clip=mk('clipPath',{id:id,clipPathUnits:'userSpaceOnUse'},group);
+  mk('rect',{x:-3.2,y:-3.1,width:9.4,height:9.9},clip);
+  var local=mk('g',{},group);
+  back=R.gripOcclusions[i]={group:group,local:local,path:mk('path',{},local)};
  }
- return R.gripOcclusions[i];
+ return back;
 }
 function finishPersonalOcclusion(R,id,state){
  var plan=state.heldPlan,arc=CUP_GRIP_ARCS[id],material=R.pr._personalMaterial;
@@ -9744,10 +9749,11 @@ function finishPersonalOcclusion(R,id,state){
    var back=gripOcclusion(R,i),source=cup||leaf;
    viewMatrix(back.local,hand.inverse().multiply(source.getCTM()));
    sa(back.local,{'clip-path':cup?'none':leaf.parentNode.getAttribute('clip-path')});
-   sa(back.path,cup?{d:arc[0],fill:'none',stroke:'#000','stroke-width':arc[1],'stroke-linecap':'butt'}:
-    {d:leaf.getAttribute('d'),fill:'#000',stroke:'none'});
+   sa(back.path,cup?{d:arc[0],fill:'none',stroke:'#f4f1e8','stroke-width':arc[1]*.82,'stroke-linecap':'butt'}:
+    {d:leaf.getAttribute('d'),fill:leaf.getAttribute('fill'),stroke:'none'});
    sa(back.path,{opacity:cup?1:smoothUnit((plan.pageTurn.weight-.44)/.35)});
-   sa(fingers,{mask:'url(#'+back.id+')','data-finger-occlusion':cup?'cup-handle':'book-leaf'});
+   sa(back.group,{display:'inline'});
+   sa(fingers,{'data-finger-occlusion':cup?'cup-handle':'book-leaf'});
   }
   if(!screen)return;
   var motion=plan.phone,press=motion.taps[i]||0;
