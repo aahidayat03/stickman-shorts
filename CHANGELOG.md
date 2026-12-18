@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V416–V418 — Gelas bening, es, dan pembiasan
+
+- Letakkan es pada permukaan es teh dan ikuti arah gravitasi ketika gelas dimiringkan. Es tetap terpotong di dalam dinding gelas.
+- Belokkan garis tepi meja atau latar yang benar-benar bertemu bidang gelas, dengan batas gambar yang sama untuk pratinjau dan ekspor.
+
 ## V413–V415 — Layar mengikuti aksi tangan
 
 - Tampilkan isi layar HP generik untuk membaca, mengetik, dan menggulir. Jumlah ketikan dan posisi gulir diteruskan saat perangkat dibawa ke shot berikutnya.

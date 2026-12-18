@@ -1194,7 +1194,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V415</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V418</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -10175,7 +10175,7 @@ function materialCache(node,id){var cache=node._personalMaterial;if(cache&&cache
  var key='liquid-window-'+(++materialClipSerial),clip=mk('clipPath',{id:key,clipPathUnits:'userSpaceOnUse'},cache.layer);
  cache.rippleWindow=mk('polygon',{},clip);
  cache.ripple=mk('path',{'data-liquid-ripple':'','clip-path':'url(#'+key+')',fill:'none',stroke:'#f1ca9a','stroke-linecap':'round','stroke-width':id==='kopi_besar'?1.8:.45,opacity:0},cache.layer);
- }cache.ice=Array.from(root.querySelectorAll('rect')).filter(function(n){return id==='es_teh'&&/^(#fff|#d0edf2)$/.test(n.getAttribute('fill')||'')});}
+ }if(GLASS_LIQUIDS[id]){if(id==='es_teh')root.querySelectorAll('rect[fill="#fff"],rect[fill="#d0edf2"]').forEach(function(n){sa(n,{opacity:0})});cache.glass=makeGlassOptics(cache,GLASS_LIQUIDS[id],id)}}
  if(BOOK_WINDOWS[id]){
   var bounds=BOOK_WINDOWS[id],key='book-window-'+(++materialClipSerial);
   cache.layer=mk('g',{'data-book-response':id,stroke:'none','clip-path':'url(#'+key+')'},root);
@@ -10187,6 +10187,83 @@ function materialCache(node,id){var cache=node._personalMaterial;if(cache&&cache
  }
  return cache;
 }
+var GLASS_LIQUIDS={gelas:{bend:.66},es_teh:{bend:1.2,ice:2}};
+function makeGlassOptics(cache,info,id){
+ var root=cache.root,points=LIQUID_MATERIALS[id].polygon;
+ var group=mk('g',{'data-glass-optics':id,'pointer-events':'none',stroke:'none'},root);
+ var clipId='glass-body-'+(++materialClipSerial),clip=mk('clipPath',{id:clipId,clipPathUnits:'userSpaceOnUse'},group);
+ mk('polygon',{points:points.map(function(p){return p.join(' ')}).join(' ')},clip);
+ var inside=mk('g',{'clip-path':'url(#'+clipId+')'},group);
+ var trace=mk('path',{'data-glass-refraction':'',fill:'none',stroke:'#3f5e6a','stroke-width':.65,opacity:.36},inside);
+ var shine=mk('path',{'data-glass-ray-highlight':'',fill:'none',stroke:'#e4f2f2','stroke-width':.42,opacity:.54},inside);
+ var ice=[];
+ for(var i=0;i<(info.ice||0);i++){
+  var cube=mk('g',{'data-floating-ice':i},inside);
+  mk('rect',{x:-2.35,y:-1.85,width:4.7,height:3.7,rx:.62,fill:'#e4f4f2','fill-opacity':.77,stroke:'#afccd0','stroke-width':.5},cube);
+  mk('path',{d:'M-1.6 -1.15H1.6M-1.55 -.35l.9 .7',fill:'none',stroke:'#fff','stroke-width':.44},cube);
+  ice.push(cube);
+ }
+ return {trace:trace,shine:shine,ice:ice,info:info,box:cameraRect(points,0)};
+}
+function glassBackgroundLines(sc){
+ var lines=[],floor=BG[sc.bg].g;
+ if(!BG[sc.bg].sk){
+  var wall=ROOM_PROJECTION[sc.bg]?floor+ROOM_REAR_FLOOR-14:floor;
+  lines.push({a:[-200,wall],b:[550,wall],depth:-Infinity});
+ }
+ BG_WINDOW_WEATHER.forEach(function(w){
+  var b=w.box;
+  lines.push({a:[b[0],b[1]+b[3]],b:[b[0]+b[2],b[1]+b[3]],depth:-Infinity},
+   {a:[b[0]+b[2]*.5,b[1]],b:[b[0]+b[2]*.5,b[1]+b[3]],depth:-Infinity});
+ });
+ sc.assets.forEach(function(a){
+  if(a.profile.role!=='table')return;
+  var b=placementSurfaceSpan(a),top=b.y;
+  [top,top+Math.min(11,9*Math.abs(a.sy))].forEach(function(y){
+   lines.push({a:[b.left,y],b:[b.right,y],depth:a.depth||0});
+  });
+ });
+ return lines;
+}
+function refractedSegment(a,b,box,bend){
+ var lo=0,hi=1,dx=b[0]-a[0],dy=b[1]-a[1];
+ [[a[0],dx,box.left,box.right],[a[1],dy,box.top,box.bottom]].forEach(function(axis){
+  var x=axis[0],d=axis[1];
+  if(Math.abs(d)<.000001){if(x<axis[2]||x>axis[3])lo=2;return;}
+  var start=(axis[2]-x)/d,end=(axis[3]-x)/d;
+  lo=Math.max(lo,Math.min(start,end));hi=Math.min(hi,Math.max(start,end));
+ });
+ if(lo>hi)return '';
+ var mid=(box.left+box.right)*.5,width=box.right-box.left;
+ var out=[];
+ for(var i=0;i<=4;i++){
+  var t=mixNumber(lo,hi,i*.25),x=a[0]+dx*t,y=a[1]+dy*t,u=clamp((x-mid)/(width*.5),-1,1);
+  out.push([x+bend*u*.23,y+bend*(1-u*u)-bend*.32]);
+ }
+ return 'M'+out.map(function(p){return p.map(function(v){return +v.toFixed(3)}).join(' ')}).join('L');
+}
+function paintGlassOptics(cache,shape,edge,remaining,motion,optics){
+ var glass=cache.glass,normal=shape.normal;
+ glass.ice.forEach(function(cube,i){
+  if(!edge.length||remaining<.035){sa(cube,{opacity:0});return;}
+  var a=edge[0],b=edge[1],mix=clamp(.31+i*.38+normal[0]*.125+motion*.11,.18,.83);
+  var width=Math.hypot(a[0]-b[0],a[1]-b[1]),scale=clamp(width/10,.40,1);
+  var lift=(1.18+motion*(i?-.37:.45))*scale;
+  var x=mixNumber(a[0],b[0],mix)+normal[0]*lift,y=mixNumber(a[1],b[1],mix)+normal[1]*lift;
+  var angle=Math.atan2(-normal[0],normal[1])*180/Math.PI+(i?13:-15)+motion*13;
+  sa(cube,{transform:'translate('+x.toFixed(3)+' '+y.toFixed(3)+') rotate('+angle.toFixed(3)+') scale('+scale.toFixed(3)+')',opacity:1});
+ });
+ var matrix=optics&&!LITE&&cache.root.getCTM(),d='';
+ if(matrix){
+  var map=optics.world.multiply(matrix),inv=map.inverse(),count=0;
+  for(var line of optics.lines){
+   if(line.depth>optics.depth+.025)continue;
+   var path=refractedSegment(viewPoint(inv,line.a),viewPoint(inv,line.b),glass.box,glass.info.bend);
+   if(path){d+=path;if(++count>=4)break;}
+  }
+ }
+ sa(glass.trace,{d:d});sa(glass.shine,{d:d,transform:'translate(0 -.42)'});
+}
 function cupSurfaceResponse(q,t){
  if(RM||!q||!tableItemAction(q))return 0;
  var st=q.stage,taking=q.m==='mengambil',span=Math.min(1.8,st.duration-st.ready);
@@ -10194,9 +10271,9 @@ function cupSurfaceResponse(q,t){
  if(elapsed<=0||elapsed>=1.2)return 0;
  return (taking?1:-.72)*Math.sin(elapsed*11.5)*Math.exp(-elapsed*3.7)*(1-smoothUnit((elapsed-.86)/.34));
 }
-function paintLiquidMaterial(cache,config,content,motion){
+function paintLiquidMaterial(cache,config,content,motion,optics){
  var m=cache.root.getCTM()||new DOMMatrix(),remaining=1-clamp(content.consumed,0,1);
- var shape=liquidPolygon(config.polygon,remaining,m,motion*.16),points=shape.points;
+ var shape=liquidPolygon(config.polygon,cache.glass?remaining*.87:remaining,m,motion*.16),points=shape.points;
  var outline=points.map(function(p){return p.join(' ')}).join(' ');
  sa(cache.layer,{'data-remaining':remaining,'data-gravity':shape.normal.join(' '),'data-surface-motion':motion});
  sa(cache.fill,{points:outline,opacity:remaining>0?1:0});
@@ -10214,7 +10291,7 @@ function paintLiquidMaterial(cache,config,content,motion){
   sa(cache.ripple,{d:'M'+chord[0]+' '+(y+offset+wave*.28)+'Q'+center+' '+(y+offset-wave*.8)+' '+chord[1]+' '+(y+offset-wave*.12),
    opacity:Math.abs(motion)*smoothUnit((remaining-.62)/.31)*.84});
  }
- cache.ice.forEach(function(n){sa(n,{transform:'translate(0 '+(content.consumed*10)+')'})});
+ if(cache.glass)paintGlassOptics(cache,shape,edge,remaining,motion,optics);
 }
 function paintBookMaterial(cache,id,content,turn){
  var active=turn&&turn.weight>.001,u=active?turn.progress:0,leaf=bookLeaf(id,u);
@@ -10227,12 +10304,12 @@ function paintBookMaterial(cache,id,content,turn){
  sa(cache.fold,{d:active?'M'+a.join(' ')+'L'+d.join(' '):''});
  cache.numbers.forEach(function(n,i){n.textContent=String(content.page*2+i+1)});
 }
-function renderItemMaterial(node,id,content,turn,motion){
+function renderItemMaterial(node,id,content,turn,motion,optics){
  if(!LIQUID_MATERIALS[id]&&!BOOK_WINDOWS[id])return;
  var cache=materialCache(node,id);
  if(!cache)return;
  content=Object.assign({consumed:0,page:0},content||{});
- if(LIQUID_MATERIALS[id])paintLiquidMaterial(cache,LIQUID_MATERIALS[id],content,motion||0);
+ if(LIQUID_MATERIALS[id])paintLiquidMaterial(cache,LIQUID_MATERIALS[id],content,motion||0,optics);
  else paintBookMaterial(cache,id,content,turn);
 }
 function renderItemVolume(mark,world){
@@ -10362,12 +10439,15 @@ function renderScreenContent(node,state){
  sa(layer,{'data-screen-keys':keys,'data-screen-scroll':scroll.toFixed(4)});
 }
 function renderPersonalMaterials(sc,t){
- var world=$('cam').getCTM().inverse();
+ var world=$('cam').getCTM().inverse(),lines;
+ function glassView(id,depth){
+  if(GLASS_LIQUIDS[id])return {world:world,lines:lines||(lines=glassBackgroundLines(sc)),depth:depth};
+ }
  Object.values(RC).forEach(function(R){
   var q=R.renderSpec,state=R.renderState;if(!q||!state||R.g.style.display==='none'||!q.p)return;
   var age=clamp(sc.s+t-q.stage.sceneStart,0,q.stage.duration),id=q.carriedAsset?q.carriedAsset.id:personalPropId(q);
   var content=personalStateAt(q,age);
-  renderItemMaterial(R.pr,id,content,state.heldPlan&&state.heldPlan.pageTurn,LIQUID_MATERIALS[id]?cupSurfaceResponse(q,age):0);
+  renderItemMaterial(R.pr,id,content,state.heldPlan&&state.heldPlan.pageTurn,LIQUID_MATERIALS[id]?cupSurfaceResponse(q,age):0,glassView(id,depthAt(q,age)));
   if(state.heldPlan&&state.heldPlan.kind==='phone')renderScreenContent(R.pr,phoneScreenState(q,age));
   else renderScreenContent(R.pr,content);
   renderPropHighlights(R.pr,world);
@@ -10375,7 +10455,7 @@ function renderPersonalMaterials(sc,t){
  (sc.handovers||[]).forEach(function(h,i){
   var node=$('chars').querySelector('[data-handover-item="'+i+'"]');
   if(!node)return;
-  renderItemMaterial(node,h.item.id,h.item.personalState,null);
+  renderItemMaterial(node,h.item.id,h.item.personalState,null,0,glassView(h.item.id,depthAt(h.receiver,t)));
   renderScreenContent(node,h.item.personalState);
   renderPropHighlights(node,world);
  });
@@ -10384,7 +10464,7 @@ function renderPersonalMaterials(sc,t){
   if(!node)return;
   if(LIQUID_MATERIALS[material]||BOOK_WINDOWS[material]){
    var memory=sc.assetInitial[a.key]||{},work=sc.assetActions.find(function(q){return q.stage.assetTarget.key===a.key&&q.m==='meletakkan'});
-   renderItemMaterial(node,material,work?itemPersonalState(work):memory.personalState,null,LIQUID_MATERIALS[material]?cupSurfaceResponse(work,t):0);
+   renderItemMaterial(node,material,work?itemPersonalState(work):memory.personalState,null,LIQUID_MATERIALS[material]?cupSurfaceResponse(work,t):0,glassView(material,a.depth||0));
   }
   renderPropHighlights(node,world);
   if(a.profile.role==='computer')renderScreenContent(node,computerScreenState(sc,a,sc.assetActions.find(function(q){return q.stage.assetTarget===a}),t));
@@ -16874,7 +16954,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:394,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:397,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   stagePalette:{version:331,automatic:true,rules:['Kafe memakai palet hangat untuk sumber lampu dan kayu, dengan dinding serta bayangan bernuansa lebih dingin saat malam. Gunakan malam,lampu_hangat untuk hasil yang paling terlihat.','Palet mengikuti perubahan suasana secara halus dan memakai warna kostum serta subtitle yang sudah dipilih.']},
   characterVolume:{version:334,automatic:true,rules:['Volume leher dan bahu, lipatan siku, serta panel sepatu mengikuti pose dan sudut kamera.','Garis wajah, tangan, dan kostum menyesuaikan ukuran karakter di layar. Posisi genggaman dan pijakan tetap mengikuti gerakan yang dipilih.']},
   roomComposition:{version:337,automatic:true,rules:['Kafe, kamar, dan kantor memakai palet serta dekor latar masing-masing. Detail latar dibuat lebih tenang saat kamera mendekat.','Gunakan nama properti dan objek dari Database Aset untuk menentukan target interaksi. Rak dan gambar dinding melengkapi dekor latar.']},
@@ -16901,6 +16981,7 @@ function scriptGuide(characters){
   depthFocus:{version:409,automatic:true,rules:['Pada dekati_objek, perhatian bergeser dari wajah ke barang saat kamera mendekat. Gunakan reaksi:ID:halus untuk mengembalikan perhatian ke wajah. Kurangi gerakan dan Mode Hemat menyederhanakan efek fokus.','Teks layar berada di lapisan terpisah dan tetap jelas saat fokus berubah.']},
   practicalSceneDetails:{version:412,automatic:true,rules:['Uap muncul dari panci atau kompor saat memasak dan mereda setelah aksi berhenti. Lampu meja dan lampu lantai dapat dinyalakan atau dimatikan dengan menyalakan:pakai_lampu_meja atau mematikan:pakai_lampu_meja sesuai aset yang dipakai.','Cahaya HP mengenai jari yang dekat layar saat memakai HP. Efeknya lebih jelas pada malam hari dan saat tombol disentuh.']},
   interactiveScreens:{version:415,automatic:true,rules:['Isi HP generik merespons membaca_hp, mengetik_hp, dan menggulir_hp. Tampilan mengikuti perangkat yang dibawa dan gerakan jempol.','Aksi mengetik_komputer menambah baris dan menggeser kursor pada laptop_besar atau komputer_desktop yang dipakai.']},
+  transparentDrinks:{version:418,automatic:true,rules:['Es di es_teh mengikuti permukaan minuman saat gelas dimiringkan. Pada gelas dan es_teh, tepi meja atau garis latar yang terlihat melalui dinding gelas dibelokkan sedikit.']},
   objectVolume:{version:394,automatic:true,rules:['Sisi casing HP, bibir serta gagang cangkir, dan tumpukan halaman buku berubah mengikuti sudut yang dirender. Gunakan close-up untuk melihat perubahan saat memegang HP, minum, atau membaca.']},
   storageInteriors:{version:397,automatic:true,rules:['Aksi membuka_laci dan menutup_laci memperlihatkan dasar dan rel laci. Aksi membuka_lemari dan menutup_lemari memperlihatkan rak dan isi di balik panel pintu.','Bukaan dan arah laci diteruskan saat kamera atau karakter berganti dalam latar yang sama.']},
   locationIdentity:{version:400,automatic:true,backgrounds:['dapur','warung','bengkel'],rules:['Dapur memakai zona cuci dan masak. Warung menampilkan rak dagangan, etalase, dan kanopi kain. Bengkel memakai panel perkakas, meja dengan ragum, dan tumpukan ban.','Perlengkapan bawaan tersebut adalah latar visual. Gunakan objek dari katalog saat karakter perlu berinteraksi.']},
