@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V425–V427 — Jari dan benda yang dipegang
+
+- Pisahkan bagian jari di depan dan di balik gagang cangkir serta halaman yang sedang dibalik.
+- Arahkan jempol ke bidang layar HP saat mengetik atau menggulir dalam sudut yang menampilkan layar.
+
 ## V422–V424 — Detail tipis saat zoom dan ekspor
 
 - Baurkan garis layar, tepi es, dan detail bibir gelas sesuai lebar garis yang benar-benar tampil setelah skala dan kemiringan.
