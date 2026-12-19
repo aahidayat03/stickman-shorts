@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V476–V478 — Kontak pada tepi layar dan halaman
+
+- Potong gambar jari penopang mengikuti tepi perangkat pada sudut genggaman saat ini.
+- Arahkan jempol aktif ke kaca layar, dan jempol pembalik ke ujung halaman yang bergerak.
+
 ## V473–V475 — Peran tangan saat memakai HP dan buku
 
 - Jempol utama mengetik dan menggulir. Tangan penopang tetap menahan HP dengan gerak jari yang lebih kecil.
