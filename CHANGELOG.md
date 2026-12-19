@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V452–V454 — Detail objek saat close-up
+
+- Tambahkan bibir meja, sambungan dudukan kursi, lapisan bingkai HP, dan tepi halaman buku.
+- Terangi tepi sesuai orientasinya terhadap lampu dan jendela. Baurkan detail tipis pada shot lebar.
+
 ## V449–V451 — Pisahkan subjek dari latar
 
 - Lembutkan detail dekor yang berdekatan dengan wajah atau benda yang sedang disorot.

@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V451</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V454</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4656,6 +4656,37 @@ function itemVolumeMarkup(id){
  return '<g data-item-volume="'+id+'" pointer-events="none" stroke="none">'+
   '<path fill="'+colors[0]+'"/><path data-optical-stroke="" fill="none" stroke="'+colors[1]+'" stroke-linecap="round"/></g>';
 }
+var CLOSEUP_JOINERY={
+ meja_makan:{depth:'M-92 -99Q0 -96 92 -99V-92Q0 -91 -92 -92Z',tone:'#75513a',fine:285,
+  edges:[['M-88 -102H88',1.7,0,-1],['M-75 -91V-86H-67V-91M67 -91V-86H75V-91',1.35,0,1]]},
+ meja_belajar:{depth:'M-71 -86H71V-79H-71Z',tone:'#72523d',fine:245,
+  edges:[['M-67 -90H67',1.65,0,-1],['M-57 -78V-73H-50V-78M48 -77H57',1.35,0,1]]},
+ meja_kopi:{depth:'M-75 -46Q0 -27 75 -46Q65 -34 0 -35Q-66 -34 -75 -46Z',tone:'#785941',fine:236,
+  edges:[['M-68 -54Q0 -65 68 -54',1.55,0,-1],['M-63 -42Q0 -31 63 -42',1.18,0,1]]},
+ kursi_makan:{depth:'M-35 -53H35V-48H-35Z',tone:'#825c42',fine:144,
+  edges:[['M-34 -58H34',1.4,0,-1],['M-28 -49V-44H-22V-49M22 -49V-44H28V-49',1.16,0,1]]},
+ kursi_kantor:{depth:'M-36 -55Q0 -51 36 -55V-51Q0 -47 -36 -51Z',tone:'#414a54',fine:145,
+  edges:[['M-35 -59Q0 -56 35 -59',1.45,0,-1],['M-4 -49H4M-3 -43V-27',1.35,-1,0]]},
+ hp_besar:{depth:'M-53 -155Q0 -159 53 -155L49 -151H-49Z',tone:'#1a2631',fine:84,
+  edges:[['M-58 -151V-27Q-58 -17 -54 -12',1.45,-1,0],['M58 -151V-27Q58 -17 54 -12',1.45,1,0],['M-29 -165H29',1.1,0,-1]]},
+ hp_pegang:{depth:'M-5.65 -21.3L5.55 -26.45V-24.75L-5.65 -19.8Z',tone:'#24303b',fine:37,
+  edges:[['M-5.35 -20.1V7.5',.44,-1,0],['M5.34 -24.1V3.67',.44,1,0]]},
+ buku_terbuka:{depth:'M-87 -23Q-49 -35 -3 -15L0 -12L3 -15Q49 -35 87 -23V-19Q49 -31 0 -10Q-49 -31 -87 -19Z',tone:'#c3a47e',fine:94,
+  edges:[['M-84 -24Q-45 -35 -5 -17M5 -17Q45 -35 84 -24',1.6,0,-1],
+   ['M-84 -19Q-45 -29 -5 -13M5 -13Q45 -29 84 -19',1.12,0,1]]},
+ buku_baca:{depth:'M-8.55 9.3L7.7 3.9V6L-8.55 12Z',tone:'#cdb594',fine:41,
+  edges:[['M-8.05 10.15L7.1 5.05',.44,0,-1],['M-8.1 -20.5V7.5',.42,-1,0]]}
+};
+function closeupJoinery(id){
+ var art=CLOSEUP_JOINERY[id],edgeColor=/^hp/.test(id)?'#afcad6':/^buku/.test(id)?'#eadbc3':'#e1cdb5';
+ if(!art)return '';
+ return '<g data-closeup-joinery="'+id+'" pointer-events="none" stroke="none">'+
+  '<path d="'+art.depth+'" fill="'+art.tone+'" opacity=".67"/>'+
+  '<g data-optical-detail="'+art.fine+'">'+art.edges.map(function(edge){
+   return '<path d="'+edge[0]+'" data-closeup-light="'+edge[2]+','+edge[3]+'" data-closeup-ink="'+edgeColor+'" data-optical-stroke="" fill="none" stroke="'+edgeColor+
+    '" stroke-width="'+edge[1]+'" opacity=".48" stroke-linecap="round"/>';
+  }).join('')+'</g></g>';
+}
 function applyMaterialArtwork(){
  Object.keys(WOOD_SURFACES).forEach(function(id){
   if(OD[id])OD[id].s+=objectArtworkLayer(id,WOOD_SURFACES[id],'data-wood-grain',205);
@@ -4675,6 +4706,10 @@ function applyMaterialArtwork(){
  OD.es_teh.s=PROP.es_teh;
  ['hp_besar','kopi_besar','buku_terbuka'].forEach(function(id){OD[id].s+=itemVolumeMarkup(id)});
  ['hp','hp_pegang','hp_pegang_d','kopi','teh_cangkir','buku','buku_baca','buku_baca_d'].forEach(function(id){PROP[id]+=itemVolumeMarkup(id)});
+ Object.keys(CLOSEUP_JOINERY).forEach(function(id){
+  if(OD[id])OD[id].s+=closeupJoinery(id);
+  else if(PROP[id])PROP[id]+=closeupJoinery(id);
+ });
 }
 function applyCloseupArtwork(){
  CLOSEUP_OBJECT_IDS.forEach(function(id){if(OD[id])OD[id].s=closeupObjectShape(id,OD[id].s)});
@@ -10609,6 +10644,18 @@ function renderItemVolume(mark,world){
 }
 function renderPropHighlights(node,world){
  node.querySelectorAll('[data-item-volume]').forEach(function(mark){renderItemVolume(mark,world)});
+ node.querySelectorAll('[data-closeup-light]').forEach(function(mark){
+  var ctm=mark.getCTM();if(!ctm)return;
+  var m=world.multiply(ctm),det=m.a*m.d-m.b*m.c,shape=mark.closeupBounds||(mark.closeupBounds=mark.getBBox());
+  if(Math.abs(det)<1e-8)return;
+  var center=viewPoint(m,[shape.x+shape.width*.5,shape.y+shape.height*.5]),light=localLightAt(center[0],center[1]),
+   normal=mark.closeupNormal||(mark.closeupNormal=mark.getAttribute('data-closeup-light').split(',').map(Number)),
+   x=(m.d*normal[0]-m.b*normal[1])/det,y=(-m.c*normal[0]+m.a*normal[1])/det,
+   facing=light?clamp((x*light.x+y*light.y)/(Math.hypot(x,y)*Math.hypot(light.x,light.y)||1),-1,1):0,
+   strength=light?Math.max(0,facing)*light.direct:0,base=mark.getAttribute('data-closeup-ink');
+  sa(mark,{stroke:strength>0?viewColor(base,light.keyColor||light.color,clamp(strength*1.7,0,.55)):base,
+   opacity:(LITE?.35:clamp(.46+strength*1.75-.16*Math.max(0,-facing),.26,.9)).toFixed(4)});
+ });
  node.querySelectorAll('[data-screen-glare]').forEach(function(mark){
   var ctm=mark.getCTM();if(!ctm)return;
   var m=world.multiply(ctm),center=viewPoint(m,[.5,.5]),light=localLightAt(center[0],center[1]);
@@ -17487,7 +17534,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:430,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:433,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  closeupJoinery:{version:454,automatic:true,rules:['Bibir meja, sambungan dudukan kursi, bingkai HP dan tepi halaman buku tertentu punya bidang kedalaman dan garis sambungan. Sorotan mengikuti arah cahaya ruang dan garis halus dibaurkan menurut ukuran tampilnya.']},
   subjectSeparation:{version:451,automatic:true,backgrounds:['kafe','kantor','kamar'],rules:['Saat kamera mendekat, detail dekor di sekitar wajah, tangan, atau benda yang disorot ditenangkan. Warna di belakang subjek mengikuti suasana ruangan. Dekor tetap terlihat di shot lebar.']},
   roomFurnitureLayout:{version:448,automatic:true,rules:['Meja dan kursi tertentu di kafe, kantor, dan kamar menjaga tinggi permukaan sesuai fungsi. Pilihan besar tetap menambah lebar dan tinggi. Pilihan raksasa memakai ukuran penuh.','Furnitur naskah yang menempati zona furnitur bawaan dengan fungsi sama diprioritaskan. Barang naskah di atas meja menggantikan cangkir atau piring dekoratif bawaan meja.']},
   tableContactFraming:{version:445,automatic:true,rules:['Saat menyentuh meja, karakter memilih sisi tekukan siku yang menjaga area mata tetap terlihat bila memungkinkan. Sutradara dan kamera objek memberi ruang untuk tangan, barang, dan permukaan di sekitar kontak.','Jika pergantian potongan narasi aksi sudah dekat dengan momen angkat atau taruh, subtitle berganti saat kontak. Jika jumlah potongan cocok dengan frasa suara yang terdeteksi, subtitle mengikuti awal frasa.']},
