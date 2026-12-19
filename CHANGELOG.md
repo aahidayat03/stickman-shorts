@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V473–V475 — Peran tangan saat memakai HP dan buku
+
+- Jempol utama mengetik dan menggulir. Tangan penopang tetap menahan HP dengan gerak jari yang lebih kecil.
+- Saat halaman dibalik, bentuk genggaman tangan pembalik menyempit seperti mencubit.
+
 ## V470–V472 — Proporsi tangan pada HP
 
 - Pendekkan telapak dan jari pada genggaman HP, lalu sesuaikan ukuran gambar tangan dengan lebar perangkat.
