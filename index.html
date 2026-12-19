@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V454</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V457</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -12732,8 +12732,11 @@ function groundWeatherTrail(sc,t,A,wet,indoor,actors,shelters){
  for(var i=Math.min(paths.length,LITE?4:10);i<group.children.length;i++)group.children[i].setAttribute('opacity',0);
 }
 /* Weather changes source strength, not geometry or the room exposure policy. */
-function indoorFillLamp(indoor){
- return indoor&&!BG_LOCAL_LIGHTS.length?{x:105,y:BG[CUR].g-330,radius:370}:null;
+function roomLightPresent(light,sc){
+ return !(light.fixture==='desk'&&sc&&sc.replacedFurniture==='solid-desk');
+}
+function indoorFillLamp(indoor,sc){
+ return indoor&&!BG_LOCAL_LIGHTS.some(function(light){return roomLightPresent(light,sc)})?{x:105,y:BG[CUR].g-330,radius:370}:null;
 }
 function updateLocalLighting(A,T,indoor,sc){
  LOCAL_LIGHT_FIELD=[];
@@ -12742,7 +12745,7 @@ function updateLocalLighting(A,T,indoor,sc){
  var flicker=RM?1:1-A.flk*(.045+.03*Math.sin(T*7)+.015*Math.sin(T*17.3));
  var floor=BG[CUR].g;
  BG_LOCAL_LIGHTS.forEach(function(light){
-  var pendant=light.fixture==='pendant',desk=light.fixture==='desk',strength=desk&&sc&&sc.replacedFurniture==='solid-desk'?0:weight*flicker;
+  var pendant=light.fixture==='pendant',desk=light.fixture==='desk',strength=roomLightPresent(light,sc)?weight*flicker:0;
   light.node.setAttribute('opacity',(strength*(desk?.62:1)).toFixed(4));
   if(light.pool)light.pool.setAttribute('opacity',(strength*.85).toFixed(4));
   if(LITE||strength<=.005)return;
@@ -12759,7 +12762,7 @@ function updateLocalLighting(A,T,indoor,sc){
   if(amount>.005)LOCAL_LIGHT_FIELD.push({x:a.x,y:a.y+p.head*a.sy,radius:Math.max(85,p.reach*Math.abs(a.sy)*2.7),
    strength:amount*.77,color:'#ffdda4',kind:'lamp',fixture:'task-lamp'});
  });
- var fallback=indoorFillLamp(indoor);
+ var fallback=indoorFillLamp(indoor,sc);
  if(fallback&&!LITE&&A.lamp>.005)LOCAL_LIGHT_FIELD.push(Object.assign(fallback,{strength:A.lamp*.48*flicker*(1-A.sil),color:lampColor,kind:'lamp'}));
  if(indoor&&!LITE&&A.sil<.5){
   var day=clamp(A.daylight,0,1),strength=(day*.44+(palette?.072*dark*(1-day):0))*(palette?1-A.sil:1);
@@ -12780,8 +12783,8 @@ function updateLocalLighting(A,T,indoor,sc){
  }
 }
 /* Darken the edges gently while keeping subtitles and the center of the shot clear. */
-function renderMoodGrade(A,camera,indoor,T){
- var z=camera?camera.z:1,lamp=camera?indoorFillLamp(indoor):null;
+function renderMoodGrade(A,camera,indoor,T,sc){
+ var z=camera?camera.z:1,lamp=camera?indoorFillLamp(indoor,sc):null;
  var strength=clamp(A.oa*.21+A.rain*.05,0,.17)*(1-A.sil)*(1-A.sp)*(1-.6*A.vg);
  var warm=clamp((A.s1[0]-A.s1[2])/150,0,1),source=lamp&&A.lamp>.005;
  sa($('mood-grade'),{opacity:LITE||!camera?0:strength.toFixed(4)});
@@ -16212,7 +16215,7 @@ function finishSceneVisuals(sc,t){
  SOLID_NODES.forEach(function(node){var key=node.getAttribute('data-solid');if(key===sc.replacedFurniture||sc.assets.some(function(a){return a.solidId===key}))return;var b=node.getBBox(),matrix=node.transform.baseVal.consolidate();if(!matrix)return;matrix=matrix.matrix;var p=new DOMPoint(b.x+b.width*.5,b.y+b.height).matrixTransform(matrix),width=b.width*Math.abs(matrix.a);if(Math.abs(p.y-BG[sc.bg].g)>20)return;stageGroundShadow(shadows,alive,key,p.x,p.y+2,width,b.height*Math.abs(matrix.d),1,0,art,false)});
  if(art)sc.cs.forEach(function(q){
   if(!actorHasStageShadow(q,art))return;
-  var rig=RC[q.id+(q.v?'F':'')],s=rig&&rig.renderState;if(!s)return;
+  var rig=RC[q.id+(q.v?'F':'')],s=rig&&rig.renderState;if(!s||rig.g.hasAttribute('data-object-insert'))return;
   var rise=(s.P.air||0)*s.scale,settled=1-(s.supportWeight||0)*.72;
   stageGroundShadow(shadows,alive,'actor-'+q.id,s.x,BG[sc.bg].g+s.groundDepth+2,
    67*s.scale,160*s.scale,.86*settled*(1-clamp(rise/80,0,.57)),rise,art,true);
@@ -16274,7 +16277,9 @@ function finishNeckVolume(R,light){
  sa(part.skin,{d:'M'+(-base)+' 0Q'+(-base)+' '+(-half*.65)+' 0 '+(-half*.65)+'Q'+base+' '+(-half*.65)+' '+base+' 0L'+top+' '+length+'Q0 '+(length+half*.65)+' '+(-top)+' '+length+'Z'});
 }
 function subjectFill(A,scale,zoom,point){
- var darkness=smoothUnit((A.oa-.24)/.34),size=smoothUnit((24*scale*zoom-16)/32),visibility=clamp(1-A.sil*2,0,1);
+ // In a staged room a lens change affects detail coverage, not the fill on the performer.
+ var materialScale=ROOM_PROJECTION[CUR]?1.35:zoom;
+ var darkness=smoothUnit((A.oa-.24)/.34),size=smoothUnit((24*scale*materialScale-16)/32),visibility=clamp(1-A.sil*2,0,1);
  var amount=darkness*(.105+.075*(1-size)),color=A.lamp>.13?'#ffe1bf':'#cddcf3';
  var light=point&&localLightAt(point.e,point.f);
  if(light&&light.direct>.001){
@@ -16617,6 +16622,28 @@ function cameraTableContact(sc,t,camera){
  return Object.assign({},camera,result,{tableContact:weight,
   shot:sc.cam==='sutradara'&&weight>.5?'Kontak meja':camera.shot,
   focus:sc.cam==='sutradara'&&weight>.5?q.id:camera.focus});
+}
+/* A hard object insert may omit a passive bystander that covers the stationary subject. */
+function objectInsertUnderlay(sc,t,camera){
+ var target=sc.cameraTarget;
+ if(!ROOM_PROJECTION[sc.bg]||!sc.cameraSpec.cut||camera.z<3.2||!target||
+    !/^(makro_objek|fokus_objek)$/.test(sc.cam)||!/^(asset|object)$/.test(target.type))return null;
+ var asset=sc.assets.find(function(a){return target.type==='asset'?a.key===target.key:a.source==='object'&&a.objectIndex===target.index});
+ if(!asset||asset.physicsPlan||sc.assetActions.some(function(q){return q.stage.assetTarget===asset}))return null;
+ var box=cameraObjectBounds(sc,target,t);
+ return box?{box:box,depth:assetDrawDepth(sc,asset,t)}:null;
+}
+function objectInsertObscured(q,state,t,insert){
+ if(!insert||q.p||q.b||q.inner||q.monologue||q.gesture||q.stage.move||q.stage.activity||
+    q.stage.handover||q.stage.partner||q.stage.seatRise||!(/^(diam|berdiri)$/.test(q.m))||
+    depthAt(q,t)<insert.depth)return false;
+ var box=insert.box,w=box.right-box.left,h=box.bottom-box.top,hip=state.x,head=state.head,scale=state.scale;
+ var half=18*characterBodyWidth(CH[q.id])*scale,
+  actor={left:Math.min(hip-half,head[0]-24*scale),right:Math.max(hip+half,head[0]+24*scale),
+   top:head[1]-33*scale,bottom:state.y+45*scale};
+ var across=Math.min(box.right,actor.right)-Math.max(box.left,actor.left),
+  height=Math.min(box.bottom,actor.bottom)-Math.max(box.top,actor.top);
+ return across>=.55*w&&height>=.55*h;
 }
 /* Give the exchange a shared shot before reframing the recipient's face. */
 function cameraExchange(sc,h,t,box,start,limit,entry,cut){
@@ -17205,10 +17232,14 @@ var dc=RM?.25:1;
 var mainRigs=sc?new Set(sc.cs.map(function(q){return q.id+(q.v?'F':'')})):null;
 for(var id in RC){var group=RC[id].g;if((!mainRigs||!mainRigs.has(id))&&group.style.display!=='none')group.style.display='none'}
 if(sc){var n=sc.cs.length,sit=sc.cs.some(function(q){return /duduk/.test(q.m)}),xs=n==1?[180]:n==2?(sit?[95,265]:[115,245]):(sit?[62,180,298]:[70,180,290]);
-var camera=cameraFor(sc,tt),visualZoom=camera.z;
+var camera=cameraFor(sc,tt),visualZoom=camera.z,insert=objectInsertUnderlay(sc,tt,camera);
  var rack=directorFocus(camera.rack||0,visualZoom);sc.cs.forEach(function(q,j){var rk2=q.id+(q.v?'F':''),R=RC[rk2]||(RC[rk2]=(q.v?buildF:build)(q.id));R.g.style.display='';R.g.style.filter=actorFilter+(rack&&camera.focus&&camera.focus!==q.id?' blur('+(.75*camera.rack).toFixed(2)+'px)':'');
 var state=actorState(sc,q,tt,T);prepareActorRig(q,R,sc,tt,A,state);var E=expressionFor(sc,q,tt,state);
-renderActor(q,R,state,E,T,j==0);finishReadableHands(R,A,state,visualZoom,false);renderActivityVisual(sc,q,R,state,tt);var headMotion=renderSecondaryMotion(sc,q,R,state,tt,T);finishViewProjection(q,R,T);renderTypingHands(sc,q,R,state,tt);finishActorVisuals(q,R,sc,tt,state,visualZoom,headMotion,A)});
+renderActor(q,R,state,E,T,j==0);finishReadableHands(R,A,state,visualZoom,false);renderActivityVisual(sc,q,R,state,tt);var headMotion=renderSecondaryMotion(sc,q,R,state,tt,T);finishViewProjection(q,R,T);renderTypingHands(sc,q,R,state,tt);finishActorVisuals(q,R,sc,tt,state,visualZoom,headMotion,A);
+ var obscured=objectInsertObscured(q,state,tt,insert);
+ if(obscured){R.g.style.opacity='0';R.g.setAttribute('data-object-insert','foreground');}
+ else R.g.removeAttribute('data-object-insert');
+ });
 var objectScene=sc.sourceIndex===undefined?ix:sc.sourceIndex;if(OBi!==objectScene){OBL.forEach(function(n){n.remove()});OBi=objectScene;OBB.innerHTML='';OBF.innerHTML='';OBL=sc.ob.map(function(o){var g=mk('g',{},o.solidId?$('chars'):o.f?OBF:OBB);g.innerHTML='<g stroke="#101018" stroke-width="3" stroke-linejoin="round">'+OD[o.n].s+'</g>';return g})}
 var gy0=BG[sc.bg].g;sc.ob.forEach(function(o,j){var g=OBL[j],parent=o.solidId?$('chars'):o.f?OBF:OBB;if(g.parentNode!==parent)parent.appendChild(g);var d=OD[o.n],kk=o.cameraFocusReveal?1:ex(Math.max(0,t)+(sc.segmentOffset||0),.4),z=Math.max(.001,o.s*kk*(1+.08*Math.sin(kk*Math.PI))),by=d.fy?Math.sin(T*2+j)*3:0,fl=d.fy>0,up=o.up||(!o.px&&fl),ox=up?xs.reduce(function(a,b){return a+b},0)/xs.length:(!o.px&&!fl?290:o.x),oy=up?gy0-290+by:gy0-d.fy+by;if(!o.solidId&&screenSizedObject(o.n))z*=1/Math.pow(camS(sc,t),up?1.2:.6);if(!up&&d.fy===0)oy=objectRestY(o.n,gy0,z);sa(g,{transform:'translate('+ox+','+oy+') rotate('+(d.sw?Math.sin(T*1.6)*d.sw:0)+') scale('+Math.max(.001,z)+')'})});
 renderAssetState(sc,tt);renderRoomFurniture(sc);renderExtendedAssets(sc,tt,A);AnimalActors.render(sc,tt);animateSceneObjects(sc,T);finishSceneVisuals(sc,tt);renderSceneReflections(sc,tt,camera);sortSceneDepth(sc,tt);
@@ -17225,7 +17256,7 @@ var x=(i*47+T*20)%460-50,y=((i*83+T*sp)%700)-60;var visible=rainVisibleSegments(
 $('wind').style.display=A.wind>.01?'':'none';if(A.wind>.01)for(i=0;i<10;i++)sa(WL[i],{x1:(i*71+T*220*dc)%520-80,y1:(i*57)%560+40,x2:(i*71+T*220*dc)%520-50,y2:(i*57)%560+40,'stroke-opacity':A.wind*.35});
 var dOn=A.dust>.01&&!RM&&!LITE;$('dust').style.display=dOn?'':'none';if(dOn)for(i=0;i<14;i++)sa(DL[i],{cx:(i*61+T*8*dc)%360,cy:(i*97+Math.sin(T*.5+i)*20+T*(3+i%3)*dc)%640,'fill-opacity':A.dust*.5});
 $('fog').style.display=A.fog>.01?'':'none';if(A.fog>.01)for(i=0;i<3;i++)sa(FG[i],{cx:180+Math.sin(T*.15*dc+i*2)*60,cy:380+i*90,opacity:A.fog*.5});
-renderMoodGrade(A,camera,indoor,T);sa($('vg'),{opacity:A.vg});
+renderMoodGrade(A,camera,indoor,T,sc);sa($('vg'),{opacity:A.vg});
 var fl=0;if(A.fl&&!RM){var fk=Math.floor(T/3.1),fs=fk*3.1+hs(fk)*2,fd=T-fs;if(fd>0&&fd<.35)fl=fd<.08?1:fd<.15?.15:fd<.22?.9:Math.max(0,(.35-fd)/.13*.6)}
 sa($('fl'),{opacity:fl*.8});
 sa($('fd'),{opacity:T<0?-T/3:(sc?sceneFade(sc,ix,t):0)});
@@ -17534,7 +17565,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:433,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:436,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  roomShotContinuity:{version:457,automatic:true,rules:['Pada shot lebar, sedang, dan dekat di ruangan yang sama, skala barang mengikuti penempatan dan warna subjek mengikuti cahaya ruang. Zoom mengubah keterlihatan detail dan komposisi. Pergantian kamera saja menjaga penerangan materi. Pada close-up objek dengan cut, karakter diam tanpa dialog dapat dikeluarkan dari gambar jika menutupi sebagian besar objek diam yang dipilih.']},
   closeupJoinery:{version:454,automatic:true,rules:['Bibir meja, sambungan dudukan kursi, bingkai HP dan tepi halaman buku tertentu punya bidang kedalaman dan garis sambungan. Sorotan mengikuti arah cahaya ruang dan garis halus dibaurkan menurut ukuran tampilnya.']},
   subjectSeparation:{version:451,automatic:true,backgrounds:['kafe','kantor','kamar'],rules:['Saat kamera mendekat, detail dekor di sekitar wajah, tangan, atau benda yang disorot ditenangkan. Warna di belakang subjek mengikuti suasana ruangan. Dekor tetap terlihat di shot lebar.']},
   roomFurnitureLayout:{version:448,automatic:true,rules:['Meja dan kursi tertentu di kafe, kantor, dan kamar menjaga tinggi permukaan sesuai fungsi. Pilihan besar tetap menambah lebar dan tinggi. Pilihan raksasa memakai ukuran penuh.','Furnitur naskah yang menempati zona furnitur bawaan dengan fungsi sama diprioritaskan. Barang naskah di atas meja menggantikan cangkir atau piring dekoratif bawaan meja.']},
@@ -17633,7 +17665,7 @@ function scriptGuide(characters){
    optionalTokens:{animal:{syntax:['amati_hewan_ID','panggil_hewan_ID'],reference:'animalInteractions',note:'Satu ID hewan yang muncul tepat sekali di kolom objek; untuk diam/berdiri/jongkok, tangan kosong.'},ucapan:{values:['bicara','monolog','dalam_hati'],motions:['diam','berdiri','duduk'],note:'Pilih satu: bicara (dialog), monolog (sendiri), dalam_hati (gestur, mulut diam). Dua terakhir tanpa arah/ke_/respons.'},gesture:{syntax:'gestur_ID[@detik]',reference:'dialogueGestures'},use:{syntax:'pakai_ID_OBJEK',example:'pakai_kursi_kantor',note:'Target benda scene ini; samping/depan tanpa arah. Lihat assetInteractions.'},clearProp:'tanpa_properti menghapus properti bawaan dari scene sebelumnya.',direction:{reference:'allowedValues.directions',allowedMotions:['jalan','lari','langkah_kecil','jalan_mundur','langkah_samping','diam','berdiri','jongkok'],travel:{values:['kanan','kiri','masuk_kiri','masuk_kanan','keluar_kiri','keluar_kanan'],allowedMotions:['jalan','lari']},preciseTravel:{values:['kiri','kanan'],allowedMotions:['langkah_kecil','jalan_mundur','langkah_samping'],frontAllowedMotions:['langkah_kecil','langkah_samping']},stationaryFacing:{values:['hadap_kiri','hadap_kanan','berbalik'],allowedMotions:['diam','berdiri','jongkok'],example:a+':netral:jongkok:berbalik',note:'Putar di tempat: berbalik membalik arah; hadap_kiri/kanan menentukan arah.'},note:'Arah untuk samping; kiri/kanan boleh dengan depan pada langkah_kecil/langkah_samping. Jangan gabung arah dengan pakai_.'},prop:{reference:'allowedValues.props',note:'Satu properti genggam; pilih yang cocok dengan aksi.'},bicara:'bicara: mulut dan gestur/jeda pada diam/berdiri/duduk. Teks tidak jadi suara. Benda ringan: tangan kosong bergerak.',depan:{reference:'allowedValues.frontMotions',note:'Tulis depan untuk frontal; kamera tidak memutar badan. Gerakan wajib di frontMotions; kiri/kanan hanya langkah_kecil/langkah_samping.'},response:{values:['terima','tolak','pasif'],default:null,whenOmitted:'Respons otomatis; jangan menulis token otomatis ke naskah.',restrictedValues:['tolak','pasif'],allowedMotionsForRestrictedValues:['diam','berdiri','menerima'],note:'Penerima diam/berdiri otomatis menerima; tolak menolak, pasif tidak merespons.'},target:{syntax:'ke_ID',example:'ke_'+(b||a),note:'Target bicara/kontak harus karakter lain dalam scene ini.'}},
    expressionTimeline:{maximumExpressions:3,template:'ekspresi1@detik>ekspresi2@detik>ekspresi3',example:'kaget@1.5>bingung@3>lega',rules:['@ menyatakan waktu akhir ekspresi dalam detik relatif terhadap awal scene.','Waktu peralihan >0, naik berurutan, <durasi scene.','Tanpa @: sisa durasi dibagi rata.','Ekspresi terakhir sampai akhir scene, tanpa @.','Untuk intensitas atau campuran, lihat advancedFacialAnimation.']}
   },
-  objectSyntax:{template:'nama_objek[:posisi][:ukuran][:lantai|lantai_jauh|meja|rak|dinding][:depan]',reference:'allowedValues.objects',listSeparator:',',positions:['kiri','tengah','kanan','atas'],sizes:{kecil:0.5,sedang:0.8,besar:1.2,raksasa:1.9},defaultSize:'sedang',sizeBasis:'Ukuran sedang mengikuti kalibrasi fisik tiap aset terhadap orang dewasa normal; lihat objects[].placement.mediumWidth/mediumHeight pada database. Ukuran tetap ketika kamera berubah; skala bukan token naskah.',calibratedMediumHeights:Object.fromEntries(Object.keys(OBJECT_PROPORTIONS).map(function(id){return [id,OBJECT_PROPORTIONS[id]*.8]})),depan:'Objek dirender di depan karakter; dapat menutupi tubuh atau wajah.',placement:{default:'Otomatis: benda tanah di lantai; benda kecil pada meja terdekat yang cukup lebar/kosong; perlengkapan dinding dipasang di dinding pada latar dalam ruang.',overrides:['lantai','lantai_jauh','meja','rak','dinding'],wallItems:Object.keys(WALL_PLACEMENTS),rules:['Pilih maksimal satu opsi lantai/lantai_jauh/meja/rak/dinding; jangan gabung dengan atas.','kiri/tengah/kanan adalah posisi pilihan. Benda meja/dinding dapat bergeser agar muat dan tidak bertumpuk; ukuran pilihan tetap.','meja hanya untuk benda meja yang cocok; harus ada meja dekat yang cukup lebar dan kosong. Jika tidak, naskah ditolak dengan pesan baris.','Tanpa meja eksplisit, benda yang tidak muat tetap utuh di lantai di samping meja; indikator di bawah animasi menjelaskan. Besarkan meja atau kurangi barang untuk merapikan.','Kompor hanya menerima panci/wajan/makanan/peralatan masak yang sesuai. Benda lain tidak otomatis dipasang pada kompor.','Kalender, jam besar, cermin besar, AC/kipas dinding, pemanas air, CCTV, mesin absensi, rak dinding, jendela, akuarium dinding dan pot gantung otomatis di dinding dalam ruang. Di luar ruang gunakan dinding hanya bila ada dinding yang masuk akal; otomatis tetap di lantai dengan catatan.','jam_weker dan lampu_meja berada di meja, cermin_rias berkaki dan kursi_gantung berangka tetap di lantai.','Objek latar yang sudah digambar mempertahankan posisi; area meja yang dipakainya ikut dihitung.','atas berarti ilustrasi melayang, bukan di atas meja.']},notes:['Tanpa posisi: posisi pilihan di kanan. Penempatan otomatis mempertimbangkan lantai, meja dan dinding.','atas membuat objek melayang; cocok untuk simbol ide/tanya/centang/hati_besar.','Mulai dengan sedang untuk ukuran fisik normal. kecil/besar/raksasa sengaja mengubah ukuran; jangan memakai raksasa untuk uang/HP/barang genggam tanpa kebutuhan cerita. Furnitur/kendaraan: kiri/kanan.', 'Sapi dan kuda dewasa lebih besar dari anaknya. Simbol ekspresi memakai ukuran grafis; bukan benda berskala fisik. Latar memakai perspektif dan furnitur bawaan; tempat duduk/meja interaksi menyesuaikan kontak karakter.','Target cocok terdekat dipilih otomatis; pakai_ID_OBJEK memilih target tersedia.', 'Komputer/benda kecil berbagi ruang meja menurut lebar dan ruang kosong; panci dapat di kompor yang sesuai. Hindari meja dan kompor bertumpuk.','Saat mengetik dengan kursi dan komputer di atas meja, tinggi meja serta kedekatan kursi disesuaikan ke jangkauan karakter. Lebar meja dan ukuran komputer tetap; setelan bertahan pada latar dan identitas furnitur yang sama. Ukuran objek lain tetap mengikuti kecil/sedang/besar/raksasa.','Objek hewan memiliki opsi gerakan tambahan sesuai animalActors; objek biasa tidak memakai opsi gerakan hewan.']},
+  objectSyntax:{template:'nama_objek[:posisi][:ukuran][:lantai|lantai_jauh|meja|rak|dinding][:depan]',reference:'allowedValues.objects',listSeparator:',',positions:['kiri','tengah','kanan','atas'],sizes:{kecil:0.5,sedang:0.8,besar:1.2,raksasa:1.9},defaultSize:'sedang',sizeBasis:'Ukuran sedang mengikuti kalibrasi fisik tiap aset terhadap orang dewasa normal; lihat objects[].placement.mediumWidth/mediumHeight pada database. Tinggi permukaan beberapa meja dan kursi disesuaikan dengan fungsi di kantor, kafe, dan kamar. Ukuran tetap ketika kamera berubah; skala bukan token naskah.',calibratedMediumHeights:Object.fromEntries(Object.keys(OBJECT_PROPORTIONS).map(function(id){return [id,OBJECT_PROPORTIONS[id]*.8]})),depan:'Objek dirender di depan karakter; dapat menutupi tubuh atau wajah.',placement:{default:'Otomatis: benda tanah di lantai; benda kecil pada meja terdekat yang cukup lebar/kosong; perlengkapan dinding dipasang di dinding pada latar dalam ruang.',overrides:['lantai','lantai_jauh','meja','rak','dinding'],wallItems:Object.keys(WALL_PLACEMENTS),rules:['Pilih maksimal satu opsi lantai/lantai_jauh/meja/rak/dinding; jangan gabung dengan atas.','kiri/tengah/kanan adalah posisi pilihan. Benda meja/dinding dapat bergeser agar muat dan tidak bertumpuk; ukuran pilihan tetap.','meja hanya untuk benda meja yang cocok; harus ada meja dekat yang cukup lebar dan kosong. Jika tidak, naskah ditolak dengan pesan baris.','Tanpa meja eksplisit, benda yang tidak muat tetap utuh di lantai di samping meja; indikator di bawah animasi menjelaskan. Besarkan meja atau kurangi barang untuk merapikan.','Kompor hanya menerima panci/wajan/makanan/peralatan masak yang sesuai. Benda lain tidak otomatis dipasang pada kompor.','Kalender, jam besar, cermin besar, AC/kipas dinding, pemanas air, CCTV, mesin absensi, rak dinding, jendela, akuarium dinding dan pot gantung otomatis di dinding dalam ruang. Di luar ruang gunakan dinding hanya bila ada dinding yang masuk akal; otomatis tetap di lantai dengan catatan.','jam_weker dan lampu_meja berada di meja, cermin_rias berkaki dan kursi_gantung berangka tetap di lantai.','Objek latar yang sudah digambar mempertahankan posisi; area meja yang dipakainya ikut dihitung.','atas berarti ilustrasi melayang, bukan di atas meja.']},notes:['Tanpa posisi: posisi pilihan di kanan. Penempatan otomatis mempertimbangkan lantai, meja dan dinding.','atas membuat objek melayang; cocok untuk simbol ide/tanya/centang/hati_besar.','Mulai dengan sedang untuk ukuran fisik normal. kecil/besar/raksasa sengaja mengubah ukuran; jangan memakai raksasa untuk uang/HP/barang genggam tanpa kebutuhan cerita. Furnitur/kendaraan: kiri/kanan.', 'Sapi dan kuda dewasa lebih besar dari anaknya. Simbol ekspresi memakai ukuran grafis; bukan benda berskala fisik. Latar memakai perspektif dan furnitur bawaan; tempat duduk/meja interaksi menyesuaikan kontak karakter.','Target cocok terdekat dipilih otomatis; pakai_ID_OBJEK memilih target tersedia.', 'Komputer/benda kecil berbagi ruang meja menurut lebar dan ruang kosong; panci dapat di kompor yang sesuai. Hindari meja dan kompor bertumpuk.','Saat mengetik dengan kursi dan komputer di atas meja, tinggi meja serta kedekatan kursi disesuaikan ke jangkauan karakter. Lebar meja dan ukuran komputer tetap; setelan bertahan pada latar dan identitas furnitur yang sama. Ukuran objek lain tetap mengikuti kecil/sedang/besar/raksasa.','Objek hewan memiliki opsi gerakan tambahan sesuai animalActors; objek biasa tidak memakai opsi gerakan hewan.']},
   audioSync:{input:'Unggah MP3/WAV/M4A di panel Audio & sinkron mulut.',maximumFileBytes:8388608,maximumDurationSeconds:120,tracks:1,
    selection:'Pilih karakter atau Karakter bertoken bicara. Offset = detik mulai proyek; volume = keluaran.',
    behavior:'Mulut mengikuti volume dan menutup saat jeda; tanpa analisis fonem/TTS.',

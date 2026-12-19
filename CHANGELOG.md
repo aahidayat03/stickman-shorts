@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V455–V457 — Konsistensi visual antar-shot
+
+- Jaga warna dasar kulit dan tangan dari cahaya ruang yang sama saat zoom berubah. Lampu bawaan mengikuti keberadaan furnitur yang menopangnya.
+- Pertahankan skala fisik dan arah sorotan material pada shot lebar, sedang, dan dekat. Beri close-up khusus untuk objek diam yang tertutup karakter pasif.
+- Sinkronkan Panduan AI V436 dan Database Aset V1.
+
 ## V452–V454 — Detail objek saat close-up
 
 - Tambahkan bibir meja, sambungan dudukan kursi, lapisan bingkai HP, dan tepi halaman buku.
