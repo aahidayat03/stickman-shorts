@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V479–V481 — Framing kontak tangan
+
+- Sertakan sisi perangkat dan area kedua tangan dalam close-up HP atau buku. Beri ruang sebelum tangan bergerak membalik halaman.
+- Pertahankan ruang genggaman pada shot sutradara dan gunakan area gambar yang aman dari subtitle.
+- Sinkronkan Panduan AI V460 dan Database Aset V1.
+
 ## V476–V478 — Kontak pada tepi layar dan halaman
 
 - Potong gambar jari penopang mengikuti tepi perangkat pada sudut genggaman saat ini.

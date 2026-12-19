@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V478</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V481</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -16739,11 +16739,47 @@ function cameraAssetBounds(sc,a,t){
  if(q&&/^(mengambil|meletakkan)$/.test(q.m)){var s=actorState(sc,q,t,sc.s+t),held=carriedDialogueBox(q,s),moving={left:held.x0,right:held.x1,top:held.y0,bottom:held.y1},u=activityTime(q,t);if(q.m==='mengambil')return u>=.68?moving:u>.32?cameraUnion(normal,moving):normal;return u>=.68?normal:cameraUnion(normal,moving)}
  return initial.hidden?null:normal;
 }
+function cameraHandContactBounds(q,state){
+ var plan=state.heldPlan;
+ if(!plan||!(/^(phone|book)$/.test(plan.kind)))return null;
+ var points=[plan.a];
+ if(plan.two&&plan.b&&plan.backWeight>.12)points.push(plan.b);
+ return cameraRect(points.map(function(point){
+  var w=heldWorld(q,state,point);return [w.x,w.y];
+ }),10*state.scale);
+}
 function cameraObjectBounds(sc,target,t){
  if(!target)return null;
  if(target.type==='window')return target.box;
  if(target.type==='asset'){var asset=sc.assets.find(function(a){return a.key===target.key});return asset?cameraAssetBounds(sc,asset,t):null}
- if(target.type==='held'){var q=sc.cs.find(function(q){return q.id===target.owner});if(!q||!q.p)return null;var s=actorState(sc,q,t,sc.s+t);if(s.swapPlan&&q.stage.selfTransfer){var swap=s.swapPlan,box=cameraMappedBox(q.stage.selfTransfer.item.bounds,swap.matrix,9);[[swap.source,swap.sourceGrip],[swap.destination,swap.destinationGrip]].forEach(function(v){if(v[1]>.05)box=cameraUnion(box,{left:v[0].x-12*s.scale,right:v[0].x+12*s.scale,top:v[0].y-12*s.scale,bottom:v[0].y+12*s.scale})});return box}var b=carriedDialogueBox(q,s),box={left:b.x0-7,right:b.x1+7,top:b.y0-7,bottom:b.y1+7},w=wristPoint(q,s);box=cameraUnion(box,{left:w.x-12*s.scale,right:w.x+12*s.scale,top:w.y-12*s.scale,bottom:w.y+12*s.scale});if(s.heldPlan&&s.heldPlan.kind==='drink'&&(q.m==='minum'||s.heldPlan.contact)){var r=30*characterHeadScale(CH[q.id])*s.scale;box=cameraUnion(box,{left:s.head[0]-r,right:s.head[0]+r,top:s.head[1]-r,bottom:s.head[1]+r})}return box}
+ if(target.type==='held'){
+  var q=sc.cs.find(function(q){return q.id===target.owner});
+  if(!q||!q.p)return null;
+  var s=actorState(sc,q,t,sc.s+t),swap=s.swapPlan;
+  if(swap&&q.stage.selfTransfer){
+   var box=cameraMappedBox(q.stage.selfTransfer.item.bounds,swap.matrix,9);
+   [[swap.source,swap.sourceGrip],[swap.destination,swap.destinationGrip]].forEach(function(v){
+    if(v[1]>.05)box=cameraUnion(box,cameraRect([[v[0].x,v[0].y]],12*s.scale));
+   });
+   return box;
+  }
+  var b=carriedDialogueBox(q,s),box={left:b.x0-7,right:b.x1+7,top:b.y0-7,bottom:b.y1+7};
+  var hands=cameraHandContactBounds(q,s);
+  if(hands){
+   box=cameraUnion(box,hands);
+   // Leave room for the page edge just before the turning hand reaches it.
+   if(s.heldPlan.pageTurn)[Math.max(0,t-.09),Math.min(sc.d,t+.16)].forEach(function(at){
+    box=cameraUnion(box,cameraHandContactBounds(q,actorState(sc,q,at,sc.s+at)));
+   });
+   return box;
+  }
+  var w=wristPoint(q,s);
+  box=cameraUnion(box,cameraRect([[w.x,w.y]],12*s.scale));
+  if(s.heldPlan&&s.heldPlan.kind==='drink'&&(q.m==='minum'||s.heldPlan.contact)){
+   box=cameraUnion(box,cameraRect([s.head],30*characterHeadScale(CH[q.id])*s.scale));
+  }
+  return box;
+ }
  if(target.type==='handover')return cameraHandoverBounds(sc,sc.handovers[target.index],t);
  var o=sc.ob[target.index];if(!o||o.assetHidden)return null;
  if(target.type==='animal'){var a=AnimalActors.bounds(sc,o,t);return {left:a[0]-6,top:a[1]-6,right:a[2]+6,bottom:a[3]+6}}
@@ -16775,7 +16811,7 @@ function cameraPortraitBounds(q,state,chest){
 }
 function cameraHeldBounds(q,state){
  var b=carriedDialogueBox(q,state);
- return b?{left:b.x0,right:b.x1,top:b.y0,bottom:b.y1}:null;
+ return cameraUnion(b?{left:b.x0,right:b.x1,top:b.y0,bottom:b.y1}:null,cameraHandContactBounds(q,state));
 }
 function cameraWrist(q,state){
  if(!q.v){var w=wristPoint(q,state);return [w.x,w.y]}
@@ -16973,6 +17009,7 @@ function directorAction(sc,q,t,wide){
   box=cameraUnion(box,{left:state.x-pad,right:state.x+pad,top:state.head[1]-51*state.scale,
    bottom:Math.max(state.footY,BG[sc.bg].g+state.groundDepth)+10});
   box=cameraUnion(box,cameraGestureBounds(q,state));
+  if(cameraHandContactBounds(q,state))box=cameraUnion(box,cameraHeldBounds(q,state));
  });
  if(q.stage.assetTarget)box=cameraUnion(box,cameraAssetBounds(sc,q.stage.assetTarget,t));
  if(q.stage.ride)box=cameraUnion(box,cameraAssetBounds(sc,q.stage.ride.asset,t));
@@ -17778,7 +17815,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:457,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:460,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  heldHandFraming:{version:481,automatic:true,rules:['Kamera yang menyorot HP atau buku yang dipegang memberi ruang untuk perangkat dan kedua tangan yang tampak. Shot sutradara menyertakan ruang genggaman saat memuat tokoh dan benda. Untuk menunjukkan sentuhan, pilih dekati_objek atau fokus_objek dan sebut pemiliknya, misalnya D.hp_besar.']},
   heldHandContact:{version:478,automatic:true,rules:['Jari penopang mengikuti tepi HP yang tergambar. Jempol yang bekerja menyentuh area layar ketika sisi layarnya terlihat. Saat buku dibalik, jempol pembalik mengikuti tepi halaman.']},
   heldHandRoles:{version:475,automatic:true,rules:['mengetik_hp dan menggulir_hp membedakan jempol yang bergerak dari jari penopang. Saat membaca, satu tangan menahan buku dan tangan lain menjepit halaman saat membaliknya.']},
   phoneHandProportions:{version:472,automatic:true,rules:['Telapak, jari, dan pergelangan saat memegang HP memakai bentuk yang lebih ringkas. Ukuran genggaman mengikuti ukuran HP pada tangan karakter.']},
