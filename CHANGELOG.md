@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V446–V448 — Tata ruang dan skala furnitur
+
+- Sesuaikan tinggi permukaan meja dan kursi tertentu di kafe, kantor, dan kamar. Lebar dan mode raksasa tetap mengikuti ukuran naskah.
+- Prioritaskan furnitur naskah pada zona kerja, kasir, atau tidur yang berimpit. Bersihkan hiasan meja saat barang naskah memakai permukaannya.
+
 ## V443–V445 — Framing aksi dan subtitle
 
 - Pilih tekukan siku yang mengurangi risiko lengan menutupi mata saat kontak.

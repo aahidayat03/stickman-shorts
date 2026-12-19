@@ -1194,7 +1194,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V445</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V448</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4778,8 +4778,33 @@ function planSurfacePlacements(sc,items,memory){
 }
 var ROOM_PROJECTION={kafe:[174,267],kamar:[211,281],kantor:[153,253]};
 var ROOM_REAR_FLOOR=-60;
+var ROOM_SURFACE_LIMITS={meja_makan:105,meja_belajar:103,meja_bulat:105,meja_kopi:56,meja_samping:95,
+ meja_lipat:105,kursi_makan:53,kursi_kantor:54,kursi_lipat:56};
+var ROOM_BUILTINS={
+ kantor:{solid:'solid-desk',role:'table',span:[200,350],ids:/^(meja_(makan|belajar|bulat|lipat|resepsionis))$/},
+ kafe:{solid:'solid-counter',role:'table',span:[190,390],ids:/^(meja_kasir|meja_resepsionis)$/},
+ kamar:{solid:'solid-bed-kamar',role:'bed',span:[25,350]}
+};
 function roomDepthScale(room,y){
  return (y-ROOM_PROJECTION[room][1])/(BG[room].g-ROOM_PROJECTION[room][1]);
+}
+function roomFurnitureScale(sc,o,profile,bounds,scale,depth){
+ var limit=ROOM_SURFACE_LIMITS[o.n];
+ if(!ROOM_PROJECTION[sc.bg]||!limit||!profile||o.sizeFactor>=1.9)return scale;
+ var contact=bounds.y+bounds.height-profile.surfaceY;
+ var depthScale=roomDepthScale(sc.bg,BG[sc.bg].g+depth);
+ return Math.min(scale,limit*depthScale*Math.pow(o.sizeFactor/.8,.32)/Math.max(1,contact));
+}
+function replacedRoomFurniture(sc,items,memory){
+ var builtin=ROOM_BUILTINS[sc.bg];
+ if(!builtin)return null;
+ var replacement=items.find(function(a){
+  if(a.source!=='object'||a.profile.role!==builtin.role||!a.grounded||a.depth<-20||
+     builtin.ids&&!builtin.ids.test(a.id)||(memory[a.key]||{}).hidden)return false;
+  var b=placementFootprint(a),span=builtin.span,overlap=Math.min(span[1],b.right)-Math.max(span[0],b.left);
+  return b.right-b.left>=100&&overlap>=Math.min(span[1]-span[0],b.right-b.left)*.34;
+ });
+ return replacement?builtin.solid:null;
 }
 function sceneAssets(sc,memory){
  memory=memory||{};sc.placementNotes=[];var items=backgroundFurniture(sc.bg).map(function(a){return Object.assign({},a)}),seen={};
@@ -4788,10 +4813,13 @@ function sceneAssets(sc,memory){
   var x=o.px?o.x:290,rear=place==='lantai_jauh',depth=rear?ROOM_REAR_FLOOR:0;
   var ground=BG[sc.bg].g+depth,scale=rear?o.s*roomDepthScale(sc.bg,ground):o.s;
   var key='object-'+o.n+'-'+x+'-'+o.s+(rear?'-jauh':'')+'-'+(seen[o.n]||0);seen[o.n]=(seen[o.n]||0)+1;
-  var a={key:key,id:o.n,source:'object',objectIndex:index,profile:p||{role:'decoration',tabletop:tabletopObject(o.n)},requestX:x,requestPlacement:place,wallMount:o.placementResolved==='dinding',x:x,y:objectRestY(o.n,ground,scale),sx:scale,sy:scale,bounds:fullObjectBounds(o.n),grounded:true,groundY:ground,depth:depth,solid:physicalObject(o),solidId:'object-'+index};items.push(a);placementSetObject(sc,a);
+  var bounds=fullObjectBounds(o.n),heightScale=roomFurnitureScale(sc,o,p,bounds,scale,depth);
+  var a={key:key,id:o.n,source:'object',objectIndex:index,profile:p||{role:'decoration',tabletop:tabletopObject(o.n)},requestX:x,requestPlacement:place,wallMount:o.placementResolved==='dinding',x:x,y:objectRestY(o.n,ground,heightScale),sx:scale,sy:heightScale,bounds:bounds,grounded:true,groundY:ground,depth:depth,solid:physicalObject(o),solidId:'object-'+index};items.push(a);placementSetObject(sc,a);
   if(wall&&place==='auto'&&!indoors)sc.placementNotes.push(o.n.replace(/_/g,' ')+': biasanya dipasang di dinding. Gunakan latar dalam ruang atau :dinding bila memang ada dinding di lokasi itu.');
  });
  items.forEach(function(a){var saved=memory[a.key];if(!saved)return;if(saved.sx){a.sx=saved.sx;a.sy=saved.sy;a.flipX=saved.flipX||1}if(saved.propVisual)restorePlacedProp(a,saved.propVisual);if(saved.propVisual||saved.sy&&a.profile.role==='pickup')a.y=assetRestY(a,a.groundY);if(saved.stationFit&&(!saved.stationMount||items.some(function(s){return s.key===saved.stationMount}))){Object.assign(a,saved.stationFit);if(saved.stationMount)a.mountKey=saved.stationMount;a.stationFitted=true}});
+ sc.replacedFurniture=replacedRoomFurniture(sc,items,memory);
+ if(sc.replacedFurniture)items=items.filter(function(a){return a.solidId!==sc.replacedFurniture});
  planWallPlacements(sc,items);planSurfacePlacements(sc,items,memory);
  items.forEach(function(a){var saved=memory[a.key];if(a.grounded&&saved&&Number.isFinite(saved.physicsX)){a.x=saved.physicsX;placementSetObject(sc,a)}
   if(saved&&saved.vehicleFacing)a.flipX=saved.vehicleFacing;});
@@ -5001,6 +5029,7 @@ function planAssetActions(sc,held,world){
   var candidates=sc.assets.filter(function(a){var memory=sc.assetInitial[a.key]||{};return actionAccepts(q.m,a)&&(!q.use||a.id===q.use)&&!reserved[a.key]&&(!memory.hidden||q.m==='meletakkan')&&(!(a.profile.role==='seat')||(seats[a.key]||0)<(a.profile.slots||1))});
   candidates.sort(function(a,b){var priority=function(a){return q.m==='mengetik_komputer'&&a.profile.role==='computer'?-200:q.m==='memasak'&&a.profile.role==='pot'?-100:0};return priority(a)+Math.abs(a.x-st.x0)-priority(b)-Math.abs(b.x-st.x0)});
   var target=candidates[0];if(q.use&&!target)assetError(sc,q,'target '+q.use+' tidak tersedia, sudah dipakai, atau tidak cocok dengan gerakan '+q.m+'.');
+  if(target&&q.m==='tidur'&&sc.replacedFurniture==='solid-bed-kamar')st.support=null;
   if(q.m==='memukul_palu'&&!target)assetError(sc,q,'memukul_palu memerlukan meja; tambahkan objek meja dan pakai_ID_MEJA.');if(!target||q.a||(!q.use&&st.support))return;
   if(target.profile.role==='seat'||target.profile.role==='bed'){
    if(!target.grounded){if(q.use)assetError(sc,q,'furnitur tidak berada di lantai.');return}
@@ -5355,8 +5384,8 @@ function add(id,s,fy){if(OD[id]||OD4[id])throw Error('Duplicate object '+id);OD4
 // Furniture (10).
 add('kasur_double',feet(164,-25)+R(-86,-113,172,109,wood,6)+R(-82,-76,164,54,white,9)+R(-74,-87,63,24,'#d8d8dd',6)+R(10,-87,63,24,'#d8d8dd',6)+R(-80,-53,160,32,blue,3)+P('M-63 -39H63','none','#bae1e7',3));
 add('kursi_makan',feet(64,-47)+R(-38,-60,76,14,wood,3)+R(-32,-128,64,65,wood,4)+R(-23,-117,46,42,'#d6b58d',2)+P('M-27 -129V-48M27 -129V-48','none',wood,6));
-add('meja_makan',feet(170,-92)+R(-94,-106,188,16,wood,4)+E(-48,-107,24,5,white)+E(48,-107,24,5,white)+R(-6,-123,12,16,blue,2));
-add('meja_kopi',feet(129,-37)+E(0,-49,78,15,wood)+R(-7,-73,14,23,white,3)+P('M7 -69Q25 -71 20 -57H7','none',white,4));
+add('meja_makan',feet(170,-92)+R(-94,-106,188,16,wood,4)+'<g data-table-dressing="plates">'+E(-48,-107,24,5,white)+E(48,-107,24,5,white)+R(-6,-123,12,16,blue,2)+'</g>');
+add('meja_kopi',feet(129,-37)+E(0,-49,78,15,wood)+'<g data-table-dressing="cup">'+R(-7,-73,14,23,white,3)+P('M7 -69Q25 -71 20 -57H7','none',white,4)+'</g>');
 add('lemari_laci',feet(110,-13)+box(-60,-147,120,134,wood)+[-137,-97,-57].map(function(y){return R(-51,y,102,34,'#d1ad86',3)+R(-15,y+13,30,5,ink,2)}).join(''));
 add('bufet',feet(168,-16)+box(-89,-108,178,92,wood)+R(-81,-100,79,75,'#cba37c',3)+R(4,-100,77,75,'#cba37c',3)+C(-13,-62,3,ink)+C(15,-62,3,ink)+R(-95,-119,190,12,white,3));
 add('rak_dinding',R(-79,-10,158,10,wood,3)+P('M-63 -10V-38M63 -10V-38','none',steel,5)+R(-59,-53,15,43,red,2)+R(-40,-47,14,37,blue,2)+R(-22,-57,15,47,gold,2)+R(31,-38,33,28,green,4)+P('M48 -38V-67','none',green,4)+E(35,-60,14,8,green)+E(58,-75,14,8,green),100);
@@ -12615,7 +12644,7 @@ function updateLocalLighting(A,T,indoor,sc){
  var flicker=RM?1:1-A.flk*(.045+.03*Math.sin(T*7)+.015*Math.sin(T*17.3));
  var floor=BG[CUR].g;
  BG_LOCAL_LIGHTS.forEach(function(light){
-  var strength=weight*flicker,pendant=light.fixture==='pendant',desk=light.fixture==='desk';
+  var pendant=light.fixture==='pendant',desk=light.fixture==='desk',strength=desk&&sc&&sc.replacedFurniture==='solid-desk'?0:weight*flicker;
   light.node.setAttribute('opacity',(strength*(desk?.62:1)).toFixed(4));
   if(light.pool)light.pool.setAttribute('opacity',(strength*.85).toFixed(4));
   if(LITE||strength<=.005)return;
@@ -13361,7 +13390,7 @@ function shortSideTravelLimit(sc,q){
 }
 function planSeatExitTravel(sc,q){var st=q.stage,origin=st.seatOrigin,pending=q.m==='jongkok'&&origin&&!st.support&&(st.navRects||[]).some(function(r){return rectContains(r,st.nav.points[0])&&(r.assetKey===origin.asset.key||origin.asset.solidId&&r.id===origin.asset.solidId||origin.table&&(r.assetKey===origin.table.key||origin.table.solidId&&r.id===origin.table.solidId))});if(pending&&(st.nav.blocked||st.nav.length<=3)){deferSeatCrouch(sc,q);return}if(!st.seatOrigin||st.support||st.move||st.nav.length<=3)return;var start=Math.max(st.seatRise?st.seatRise.duration+.06:.45,st.turn?turnEnd(st.turn)+.04:0),room=sc.d-start;if(room<.2){var point=st.nav.points[0];st.nav={points:[{x:point.x,z:point.z,d:0}],length:0,endDepth:point.z,blocked:false};st.x1=st.x0;if(q.m==='jongkok')deferSeatCrouch(sc,q);return}var duration=Math.min(2.1,st.nav.length/(75*gaitProfile(q).speedFactor)+.4,room);st.move={start:start,duration:duration,distance:st.nav.length,sign:Math.sign(st.x1-st.x0)||st.dir,rampIn:Math.min(.2,duration*.25),rampOut:Math.min(.26,duration*.28),virtual:false,precision:true};st.arrive=start+duration;st.ready=Math.max(st.ready,st.arrive);buildTravelTempo(q)}
 function planNavigation(sc){
- sc.solids=(SOLID_LIBRARY[sc.bg]||[]).filter(function(r){var m=r.assetKey&&sc.assetInitial[r.assetKey];return !(m&&(m.hidden||(m.open&&sc.assets.some(function(a){return a.key===r.assetKey&&a.profile.role==='door'}))))}).map(function(r){var a=sc.assets.find(function(a){return a.key===r.assetKey&&a.stationFitted});return a?Object.assign({},r,{x0:a.x+a.bounds.x*a.sx,x1:a.x+(a.bounds.x+a.bounds.width)*a.sx}):Object.assign({},r)});sc.ob.forEach(function(o,i){if(!physicalObject(o))return;var fit=sc.assets.find(function(a){return a.objectIndex===i&&a.source==='object'&&(a.stationFitted||a.placementManaged)}),b=objectBounds(o.n),x=fit?fit.x:o.px?o.x:290,depth=fit?fit.depth||0:0,scale=fit&&depth<0?fit.sx:o.s;o.solidId='object-'+i;sc.solids.push({id:o.solidId,x0:x+b.x*scale,x1:x+(b.x+b.width)*scale,z0:depth-12,z1:depth+12,assetKey:(sc.assets.find(function(a){return a.objectIndex===i})||{}).key})});
+ sc.solids=(SOLID_LIBRARY[sc.bg]||[]).filter(function(r){var m=r.assetKey&&sc.assetInitial[r.assetKey];return r.id!==sc.replacedFurniture&&!(m&&(m.hidden||(m.open&&sc.assets.some(function(a){return a.key===r.assetKey&&a.profile.role==='door'}))))}).map(function(r){var a=sc.assets.find(function(a){return a.key===r.assetKey&&a.stationFitted});return a?Object.assign({},r,{x0:a.x+a.bounds.x*a.sx,x1:a.x+(a.bounds.x+a.bounds.width)*a.sx}):Object.assign({},r)});sc.ob.forEach(function(o,i){if(!physicalObject(o))return;var fit=sc.assets.find(function(a){return a.objectIndex===i&&a.source==='object'&&(a.stationFitted||a.placementManaged)}),b=objectBounds(o.n),x=fit?fit.x:o.px?o.x:290,depth=fit?fit.depth||0:0,scale=fit&&depth<0?fit.sx:o.s;o.solidId='object-'+i;sc.solids.push({id:o.solidId,x0:x+b.x*scale,x1:x+(b.x+b.width)*scale,z0:depth-12,z1:depth+12,assetKey:(sc.assets.find(function(a){return a.objectIndex===i})||{}).key})});
  openingTravelLanes(sc);
  var planned=[];sc.cs.slice().sort(function(a,b){return a.id.localeCompare(b.id)}).forEach(function(q){var st=q.stage,scale=st.scale*(CH[q.id].tinggi||1),radius=actorClearance(q),depth=13*scale,obstacles=sc.solids.filter(function(r){return !(r.assetKey&&(!st.standoff&&r.assetKey===((st.assetTarget||{}).key)||r.assetKey===((st.support||{}).assetKey)||!st.pickupBehind&&r.assetKey===((st.assetTarget||{}).mountKey)))}).map(function(r){return expandRect(r,radius,depth)}),start={x:st.x0,z:st.previous?actorGroundDepth(st.previous,st.previous.stage.duration):st.openingLane||0},end={x:st.x1,z:st.standoffDepth!==undefined?st.standoffDepth:st.support?(st.support.depth||0):st.activity&&st.assetTarget?(st.assetTarget.depth||0):(st.previous?start.z:0)+(st.travelZ||0)},prefer=1;
   sc.cs.forEach(function(other){if(other===q||other===st.partner)return;var os=other.stage;if(!os.move||os.move.virtual){var oz=os.nav?actorGroundDepth(other,sc.d):os.support?(os.support.depth||0)+1:freeDepth({x:os.x1,z:os.previous?actorGroundDepth(os.previous,os.previous.stage.duration):0},sc.solids.map(function(r){return expandRect(r,actorClearance(other),actorDepthRadius(other))}),1).z;obstacles.push(expandRect(peerObstacle(other,{x:os.x1,z:oz}),radius+4,depth+4))}});
@@ -13718,6 +13747,18 @@ function renderSceneReflections(sc,t,camera){
  mirrors.slice(0,4).forEach(function(a){var node=assetNode(a);if(node)mirrorProjection(sc,a,node,world,camera)});
  tables.slice(0,4).forEach(function(a){paintGlassTable(a,items,world,camera.z)});
  paintedFloor(sc,t,items,world,camera.z);
+}
+function renderRoomFurniture(sc){
+ SOLID_NODES.forEach(function(node){
+  var replaced=node.getAttribute('data-solid')===sc.replacedFurniture;
+  node.style.display=replaced?'none':'';
+ });
+ var occupied=new Set(sc.assets.map(function(a){return a.mountKey}).filter(Boolean));
+ sc.assets.forEach(function(a){
+  if(a.id!=='meja_makan'&&a.id!=='meja_kopi')return;
+  var node=assetNode(a),dressing=node&&node.querySelector('[data-table-dressing]');
+  if(dressing)sa(dressing,{display:occupied.has(a.key)?'none':'inline'});
+ });
 }
 function sortSceneDepth(sc,t){
  clearContactLayers();
@@ -16070,7 +16111,7 @@ function finishSceneVisuals(sc,t){
  var x=position+(b.x+b.width*.5)*a.sx*(a.flipX||1);
  stageGroundShadow(shadows,alive,a.key,x,floor,w,Math.abs(b.height*a.sy),opacity,physical&&physical.lift,art,false);
  furnitureFloorContact(shadows,alive,a,floor,opacity,art);});
- SOLID_NODES.forEach(function(node){var key=node.getAttribute('data-solid');if(sc.assets.some(function(a){return a.solidId===key}))return;var b=node.getBBox(),matrix=node.transform.baseVal.consolidate();if(!matrix)return;matrix=matrix.matrix;var p=new DOMPoint(b.x+b.width*.5,b.y+b.height).matrixTransform(matrix),width=b.width*Math.abs(matrix.a);if(Math.abs(p.y-BG[sc.bg].g)>20)return;stageGroundShadow(shadows,alive,key,p.x,p.y+2,width,b.height*Math.abs(matrix.d),1,0,art,false)});
+ SOLID_NODES.forEach(function(node){var key=node.getAttribute('data-solid');if(key===sc.replacedFurniture||sc.assets.some(function(a){return a.solidId===key}))return;var b=node.getBBox(),matrix=node.transform.baseVal.consolidate();if(!matrix)return;matrix=matrix.matrix;var p=new DOMPoint(b.x+b.width*.5,b.y+b.height).matrixTransform(matrix),width=b.width*Math.abs(matrix.a);if(Math.abs(p.y-BG[sc.bg].g)>20)return;stageGroundShadow(shadows,alive,key,p.x,p.y+2,width,b.height*Math.abs(matrix.d),1,0,art,false)});
  if(art)sc.cs.forEach(function(q){
   if(!actorHasStageShadow(q,art))return;
   var rig=RC[q.id+(q.v?'F':'')],s=rig&&rig.renderState;if(!s)return;
@@ -17072,7 +17113,7 @@ var state=actorState(sc,q,tt,T);prepareActorRig(q,R,sc,tt,A,state);var E=express
 renderActor(q,R,state,E,T,j==0);finishReadableHands(R,A,state,visualZoom,false);renderActivityVisual(sc,q,R,state,tt);var headMotion=renderSecondaryMotion(sc,q,R,state,tt,T);finishViewProjection(q,R,T);renderTypingHands(sc,q,R,state,tt);finishActorVisuals(q,R,sc,tt,state,visualZoom,headMotion,A)});
 var objectScene=sc.sourceIndex===undefined?ix:sc.sourceIndex;if(OBi!==objectScene){OBL.forEach(function(n){n.remove()});OBi=objectScene;OBB.innerHTML='';OBF.innerHTML='';OBL=sc.ob.map(function(o){var g=mk('g',{},o.solidId?$('chars'):o.f?OBF:OBB);g.innerHTML='<g stroke="#101018" stroke-width="3" stroke-linejoin="round">'+OD[o.n].s+'</g>';return g})}
 var gy0=BG[sc.bg].g;sc.ob.forEach(function(o,j){var g=OBL[j],parent=o.solidId?$('chars'):o.f?OBF:OBB;if(g.parentNode!==parent)parent.appendChild(g);var d=OD[o.n],kk=o.cameraFocusReveal?1:ex(Math.max(0,t)+(sc.segmentOffset||0),.4),z=Math.max(.001,o.s*kk*(1+.08*Math.sin(kk*Math.PI))),by=d.fy?Math.sin(T*2+j)*3:0,fl=d.fy>0,up=o.up||(!o.px&&fl),ox=up?xs.reduce(function(a,b){return a+b},0)/xs.length:(!o.px&&!fl?290:o.x),oy=up?gy0-290+by:gy0-d.fy+by;if(!o.solidId&&screenSizedObject(o.n))z*=1/Math.pow(camS(sc,t),up?1.2:.6);if(!up&&d.fy===0)oy=objectRestY(o.n,gy0,z);sa(g,{transform:'translate('+ox+','+oy+') rotate('+(d.sw?Math.sin(T*1.6)*d.sw:0)+') scale('+Math.max(.001,z)+')'})});
-renderAssetState(sc,tt);renderExtendedAssets(sc,tt,A);AnimalActors.render(sc,tt);animateSceneObjects(sc,T);finishSceneVisuals(sc,tt);renderSceneReflections(sc,tt,camera);sortSceneDepth(sc,tt);
+renderAssetState(sc,tt);renderRoomFurniture(sc);renderExtendedAssets(sc,tt,A);AnimalActors.render(sc,tt);animateSceneObjects(sc,T);finishSceneVisuals(sc,tt);renderSceneReflections(sc,tt,camera);sortSceneDepth(sc,tt);
 /* kamera */
 var cs=camera.z,cx=camera.x,cy=camera.y;
 sa($('cam'),{transform:'translate(180 320) scale('+cs+') translate('+(-cx)+' '+(-cy)+')'});
@@ -17395,7 +17436,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:424,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:427,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  roomFurnitureLayout:{version:448,automatic:true,rules:['Meja dan kursi tertentu di kafe, kantor, dan kamar menjaga tinggi permukaan sesuai fungsi. Pilihan besar tetap menambah lebar dan tinggi. Pilihan raksasa memakai ukuran penuh.','Furnitur naskah yang menempati zona furnitur bawaan dengan fungsi sama diprioritaskan. Barang naskah di atas meja menggantikan cangkir atau piring dekoratif bawaan meja.']},
   tableContactFraming:{version:445,automatic:true,rules:['Saat menyentuh meja, karakter memilih sisi tekukan siku yang menjaga area mata tetap terlihat bila memungkinkan. Sutradara dan kamera objek memberi ruang untuk tangan, barang, dan permukaan di sekitar kontak.','Jika pergantian potongan narasi aksi sudah dekat dengan momen angkat atau taruh, subtitle berganti saat kontak. Jika jumlah potongan cocok dengan frasa suara yang terdeteksi, subtitle mengikuti awal frasa.']},
   carryShotContinuity:{version:442,automatic:true,rules:['Cangkir, HP, dan buku yang masih dibawa mempertahankan sudut awal dan genggaman ketika berpindah dari aksi ambil ke aksi pakai. Ketikan dan guliran yang berlanjut pada HP yang sama meneruskan fase jempol dan isi layar saat berganti shot.']},
   tableActionBeats:{version:439,automatic:true,rules:['Saat mengambil benda kecil dari meja, mata mendahului kepala, lalu tangan menjangkau. Jari menutup lebih dulu sebelum benda terangkat. Saat meletakkan, benda menyentuh meja sebelum genggaman terbuka.']},
