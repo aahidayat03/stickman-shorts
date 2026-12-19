@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V481</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V484</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -16558,19 +16558,62 @@ function finishHeadMaterials(R,state,zoom){if(!R.K||!R.hg)return;if(!R.headMater
  }
 }
 function frontCarryLayers(R){if(!R.F)return;var state=R.renderState,active=!!(state&&(state.carrySupport||state.heldPlan&&state.heldPlan.two));R.frontCarryLayers=active;var ref=active?R.u1:R.to;[R.u2,R.f2,R.h2].forEach(function(arm){var part=(R.armFinish||[]).find(function(p){return p.arm===arm}),cuff=(R.sleeveCuffs||[]).find(function(c){return c.arm===arm});if(part)R.g.insertBefore(part.node,ref);R.g.insertBefore(arm,ref);if(cuff)R.g.insertBefore(cuff.node,ref)})}
-function finishArmVolume(R,state,zoom){if(!R.K||!R.to)return;if(!R.armFinish){var keys=R.F?['u1','u2','f1','f2']:['u','bu','fa','bfa'];R.armFinish=keys.map(function(key,i){var arm=R[key],node=mk('g',{'data-character-part':'arm-contour','data-arm-for':key,style:''},R.g),shape=mk('path',{'data-arm-silhouette':key,'stroke-linejoin':'round','stroke-linecap':'round'},node),crease=mk('path',{'data-elbow-crease':key,fill:'none','stroke-width':.8,'stroke-linecap':'round'},node);var outline=mk('path',{'data-arm-outline':key,style:'',fill:'#101018',stroke:'#101018','stroke-width':2*CHARACTER_INK,'stroke-linejoin':'round'},R.og);if(arm.tw)R.og.insertBefore(outline,arm.tw.nextSibling);return {node:node,outline:outline,arm:arm,key:key,fore:i>1,shape:shape,crease:crease,gradient:finishGradient(R,'arm-'+key)}})}
- var active=!R.socialArms,detail=smoothUnit((24*R.hsc*state.scale*zoom-14)/14);R.armFinish.forEach(function(part){var arm=part.arm;part.node.style.display=active?'':'none';part.outline.style.display=active&&OUT?'':'none';if(!active){arm.style.strokeOpacity='';if(arm.tw)arm.tw.style.strokeOpacity='';return}var x=+arm.getAttribute('x1'),y=+arm.getAttribute('y1'),dx=+arm.getAttribute('x2')-x,dy=+arm.getAttribute('y2')-y,len=Math.hypot(dx,dy),half=+arm.getAttribute('stroke-width')*.5;if(len<.01||half<.01){part.node.style.display=part.outline.style.display='none';return}var cuff=(R.sleeveCuffs||[]).find(function(c){return c.key===part.key}),long=part.fore&&cuff,end=half*(part.fore?(long?.9:.68):.9),axis=new DOMMatrix([dy/len,-dx/len,dx/len,dy/len,x,y]),local=arm.transform.baseVal.numberOfItems?arm.transform.baseVal.consolidate().matrix:new DOMMatrix(),m=local.multiply(axis),color=arm.getAttribute('stroke'),d='M'+(-half)+' 0Q'+(-half)+' '+(-half)+' 0 '+(-half)+'Q'+half+' '+(-half)+' '+half+' 0L'+end+' '+len+'Q'+end+' '+(len+end)+' 0 '+(len+end)+'Q'+(-end)+' '+(len+end)+' '+(-end)+' '+len+'Z';
- viewMatrix(part.node,m);viewMatrix(part.outline,m);sa(part.outline,{d:d,'stroke-width':2*CHARACTER_INK*(1-.1*detail)});if(!LITE)lightGradient(part.gradient,viewWorld(R).multiply(m),0,len*.5,Math.max(half*2,len*.55),color);sa(part.shape,{d:d,fill:LITE?color:'url(#'+part.gradient.id+')',stroke:'none'});var upper=R.F?R[part.key==='f1'?'u1':'u2']:R[part.key==='fa'?'u':'bu'],bend=0,inside=0;
+function armContour(half,length,fore,longSleeve,bend){
+ var start=half*(fore?1-.11*bend:1.015),middle=half*(fore?.86:.96);
+ var end=half*(fore?(longSleeve?.67:.57):.83);
+ var cap=start*(fore?.7:.85),tip=end*(fore?.44:.75),midY=length*.38;
+ return 'M'+(-start)+' 0Q'+(-start)+' '+(-cap)+' 0 '+(-cap)+'Q'+start+' '+(-cap)+' '+start+' 0'+
+  'Q'+half+' '+(length*.17)+' '+middle+' '+midY+'Q'+(end+half*.15)+' '+(length*.76)+' '+end+' '+length+
+  'Q'+end+' '+(length+tip)+' 0 '+(length+tip)+'Q'+(-end)+' '+(length+tip)+' '+(-end)+' '+length+
+  'Q'+(-end-half*.15)+' '+(length*.76)+' '+(-middle)+' '+midY+'Q'+(-half)+' '+(length*.17)+' '+(-start)+' 0Z';
+}
+function finishArmVolume(R,state,zoom){
+ if(!R.K||!R.to)return;
+ if(!R.armFinish){
+  var keys=R.F?['u1','u2','f1','f2']:['u','bu','fa','bfa'];
+  R.armFinish=keys.map(function(key,i){
+   var arm=R[key],node=mk('g',{'data-character-part':'arm-contour','data-arm-for':key},R.g);
+   var shape=mk('path',{'data-arm-silhouette':key},node);
+   var crease=mk('path',{'data-elbow-crease':key,fill:'none','stroke-width':.8,'stroke-linecap':'round'},node);
+   var outline=mk('path',{'data-arm-outline':key,fill:'#101018',stroke:'#101018','stroke-linejoin':'round'},R.og);
+   if(arm.tw)R.og.insertBefore(outline,arm.tw.nextSibling);
+   return {node:node,outline:outline,arm:arm,key:key,fore:i>1,upper:R[keys[i%2]],shape:shape,crease:crease,gradient:finishGradient(R,'arm-'+key)};
+  });
+ }
+ var active=!R.socialArms,detail=smoothUnit((24*R.hsc*state.scale*zoom-14)/14);
+ R.armFinish.forEach(function(part){
+  var arm=part.arm;
+  part.node.style.display=active?'':'none';
+  part.outline.style.display=active&&OUT?'':'none';
+  if(!active){arm.style.strokeOpacity='';if(arm.tw)arm.tw.style.strokeOpacity='';return}
+  var x=+arm.getAttribute('x1'),y=+arm.getAttribute('y1'),dx=+arm.getAttribute('x2')-x,dy=+arm.getAttribute('y2')-y;
+  var len=Math.hypot(dx,dy),half=+arm.getAttribute('stroke-width')*.5;
+  if(len<.01||half<.01){part.node.style.display=part.outline.style.display='none';return}
+  var cuff=sleeveCuff(R,part.key),long=part.fore&&!!cuff;
+  var axis=new DOMMatrix([dy/len,-dx/len,dx/len,dy/len,x,y]),transform=arm.transform.baseVal.consolidate();
+  var m=transform?transform.matrix.multiply(axis):axis,color=arm.getAttribute('stroke'),bend=0,inside=0;
   if(part.fore){
-   var ux=+upper.getAttribute('x2')-upper.getAttribute('x1'),uy=+upper.getAttribute('y2')-upper.getAttribute('y1'),length=Math.hypot(ux,uy)*len||1;
+   var upper=part.upper,ux=+upper.getAttribute('x2')-upper.getAttribute('x1'),uy=+upper.getAttribute('y2')-upper.getAttribute('y1');
+   var length=Math.hypot(ux,uy)*len||1;
    bend=Math.acos(clamp((ux*dx+uy*dy)/length,-1,1));
    inside=clamp((uy*dx-ux*dy)/length*1.5,-1,1)*half*.34;
   }
-  var fold=smoothUnit((bend-.36)/1.1),crease='M'+(inside-half*.39)+' '+(half*.25)+'Q'+inside+' '+(half*.56)+' '+(inside+half*.39)+' '+(half*.23);
+  var fold=smoothUnit((bend-.36)/1.1),d=armContour(half,len,part.fore,long,fold);
+  viewMatrix(part.node,m);viewMatrix(part.outline,m);
+  sa(part.outline,{d:d,'stroke-width':2*CHARACTER_INK*(1-.1*detail)});
+  if(!LITE)lightGradient(part.gradient,viewWorld(R).multiply(m),0,len*.5,Math.max(half*2,len*.55),color);
+  sa(part.shape,{d:d,fill:LITE?color:'url(#'+part.gradient.id+')'});
+  var crease='M'+(inside-half*.39)+' '+(half*.25)+'Q'+inside+' '+(half*.56)+' '+(inside+half*.39)+' '+(half*.23);
   if(long)crease+='M'+(inside-half*.23)+' '+(half*.59)+'Q'+inside+' '+(half*.83)+' '+(inside+half*.23)+' '+(half*.57);
-  sa(part.crease,{d:crease,stroke:viewColor(color,'#302537',long?.46:.57),opacity:part.fore&&!LITE?fold*(.1+.3*detail):0,'stroke-width':long?.82:.72,'data-elbow-bend':bend.toFixed(4)});
-  arm.style.strokeOpacity='0';if(arm.tw)arm.tw.style.strokeOpacity='0';if(arm.previousSibling!==part.node)arm.parentNode.insertBefore(part.node,arm);if(R.faceGestureLayers&&part.fore||R.frontCarryLayers||R.sipArmProjectionWeight>0&&(part.key===(R.F?'u1':'u')||part.key===(R.F?'f1':'fa')))R.g.insertBefore(part.outline,part.node);else if(part.outline.parentNode!==R.og)R.og.insertBefore(part.outline,arm.tw?arm.tw.nextSibling:null);
- })}
+  sa(part.crease,{d:crease,stroke:viewColor(color,'#302537',long?.46:.57),opacity:part.fore&&!LITE?fold*(.1+.3*detail):0,
+   'stroke-width':long?.82:.72,'data-elbow-bend':bend.toFixed(4)});
+  arm.style.strokeOpacity='0';
+  if(arm.tw)arm.tw.style.strokeOpacity='0';
+  if(arm.previousSibling!==part.node)arm.parentNode.insertBefore(part.node,arm);
+  if(R.faceGestureLayers&&part.fore||R.frontCarryLayers||R.sipArmProjectionWeight>0&&(part.key===(R.F?'u1':'u')||part.key===(R.F?'f1':'fa')))R.g.insertBefore(part.outline,part.node);
+  else if(part.outline.parentNode!==R.og)R.og.insertBefore(part.outline,arm.tw?arm.tw.nextSibling:null);
+ });
+}
 /* Shoe paint follows the projected foot, never the unprojected pose clock. */
 function resetFootwear(R){(R.footwear||[]).forEach(function(p){p.foot.style.opacity='';if(p.foot.tw)p.foot.tw.style.opacity='';p.node.style.display=p.outline.style.display='none'})}
 function shoeContour(half,radius,front,envelopeFront){var side=[[-.34,-.9],[-.1,-.88],[.13,-.55],[.45,-.48],[.74,-.44],[.96,-.35],[.98,.12],[.98,.25],[.94,.54],[.84,.76],[.75,.94],[.6,1],[.38,1],[.1,1],[-.2,1],[-.48,1],[-.68,.95],[-.88,.64],[-.94,.28],[-.96,.05],[-.95,-.38],[-.88,-.66],[-.78,-.85],[-.52,-.9],[-.34,-.9]],face=[[0,-.82],[.25,-.82],[.5,-.7],[.66,-.52],[.83,-.35],[.98,-.08],[.95,.16],[.9,.4],[.62,.77],[.42,.9],[.27,.96],[.1,.99],[0,1],[-.1,.99],[-.27,.96],[-.42,.9],[-.62,.77],[-.9,.4],[-.95,.16],[-.98,-.08],[-.83,-.35],[-.66,-.52],[-.5,-.7],[-.25,-.82],[0,-.82]];
@@ -17821,7 +17864,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:460,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:463,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  armSilhouette:{version:484,automatic:true,rules:['Siluet bahu lebih bulat. Bentuk lengan menyempit menuju pergelangan dan mengikuti siku saat menekuk. Kontak tangan dengan objek tetap mengikuti pose gerak.']},
   heldHandFraming:{version:481,automatic:true,rules:['Kamera yang menyorot HP atau buku yang dipegang memberi ruang untuk perangkat dan kedua tangan yang tampak. Shot sutradara menyertakan ruang genggaman saat memuat tokoh dan benda. Untuk menunjukkan sentuhan, pilih dekati_objek atau fokus_objek dan sebut pemiliknya, misalnya D.hp_besar.']},
   heldHandContact:{version:478,automatic:true,rules:['Jari penopang mengikuti tepi HP yang tergambar. Jempol yang bekerja menyentuh area layar ketika sisi layarnya terlihat. Saat buku dibalik, jempol pembalik mengikuti tepi halaman.']},
   heldHandRoles:{version:475,automatic:true,rules:['mengetik_hp dan menggulir_hp membedakan jempol yang bergerak dari jari penopang. Saat membaca, satu tangan menahan buku dan tangan lain menjepit halaman saat membaliknya.']},

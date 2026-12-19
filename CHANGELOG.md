@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V482–V484 — Siluet bahu, siku, dan pergelangan
+
+- Bulatkan pangkal bahu dan rampingkan ujung lengan. Sesuaikan sambungan siku dari sudut tekukan dan gambar pergelangan di titik genggam yang sama.
+- Gunakan siluet yang sama untuk isi lengan dan garis luarnya.
+
 ## V479–V481 — Framing kontak tangan
 
 - Sertakan sisi perangkat dan area kedua tangan dalam close-up HP atau buku. Beri ruang sebelum tangan bergerak membalik halaman.
