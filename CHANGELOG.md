@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V491–V493 — Kontinuitas lengan dan kain antarsudut
+
+- Campur warna lengan depan dan belakang selama peralihan sudut tokoh. Jaga sambungan bahu dan pergelangan saat benda berada di depan dada.
+- Pertahankan siluet dan ketebalan garis saat kamera berganti. Detail lipatan dibuat lebih jelas pada shot dekat.
+- Sinkronkan Panduan AI V472 dan Database Aset V1.
+
 ## V488–V490 — Manset dan lipatan yang mengikuti pose
 
 - Putar manset secara halus sesuai arah pergelangan. Bentuk garis tepi mengikuti siluet lengan, dengan kancing pada kemeja.

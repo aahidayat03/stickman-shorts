@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V490</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V493</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -9488,15 +9488,25 @@ function renderSleeveDetails(R,finish){
   if(len<.01||width<.01){sa(cuff.node,{opacity:0});return}
   var axis=new DOMMatrix([dy/len,-dx/len,dx/len,dy/len,x,y]),source=arm.transform.baseVal.consolidate();
   if(source)axis=source.matrix.multiply(axis);
-  var hand=long&&cuff.hand.transform.baseVal.consolidate();
   var roll=0;
-  if(hand){
-   var relative=axis.inverse().multiply(hand.matrix);
-   roll=relative.c/(Math.hypot(relative.c,relative.d)||1);
+  if(long){
+   var inverse=axis.inverse();
+   function wristRoll(node){
+    var transform=node.transform.baseVal.consolidate();
+    if(!transform)return 0;
+    var relative=inverse.multiply(transform.matrix);
+    return relative.c/(Math.hypot(relative.c,relative.d)||1);
+   }
+   roll=wristRoll(cuff.hand);
+   var grip=cuff.side?R.gp2:R.gp;
+   if(finish&&R.pk&&grip&&grip.gripKind&&grip.style.display!=='none'){
+    var weight=Number(grip.style.opacity||1)*Number(R.pr.style.opacity||1);
+    if(weight>0)roll=mixNumber(roll,wristRoll(grip),weight);
+   }
   }
   var offset=Math.min(len*.35,width*(long?.2:.26)),h=width*(long?.327:.365),curve=width*(long?.12:.052);
   var color=arm.getAttribute('stroke');
-  if(finish&&R.armDepth&&cuff.side!==R.nearArm)color=viewColor(color,'#24202e',R.armDepth*(R.F?.15:.05));
+  if(finish)color=armClothColor(R,color,cuff.side);
   viewMatrix(cuff.node,axis.translate(0,len-offset).rotate(roll*9));
   sa(cuff.node,{opacity:1,'data-cuff-roll':roll.toFixed(4)});
   var edge='M'+(-h)+' 0Q0 '+curve+' '+h+' 0';
@@ -16595,29 +16605,41 @@ function finishHeadMaterials(R,state,zoom){if(!R.K||!R.hg)return;if(!R.headMater
   sa(R.hairTexture,{stroke:viewColor(color,tint,.51),opacity:.19+.46*detail});
  }
 }
-function frontCarryLayers(R){
+function armClothColor(R,color,side){
+ if(!R.armDepth)return color;
+ var far=side?1-R.armDepth.reversed:R.armDepth.reversed;
+ return viewColor(color,'#24202e',far*R.armDepth.weight*mixNumber(.05,.15,R.armDepth.front));
+}
+function carryArmLayers(R){
+ if(!R.to||!R.hg)return;
  var state=R.renderState,plan=state&&state.heldPlan;
  var active=!!(state&&(state.carrySupport||plan&&plan.two)&&!R.socialArms&&!R.faceGestureLayers);
- R.frontCarryLayers=!!R.F&&active;
+ var front=R.projectedView?R.projectedView.front:R.F?1:0;
  var view=R.angleView,side=R.motion&&R.motion.handDir<0?-1:1;
  var tilt=view?view.twist*view.mix*side:0;
- // The native side rig is already stacked back-to-front.
- R.nearArm=R.frontCarryLayers&&tilt<-.18?1:0;
- R.armDepth=active?(R.F?.32+.68*smoothUnit(Math.abs(tilt)/.55):1):0;
- if(!R.F||R.faceGestureLayers||R.socialArms)return;
- function insertArm(index,ref){
-  var arms=index?[R.u2,R.f2,R.h2]:[R.u1,R.f1,R.h1];
-  arms.forEach(function(arm){
-   var part=(R.armFinish||[]).find(function(p){return p.arm===arm});
-   if(part)R.g.insertBefore(part.node,ref);
-   R.g.insertBefore(arm,ref);
-   var key=part?part.key:arm===R.u1?'u1':arm===R.u2?'u2':arm===R.f1?'f1':arm===R.f2?'f2':'';
-   var cuff=sleeveCuff(R,key);
-   if(cuff)R.g.insertBefore(cuff,ref);
-  });
+ var reversed=smoothUnit((-tilt-.05)/.28)*front;
+ R.nearArm=active&&reversed>.5?1:0;
+ var support=state&&state.carrySupport,gripWeight=support?support.weight:plan&&plan.backWeight;
+ R.armDepth=active?{front:front,reversed:reversed,weight:mixNumber(1,.32+.68*smoothUnit(Math.abs(tilt)/.55),front)*
+  (gripWeight===undefined?1:clamp(gripWeight,0,1))}:null;
+ if(R.faceGestureLayers||R.socialArms)return;
+ var arms=R.F?[['u1','f1','h1'],['u2','f2','h2']]:[['u','fa','h'],['bu','bfa','bh']];
+ function place(key,ref){
+  var arm=R[key],part=(R.armFinish||[]).find(function(p){return p.arm===arm});
+  if(part)R.g.insertBefore(part.node,ref);
+  R.g.insertBefore(arm,ref);
+  var cuff=sleeveCuff(R,key);
+  if(cuff)R.g.insertBefore(cuff,ref);
  }
- if(active){insertArm(1-R.nearArm,R.hg);insertArm(R.nearArm,R.hg)}
- else insertArm(1,R.to);
+ if(!active){
+  arms[1].forEach(function(key){place(key,R.to)});
+  arms[0].forEach(function(key){place(key,R.hg)});
+  return;
+ }
+ var far=arms[1-R.nearArm],near=arms[R.nearArm];
+ // Preserve the far shoulder's seam at the torso while the wrist is in front of the chest.
+ place(far[0],R.to);
+ [far[1],far[2]].concat(near).forEach(function(key){place(key,R.hg)});
 }
 function paintArmOverlap(R){
  if(!R.K||!R.armFinish)return;
@@ -16633,7 +16655,7 @@ function paintArmOverlap(R){
  if(cover<.01)return;
  if(!far.contact)far.contact=mk('ellipse',{'data-arm-overlap':'',fill:'url(#contact-soft)'},far.node);
  far.contact.style.display='';
- sa(far.contact,{cx:0,cy:at,rx:far.half*.54,ry:close.half*.79,opacity:cover*(.095+.11*R.armDepth)});
+ sa(far.contact,{cx:0,cy:at,rx:far.half*.54,ry:close.half*.79,opacity:cover*(.055+.11*R.armDepth.weight)});
 }
 function armContour(half,length,fore,longSleeve,bend){
  var start=half*(fore?1-.11*bend:1.015),middle=half*(fore?.86:.96);
@@ -16675,13 +16697,13 @@ function finishArmVolume(R,state,zoom){
    bend=Math.acos(clamp((ux*dx+uy*dy)/length,-1,1));
    inside=clamp((uy*dx-ux*dy)/length*1.5,-1,1)*half*.34;
   }
-  var far=R.armDepth>0&&part.side!==R.nearArm;
-  if(far)color=viewColor(color,'#24202e',R.armDepth*(R.F?.15:.05));
+  var far=part.side!==R.nearArm;
+  color=armClothColor(R,color,part.side);
   sa(part.node,{'data-arm-depth':R.armDepth?(far?'back':'front'):'neutral'});
   part.axis=m;part.length=len;part.half=half;
   var fold=smoothUnit((bend-.36)/1.1),d=armContour(half,len,part.fore,long,fold);
   viewMatrix(part.node,m);viewMatrix(part.outline,m);
-  sa(part.outline,{d:d,'stroke-width':2*CHARACTER_INK*(1-.1*detail)});
+  sa(part.outline,{d:d,'stroke-width':2*CHARACTER_INK});
   if(!LITE)lightGradient(part.gradient,viewWorld(R).multiply(m),0,len*.5,Math.max(half*2,len*.55),color);
   sa(part.shape,{d:d,fill:LITE?color:'url(#'+part.gradient.id+')'});
   var foldWidth=half*(.26+.18*fold),foldY=half*(.33+.16*fold);
@@ -16692,9 +16714,14 @@ function finishArmVolume(R,state,zoom){
   arm.style.strokeOpacity='0';
   if(arm.tw)arm.tw.style.strokeOpacity='0';
   if(arm.previousSibling!==part.node)arm.parentNode.insertBefore(part.node,arm);
-  if(R.faceGestureLayers&&part.fore||R.frontCarryLayers||R.sipArmProjectionWeight>0&&(part.key===(R.F?'u1':'u')||part.key===(R.F?'f1':'fa')))R.g.insertBefore(part.outline,part.node);
+  if(R.faceGestureLayers&&part.fore||R.armDepth||R.sipArmProjectionWeight>0&&(part.key===(R.F?'u1':'u')||part.key===(R.F?'f1':'fa')))R.g.insertBefore(part.outline,part.node);
   else if(part.outline.parentNode!==R.og)R.og.insertBefore(part.outline,arm.tw?arm.tw.nextSibling:null);
  });
+ if(R.armDepth){
+  var nearUpper=R.armFinish[R.nearArm],nearFore=R.armFinish[2+R.nearArm];
+  // Paint both outside borders first. The upper sleeve fills the inner elbow seam.
+  R.g.insertBefore(nearFore.outline,nearUpper.node);
+ }
  paintArmOverlap(R);
 }
 /* Shoe paint follows the projected foot, never the unprojected pose clock. */
@@ -16797,7 +16824,7 @@ function finishTieDrape(R,force){
 }
 function finishActorVisuals(q,R,sc,t,state,zoom,headMotion,A){
  var art=STAGE_ART[sc.bg],stageCast=actorHasStageShadow(q,art);
- [R,RC[q.id+'V'],RC[q.id+'T'],RC[q.id+'VF']].forEach(function(r){if(!r||r.g.style.display==='none')return;renderTabletopGrip(q,r,t);finishWardrobeLighting(r);var st=r.renderState||state,readable=subjectFill(A,st.scale,zoom,viewWorld(r,r.hg));resetGroundReachArt(r);finishSmallDetails(r,st,zoom);finishSkinVolume(r,readable);finishNeckVolume(r,readable);if(r.hairFringe||r.rp||r.pt||r.hj||r.sct)renderHeadFollowThrough(r,headFeatures(r.headFacing.yaw),headMotion);finishTieDrape(r,headMotion.tie);finishHeadMaterials(r,st,zoom);finishSipElbow(q,r,t);finishFaceGesture(q,r,t);finishReadableHands(r,A,st,zoom,true,t);frontFaceLayers(r);frontCarryLayers(r);finishArmVolume(r,st,zoom);renderSleeveDetails(r,true);finishGroundReachHand(r);finishCarrySupportGrip(r);finishGripContact(r);finishFootwear(r,st,zoom);finishCharacterInk(r,st,zoom);if(r.sd)sa(r.sd,{fill:'url(#contact-soft)','fill-opacity':.78*(1-(r.supportWeight||0))});
+ [R,RC[q.id+'V'],RC[q.id+'T'],RC[q.id+'VF']].forEach(function(r){if(!r||r.g.style.display==='none')return;renderTabletopGrip(q,r,t);finishWardrobeLighting(r);var st=r.renderState||state,readable=subjectFill(A,st.scale,zoom,viewWorld(r,r.hg));resetGroundReachArt(r);finishSmallDetails(r,st,zoom);finishSkinVolume(r,readable);finishNeckVolume(r,readable);if(r.hairFringe||r.rp||r.pt||r.hj||r.sct)renderHeadFollowThrough(r,headFeatures(r.headFacing.yaw),headMotion);finishTieDrape(r,headMotion.tie);finishHeadMaterials(r,st,zoom);finishSipElbow(q,r,t);finishFaceGesture(q,r,t);finishReadableHands(r,A,st,zoom,true,t);frontFaceLayers(r);carryArmLayers(r);finishArmVolume(r,st,zoom);renderSleeveDetails(r,true);finishGroundReachHand(r);finishCarrySupportGrip(r);finishGripContact(r);finishFootwear(r,st,zoom);finishCharacterInk(r,st,zoom);if(r.sd)sa(r.sd,{fill:'url(#contact-soft)','fill-opacity':.78*(1-(r.supportWeight||0))});
   if(r.sd&&stageCast)r.sd.setAttribute('fill-opacity',0);
   if(!r.contactShadows){r.contactShadows=mk('g',{'data-character-part':'foot-contact-shadows'},r.g);r.g.insertBefore(r.contactShadows,r.sd?r.sd.nextSibling:r.g.firstChild);r.footContacts=[0,1].map(function(){return mk('ellipse',{fill:'url(#contact-soft)',rx:13,ry:2.4},r.contactShadows)})}
   var matrix=r.g.transform.baseVal.consolidate();if(!matrix)return;matrix=matrix.matrix;var hidden=isFloorAction(q)||q.m==='tidur'||Math.abs(matrix.b)+Math.abs(matrix.c)>.001||Math.abs(matrix.d)<.01;r.contactShadows.style.display=hidden?'none':'';if(hidden)return;
@@ -17947,7 +17974,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:469,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:472,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  armShotContinuity:{version:493,automatic:true,rules:['Peralihan tampak depan ke samping mencampur warna lengan secara bertahap. Pilihan kamera menjaga bentuk dan garis luar lengan, sedangkan visibilitas lipatan halus mengikuti jarak kamera.']},
   sleeveMotion:{version:490,automatic:true,rules:['Manset lengan panjang mengikuti arah telapak dan pergelangan yang tampil. Tekukan siku memperdalam lipatan kain, lalu lipatan melunak saat lengan lurus.']},
   armDepth:{version:487,automatic:true,rules:['Saat membawa atau menyangga benda dengan dua tangan, lengan depan menutup lengan belakang di area silang. Warna dan bayangan ringan membantu membedakan keduanya. Berlaku juga pada tampak tiga perempat.']},
   armSilhouette:{version:484,automatic:true,rules:['Siluet bahu lebih bulat. Bentuk lengan menyempit menuju pergelangan dan mengikuti siku saat menekuk. Kontak tangan dengan objek tetap mengikuti pose gerak.']},
