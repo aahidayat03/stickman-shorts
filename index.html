@@ -9908,11 +9908,15 @@ function placeGripWindow(shape,item,hand,prop,phone){
 /* The back palm stays under the prop. Near fingers are trimmed in the prop's projected space. */
 function finishGripContact(R){
  var q=R.renderSpec,nodes=[R.gp,R.gp2];
- var item=q&&q.p&&!q.stage.handover&&!q.stage.selfTransfer&&Number(R.pr.style.opacity||1)>=.02?R.pr.getBBox():null;
+ var item=q&&R.pk&&!q.stage.handover&&!q.stage.selfTransfer&&Number(R.pr.style.opacity||1)>=.02?
+  (q.carriedAsset?fullObjectBounds(q.carriedAsset.id):handoverBounds(R.pk)):null;
+ // Painted shadows and turned pages must never change the grip's bounds.
+ if(item&&R.transferFlipped)item=Object.assign({},item,{x:-item.x-item.width});
  nodes.forEach(function(grip,i){
-  var fingers=grip&&grip.querySelector('[data-grip-fingers]');
-  if(!fingers)return;
+  if(!grip)return;
   grip.removeAttribute('data-grip-fit');
+  var fingers=grip.querySelector('[data-grip-fingers]');
+  if(!fingers){grip.removeAttribute('data-grip-role');return}
   fingers.removeAttribute('data-finger-occlusion');
   var contact=grip.querySelector('[data-grip-overlap]');
   if(contact)sa(contact,{display:'none'});
@@ -9930,6 +9934,7 @@ function finishGripContact(R){
    window=R.gripWindows[i]={id:id,shape:mk('polygon',{},clip)};
   }
   if(placeGripWindow(window.shape,item,viewWorld(R,grip),viewWorld(R,R.pr),grip.gripKind==='phone'))sa(fingers,{'clip-path':'url(#'+window.id+')'});
+  else fingers.removeAttribute('clip-path');
  });
 }
 /* Occlusion samples the drawn object in hand coordinates, after its material has been painted. */
@@ -10942,8 +10947,8 @@ function renderPersonalMaterials(sc,t){
   if(state.heldPlan&&state.heldPlan.kind==='phone')renderScreenContent(R.pr,phoneScreenState(q,age));
   else renderScreenContent(R.pr,content);
   renderPropHighlights(R.pr,world);
-  renderTurningPageShadow(R,world);
   finishPersonalOcclusion(R,id,state);
+  renderTurningPageShadow(R,world);
   renderPhoneTouchShadows(R);
  });
  (sc.handovers||[]).forEach(function(h,i){
@@ -16312,7 +16317,8 @@ function renderActor(q,R,state,E,T,main){
   var key=q.id+'T',F=RC[key]||(RC[key]=buildF(q.id,key));resetFootwear(F);resetArmFinish(F);restoreViewProjection(F);resetSocialArms(F);(F.palms||[]).forEach(function(n){n.style.display='none'});F.propHandAdjusted=0;F.ordinaryRigid=false;F.renderSpec=Object.assign({},q,{v:1});F.renderState=Object.assign({},state,{heldPlan:null});F.angleView=R.angleView;F.g.style.display='';F.g.style.filter=R.g.style.filter;F.g.style.opacity=String(frontWeight);F.turnWidth=.78+.22*Math.sin(Math.PI*progress);F.hf=R.hf;F.hb=R.hb;F.h1.curl=R.h.curl;F.h2.curl=R.bh.curl;
   F.h1.waveAngle=R.h.waveAngle;F.h2.waveAngle=R.bh.waveAngle;
   F.h1.pointExtension=R.h.pointExtension;F.h2.pointExtension=R.bh.pointExtension;F.two=R.two;F.pk=R.pk;F.po=R.po;F.gs=R.gs;F.support=R.support;F.supportWeight=R.supportWeight;F.action=R.action;F.actionTime=R.actionTime;
-  var turnProp=R.pk+'|'+(q.carriedAsset?q.carriedAsset.id:'');if(F.turnProp!==turnProp){F.turnProp=turnProp;F.pr.innerHTML=R.pr.innerHTML}
+  var turnProp=R.pk+'|'+(q.carriedAsset?q.carriedAsset.id:'')+'|'+R.transferFlipped;
+  if(F.turnProp!==turnProp){F.turnProp=turnProp;F.transferFlipped=R.transferFlipped;F.pr.innerHTML=R.pr.innerHTML}
   var P=state.P,front=convertViewPose(P,false,true,q.id);front.fx=front.fy=0;front.handDir=heldHand(q)?-1:1;
   F.groundY=R.groundY;var turnState=groundActorFeet({bg:st.bg},{id:q.id,v:1,m:q.m,stage:st},Object.assign({},state,{P:front,head:state.head.slice()}));F.rootY=turnState.y;F.motion=front;F.renderState.P=front;
   drawF(q.id,F,state.x,1,state.scale/(CH[q.id].tinggi||1),front,E,T,T,false);

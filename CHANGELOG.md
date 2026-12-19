@@ -4,6 +4,7 @@
 
 - Sertakan sisi perangkat dan area kedua tangan dalam close-up HP atau buku. Beri ruang sebelum tangan bergerak membalik halaman.
 - Pertahankan ruang genggaman pada shot sutradara dan gunakan area gambar yang aman dari subtitle.
+- Pakai batas bentuk aset yang tetap saat playback, seek, dan ekspor. Gambar bayangan halaman dari posisi jempol setelah kontak dihitung.
 - Sinkronkan Panduan AI V460 dan Database Aset V1.
 
 ## V476–V478 — Kontak pada tepi layar dan halaman
