@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V467–V469 — Close-up permukaan yang sedang dipakai
+
+- Jaga judul, isi layar, dan halaman tetap terbaca pada sudut rebah. Haluskan pantulan dan teruskan isi layar setelah HP ditaruh.
+- Batasi bayangan sentuhan pada layar HP dan halaman buku. Pindahkan bekas embun ke titik dasar gelas.
+- Sinkronkan Panduan AI V448 dan Database Aset V1.
+
 ## V464–V466 — Peralihan meja ke tangan
 
 - Putar bidang HP dan buku secara bertahap dari pose rebah ke genggaman. Pertahankan titik genggam saat sudut berubah.
