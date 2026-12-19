@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V457</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V460</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4775,6 +4775,34 @@ function placementSurfaceSpan(a){
  if(a.profile.shelf)return {left:a.x+a.profile.shelf[0]*a.sx,right:a.x+a.profile.shelf[1]*a.sx,y:a.y+a.profile.surfaceY*a.sy};
  var b=a.bounds,pad=Math.max(2,b.width*a.sx*.055);return {left:a.x+b.x*a.sx+pad,right:a.x+(b.x+b.width)*a.sx-pad,y:a.y+a.profile.surfaceY*a.sy}}
 function placementFootprint(a){return {left:a.x+a.bounds.x*a.sx,right:a.x+(a.bounds.x+a.bounds.width)*a.sx,top:a.y+a.bounds.y*a.sy,bottom:a.y+(a.bounds.y+a.bounds.height)*a.sy}}
+var TABLE_CAST_TOPS={
+ meja_bulat:[70,13],meja_kopi:[77,14],meja_makan:[93,17,true,'#ad8667'],
+ meja_belajar:[72,15,true,'#af8969'],meja_samping:[42,16,true,'#aa8263'],
+ meja_lipat:[85,16,true,'#aa886b']
+};
+var TABLE_ITEM_POSTURE={hp_besar:'layar',buku_terbuka:'halaman',kopi_besar:'tegak',es_teh:'tegak'};
+function tableTopOutline(table){
+ var top=TABLE_CAST_TOPS[table.id],y=table.profile.surfaceY,w=top[0],d=top[1];
+ if(!top[2])return 'M'+(-w)+' '+y+'a'+w+' '+d+' 0 1 0 '+(2*w)+' 0a'+w+' '+d+' 0 1 0 '+(-2*w)+' 0Z';
+ return 'M'+(-w)+' '+(y+2)+'L'+(-w*.91)+' '+(y-d)+'H'+(w*.91)+'L'+w+' '+(y+2)+'Z';
+}
+function assignTablePostures(items){
+ var tables=new Map(items.filter(function(a){return TABLE_CAST_TOPS[a.id]}).map(function(a){return [a.key,a]}));
+ items.forEach(function(a){
+  var table=tables.get(a.mountKey),kind=TABLE_ITEM_POSTURE[a.id];
+  if(table&&kind&&a.source==='object')a.tableRest={table:table,kind:kind};
+ });
+}
+function assetRestMatrix(a){
+ var sx=a.sx*(a.flipX||1),sy=a.sy,b=a.bounds,rest=a.tableRest;
+ if(!rest||rest.kind==='tegak')return {a:sx,b:0,c:0,d:sy,e:a.x,f:a.y};
+ var table=rest.table,top=TABLE_CAST_TOPS[table.id],surface=placementSurfaceSpan(table).y;
+ var depth=top[1]*Math.abs(table.sy),bottom=b.y+b.height;
+ var dy=Math.min(sy*(rest.kind==='layar'?.41:.29),depth*.76/Math.max(1,b.height));
+ var skew=Math.min(1.7,dy*b.height*.16)/Math.max(1,b.height)*(sx<0?-1:1);
+ return {a:sx,b:0,c:skew,d:dy,e:a.x-skew*bottom,f:surface+depth*.06-dy*bottom};
+}
+function restAssetPoint(a,point){return heldPoint(assetRestMatrix(a),point)}
 function placementSetObject(sc,a){if(a.source!=='object')return;var o=sc.ob[a.objectIndex];o.mountX=a.x;if(a.grounded)delete o.mountY;else o.mountY=a.y;a.placementManaged=true;}
 function placementNearSurface(a,s){var span=placementSurfaceSpan(s),b=placementFootprint(a);return b.right>=span.left-28&&b.left<=span.right+28}
 function placementSupports(a,s){
@@ -4856,7 +4884,7 @@ function sceneAssets(sc,memory){
  items.forEach(function(a){var saved=memory[a.key];if(!saved)return;if(saved.sx){a.sx=saved.sx;a.sy=saved.sy;a.flipX=saved.flipX||1}if(saved.propVisual)restorePlacedProp(a,saved.propVisual);if(saved.propVisual||saved.sy&&a.profile.role==='pickup')a.y=assetRestY(a,a.groundY);if(saved.stationFit&&(!saved.stationMount||items.some(function(s){return s.key===saved.stationMount}))){Object.assign(a,saved.stationFit);if(saved.stationMount)a.mountKey=saved.stationMount;a.stationFitted=true}});
  sc.replacedFurniture=replacedRoomFurniture(sc,items,memory);
  if(sc.replacedFurniture)items=items.filter(function(a){return a.solidId!==sc.replacedFurniture});
- planWallPlacements(sc,items);planSurfacePlacements(sc,items,memory);
+ planWallPlacements(sc,items);planSurfacePlacements(sc,items,memory);assignTablePostures(items);
  items.forEach(function(a){var saved=memory[a.key];if(a.grounded&&saved&&Number.isFinite(saved.physicsX)){a.x=saved.physicsX;placementSetObject(sc,a)}
   if(saved&&saved.vehicleFacing)a.flipX=saved.vehicleFacing;});
  return items;
@@ -5139,9 +5167,9 @@ function doorGrip(a,open){var b=a.bounds,p=a.profile,hinge=b.x,x=p.handle?p.hand
 /* The pickup contact remains the grip used by the carried artwork. */
 FURNITURE_PROFILES.es_teh.grab=[1,-9];
 Object.assign(FURNITURE_PROFILES.hp_besar,{grab:[60,-52]});Object.assign(FURNITURE_PROFILES.buku_terbuka,{grab:[85,-35]});Object.assign(FURNITURE_PROFILES.kopi_besar,{grab:[63,-70]});
-function actionAssetGrip(q,a){if(q.m==='memukul_palu'){var dir=q.stage.dir||1,b=a.bounds;return {x:a.x+(dir>0?b.x+Math.min(25,b.width*.25):b.x+b.width-Math.min(25,b.width*.25))*a.sx,y:a.y+a.profile.surfaceY*a.sy}}if(q.m==='meletakkan'&&q.heldGrip)return {x:a.x+q.heldGrip[0]*a.sx*(a.flipX||1),y:a.y+q.heldGrip[1]*a.sy};if(q.m==='mengetik_komputer'&&a.profile.keyboard){var k=a.profile.keyboard;return {x:a.x+(k[0]+k[1])*.5*a.sx,y:a.y+k[2]*a.sy}}return assetGrip(a)}
+function actionAssetGrip(q,a){if(q.m==='memukul_palu'){var dir=q.stage.dir||1,b=a.bounds;return {x:a.x+(dir>0?b.x+Math.min(25,b.width*.25):b.x+b.width-Math.min(25,b.width*.25))*a.sx,y:a.y+a.profile.surfaceY*a.sy}}if(q.m==='meletakkan'&&q.heldGrip)return restAssetPoint(a,q.heldGrip);if(q.m==='mengetik_komputer'&&a.profile.keyboard){var k=a.profile.keyboard;return {x:a.x+(k[0]+k[1])*.5*a.sx,y:a.y+k[2]*a.sy}}return assetGrip(a)}
 function pickupAnchor(a){var b=a.bounds;return a.propVisual?a.propVisual.sourceGrip:a.pickupGrip||a.profile.grab||[b.x+b.width*.5,b.y+b.height*.65]}
-function assetGrip(a){var b=a.bounds,p=a.profile;if(p.role==='pickup'){var grab=pickupAnchor(a);return {x:a.x+grab[0]*a.sx*(a.flipX||1),y:a.y+grab[1]*a.sy}}if(p.storage)return storageGrip(a,0,1);if(p.role==='door')return doorGrip(a,0);if(p.power)return {x:a.x+p.powerButton[0]*a.sx,y:a.y+p.powerButton[1]*a.sy};return {x:a.x+(p.role==='door'?b.x+b.width*.85:b.x+b.width*.5)*a.sx,y:a.y+(p.role==='pickup'?b.y+b.height*.65:p.role==='door'?b.y+b.height*.55:p.surfaceY)*a.sy}}
+function assetGrip(a){var b=a.bounds,p=a.profile;if(p.role==='pickup')return restAssetPoint(a,pickupAnchor(a));if(p.storage)return storageGrip(a,0,1);if(p.role==='door')return doorGrip(a,0);if(p.power)return {x:a.x+p.powerButton[0]*a.sx,y:a.y+p.powerButton[1]*a.sy};return {x:a.x+(p.role==='door'?b.x+b.width*.85:b.x+b.width*.5)*a.sx,y:a.y+(p.role==='pickup'?b.y+b.height*.65:p.role==='door'?b.y+b.height*.55:p.surfaceY)*a.sy}}
 
 /* 100 additional scene objects, drawn in local coordinates with feet at y=0. */
 var OD3={},BG3={};
@@ -10080,7 +10108,9 @@ function renderActivityVisual(sc,q,R,state,t){
 }
 function wristPoint(q,state){var P=state.P,r=Math.PI/180,sx=Math.sin(P.ph*r)*70,sy=-Math.cos(P.ph*r)*70-(P.shrug||0),ex0=sx+Math.sin(P.ua*r)*44,ey=sy+Math.cos(P.ua*r)*44;return {x:state.x+state.dir*(ex0+Math.sin((P.ua+P.fa)*r)*40)*state.scale,y:state.y+(ey+Math.cos((P.ua+P.fa)*r)*40)*state.scale}}
 function renderAssetState(sc,t){
- sc.assets.forEach(function(a){if(a.legacy)return;var node=a.source==='object'?OBL[a.objectIndex]:$('cam').querySelector('[data-instance="'+a.key+'"]');if(!node)return;var sprite=a.propVisual;if(sprite&&node.placedPropId!==sprite.id){node.innerHTML='<g stroke="#101018" stroke-width="1.2" stroke-linejoin="round">'+heldShape(sprite.id)+'</g>';node.placedPropId=sprite.id}else if(!sprite&&node.placedPropId){node.innerHTML=closeupObjectShape(a.id,OD[a.id].s);delete node.placedPropId}var memory=sc.assetInitial[a.key]||{},q=sc.assetActions.find(function(q){return q.stage.assetTarget.key===a.key}),u=q?activityTime(q,t):0,x=a.x,y=a.y,sx=a.sx*(a.flipX||1),sy=a.sy,rotationB=0,rotationC=0,opacity=memory.hidden?0:1;
+ sc.assets.forEach(function(a){if(a.legacy)return;var node=a.source==='object'?OBL[a.objectIndex]:$('cam').querySelector('[data-instance="'+a.key+'"]');if(!node)return;var sprite=a.propVisual;if(sprite&&node.placedPropId!==sprite.id){node.innerHTML='<g stroke="#101018" stroke-width="1.2" stroke-linejoin="round">'+heldShape(sprite.id)+'</g>';node.placedPropId=sprite.id}else if(!sprite&&node.placedPropId){node.innerHTML=closeupObjectShape(a.id,OD[a.id].s);delete node.placedPropId}var memory=sc.assetInitial[a.key]||{},q=sc.assetActions.find(function(q){return q.stage.assetTarget.key===a.key}),u=q?activityTime(q,t):0,
+   rest=assetRestMatrix(a),x=rest.e,y=rest.f,sx=rest.a,sy=rest.d,rotationB=rest.b,rotationC=rest.c,opacity=memory.hidden?0:1;
+  sa(node,{'data-table-posture':a.tableRest?a.tableRest.kind:''});
   if(q&&(floorDeposit(q)||tableItemAction(q)))opacity=1-heldAssetOpacity(q,t);
   else if(q&&/^(mengambil|meletakkan)$/.test(q.m)){
    var taking=q.m==='mengambil',r=RC[q.id+(q.v?'F':'')],source=new DOMMatrix().translate(a.x,a.y).scale(a.sx*(a.flipX||1),a.sy),held=r&&$('cam').getCTM().inverse().multiply(r.pr.getCTM()),u0=taking?(q.stage.floorReach?.48:.32):.68,blend=taking?ex(u-u0,q.stage.floorReach?.20:.16):1-ex(u-u0,.04);
@@ -13573,12 +13603,12 @@ function renderMountedContacts(sc,t,entries){
   mk('ellipse',{'data-table-contact':a.key,cx:cx,cy:cy,rx:width*(.53+.14*(1-weight)),ry:2.2+1.3*(1-weight),fill:'url(#contact-soft)',stroke:'none',opacity:.72*weight},group);
  });
 }
-var TABLE_CAST_TOPS={meja_bulat:[70,13],meja_kopi:[77,14],meja_makan:[93,15,true],meja_belajar:[72,13,true]};
 function clipTablePaint(group,table,id){
  var top=TABLE_CAST_TOPS[table.id],clip=mk('clipPath',{id:id,clipPathUnits:'userSpaceOnUse'},group);
- var width=top[0]*Math.abs(table.sx),height=top[1]*Math.abs(table.sy),y=table.y+table.profile.surfaceY*table.sy;
- if(top[2])mk('rect',{x:table.x-width,y:y,width:2*width,height:height,rx:2},clip);
- else mk('ellipse',{cx:table.x,cy:y,rx:width,ry:height},clip);
+ if(top[2]&&!table.restDeck){
+  var width=top[0]*Math.abs(table.sx),height=top[1]*Math.abs(table.sy),y=table.y+table.profile.surfaceY*table.sy;
+  mk('rect',{x:table.x-width,y:y,width:2*width,height:height,rx:2},clip);
+ }else mk('path',{d:tableTopOutline(table),transform:'translate('+table.x+' '+table.y+') scale('+(table.sx*(table.flipX||1))+' '+table.sy+')'},clip);
  return mk('g',{'clip-path':'url(#'+id+')'},group);
 }
 function tableCastDepth(sc,a){
@@ -13712,7 +13742,7 @@ function renderFurnitureDepth(sc,t,entries){
    return z>=back&&z<edge&&x+width>span.left&&x-width<span.right;
   });
   if(!overlap)return;
-  var top=b.y-12,bottom=b.y+b.height+12,split=table?clamp(a.profile.surfaceY+Math.min(21,b.height*.24),b.y+8,bottom-17):seatEdge;
+  var top=table&&a.restDeck?Math.min(b.y-12,a.profile.surfaceY-TABLE_CAST_TOPS[a.id][1]-3):b.y-12,bottom=b.y+b.height+12,split=table?clamp(a.profile.surfaceY+Math.min(21,b.height*.24),b.y+8,bottom-17):seatEdge;
   var id='furniture-edge-'+a.key.replace(/[^a-z0-9_-]/gi,'-');
   var front=contactLayer(entries,id,edge,{[table?'data-table-edge':'data-seat-edge']:a.key});
   var clone=node.cloneNode(true);
@@ -13848,6 +13878,27 @@ function renderSceneReflections(sc,t,camera){
  mirrors.slice(0,4).forEach(function(a){var node=assetNode(a);if(node)mirrorProjection(sc,a,node,world,camera)});
  tables.slice(0,4).forEach(function(a){paintGlassTable(a,items,world,camera.z)});
  paintedFloor(sc,t,items,world,camera.z);
+}
+function renderTablePlanes(sc){
+ var prepared=new Set();
+ sc.assets.forEach(function(a){
+  if(!a.tableRest||a.tableRest.kind==='tegak')return;
+  var table=a.tableRest.table,top=TABLE_CAST_TOPS[table.id];
+  if(!top[2]||prepared.has(table.key))return;
+  prepared.add(table.key);table.restDeck=true;
+ });
+ sc.assets.forEach(function(table){
+  if(!TABLE_CAST_TOPS[table.id])return;
+  var node=assetNode(table);if(!node)return;
+  var deck=node.tableDeck,show=prepared.has(table.key);
+  if(!show){if(deck)sa(deck,{display:'none'});return}
+  if(!deck||!node.contains(deck)){
+   deck=node.tableDeck=mk('path',{'data-table-plane':table.id,d:tableTopOutline(table),
+    fill:TABLE_CAST_TOPS[table.id][3],stroke:'#655344','stroke-width':1.25,'pointer-events':'none'});
+   node.insertBefore(deck,node.firstChild);
+  }
+  sa(deck,{display:'inline'});
+ });
 }
 function renderRoomFurniture(sc){
  SOLID_NODES.forEach(function(node){
@@ -16522,7 +16573,8 @@ function cameraMappedBox(b,m,pad){return cameraRect([[b.x,b.y],[b.x+b.width,b.y]
 function cameraAssetBounds(sc,a,t){
  var b=a.bounds,initial=sc.assetInitial[a.key]||{},q=(sc.assetActions||[]).find(function(q){return q.stage.assetTarget.key===a.key});
  var physical=a.physicsPlan&&sampleObjectPhysics(a.physicsPlan,sc.s+t);
- var normal=cameraMappedBox(b,{a:a.sx*(a.flipX||1),b:0,c:0,d:a.sy,e:physical?physical.x:a.x,f:a.y-(physical?physical.lift:0)},7);
+ var rest=assetRestMatrix(a);if(physical){rest.e=physical.x;rest.f-=physical.lift}
+ var normal=cameraMappedBox(b,rest,7);
  if(q&&/^(mengambil|meletakkan)$/.test(q.m)){var s=actorState(sc,q,t,sc.s+t),held=carriedDialogueBox(q,s),moving={left:held.x0,right:held.x1,top:held.y0,bottom:held.y1},u=activityTime(q,t);if(q.m==='mengambil')return u>=.68?moving:u>.32?cameraUnion(normal,moving):normal;return u>=.68?normal:cameraUnion(normal,moving)}
  return initial.hidden?null:normal;
 }
@@ -17242,7 +17294,7 @@ renderActor(q,R,state,E,T,j==0);finishReadableHands(R,A,state,visualZoom,false);
  });
 var objectScene=sc.sourceIndex===undefined?ix:sc.sourceIndex;if(OBi!==objectScene){OBL.forEach(function(n){n.remove()});OBi=objectScene;OBB.innerHTML='';OBF.innerHTML='';OBL=sc.ob.map(function(o){var g=mk('g',{},o.solidId?$('chars'):o.f?OBF:OBB);g.innerHTML='<g stroke="#101018" stroke-width="3" stroke-linejoin="round">'+OD[o.n].s+'</g>';return g})}
 var gy0=BG[sc.bg].g;sc.ob.forEach(function(o,j){var g=OBL[j],parent=o.solidId?$('chars'):o.f?OBF:OBB;if(g.parentNode!==parent)parent.appendChild(g);var d=OD[o.n],kk=o.cameraFocusReveal?1:ex(Math.max(0,t)+(sc.segmentOffset||0),.4),z=Math.max(.001,o.s*kk*(1+.08*Math.sin(kk*Math.PI))),by=d.fy?Math.sin(T*2+j)*3:0,fl=d.fy>0,up=o.up||(!o.px&&fl),ox=up?xs.reduce(function(a,b){return a+b},0)/xs.length:(!o.px&&!fl?290:o.x),oy=up?gy0-290+by:gy0-d.fy+by;if(!o.solidId&&screenSizedObject(o.n))z*=1/Math.pow(camS(sc,t),up?1.2:.6);if(!up&&d.fy===0)oy=objectRestY(o.n,gy0,z);sa(g,{transform:'translate('+ox+','+oy+') rotate('+(d.sw?Math.sin(T*1.6)*d.sw:0)+') scale('+Math.max(.001,z)+')'})});
-renderAssetState(sc,tt);renderRoomFurniture(sc);renderExtendedAssets(sc,tt,A);AnimalActors.render(sc,tt);animateSceneObjects(sc,T);finishSceneVisuals(sc,tt);renderSceneReflections(sc,tt,camera);sortSceneDepth(sc,tt);
+renderAssetState(sc,tt);renderTablePlanes(sc);renderRoomFurniture(sc);renderExtendedAssets(sc,tt,A);AnimalActors.render(sc,tt);animateSceneObjects(sc,T);finishSceneVisuals(sc,tt);renderSceneReflections(sc,tt,camera);sortSceneDepth(sc,tt);
 /* kamera */
 var cs=camera.z,cx=camera.x,cy=camera.y;
 sa($('cam'),{transform:'translate(180 320) scale('+cs+') translate('+(-cx)+' '+(-cy)+')'});
@@ -17565,7 +17617,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:436,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:439,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  tabletopPosture:{version:460,automatic:true,rules:['HP besar dan buku terbuka yang ditempatkan pada meja yang didukung digambar rebah mengikuti bidang atas meja. Cangkir dan gelas tetap tegak.']},
   roomShotContinuity:{version:457,automatic:true,rules:['Pada shot lebar, sedang, dan dekat di ruangan yang sama, skala barang mengikuti penempatan dan warna subjek mengikuti cahaya ruang. Zoom mengubah keterlihatan detail dan komposisi. Pergantian kamera saja menjaga penerangan materi. Pada close-up objek dengan cut, karakter diam tanpa dialog dapat dikeluarkan dari gambar jika menutupi sebagian besar objek diam yang dipilih.']},
   closeupJoinery:{version:454,automatic:true,rules:['Bibir meja, sambungan dudukan kursi, bingkai HP dan tepi halaman buku tertentu punya bidang kedalaman dan garis sambungan. Sorotan mengikuti arah cahaya ruang dan garis halus dibaurkan menurut ukuran tampilnya.']},
   subjectSeparation:{version:451,automatic:true,backgrounds:['kafe','kantor','kamar'],rules:['Saat kamera mendekat, detail dekor di sekitar wajah, tangan, atau benda yang disorot ditenangkan. Warna di belakang subjek mengikuti suasana ruangan. Dekor tetap terlihat di shot lebar.']},

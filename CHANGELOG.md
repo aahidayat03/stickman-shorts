@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V458–V460 — Pose benda di meja
+
+- Rebahkan HP dan buku terbuka pada permukaan meja yang didukung. Pertahankan cangkir dan gelas tegak.
+- Pakai bidang meja yang sama untuk gambar, titik genggam, dan sasaran close-up.
+
 ## V455–V457 — Konsistensi visual antar-shot
 
 - Jaga warna dasar kulit dan tangan dari cahaya ruang yang sama saat zoom berubah. Lampu bawaan mengikuti keberadaan furnitur yang menopangnya.
