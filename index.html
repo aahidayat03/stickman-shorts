@@ -1170,12 +1170,13 @@ self.onmessage=async function(event){
 <linearGradient id="handset-screen" x2="1" y2="1"><stop stop-color="#bfedf1"></stop><stop offset=".46" stop-color="#6bbed5"></stop><stop offset="1" stop-color="#3d6698"></stop></linearGradient>
 <linearGradient id="handset-case" x2="1" y2=".35"><stop stop-color="#627283"></stop><stop offset=".24" stop-color="#3f4e61"></stop><stop offset="1" stop-color="#222936"></stop></linearGradient>
 <linearGradient id="drinking-glass"><stop stop-color="#a1bed0" stop-opacity=".86"></stop><stop offset=".23" stop-color="#e1f5f8" stop-opacity=".79"></stop><stop offset=".67" stop-color="#c0e0e9" stop-opacity=".45"></stop><stop offset="1" stop-color="#8eb6cd" stop-opacity=".87"></stop></linearGradient>
+<radialGradient id="room-subject-gradient" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"><stop offset="0" stop-opacity="1"/><stop offset=".46" stop-opacity=".8"/><stop offset="1" stop-opacity="0"/></radialGradient>
 <radialGradient id="mood-falloff" cx=".5" cy=".46" r=".75"><stop offset=".34" stop-opacity="0"></stop><stop id="mood-edge" offset="1" stop-color="#17233e" stop-opacity="1"></stop></radialGradient>
 <radialGradient id="vg" cx=".5" cy=".5" r=".75"><stop offset=".45" stop-opacity="0"></stop><stop offset="1" stop-opacity=".85"></stop></radialGradient>
 <pattern id="pf" width="120" height="900" patternUnits="userSpaceOnUse"></pattern>
 <filter id="ol" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="2" result="d"></feMorphology><feFlood flood-color="#101018"></feFlood><feComposite in2="d" operator="in" result="o"></feComposite><feMerge><feMergeNode in="o"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter>
 </defs>
-<g id="cam"><rect x="-2000" y="-2000" width="4000" height="5000" fill="url(#sk-world)"></rect><rect id="bg-world-wall" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-mid" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-ground" x="-2000" width="4000" height="3000" fill="none" style="display:none"></rect><g id="bg-world-paths"></g><g id="mid"></g><g id="far-plane"><rect x="-120" y="0" width="720" height="620" fill="url(#pf)"></rect></g><g id="near"></g><g id="floor-reflections" pointer-events="none"></g><g id="chars"></g><g id="room-front" pointer-events="none"></g></g>
+<g id="cam"><rect x="-2000" y="-2000" width="4000" height="5000" fill="url(#sk-world)"></rect><rect id="bg-world-wall" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-mid" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-ground" x="-2000" width="4000" height="3000" fill="none" style="display:none"></rect><g id="bg-world-paths"></g><g id="mid"></g><g id="far-plane"><rect x="-120" y="0" width="720" height="620" fill="url(#pf)"></rect></g><g id="near"></g><rect id="room-subject-veil" fill="url(#room-subject-gradient)" opacity="0" pointer-events="none"></rect><g id="floor-reflections" pointer-events="none"></g><g id="chars"></g><g id="room-front" pointer-events="none"></g></g>
 <rect id="ov" width="360" height="640" fill="#000" opacity="0"></rect>
 <rect id="depth-focus-wash" width="360" height="640" fill="url(#depth-focus-gradient)" opacity="0" pointer-events="none"></rect>
 <rect id="mood-grade" width="360" height="640" fill="url(#mood-falloff)" opacity="0" pointer-events="none"></rect>
@@ -1194,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V448</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V451</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11719,6 +11720,7 @@ function atT(x){
 }
 var PF=$('pf'),curBG='';
 /* Background paint is separate from authored geometry and the furniture/navigation model. */
+var ROOM_DETAIL_MARKS=[];
 var BG_PAINT_CACHE=[],BG_PAINT_NODES=[],BG_DETAIL_NODES=[],BG_WINDOW_LIGHTS=[],BG_WINDOW_WEATHER=[],BG_LOCAL_LIGHTS=[],BG_RAIN_SURFACES=[],BG_FOLIAGE_MOTION=[],LOCAL_LIGHT_FIELD=[],BG_PAINT_MODE=null,BG_FAR_OPACITY=1;
 var BG_DEPTH_MARKS=[],BG_FRONT=[];
 var BG_PALETTE_STOPS=[],STAGE_PALETTE_WEIGHT=-1;
@@ -12455,6 +12457,55 @@ function paintStageDepth(camera,focus){
   if(mark.last!==alpha){mark.last=alpha;sa(mark.node,{opacity:alpha})}
  });
 }
+var ROOM_BACKGROUND_DETAILS='[data-location-cue="coffee-menu"],[data-location-cue="coffee-shelf"],'+
+ '[data-location-cue="bedroom-print"],[data-location-cue="office-glass"],[data-location-cue="calendar"],'+
+ '[data-location-decor="office-wall-files"],[data-location-decor="office-desk-tray"]';
+function roomBackdropDetails(){
+ return Array.from($('cam').querySelectorAll(ROOM_BACKGROUND_DETAILS)).map(function(node){
+  return {node:node,opacity:Number(node.getAttribute('opacity')||1),bounds:node.getBBox()};
+ });
+}
+function roomSeparationSubject(sc,t,camera){
+ var target=sc.cameraTarget,spec=sc.cameraSpec||{},id=target&&target.owner||camera.focus||spec.actor,
+  q=sc.cs.find(function(actor){return actor.id===id})||sc.cs.find(isDialogueSpeaker)||sc.cs[0];
+ if(!q)return null;
+ var rig=RC[q.id+(q.v?'F':'')],state=rig&&rig.renderState;
+ if(!state)return null;
+ var face=cameraRect([state.head],32*state.scale),held=cameraGestureBounds(q,state);
+ var item=target&&cameraObjectBounds(sc,target,t);
+ if(camera.tableContact)return cameraUnion(held,item)||face;
+ if(item&&/^(makro_objek|fokus_objek|dekati_objek)$/.test(sc.cam)){
+  var u=sc.cam!=='dekati_objek'||spec.cut||RM?1:cameraRamp(t+(sc.segmentOffset||0),Math.min(2.2,(sc.sourceDuration||sc.d)*.62));
+  return blendFocusBox(face,item,u);
+ }
+ return held&&q.p?cameraUnion(face,held):face;
+}
+function paintRoomSeparation(sc,t,camera,A){
+ var veil=$('room-subject-veil'),room=sc&&ROOM_PROJECTION[sc.bg];
+ var weight=room&&!LITE&&A.sil<.5?smoothUnit((camera.z-1.28)/1.12)*(1-A.sil):0;
+ var subject=weight>0&&roomSeparationSubject(sc,t,camera);
+ if(!subject)weight=0;
+ sa(veil,{opacity:(weight*.22).toFixed(4),'data-room-separation':weight.toFixed(4)});
+ ROOM_DETAIL_MARKS.forEach(function(mark){
+  var a=mark.opacity,ctm=weight>0&&mark.node.getCTM();
+  if(ctm){
+   var world=$('cam').getCTM().inverse(),box=cameraMappedBox(mark.bounds,world.multiply(ctm),1);
+   var dx=Math.max(0,subject.left-box.right,box.left-subject.right)*camera.z;
+   var dy=Math.max(0,subject.top-box.bottom,box.top-subject.bottom)*camera.z;
+   a*=1-.52*weight*smoothUnit(1-Math.hypot(dx,dy)/131);
+  }
+  var opacity=a.toFixed(4);
+  if(mark.last!==opacity){mark.last=opacity;sa(mark.node,{opacity:opacity})}
+ });
+ if(!subject)return;
+ var x=(subject.left+subject.right)*.5,y=(subject.top+subject.bottom)*.5,
+  rx=(subject.right-subject.left)*.5+126/camera.z,ry=(subject.bottom-subject.top)*.5+151/camera.z;
+ var color=viewColor(STAGE_ART[sc.bg].daylight,STAGE_PALETTES[sc.bg].ambient,STAGE_PALETTE_WEIGHT);
+ var field=$('room-subject-gradient');
+ sa(field,{gradientTransform:'translate('+x.toFixed(3)+' '+y.toFixed(3)+') scale('+rx.toFixed(3)+' '+ry.toFixed(3)+')'});
+ Array.from(field.children).forEach(function(stop){sa(stop,{'stop-color':color})});
+ sa(veil,{x:x-rx,y:y-ry,width:2*rx,height:2*ry});
+}
 /* Measure in the logical video frame so export resolution and the phone viewport share the same detail. */
 var OPTICAL_PIXELS_PER_UNIT=2;
 function strokeCoverage(m,width,zoom){
@@ -12731,7 +12782,7 @@ function castLightAt(x,y){
 
 /* Continue broad base planes when a large physical object needs a wider camera. */
 function backgroundExtents(bg){var paths=$('bg-world-paths');paths.replaceChildren();if(bg.sk)Array.from($('near').querySelectorAll('path[data-bg-role="path"]')).filter(function(n){return /^M\s*-120[ ,]/i.test(n.getAttribute('d')||'')}).forEach(function(n){[-3,-2,-1,1,2,3].forEach(function(i){var group=mk('g',{transform:i%2?'translate('+(-240+(i+1)*720)+' 0) scale(-1 1)':'translate('+(i*720)+' 0)'},paths),copy=n.cloneNode(false);copy.removeAttribute('id');copy.setAttribute('data-bg-role','extent-path');group.appendChild(copy)})});var floor=$('near').querySelector('[data-bg-role="floor"]')||$('near').querySelector('[data-bg-role="path"]'),wall=$('mid').querySelector('[data-bg-role="wall"]')||PF.querySelector('[data-bg-role="wall"]'),land=$('mid').querySelector('[data-bg-role="land"],[data-bg-role="water"],[data-bg-role="water-surface"]')||$('near').querySelector('[data-bg-role="land"],[data-bg-role="water"],[data-bg-role="water-surface"]');[['bg-world-wall',bg.sk?null:wall,-2000,bg.g+2000],['bg-world-mid',bg.sk?land:null,land&&land.tagName==='rect'?+(land.getAttribute('y')||0):bg.g-140,land&&land.tagName==='rect'?+land.getAttribute('height'):140],['bg-world-ground',floor,bg.g,3000]].forEach(function(item){var n=$(item[0]),source=item[1];n.style.display=source?'':'none';if(source)sa(n,{y:item[2],height:item[3],fill:source.getAttribute('data-bg-paint'),'data-bg-base':source.getAttribute('data-bg-base'),'data-bg-paint':source.getAttribute('data-bg-paint')});else{n.removeAttribute('data-bg-base');n.removeAttribute('data-bg-paint');n.setAttribute('fill','none')}})}
-function setBG(b){if(curBG==b){backgroundPaintMode();return}curBG=CUR=b;backgroundFurniture(b);var o=BG[b],paint=backgroundFinish(b,o);$('mid').innerHTML='<defs data-background-finish="'+b+'">'+paint.defs+'</defs>'+paint.mid;$('near').innerHTML=paint.near;$('room-front').innerHTML=paint.front;BG_FRONT=Array.from($('room-front').children);mountSolids();PF.innerHTML=paint.far;PF.setAttribute('width',paint.farWidth);BG_FAR_OPACITY=paint.farOpacity;backgroundExtents(o);BG_PAINT_NODES=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-paint]'))});['bg-world-wall','bg-world-mid','bg-world-ground'].forEach(function(id){var n=$(id);if(n.hasAttribute('data-bg-base'))BG_PAINT_NODES.push(n)});BG_PAINT_NODES=BG_PAINT_NODES.concat(Array.from($('bg-world-paths').querySelectorAll('[data-bg-paint]')));BG_DETAIL_NODES=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-detail],[data-bg-contact],[data-bg-architecture],[data-bg-water-detail],[data-bg-material-detail],[data-bg-fixture-detail],[data-bg-frame-detail],[data-bg-window-light],[data-bg-facade-detail],[data-bg-roof-detail],[data-bg-landscape-detail],[data-bg-canopy-detail],[data-bg-location-detail],[data-bg-local-light],[data-bg-room-depth],[data-bg-rain-surface],[data-new-location-art]'))}).concat(SOLID_NODES.flatMap(function(root){return Array.from(root.querySelectorAll('[data-new-location-art]'))}));BG_WINDOW_LIGHTS=Array.from($('near').querySelectorAll('[data-bg-window-light]'));BG_WINDOW_WEATHER=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-window-weather]')).map(function(n){return {node:n,box:n.getAttribute('data-window-box').split(',').map(Number),tint:n.querySelector('[data-window-exterior]'),rain:n.querySelector('[data-window-rain]'),view:n.querySelector('[data-room-exterior]'),reflection:n.nextElementSibling&&n.nextElementSibling.querySelector('[data-window-reflection]'),drips:n.nextElementSibling&&n.nextElementSibling.querySelector('[data-pane-drips]')}})});BG_LOCAL_LIGHTS=Array.from($('near').querySelectorAll('[data-bg-local-light="halo"]')).map(function(n){var source=n.getAttribute('data-local-source').split(',').map(Number),key=n.getAttribute('data-local-key');return {node:n,pool:$('cam').querySelector('[data-bg-local-light="pool"][data-local-key="'+key+'"]'),x:source[0],y:source[1],radius:source[2],fixture:n.getAttribute('data-local-fixture')}});BG_RAIN_SURFACES=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-rain-surface]')).map(function(n){var reflection=n.getAttribute('data-rain-reflection');return {node:n,kind:n.getAttribute('data-bg-rain-surface'),seed:+n.getAttribute('data-rain-seed'),stops:reflection?Array.from($(reflection).children):[],rings:Array.from(n.querySelectorAll('[data-rain-ring]')).map(function(r){return {node:r,index:+r.getAttribute('data-rain-ring'),position:r.getAttribute('data-ring-position').split(',').map(Number)}})}})});BG_FOLIAGE_MOTION=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-wind-leaf]')).map(function(n){var pivot=n.getAttribute('data-wind-pivot').split(',').map(Number),repeat=n.closest('[data-bg-nature-repeat]'),variant=repeat?+repeat.getAttribute('data-bg-nature-repeat'):0;return {node:n,x:pivot[0],y:pivot[1],span:pivot[2],phase:+n.getAttribute('data-wind-seed')*.01+variant*1.37}})});BG_DEPTH_MARKS=collectStageDepth();BG_PALETTE_STOPS=Array.from($('mid').querySelectorAll('[data-stage-night]'));STAGE_PALETTE_WEIGHT=-1;LOCAL_LIGHT_FIELD=[];BG_PAINT_MODE=null;backgroundPaintMode()}
+function setBG(b){if(curBG==b){backgroundPaintMode();return}curBG=CUR=b;backgroundFurniture(b);var o=BG[b],paint=backgroundFinish(b,o);$('mid').innerHTML='<defs data-background-finish="'+b+'">'+paint.defs+'</defs>'+paint.mid;$('near').innerHTML=paint.near;$('room-front').innerHTML=paint.front;BG_FRONT=Array.from($('room-front').children);mountSolids();ROOM_DETAIL_MARKS=ROOM_PROJECTION[b]?roomBackdropDetails():[];PF.innerHTML=paint.far;PF.setAttribute('width',paint.farWidth);BG_FAR_OPACITY=paint.farOpacity;backgroundExtents(o);BG_PAINT_NODES=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-paint]'))});['bg-world-wall','bg-world-mid','bg-world-ground'].forEach(function(id){var n=$(id);if(n.hasAttribute('data-bg-base'))BG_PAINT_NODES.push(n)});BG_PAINT_NODES=BG_PAINT_NODES.concat(Array.from($('bg-world-paths').querySelectorAll('[data-bg-paint]')));BG_DETAIL_NODES=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-detail],[data-bg-contact],[data-bg-architecture],[data-bg-water-detail],[data-bg-material-detail],[data-bg-fixture-detail],[data-bg-frame-detail],[data-bg-window-light],[data-bg-facade-detail],[data-bg-roof-detail],[data-bg-landscape-detail],[data-bg-canopy-detail],[data-bg-location-detail],[data-bg-local-light],[data-bg-room-depth],[data-bg-rain-surface],[data-new-location-art]'))}).concat(SOLID_NODES.flatMap(function(root){return Array.from(root.querySelectorAll('[data-new-location-art]'))}));BG_WINDOW_LIGHTS=Array.from($('near').querySelectorAll('[data-bg-window-light]'));BG_WINDOW_WEATHER=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-window-weather]')).map(function(n){return {node:n,box:n.getAttribute('data-window-box').split(',').map(Number),tint:n.querySelector('[data-window-exterior]'),rain:n.querySelector('[data-window-rain]'),view:n.querySelector('[data-room-exterior]'),reflection:n.nextElementSibling&&n.nextElementSibling.querySelector('[data-window-reflection]'),drips:n.nextElementSibling&&n.nextElementSibling.querySelector('[data-pane-drips]')}})});BG_LOCAL_LIGHTS=Array.from($('near').querySelectorAll('[data-bg-local-light="halo"]')).map(function(n){var source=n.getAttribute('data-local-source').split(',').map(Number),key=n.getAttribute('data-local-key');return {node:n,pool:$('cam').querySelector('[data-bg-local-light="pool"][data-local-key="'+key+'"]'),x:source[0],y:source[1],radius:source[2],fixture:n.getAttribute('data-local-fixture')}});BG_RAIN_SURFACES=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-rain-surface]')).map(function(n){var reflection=n.getAttribute('data-rain-reflection');return {node:n,kind:n.getAttribute('data-bg-rain-surface'),seed:+n.getAttribute('data-rain-seed'),stops:reflection?Array.from($(reflection).children):[],rings:Array.from(n.querySelectorAll('[data-rain-ring]')).map(function(r){return {node:r,index:+r.getAttribute('data-rain-ring'),position:r.getAttribute('data-ring-position').split(',').map(Number)}})}})});BG_FOLIAGE_MOTION=[$('mid'),$('near'),PF].flatMap(function(root){return Array.from(root.querySelectorAll('[data-bg-wind-leaf]')).map(function(n){var pivot=n.getAttribute('data-wind-pivot').split(',').map(Number),repeat=n.closest('[data-bg-nature-repeat]'),variant=repeat?+repeat.getAttribute('data-bg-nature-repeat'):0;return {node:n,x:pivot[0],y:pivot[1],span:pivot[2],phase:+n.getAttribute('data-wind-seed')*.01+variant*1.37}})});BG_DEPTH_MARKS=collectStageDepth();BG_PALETTE_STOPS=Array.from($('mid').querySelectorAll('[data-stage-night]'));STAGE_PALETTE_WEIGHT=-1;LOCAL_LIGHT_FIELD=[];BG_PAINT_MODE=null;backgroundPaintMode()}
 
 /* efek layar */
 var RL=[],WL=[],DL=[],FG=[],i0;
@@ -17095,7 +17146,7 @@ function projectFrameTime(index,fps){return Math.min(TOT,index/fps)}
 function frame(T){
 $('sl').value=T>=TOT?$('sl').max:Math.max(0,Math.round(T*TIMELINE_FPS));
 var ix=atT(T),sc=SC[ix],t=sc?T-sc.s:0,tt=Math.max(0,t),A,i;
-if(!sc){renderSceneReflections(null);paintFocusDepth(null,0,null,null);animateSceneObjects(null,T);OBL.forEach(function(n){n.remove()});OBL=[];OBi=-1;clearContactLayers();var shadows=$('ground-shadows');if(shadows)shadows.replaceChildren();setBG('jalan_kota');directorFocus(0,1);stageParallax({x:180,y:365},'jalan_kota',0);A=mkA(['siang'])}else{setBG(sc.bg);A=sceneAtmosphere(sc,ix,t)}
+if(!sc){renderSceneReflections(null);paintFocusDepth(null,0,null,null);animateSceneObjects(null,T);OBL.forEach(function(n){n.remove()});OBL=[];OBi=-1;clearContactLayers();var shadows=$('ground-shadows');if(shadows)shadows.replaceChildren();setBG('jalan_kota');sa($('room-subject-veil'),{opacity:0,'data-room-separation':0});directorFocus(0,1);stageParallax({x:180,y:365},'jalan_kota',0);A=mkA(['siang'])}else{setBG(sc.bg);A=sceneAtmosphere(sc,ix,t)}
 BG_WINDOW_LIGHTS.forEach(function(n){n.setAttribute('opacity',A.daylight.toFixed(4))});sa($('s0'),{'stop-color':rgb(A.s0)});sa($('s0-world'),{'stop-color':rgb(A.s0)});skyfx(T,(sc?!!BG[sc.bg].sk:true)&&!LITE);sa($('spot'),{opacity:A.sp});fxu(A,T);sa($('s1'),{'stop-color':rgb(A.s1)});sa($('s1-world'),{'stop-color':rgb(A.s1)});
 updateStagePalette(A);
 var indoor=!BG[curBG].sk,roomAlpha=roomExposure(A,indoor);sa($('ov'),{fill:rgb(A.oc),opacity:roomAlpha});backgroundWeather(A,T,indoor,roomAlpha);
@@ -17117,7 +17168,7 @@ renderAssetState(sc,tt);renderRoomFurniture(sc);renderExtendedAssets(sc,tt,A);An
 /* kamera */
 var cs=camera.z,cx=camera.x,cy=camera.y;
 sa($('cam'),{transform:'translate(180 320) scale('+cs+') translate('+(-cx)+' '+(-cy)+')'});
-var leader=sc.cs[0],scroll=leader&&leader.stage.move&&leader.stage.move.virtual?motionSample(leader,tt).distance:sc.sp*tt;var off=sc.off+scroll;renderPersonalMaterials(sc,tt);stageParallax(camera,sc.bg,off,paintFocusDepth(sc,tt,camera,A));renderRoomForeground(sc,tt,camera);paintOpticalDetails(camera)}
+var leader=sc.cs[0],scroll=leader&&leader.stage.move&&leader.stage.move.virtual?motionSample(leader,tt).distance:sc.sp*tt;var off=sc.off+scroll;renderPersonalMaterials(sc,tt);stageParallax(camera,sc.bg,off,paintFocusDepth(sc,tt,camera,A));paintRoomSeparation(sc,tt,camera,A);renderRoomForeground(sc,tt,camera);paintOpticalDetails(camera)}
 /* hujan/angin/debu/kabut/kilat */
 RAIN_SHELTERS=sc&&!indoor&&Math.max(A.rain,wetness)>.01?rainShelters(sc):[];
 groundWeatherTrail(sc,tt,A,wetness,indoor,passers,RAIN_SHELTERS);
@@ -17436,7 +17487,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:427,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:430,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  subjectSeparation:{version:451,automatic:true,backgrounds:['kafe','kantor','kamar'],rules:['Saat kamera mendekat, detail dekor di sekitar wajah, tangan, atau benda yang disorot ditenangkan. Warna di belakang subjek mengikuti suasana ruangan. Dekor tetap terlihat di shot lebar.']},
   roomFurnitureLayout:{version:448,automatic:true,rules:['Meja dan kursi tertentu di kafe, kantor, dan kamar menjaga tinggi permukaan sesuai fungsi. Pilihan besar tetap menambah lebar dan tinggi. Pilihan raksasa memakai ukuran penuh.','Furnitur naskah yang menempati zona furnitur bawaan dengan fungsi sama diprioritaskan. Barang naskah di atas meja menggantikan cangkir atau piring dekoratif bawaan meja.']},
   tableContactFraming:{version:445,automatic:true,rules:['Saat menyentuh meja, karakter memilih sisi tekukan siku yang menjaga area mata tetap terlihat bila memungkinkan. Sutradara dan kamera objek memberi ruang untuk tangan, barang, dan permukaan di sekitar kontak.','Jika pergantian potongan narasi aksi sudah dekat dengan momen angkat atau taruh, subtitle berganti saat kontak. Jika jumlah potongan cocok dengan frasa suara yang terdeteksi, subtitle mengikuti awal frasa.']},
   carryShotContinuity:{version:442,automatic:true,rules:['Cangkir, HP, dan buku yang masih dibawa mempertahankan sudut awal dan genggaman ketika berpindah dari aksi ambil ke aksi pakai. Ketikan dan guliran yang berlanjut pada HP yang sama meneruskan fase jempol dan isi layar saat berganti shot.']},

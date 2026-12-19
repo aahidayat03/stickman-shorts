@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V449–V451 — Pisahkan subjek dari latar
+
+- Lembutkan detail dekor yang berdekatan dengan wajah atau benda yang sedang disorot.
+- Gunakan sapuan warna di belakang subjek yang mengikuti palet ruang dan mereda pada shot lebar.
+
 ## V446–V448 — Tata ruang dan skala furnitur
 
 - Sesuaikan tinggi permukaan meja dan kursi tertentu di kafe, kantor, dan kamar. Lebar dan mode raksasa tetap mengikuti ukuran naskah.
