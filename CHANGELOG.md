@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V464–V466 — Peralihan meja ke tangan
+
+- Putar bidang HP dan buku secara bertahap dari pose rebah ke genggaman. Pertahankan titik genggam saat sudut berubah.
+- Selaraskan posisi benda yang dipegang dengan pose di meja pada saat angkat atau taruh.
+
 ## V461–V463 — Kedalaman susunan di meja
 
 - Susun HP, buku, dan minuman pada kedalaman yang berbeda, dengan pijakan di dalam siluet bidang meja.
