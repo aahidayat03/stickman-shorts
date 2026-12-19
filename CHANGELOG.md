@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V488–V490 — Manset dan lipatan yang mengikuti pose
+
+- Putar manset secara halus sesuai arah pergelangan. Bentuk garis tepi mengikuti siluet lengan, dengan kancing pada kemeja.
+- Bentuk dan gelapkan lipatan di bagian dalam siku saat kain menekuk, lalu lunakkan lipatan saat lengan lurus.
+
 ## V485–V487 — Kedalaman lengan saat bersilangan
 
 - Urutkan lengan pada pose dua tangan dari belakang ke depan dan sesuaikan sisi yang dekat pada sudut tiga perempat.

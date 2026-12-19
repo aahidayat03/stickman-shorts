@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V487</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V490</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -9467,8 +9467,46 @@ function setupTrouserDetails(R,c,defs){if(!R.F){var key='trouser-waist-'+R.rigKe
 function renderTrouserDetails(R){if(!R.pantsFolds)return;if(R.waistCut){var thigh=R.t,ax=+thigh.getAttribute('x1'),ay=+thigh.getAttribute('y1'),dx=+thigh.getAttribute('x2')-ax,dy=+thigh.getAttribute('y2')-ay,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,pad=Math.max(60,+thigh.getAttribute('stroke-width')*3),end=len+pad;sa(R.waistCut,{d:'M'+(ax-uy*pad)+' '+(ay+ux*pad)+'L'+(ax+uy*pad)+' '+(ay-ux*pad)+'L'+(ax+ux*end+uy*pad)+' '+(ay+uy*end-ux*pad)+'L'+(ax+ux*end-uy*pad)+' '+(ay+uy*end+ux*pad)+'Z'})}
  R.pantsFolds.forEach(function(fold){var upper=fold.upper,lower=R[fold.lowerKey];if(!lower)return;var x=+upper.getAttribute('x2'),y=+upper.getAttribute('y2'),dx=x- +upper.getAttribute('x1'),dy=y- +upper.getAttribute('y1'),len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,lx=+lower.getAttribute('x2')- +lower.getAttribute('x1'),ly=+lower.getAttribute('y2')- +lower.getAttribute('y1'),ll=Math.hypot(lx,ly)||1,bend=Math.acos(clamp((ux*lx+uy*ly)/ll,-1,1)),weight=smoothUnit((bend-.18)/1),half=+upper.getAttribute('stroke-width')/2;viewMatrix(fold.node,new DOMMatrix([uy,-ux,ux,uy,x,y]));sa(fold.node,{d:'M'+(-half*.55)+' -7Q0 -3 '+(half*.55)+' -7M'+(-half*.32)+' -3Q0 -1 '+(half*.26)+' -3',opacity:weight*(LITE?.18:.42),'data-knee-bend':bend.toFixed(4)});if(upper.nextSibling!==fold.node)upper.parentNode.insertBefore(fold.node,upper.nextSibling)})}
 /* Cuffs reuse the rendered sleeve endpoints, including projected turns and social layers. */
-function setupSleeveDetails(R,c){var a=c.acc||[],long=a.some(function(v){return /^(jaket|gamis|kemeja|hoodie|hijab)$/.test(v)}),color=a.indexOf('jaket')>=0?(c.jaket||'#46526b'):c.baju,keys=R.F?(long?['f1','f2']:['u1','u2']):(long?['fa','bfa']:['u','bu']);R.sleeveCuffs=keys.map(function(key){var arm=R[key],g=mk('g',{'data-character-part':'sleeve-cuff','data-sleeve-for':key,'data-sleeve-length':long?'long':'short'},R.g);R.g.insertBefore(g,arm.nextSibling);var edge=mk('line',{stroke:sh(color,-.22),'stroke-width':1.7,'stroke-linecap':'round'},g),light=mk('line',{stroke:sh(color,.22),'stroke-width':.8,'stroke-linecap':'round'},g);return {node:g,arm:arm,key:key,edge:edge,light:light}})}
-function renderSleeveDetails(R){(R.sleeveCuffs||[]).forEach(function(cuff){var arm=cuff.arm,x=+arm.getAttribute('x1'),y=+arm.getAttribute('y1'),dx=+arm.getAttribute('x2')-x,dy=+arm.getAttribute('y2')-y,len=Math.hypot(dx,dy);if(len<.01){cuff.node.setAttribute('opacity',0);return}dx/=len;dy/=len;var width=+arm.getAttribute('stroke-width'),px=x+dx*(len-width*.22),py=y+dy*(len-width*.22),h=width*.42;LN(cuff.edge,[px-dy*h,py+dx*h],[px+dy*h,py-dx*h]);LN(cuff.light,[px-dx*2.2-dy*h*.82,py-dy*2.2+dx*h*.82],[px-dx*2.2+dy*h*.82,py-dy*2.2-dx*h*.82]);sa(cuff.node,{opacity:1,transform:arm.getAttribute('transform')||'translate(0 0)'});if(arm.nextSibling!==cuff.node)arm.parentNode.insertBefore(cuff.node,arm.nextSibling)})}
+function setupSleeveDetails(R,c){
+ var accessories=c.acc||[],garment=accessories.find(function(v){return /^(jaket|gamis|kemeja|hoodie|hijab)$/.test(v)});
+ var keys=R.F?(garment?['f1','f2']:['u1','u2']):(garment?['fa','bfa']:['u','bu']);
+ var hands=R.F?[R.h1,R.h2]:[R.h,R.bh];
+ R.sleeveCuffs=keys.map(function(key,i){
+  var arm=R[key],g=mk('g',{'data-character-part':'sleeve-cuff','data-sleeve-for':key,'data-sleeve-length':garment?'long':'short'},R.g);
+  R.g.insertBefore(g,arm.nextSibling);
+  var band=garment?mk('path',{'data-cuff-band':'',stroke:'none'},g):null;
+  var edge=mk('path',{'data-cuff-edge':'',fill:'none','stroke-linecap':'round'},g);
+  var light=mk('path',{fill:'none','stroke-width':.66,'stroke-linecap':'round'},g);
+  var button=garment==='kemeja'?mk('circle',{'data-cuff-button':'',r:.72},g):null;
+  return {node:g,arm:arm,hand:hands[i],side:i,key:key,band:band,edge:edge,light:light,button:button};
+ });
+}
+function renderSleeveDetails(R,finish){
+ (R.sleeveCuffs||[]).forEach(function(cuff){
+  var arm=cuff.arm,x=+arm.getAttribute('x1'),y=+arm.getAttribute('y1'),dx=+arm.getAttribute('x2')-x,dy=+arm.getAttribute('y2')-y;
+  var len=Math.hypot(dx,dy),width=+arm.getAttribute('stroke-width'),long=!!cuff.band;
+  if(len<.01||width<.01){sa(cuff.node,{opacity:0});return}
+  var axis=new DOMMatrix([dy/len,-dx/len,dx/len,dy/len,x,y]),source=arm.transform.baseVal.consolidate();
+  if(source)axis=source.matrix.multiply(axis);
+  var hand=long&&cuff.hand.transform.baseVal.consolidate();
+  var roll=0;
+  if(hand){
+   var relative=axis.inverse().multiply(hand.matrix);
+   roll=relative.c/(Math.hypot(relative.c,relative.d)||1);
+  }
+  var offset=Math.min(len*.35,width*(long?.2:.26)),h=width*(long?.327:.365),curve=width*(long?.12:.052);
+  var color=arm.getAttribute('stroke');
+  if(finish&&R.armDepth&&cuff.side!==R.nearArm)color=viewColor(color,'#24202e',R.armDepth*(R.F?.15:.05));
+  viewMatrix(cuff.node,axis.translate(0,len-offset).rotate(roll*9));
+  sa(cuff.node,{opacity:1,'data-cuff-roll':roll.toFixed(4)});
+  var edge='M'+(-h)+' 0Q0 '+curve+' '+h+' 0';
+  sa(cuff.edge,{d:edge,stroke:viewColor(color,'#1b1b2a',long?.38:.32),'stroke-width':long?.97:1.12});
+  sa(cuff.light,{d:'M'+(-h*.83)+' -2.4Q0 '+(curve*.65-2.4)+' '+(h*.83)+' -2.4',stroke:viewColor(color,'#fff1d9',.29)});
+  if(long)sa(cuff.band,{d:edge+'L'+(h*.92)+' -3.2Q0 '+(curve*.66-3.2)+' '+(-h*.92)+' -3.2Z',fill:viewColor(color,'#353145',.16)});
+  if(cuff.button)sa(cuff.button,{cx:h*(.44+.28*roll),cy:-1.45,fill:viewColor(color,'#fff1d9',.72),opacity:LITE?0:.84});
+  if(arm.nextSibling!==cuff.node)arm.parentNode.insertBefore(cuff.node,arm.nextSibling);
+ });
+}
 function sleeveCuff(R,key){var c=(R.sleeveCuffs||[]).find(function(c){return c.key===key});return c?c.node:null}
 function renderShoeDetails(R){if(!R.shoeDetails)return;(R.F?[R.s1,R.s2]:[R.f,R.bf]).forEach(function(n,i){var e=R.F,cx=e?+n.getAttribute('cx'):(+n.getAttribute('x1')+ +n.getAttribute('x2'))/2,cy=e?+n.getAttribute('cy'):(+n.getAttribute('y1')+ +n.getAttribute('y2'))/2,half=e?+n.getAttribute('rx')*.78:Math.hypot(+n.getAttribute('x2')- +n.getAttribute('x1'),+n.getAttribute('y2')- +n.getAttribute('y1'))/2,r=e?+n.getAttribute('ry'):+n.getAttribute('stroke-width')/2,axis=e?0:Math.atan2(+n.getAttribute('y2')- +n.getAttribute('y1'),+n.getAttribute('x2')- +n.getAttribute('x1'))*180/Math.PI,h=half+(e?0:r*.25),d='M'+(-h)+' '+(r*.4)+'Q0 '+(r*.63)+' '+h+' '+(r*.4);if(R.shoeStyle==='casual')d+='M-3 -2H2M-3 .4H2M'+(h*.64)+' '+(-r*.35)+'Q'+(h*.4)+' 0 '+(h*.64)+' '+(r*.27);else if(R.shoeStyle==='formal')d+='M'+(-h*.44)+' '+(-r*.4)+'Q0 '+(r*.2)+' '+(h*.44)+' '+(-r*.4);else d+='M'+(-h*.65)+' '+(-r*.38)+'Q0 '+(-r*.72)+' '+(h*.65)+' '+(-r*.38);var m=n.transform.baseVal.consolidate(),matrix=(m?m.matrix:new DOMMatrix()).translate(cx,cy).rotate(axis);viewMatrix(R.soleParts[i],matrix);sa(R.soleParts[i],{d:d,'data-shoe-detail':R.shoeStyle});if(n.nextSibling!==R.soleParts[i])n.parentNode.insertBefore(R.soleParts[i],n.nextSibling)})}
 
@@ -16646,10 +16684,11 @@ function finishArmVolume(R,state,zoom){
   sa(part.outline,{d:d,'stroke-width':2*CHARACTER_INK*(1-.1*detail)});
   if(!LITE)lightGradient(part.gradient,viewWorld(R).multiply(m),0,len*.5,Math.max(half*2,len*.55),color);
   sa(part.shape,{d:d,fill:LITE?color:'url(#'+part.gradient.id+')'});
-  var crease='M'+(inside-half*.39)+' '+(half*.25)+'Q'+inside+' '+(half*.56)+' '+(inside+half*.39)+' '+(half*.23);
-  if(long)crease+='M'+(inside-half*.23)+' '+(half*.59)+'Q'+inside+' '+(half*.83)+' '+(inside+half*.23)+' '+(half*.57);
-  sa(part.crease,{d:crease,stroke:viewColor(color,'#302537',long?.46:.57),opacity:part.fore&&!LITE?fold*(.1+.3*detail):0,
-   'stroke-width':long?.82:.72,'data-elbow-bend':bend.toFixed(4)});
+  var foldWidth=half*(.26+.18*fold),foldY=half*(.33+.16*fold);
+  var crease='M'+(inside-foldWidth)+' '+(foldY-half*.14)+'Q'+inside+' '+(foldY+half*fold*.29)+' '+(inside+foldWidth)+' '+(foldY-half*.17);
+  if(long)crease+='M'+(inside-foldWidth*.69)+' '+(foldY+half*.18)+'Q'+inside+' '+(foldY+half*.52)+' '+(inside+foldWidth*.58)+' '+(foldY+half*.19);
+  sa(part.crease,{d:crease,stroke:viewColor(color,'#302537',long?.5:.48),opacity:part.fore&&!LITE?fold*(long?(.17+.34*detail):(.07+.17*detail)):0,
+   'stroke-width':long?.82:.7,'data-elbow-bend':bend.toFixed(4)});
   arm.style.strokeOpacity='0';
   if(arm.tw)arm.tw.style.strokeOpacity='0';
   if(arm.previousSibling!==part.node)arm.parentNode.insertBefore(part.node,arm);
@@ -16758,7 +16797,7 @@ function finishTieDrape(R,force){
 }
 function finishActorVisuals(q,R,sc,t,state,zoom,headMotion,A){
  var art=STAGE_ART[sc.bg],stageCast=actorHasStageShadow(q,art);
- [R,RC[q.id+'V'],RC[q.id+'T'],RC[q.id+'VF']].forEach(function(r){if(!r||r.g.style.display==='none')return;renderTabletopGrip(q,r,t);finishWardrobeLighting(r);var st=r.renderState||state,readable=subjectFill(A,st.scale,zoom,viewWorld(r,r.hg));resetGroundReachArt(r);finishSmallDetails(r,st,zoom);finishSkinVolume(r,readable);finishNeckVolume(r,readable);if(r.hairFringe||r.rp||r.pt||r.hj||r.sct)renderHeadFollowThrough(r,headFeatures(r.headFacing.yaw),headMotion);finishTieDrape(r,headMotion.tie);finishHeadMaterials(r,st,zoom);finishSipElbow(q,r,t);finishFaceGesture(q,r,t);finishReadableHands(r,A,st,zoom,true,t);frontFaceLayers(r);frontCarryLayers(r);finishArmVolume(r,st,zoom);finishGroundReachHand(r);finishCarrySupportGrip(r);finishGripContact(r);finishFootwear(r,st,zoom);finishCharacterInk(r,st,zoom);if(r.sd)sa(r.sd,{fill:'url(#contact-soft)','fill-opacity':.78*(1-(r.supportWeight||0))});
+ [R,RC[q.id+'V'],RC[q.id+'T'],RC[q.id+'VF']].forEach(function(r){if(!r||r.g.style.display==='none')return;renderTabletopGrip(q,r,t);finishWardrobeLighting(r);var st=r.renderState||state,readable=subjectFill(A,st.scale,zoom,viewWorld(r,r.hg));resetGroundReachArt(r);finishSmallDetails(r,st,zoom);finishSkinVolume(r,readable);finishNeckVolume(r,readable);if(r.hairFringe||r.rp||r.pt||r.hj||r.sct)renderHeadFollowThrough(r,headFeatures(r.headFacing.yaw),headMotion);finishTieDrape(r,headMotion.tie);finishHeadMaterials(r,st,zoom);finishSipElbow(q,r,t);finishFaceGesture(q,r,t);finishReadableHands(r,A,st,zoom,true,t);frontFaceLayers(r);frontCarryLayers(r);finishArmVolume(r,st,zoom);renderSleeveDetails(r,true);finishGroundReachHand(r);finishCarrySupportGrip(r);finishGripContact(r);finishFootwear(r,st,zoom);finishCharacterInk(r,st,zoom);if(r.sd)sa(r.sd,{fill:'url(#contact-soft)','fill-opacity':.78*(1-(r.supportWeight||0))});
   if(r.sd&&stageCast)r.sd.setAttribute('fill-opacity',0);
   if(!r.contactShadows){r.contactShadows=mk('g',{'data-character-part':'foot-contact-shadows'},r.g);r.g.insertBefore(r.contactShadows,r.sd?r.sd.nextSibling:r.g.firstChild);r.footContacts=[0,1].map(function(){return mk('ellipse',{fill:'url(#contact-soft)',rx:13,ry:2.4},r.contactShadows)})}
   var matrix=r.g.transform.baseVal.consolidate();if(!matrix)return;matrix=matrix.matrix;var hidden=isFloorAction(q)||q.m==='tidur'||Math.abs(matrix.b)+Math.abs(matrix.c)>.001||Math.abs(matrix.d)<.01;r.contactShadows.style.display=hidden?'none':'';if(hidden)return;
@@ -17908,7 +17947,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:466,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:469,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  sleeveMotion:{version:490,automatic:true,rules:['Manset lengan panjang mengikuti arah telapak dan pergelangan yang tampil. Tekukan siku memperdalam lipatan kain, lalu lipatan melunak saat lengan lurus.']},
   armDepth:{version:487,automatic:true,rules:['Saat membawa atau menyangga benda dengan dua tangan, lengan depan menutup lengan belakang di area silang. Warna dan bayangan ringan membantu membedakan keduanya. Berlaku juga pada tampak tiga perempat.']},
   armSilhouette:{version:484,automatic:true,rules:['Siluet bahu lebih bulat. Bentuk lengan menyempit menuju pergelangan dan mengikuti siku saat menekuk. Kontak tangan dengan objek tetap mengikuti pose gerak.']},
   heldHandFraming:{version:481,automatic:true,rules:['Kamera yang menyorot HP atau buku yang dipegang memberi ruang untuk perangkat dan kedua tangan yang tampak. Shot sutradara menyertakan ruang genggaman saat memuat tokoh dan benda. Untuk menunjukkan sentuhan, pilih dekati_objek atau fokus_objek dan sebut pemiliknya, misalnya D.hp_besar.']},
