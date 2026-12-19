@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V484</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V487</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -16557,7 +16557,46 @@ function finishHeadMaterials(R,state,zoom){if(!R.K||!R.hg)return;if(!R.headMater
   sa(R.hairTexture,{stroke:viewColor(color,tint,.51),opacity:.19+.46*detail});
  }
 }
-function frontCarryLayers(R){if(!R.F)return;var state=R.renderState,active=!!(state&&(state.carrySupport||state.heldPlan&&state.heldPlan.two));R.frontCarryLayers=active;var ref=active?R.u1:R.to;[R.u2,R.f2,R.h2].forEach(function(arm){var part=(R.armFinish||[]).find(function(p){return p.arm===arm}),cuff=(R.sleeveCuffs||[]).find(function(c){return c.arm===arm});if(part)R.g.insertBefore(part.node,ref);R.g.insertBefore(arm,ref);if(cuff)R.g.insertBefore(cuff.node,ref)})}
+function frontCarryLayers(R){
+ var state=R.renderState,plan=state&&state.heldPlan;
+ var active=!!(state&&(state.carrySupport||plan&&plan.two)&&!R.socialArms&&!R.faceGestureLayers);
+ R.frontCarryLayers=!!R.F&&active;
+ var view=R.angleView,side=R.motion&&R.motion.handDir<0?-1:1;
+ var tilt=view?view.twist*view.mix*side:0;
+ // The native side rig is already stacked back-to-front.
+ R.nearArm=R.frontCarryLayers&&tilt<-.18?1:0;
+ R.armDepth=active?(R.F?.32+.68*smoothUnit(Math.abs(tilt)/.55):1):0;
+ if(!R.F||R.faceGestureLayers||R.socialArms)return;
+ function insertArm(index,ref){
+  var arms=index?[R.u2,R.f2,R.h2]:[R.u1,R.f1,R.h1];
+  arms.forEach(function(arm){
+   var part=(R.armFinish||[]).find(function(p){return p.arm===arm});
+   if(part)R.g.insertBefore(part.node,ref);
+   R.g.insertBefore(arm,ref);
+   var key=part?part.key:arm===R.u1?'u1':arm===R.u2?'u2':arm===R.f1?'f1':arm===R.f2?'f2':'';
+   var cuff=sleeveCuff(R,key);
+   if(cuff)R.g.insertBefore(cuff,ref);
+  });
+ }
+ if(active){insertArm(1-R.nearArm,R.hg);insertArm(R.nearArm,R.hg)}
+ else insertArm(1,R.to);
+}
+function paintArmOverlap(R){
+ if(!R.K||!R.armFinish)return;
+ var close=R.armFinish[2+R.nearArm],far=R.armFinish[3-R.nearArm];
+ R.armFinish.forEach(function(part){if(part.contact)part.contact.style.display='none'});
+ if(!R.armDepth||LITE||close.node.style.display||far.node.style.display)return;
+ // Measure the crossing on the finished projection, so mirror and pan use the same contact.
+ var a=far.axis.inverse().multiply(close.axis),x=a.e,y=a.f,dx=a.c*close.length,dy=a.d*close.length;
+ var u=Math.abs(dx)>.01?clamp(-x/dx,.12,.88):.5;
+ var at=clamp(y+dy*u,far.half*.5,Math.max(far.half*.5,far.length-far.half*.7));
+ var gap=Math.hypot(x+dx*u,y+dy*u-at);
+ var cover=1-smoothUnit((gap-far.half*.42)/Math.max(1,far.half+close.half*.65));
+ if(cover<.01)return;
+ if(!far.contact)far.contact=mk('ellipse',{'data-arm-overlap':'',fill:'url(#contact-soft)'},far.node);
+ far.contact.style.display='';
+ sa(far.contact,{cx:0,cy:at,rx:far.half*.54,ry:close.half*.79,opacity:cover*(.095+.11*R.armDepth)});
+}
 function armContour(half,length,fore,longSleeve,bend){
  var start=half*(fore?1-.11*bend:1.015),middle=half*(fore?.86:.96);
  var end=half*(fore?(longSleeve?.67:.57):.83);
@@ -16577,7 +16616,7 @@ function finishArmVolume(R,state,zoom){
    var crease=mk('path',{'data-elbow-crease':key,fill:'none','stroke-width':.8,'stroke-linecap':'round'},node);
    var outline=mk('path',{'data-arm-outline':key,fill:'#101018',stroke:'#101018','stroke-linejoin':'round'},R.og);
    if(arm.tw)R.og.insertBefore(outline,arm.tw.nextSibling);
-   return {node:node,outline:outline,arm:arm,key:key,fore:i>1,upper:R[keys[i%2]],shape:shape,crease:crease,gradient:finishGradient(R,'arm-'+key)};
+   return {node:node,outline:outline,arm:arm,key:key,side:i%2,fore:i>1,upper:R[keys[i%2]],shape:shape,crease:crease,gradient:finishGradient(R,'arm-'+key)};
   });
  }
  var active=!R.socialArms,detail=smoothUnit((24*R.hsc*state.scale*zoom-14)/14);
@@ -16598,6 +16637,10 @@ function finishArmVolume(R,state,zoom){
    bend=Math.acos(clamp((ux*dx+uy*dy)/length,-1,1));
    inside=clamp((uy*dx-ux*dy)/length*1.5,-1,1)*half*.34;
   }
+  var far=R.armDepth>0&&part.side!==R.nearArm;
+  if(far)color=viewColor(color,'#24202e',R.armDepth*(R.F?.15:.05));
+  sa(part.node,{'data-arm-depth':R.armDepth?(far?'back':'front'):'neutral'});
+  part.axis=m;part.length=len;part.half=half;
   var fold=smoothUnit((bend-.36)/1.1),d=armContour(half,len,part.fore,long,fold);
   viewMatrix(part.node,m);viewMatrix(part.outline,m);
   sa(part.outline,{d:d,'stroke-width':2*CHARACTER_INK*(1-.1*detail)});
@@ -16613,6 +16656,7 @@ function finishArmVolume(R,state,zoom){
   if(R.faceGestureLayers&&part.fore||R.frontCarryLayers||R.sipArmProjectionWeight>0&&(part.key===(R.F?'u1':'u')||part.key===(R.F?'f1':'fa')))R.g.insertBefore(part.outline,part.node);
   else if(part.outline.parentNode!==R.og)R.og.insertBefore(part.outline,arm.tw?arm.tw.nextSibling:null);
  });
+ paintArmOverlap(R);
 }
 /* Shoe paint follows the projected foot, never the unprojected pose clock. */
 function resetFootwear(R){(R.footwear||[]).forEach(function(p){p.foot.style.opacity='';if(p.foot.tw)p.foot.tw.style.opacity='';p.node.style.display=p.outline.style.display='none'})}
@@ -16714,7 +16758,7 @@ function finishTieDrape(R,force){
 }
 function finishActorVisuals(q,R,sc,t,state,zoom,headMotion,A){
  var art=STAGE_ART[sc.bg],stageCast=actorHasStageShadow(q,art);
- [R,RC[q.id+'V'],RC[q.id+'T'],RC[q.id+'VF']].forEach(function(r){if(!r||r.g.style.display==='none')return;renderTabletopGrip(q,r,t);finishWardrobeLighting(r);var st=r.renderState||state,readable=subjectFill(A,st.scale,zoom,viewWorld(r,r.hg));resetGroundReachArt(r);finishSmallDetails(r,st,zoom);finishSkinVolume(r,readable);finishNeckVolume(r,readable);if(r.hairFringe||r.rp||r.pt||r.hj||r.sct)renderHeadFollowThrough(r,headFeatures(r.headFacing.yaw),headMotion);finishTieDrape(r,headMotion.tie);finishHeadMaterials(r,st,zoom);finishSipElbow(q,r,t);finishFaceGesture(q,r,t);finishReadableHands(r,A,st,zoom,true,t);frontCarryLayers(r);frontFaceLayers(r);finishArmVolume(r,st,zoom);finishGroundReachHand(r);finishCarrySupportGrip(r);finishGripContact(r);finishFootwear(r,st,zoom);finishCharacterInk(r,st,zoom);if(r.sd)sa(r.sd,{fill:'url(#contact-soft)','fill-opacity':.78*(1-(r.supportWeight||0))});
+ [R,RC[q.id+'V'],RC[q.id+'T'],RC[q.id+'VF']].forEach(function(r){if(!r||r.g.style.display==='none')return;renderTabletopGrip(q,r,t);finishWardrobeLighting(r);var st=r.renderState||state,readable=subjectFill(A,st.scale,zoom,viewWorld(r,r.hg));resetGroundReachArt(r);finishSmallDetails(r,st,zoom);finishSkinVolume(r,readable);finishNeckVolume(r,readable);if(r.hairFringe||r.rp||r.pt||r.hj||r.sct)renderHeadFollowThrough(r,headFeatures(r.headFacing.yaw),headMotion);finishTieDrape(r,headMotion.tie);finishHeadMaterials(r,st,zoom);finishSipElbow(q,r,t);finishFaceGesture(q,r,t);finishReadableHands(r,A,st,zoom,true,t);frontFaceLayers(r);frontCarryLayers(r);finishArmVolume(r,st,zoom);finishGroundReachHand(r);finishCarrySupportGrip(r);finishGripContact(r);finishFootwear(r,st,zoom);finishCharacterInk(r,st,zoom);if(r.sd)sa(r.sd,{fill:'url(#contact-soft)','fill-opacity':.78*(1-(r.supportWeight||0))});
   if(r.sd&&stageCast)r.sd.setAttribute('fill-opacity',0);
   if(!r.contactShadows){r.contactShadows=mk('g',{'data-character-part':'foot-contact-shadows'},r.g);r.g.insertBefore(r.contactShadows,r.sd?r.sd.nextSibling:r.g.firstChild);r.footContacts=[0,1].map(function(){return mk('ellipse',{fill:'url(#contact-soft)',rx:13,ry:2.4},r.contactShadows)})}
   var matrix=r.g.transform.baseVal.consolidate();if(!matrix)return;matrix=matrix.matrix;var hidden=isFloorAction(q)||q.m==='tidur'||Math.abs(matrix.b)+Math.abs(matrix.c)>.001||Math.abs(matrix.d)<.01;r.contactShadows.style.display=hidden?'none':'';if(hidden)return;
@@ -17864,7 +17908,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:463,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:466,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  armDepth:{version:487,automatic:true,rules:['Saat membawa atau menyangga benda dengan dua tangan, lengan depan menutup lengan belakang di area silang. Warna dan bayangan ringan membantu membedakan keduanya. Berlaku juga pada tampak tiga perempat.']},
   armSilhouette:{version:484,automatic:true,rules:['Siluet bahu lebih bulat. Bentuk lengan menyempit menuju pergelangan dan mengikuti siku saat menekuk. Kontak tangan dengan objek tetap mengikuti pose gerak.']},
   heldHandFraming:{version:481,automatic:true,rules:['Kamera yang menyorot HP atau buku yang dipegang memberi ruang untuk perangkat dan kedua tangan yang tampak. Shot sutradara menyertakan ruang genggaman saat memuat tokoh dan benda. Untuk menunjukkan sentuhan, pilih dekati_objek atau fokus_objek dan sebut pemiliknya, misalnya D.hp_besar.']},
   heldHandContact:{version:478,automatic:true,rules:['Jari penopang mengikuti tepi HP yang tergambar. Jempol yang bekerja menyentuh area layar ketika sisi layarnya terlihat. Saat buku dibalik, jempol pembalik mengikuti tepi halaman.']},

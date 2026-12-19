@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V485–V487 — Kedalaman lengan saat bersilangan
+
+- Urutkan lengan pada pose dua tangan dari belakang ke depan dan sesuaikan sisi yang dekat pada sudut tiga perempat.
+- Letakkan bayangan lembut di lengan belakang pada pertemuan lengan yang terlihat.
+
 ## V482–V484 — Siluet bahu, siku, dan pergelangan
 
 - Bulatkan pangkal bahu dan rampingkan ujung lengan. Sesuaikan sambungan siku dari sudut tekukan dan gambar pergelangan di titik genggam yang sama.
