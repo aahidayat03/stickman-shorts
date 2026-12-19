@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V460</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V463</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4781,6 +4781,7 @@ var TABLE_CAST_TOPS={
  meja_lipat:[85,16,true,'#aa886b']
 };
 var TABLE_ITEM_POSTURE={hp_besar:'layar',buku_terbuka:'halaman',kopi_besar:'tegak',es_teh:'tegak'};
+var TABLE_REST_LANES={layar:.85,halaman:.70,tegak:.57};
 function tableTopOutline(table){
  var top=TABLE_CAST_TOPS[table.id],y=table.profile.surfaceY,w=top[0],d=top[1];
  if(!top[2])return 'M'+(-w)+' '+y+'a'+w+' '+d+' 0 1 0 '+(2*w)+' 0a'+w+' '+d+' 0 1 0 '+(-2*w)+' 0Z';
@@ -4790,17 +4791,32 @@ function assignTablePostures(items){
  var tables=new Map(items.filter(function(a){return TABLE_CAST_TOPS[a.id]}).map(function(a){return [a.key,a]}));
  items.forEach(function(a){
   var table=tables.get(a.mountKey),kind=TABLE_ITEM_POSTURE[a.id];
-  if(table&&kind&&a.source==='object')a.tableRest={table:table,kind:kind};
+  if(!table||!kind||a.source!=='object')return;
+  a.tableRest={table:table,kind:kind,lane:TABLE_REST_LANES[kind]};
+  if(kind!=='tegak'&&TABLE_CAST_TOPS[table.id][2])table.restDeck=true;
  });
+}
+function tabletopBand(a){
+ var rest=a.tableRest,table=rest.table,top=TABLE_CAST_TOPS[table.id],surface=placementSurfaceSpan(table).y;
+ var depth=top[1]*Math.abs(table.sy),rim=2*Math.abs(table.sy),round=!top[2];
+ if(round){
+  var b=placementFootprint(a),edge=Math.max(Math.abs(b.left-table.x),Math.abs(b.right-table.x));
+  var ratio=clamp(edge/(top[0]*Math.abs(table.sx)),0,.96);
+  depth*=Math.sqrt(1-ratio*ratio);
+ }
+ return {back:surface-depth,front:surface+(round?depth:rim)};
 }
 function assetRestMatrix(a){
  var sx=a.sx*(a.flipX||1),sy=a.sy,b=a.bounds,rest=a.tableRest;
- if(!rest||rest.kind==='tegak')return {a:sx,b:0,c:0,d:sy,e:a.x,f:a.y};
- var table=rest.table,top=TABLE_CAST_TOPS[table.id],surface=placementSurfaceSpan(table).y;
- var depth=top[1]*Math.abs(table.sy),bottom=b.y+b.height;
- var dy=Math.min(sy*(rest.kind==='layar'?.41:.29),depth*.76/Math.max(1,b.height));
+ if(!rest)return {a:sx,b:0,c:0,d:sy,e:a.x,f:a.y};
+ var band=tabletopBand(a),base=mixNumber(band.back,band.front,rest.lane),bottom=b.y+b.height;
+ if(rest.kind==='tegak'){
+  if(TABLE_CAST_TOPS[rest.table.id][2]&&!rest.table.restDeck)base=placementSurfaceSpan(rest.table).y;
+  return {a:sx,b:0,c:0,d:sy,e:a.x,f:base-sy*bottom};
+ }
+ var dy=Math.max(.001,Math.min(sy*(rest.kind==='layar'?.44:.33),(base-band.back-1)/Math.max(1,b.height)));
  var skew=Math.min(1.7,dy*b.height*.16)/Math.max(1,b.height)*(sx<0?-1:1);
- return {a:sx,b:0,c:skew,d:dy,e:a.x-skew*bottom,f:surface+depth*.06-dy*bottom};
+ return {a:sx,b:0,c:skew,d:dy,e:a.x-skew*bottom,f:base-dy*bottom};
 }
 function restAssetPoint(a,point){return heldPoint(assetRestMatrix(a),point)}
 function placementSetObject(sc,a){if(a.source!=='object')return;var o=sc.ob[a.objectIndex];o.mountX=a.x;if(a.grounded)delete o.mountY;else o.mountY=a.y;a.placementManaged=true;}
@@ -10147,7 +10163,7 @@ function renderPaperContact(a,node,time){
 /* Place the tabletop shadow under the base while the asset is supported. */
 function renderTableContact(a,node,q,u){
  var shadow=node.tableContact;
- if(!a.mountKey||a.grounded||LITE||q&&tableItemAction(q)){if(shadow)shadow.setAttribute('opacity',0);return}
+ if(!a.mountKey||a.grounded||a.tableRest||LITE||q&&tableItemAction(q)){if(shadow)shadow.setAttribute('opacity',0);return}
  var b=a.bounds,width=b.width*Math.abs(a.sx),height=b.height*Math.abs(a.sy);
  if(width>128||height>110)return;
  if(!shadow||!node.contains(shadow)){
@@ -13579,6 +13595,7 @@ function contactLayer(entries,key,depth,attrs){
 function assetDrawDepth(sc,a,t){
  if(!a)return 0;
  var z=a.depth||0,q=sc.assetActions.find(function(p){return p.stage.assetTarget===a});
+ if(a.tableRest)return tableCastDepth(sc,a)+.015+.07*a.tableRest.lane;
  if(!q||!/^(mengambil|meletakkan)$/.test(q.m))return z;
  if(tableItemAction(q))return z;
  var u=activityTime(q,t),attached=q.m==='mengambil'?ex(u-.32,.16):1-ex(u-.68,.04);
@@ -13586,21 +13603,24 @@ function assetDrawDepth(sc,a,t){
 }
 function renderMountedContacts(sc,t,entries){
  if(LITE)return;
- sc.assetActions.forEach(function(q){
-  if(!tableItemAction(q))return;
-  var a=q.stage.assetTarget,b=a.bounds,width=b.width*Math.abs(a.sx),height=b.height*Math.abs(a.sy);
+ sc.assets.forEach(function(a,i){
+  var q=sc.assetActions.find(function(actor){return actor.stage.assetTarget===a&&tableItemAction(actor)});
+  if(!q&&(!a.tableRest||(sc.assetInitial[a.key]||{}).hidden))return;
+  var b=a.bounds,width=b.width*Math.abs(a.sx),height=b.height*Math.abs(a.sy);
   if(a.grounded||width>128||height>110)return;
-  var x0=b.x+b.width*.5,y0=b.y+b.height,cx=a.x+x0*a.sx*(a.flipX||1),cy=a.y+y0*a.sy;
-  var rig=RC[q.id+(q.v?'F':'')],lift=0,offset=0;
+  var rest=a.tableRest,flat=rest&&rest.kind!=='tegak',x0=b.x+b.width*.5,y0=b.y+b.height;
+  var anchor=restAssetPoint(a,[x0,y0]),cx=anchor.x,cy=anchor.y,lift=0,offset=0;
+  var planeHeight=flat?b.height*assetRestMatrix(a).d:0,rig=q&&RC[q.id+(q.v?'F':'')];
   if(rig&&heldAssetOpacity(q,t)){
    var base=viewPoint(viewWorld(rig,rig.pr),[x0,y0]);
    lift=Math.max(0,cy-base[1]);offset=Math.abs(base[0]-cx);
   }
   var distance=Math.hypot(lift/25,offset/34),weight=1-smoothUnit(distance);
   if(weight<=.001)return;
-  var solid=sc.solids.find(function(o){return o.assetKey===a.mountKey}),depth=Math.max((a.depth||0)-.003,solid?solid.z1+.006:-Infinity);
-  var group=contactLayer(entries,'mounted-contact-'+a.key,depth,{'pointer-events':'none'});
-  mk('ellipse',{'data-table-contact':a.key,cx:cx,cy:cy,rx:width*(.53+.14*(1-weight)),ry:2.2+1.3*(1-weight),fill:'url(#contact-soft)',stroke:'none',opacity:.72*weight},group);
+  var group=contactLayer(entries,'mounted-contact-'+a.key,tableCastDepth(sc,a)-.001,{'pointer-events':'none','data-table-lane':rest?rest.lane:''});
+  var paint=rest?clipTablePaint(group,rest.table,'table-contact-top-'+i):group;
+  mk('ellipse',{'data-table-contact':a.key,cx:cx,cy:cy-planeHeight*.39,rx:width*((flat?.65:.53)+.14*(1-weight)),
+   ry:2.2+planeHeight*.42+1.3*(1-weight),fill:'url(#contact-soft)',opacity:.72*weight},paint);
  });
 }
 function clipTablePaint(group,table,id){
@@ -13625,7 +13645,7 @@ function renderTableCasts(sc,t,entries){
   if(w>128||h>110)return;
   var node=assetNode(a),q=sc.assetActions.find(function(actor){return actor.stage.assetTarget===a});
   var center=b.x+b.width*.5,base=b.y+b.height;
-  var x=a.x+center*a.sx*(a.flipX||1),surface=a.y+base*a.sy,lift=0;
+  var rest=restAssetPoint(a,[center,base]),x=rest.x,surface=rest.y,lift=0;
   var opacity=node?Number(node.style.opacity||1):0;
   if(q&&tableItemAction(q)&&heldAssetOpacity(q,t)){
    var rig=RC[q.id+(q.v?'F':'')];
@@ -13880,17 +13900,10 @@ function renderSceneReflections(sc,t,camera){
  paintedFloor(sc,t,items,world,camera.z);
 }
 function renderTablePlanes(sc){
- var prepared=new Set();
- sc.assets.forEach(function(a){
-  if(!a.tableRest||a.tableRest.kind==='tegak')return;
-  var table=a.tableRest.table,top=TABLE_CAST_TOPS[table.id];
-  if(!top[2]||prepared.has(table.key))return;
-  prepared.add(table.key);table.restDeck=true;
- });
  sc.assets.forEach(function(table){
   if(!TABLE_CAST_TOPS[table.id])return;
   var node=assetNode(table);if(!node)return;
-  var deck=node.tableDeck,show=prepared.has(table.key);
+  var deck=node.tableDeck,show=table.restDeck;
   if(!show){if(deck)sa(deck,{display:'none'});return}
   if(!deck||!node.contains(deck)){
    deck=node.tableDeck=mk('path',{'data-table-plane':table.id,d:tableTopOutline(table),
@@ -17617,7 +17630,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:439,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:442,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  tabletopDepth:{version:463,automatic:true,rules:['HP, buku, dan cangkir menggunakan kedalaman yang berbeda di meja. Bayangan kontak mengikuti posisi barang dan dibatasi ke bidang meja.']},
   tabletopPosture:{version:460,automatic:true,rules:['HP besar dan buku terbuka yang ditempatkan pada meja yang didukung digambar rebah mengikuti bidang atas meja. Cangkir dan gelas tetap tegak.']},
   roomShotContinuity:{version:457,automatic:true,rules:['Pada shot lebar, sedang, dan dekat di ruangan yang sama, skala barang mengikuti penempatan dan warna subjek mengikuti cahaya ruang. Zoom mengubah keterlihatan detail dan komposisi. Pergantian kamera saja menjaga penerangan materi. Pada close-up objek dengan cut, karakter diam tanpa dialog dapat dikeluarkan dari gambar jika menutupi sebagian besar objek diam yang dipilih.']},
   closeupJoinery:{version:454,automatic:true,rules:['Bibir meja, sambungan dudukan kursi, bingkai HP dan tepi halaman buku tertentu punya bidang kedalaman dan garis sambungan. Sorotan mengikuti arah cahaya ruang dan garis halus dibaurkan menurut ukuran tampilnya.']},

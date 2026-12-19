@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V461–V463 — Kedalaman susunan di meja
+
+- Susun HP, buku, dan minuman pada kedalaman yang berbeda, dengan pijakan di dalam siluet bidang meja.
+- Gambar bayangan di permukaan meja dan urutkan benda berdasarkan posisinya dari tepi depan.
+
 ## V458–V460 — Pose benda di meja
 
 - Rebahkan HP dan buku terbuka pada permukaan meja yang didukung. Pertahankan cangkir dan gelas tegak.
