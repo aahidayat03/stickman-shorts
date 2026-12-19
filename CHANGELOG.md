@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V470–V472 — Proporsi tangan pada HP
+
+- Pendekkan telapak dan jari pada genggaman HP, lalu sesuaikan ukuran gambar tangan dengan lebar perangkat.
+- Tambahkan sambungan pergelangan yang menyatu dengan lengan.
+
 ## V467–V469 — Close-up permukaan yang sedang dipakai
 
 - Jaga judul, isi layar, dan halaman tetap terbaca pada sudut rebah. Haluskan pantulan dan teruskan isi layar setelah HP ditaruh.

@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V469</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V472</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -9829,9 +9829,13 @@ function pressWristTarget(q,state,point,length){var P=state.P,local=heldLocal(q,
 function pressTipPoint(q,state,length){var P=state.P,w=heldLocal(q,state,workingWristPoint(q,state)),back=workingBack(q),a=(q.v?(P.handDir<0?-1:1)*(back?-1:1)*(back?P.s2+P.e2:P.s1+P.e1):back?P.ub+P.fb:P.ua+P.fa)*Math.PI/180;return heldWorld(q,state,{x:w.x+Math.sin(a)*length,y:w.y+Math.cos(a)*length})}
 function relaxFreeHand(q,state,w){var P=state.P,height=(BG[q.stage.bg].g+state.groundDepth-state.y)/state.scale,brace=ex(50-height,20)*w;if(q.v){P.s2=mixNumber(P.s2,6,w);P.e2=mixNumber(P.e2,10,w)}else{P.ub=mixNumber(P.ub,-P.ph*.65,w);P.fb=mixNumber(P.fb,10,w)}if(brace>0){var side=q.v?(P.handDir<0?-1:1):state.dir;seatHand(q,state,{x:state.x+side*(q.v?-24:12)*state.scale,y:state.y+Math.min(q.v?-4:-10,height-24)*state.scale},true,brace);state.lowReachBrace=brace}}
 
-function gripPalmShape(){return '<path data-grip-palm="1" d="M-4 -5Q0-7 4-3L4 4Q0 8-4 5Q-6 1-4-5Z" stroke="none"/>'}
+function gripPalmShape(kind){
+ if(kind==='phone')return '<path data-grip-wrist="" d="M-3.2 -2.3Q-1 -3.2 1.8 -2L2 2.65Q-.6 4-3.2 2.4Z" stroke="none"/>'+
+  '<path data-grip-palm="1" d="M-2.9 -2.1Q-.25-4.1 2.8-2.5L3.25 2.35Q1.9 4.85-.7 4.95Q-2.7 4.6-3.25 2Z" stroke="none"/>';
+ return '<path data-grip-palm="1" d="M-4 -5Q0-7 4-3L4 4Q0 8-4 5Q-6 1-4-5Z" stroke="none"/>';
+}
 var GRIP_FORMS={
- phone:{rows:[.2,2.4,4.6],ends:[4.4,3.8,2.9],curve:[1.2,1.05,.7],width:1.55,thumb:[3.3,-3.1]},
+ phone:{rows:[.1,1.62,3.09],ends:[3.72,3.2,2.34],curve:[1.0,.75,.47],width:1.25,thumb:[2.84,-2.63]},
  book:{rows:[.5,2.6,4.6],ends:[5.3,4.6,3.1],curve:[-1.9,-1.65,-1.2],width:1.65,thumb:[2.8,-2.6]},
  glass:{rows:[-3.8,-1.45,.95,3.2],ends:[4.2,5,4.55,3.5],curve:[.9,1.4,1.35,1],width:1.65,thumb:[3.2,-3.7]},
  handle:{rows:[-1.9,.5,2.9],ends:[3.6,4,3.2],curve:[.55,.8,.7],width:1.65,thumb:[2.7,-3.2]}
@@ -9850,8 +9854,10 @@ function paintArticulatedGrip(node,kind,amount,press,swipe,lift){
  sa(node,{'data-grip-curl':curl});
 }
 function paintGripThumb(node,thumb,x,y,kind,press,lift,skin){
- sa(node.querySelector('[data-thumb-joint]'),{d:'M-.1 -2.2Q'+(x*.68)+' '+(y-2.05)+' '+x+' '+y,'stroke-width':2.95-press*.32,opacity:1-lift*.26});
- sa(thumb,{cx:x,cy:y,rx:1.28+press*.18,ry:1.86-press*.22,transform:'rotate('+(kind==='phone'?-24+press*18:kind==='book'?-31:-14)+' '+x+' '+y+')',
+ var phone=kind==='phone';
+ sa(node.querySelector('[data-thumb-joint]'),{d:'M-.1 '+(phone?-1.72:-2.2)+'Q'+(x*.68)+' '+(y-(phone?1.57:2.05))+' '+x+' '+y,
+  'stroke-width':(phone?2.25:2.95)-press*.32,opacity:1-lift*.26});
+ sa(thumb,{cx:x,cy:y,rx:(phone?1.08:1.28)+press*.18,ry:(phone?1.51:1.86)-press*.22,transform:'rotate('+(phone?-24+press*18:kind==='book'?-31:-14)+' '+x+' '+y+')',
   fill:viewColor(skin,'#f9e6d1',.13),stroke:viewColor(skin,'#4b2f26',.22),opacity:1-lift*.26});
 }
 function setGripShape(node,kind,amount,press,swipe,lift){
@@ -9861,7 +9867,28 @@ function setGripShape(node,kind,amount,press,swipe,lift){
  }
  paintArticulatedGrip(node,kind,amount===undefined?1:amount,press||0,swipe||0,lift||0);
 }
-function gripBacking(R,node,i){if(!R.palms)R.palms=[];var palm=R.palms[i];if(!palm){palm=R.palms[i]=mk('g',{'data-grip-backing':i});palm.innerHTML=gripPalmShape();R.g.insertBefore(palm,R.pr)}palm.style.display=node.style.display;palm.style.opacity=node.style.opacity;['transform','fill','stroke'].forEach(function(k){sa(palm,{[k]:node.getAttribute(k)})});return palm}
+function gripBacking(R,node,i){
+ if(!R.palms)R.palms=[];
+ var palm=R.palms[i];
+ if(!palm){palm=R.palms[i]=mk('g',{'data-grip-backing':i});R.g.insertBefore(palm,R.pr)}
+ var kind=node.gripKind==='phone'?'phone':'';
+ if(palm.gripKind!==kind){palm.innerHTML=gripPalmShape(kind);palm.gripKind=kind}
+ palm.style.display=node.style.display;palm.style.opacity=node.style.opacity;
+ ['transform','fill','stroke'].forEach(function(k){sa(palm,{[k]:node.getAttribute(k)})});
+ return palm;
+}
+function calibratePhoneGrip(R,grip,i,item){
+ if(grip.gripKind!=='phone')return;
+ var axes=viewWorld(R,grip),prop=viewWorld(R,R.pr),width=item.width*Math.hypot(prop.a,prop.b);
+ var original=Math.hypot(axes.a,axes.b);
+ if(original<.001)return;
+ var ratio=clamp(width*.34/(6.4*original),.51,.92);
+ var matrix=grip.transform.baseVal.consolidate().matrix;
+ viewMatrix(grip,new DOMMatrix([matrix.a*ratio,matrix.b*ratio,matrix.c*ratio,matrix.d*ratio,matrix.e,matrix.f]));
+ var palm=R.palms&&R.palms[i];
+ if(palm)sa(palm,{transform:grip.getAttribute('transform')});
+ sa(grip,{'data-grip-fit':ratio.toFixed(4)});
+}
 function placeGripWindow(shape,item,hand,prop){
  if(Math.abs(hand.a*hand.d-hand.b*hand.c)<.000001)return false;
  var m=hand.inverse().multiply(prop),pad=.9,x=item.x-pad,y=item.y-pad,w=item.width+2*pad,h=item.height+2*pad;
@@ -9876,6 +9903,7 @@ function finishGripContact(R){
  nodes.forEach(function(grip,i){
   var fingers=grip&&grip.querySelector('[data-grip-fingers]');
   if(!fingers)return;
+  grip.removeAttribute('data-grip-fit');
   fingers.removeAttribute('data-finger-occlusion');
   var contact=grip.querySelector('[data-grip-overlap]');
   if(contact)sa(contact,{display:'none'});
@@ -9884,6 +9912,7 @@ function finishGripContact(R){
    fingers.removeAttribute('clip-path');
    return;
   }
+  calibratePhoneGrip(R,grip,i,item);
   if(!R.gripWindows)R.gripWindows=[];
   var window=R.gripWindows[i];
   if(!window){
@@ -17733,7 +17762,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:448,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:451,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  phoneHandProportions:{version:472,automatic:true,rules:['Telapak, jari, dan pergelangan saat memegang HP memakai bentuk yang lebih ringkas. Ukuran genggaman mengikuti ukuran HP pada tangan karakter.']},
   tabletopCloseups:{version:469,automatic:true,rules:['Tebalkan judul dan garis penting pada HP atau buku yang terlihat miring. Pantulan layar lebih terkendali saat HP rebah. Bayangan sentuhan mengikuti jempol di dalam layar. Bayangan jari mengikuti halaman yang bergerak dan terpotong pada batas halaman. Isi layar HP diteruskan setelah diletakkan.']},
   tabletopPickupTilt:{version:466,automatic:true,rules:['Di meja yang didukung, sudut HP dan buku menyambung dari pose rebah ke genggaman. Saat diletakkan, benda dan titik genggam kembali mengikuti permukaan sebelum tangan melepas.']},
   tabletopDepth:{version:463,automatic:true,rules:['HP, buku, dan cangkir menggunakan kedalaman yang berbeda di meja. Bayangan kontak mengikuti posisi barang dan dibatasi ke bidang meja.']},
