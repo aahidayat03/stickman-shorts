@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V500–V502 — Kontur wajah dan kejernihan mata
+
+- Buat kontur wajah simetris di tampak depan supaya pipi dan rahang bergerak mulus ketika tokoh berubah arah.
+- Haluskan proyeksi mata dan hidung dari depan ke samping. Kecilkan pantulan kacamata di tepi atas lensa.
+
 ## V497–V499 — Ekspresi yang terbaca saat diam
 
 - Bedakan fokus, curiga, heran, kaget, dan lega lewat kelopak, alis, dan pipi.
