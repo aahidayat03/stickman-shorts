@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V496</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V499</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -3592,9 +3592,11 @@ sakit:{by:1,ba:-3,op:.6,sq:.3,w:4,c:-2.5,o:.2,sw:.6,tm:.3},
 pusing:{by:0,ba:-1,op:.7,sq:.3,w:4,c:-1,o:.2,wr:.3,sw:.3},
 nangis:{pu:1.2,te:1,by:1,ba:-5,op:.5,sq:.4,w:6,c:-4,o:.9,mg:1.2},menyipit:{sq:.7,ba:2},melirik_kiri:{lk:-1},melirik_kanan:{lk:1},berkaca:{te:1,op:.9,w:4,c:-1.5,ba:-2}};
 var FACE_MUSCLES={
- curiga:{cheek:.31,browArch:.25,browBias:1.4,smileLead:.07},
- lega:{cheek:.38,browArch:.77,browBias:.16,smileLead:.42},
- kaget:{cheek:-.22,browArch:2.4,browBias:.2},
+ serius:{cheek:.08,browArch:-.34,browBias:.07},
+ curiga:{cheek:.18,browArch:.39,browBias:1.52,smileLead:.1},
+ lega:{cheek:.57,browArch:.55,browBias:.09,smileLead:.51},
+ kaget:{cheek:-.25,browArch:2.55,browBias:.18},
+ heran:{cheek:-.11,browArch:1.24,browBias:.61},
  senang:{cheek:.86,browArch:1.05,browBias:.24,smileLead:1.18},
  tertawa:{cheek:1,browArch:.85,smileLead:.6},
  ragu:{cheek:.08,browArch:.35,browBias:.7},
@@ -15895,11 +15897,12 @@ function focusExchangeHead(q,P,t){if(q.stage.selfTransfer){var u=swapClock(q,t).
 
 /* These brief accents use the cue clock and leave mouth opening to dialogue and lip sync. */
 var FACE_ACCENTS={
- kaget:{eyes:.16,brows:-.7,mouth:-.18},takjub:{eyes:.12,brows:-.6,mouth:.26},
- heran:{eyes:.12,brows:-.65,asymmetry:-.5},bingung:{eyes:.04,brows:-.35,asymmetry:-.7},
- lega:{eyes:-.09,brows:.4,mouth:.42},senang:{eyes:-.055,brows:-.2,mouth:.38},
+ serius:{eyes:-.075,brows:.24,squint:.085},
+ kaget:{eyes:.18,brows:-.84,mouth:-.18,arch:.48},takjub:{eyes:.12,brows:-.6,mouth:.26},
+ heran:{eyes:.105,brows:-.72,asymmetry:-.52,arch:.38},bingung:{eyes:.04,brows:-.35,asymmetry:-.7},
+ lega:{eyes:-.09,brows:.35,mouth:.48,cheek:.26,release:true},senang:{eyes:-.055,brows:-.2,mouth:.38},
  cemas:{eyes:.075,brows:-.48,mouth:-.28},marah:{eyes:-.1,brows:.6,mouth:-.38},
- sedih:{eyes:-.05,brows:.32,mouth:-.28},curiga:{eyes:-.08,brows:.28,asymmetry:.52}
+ sedih:{eyes:-.05,brows:.32,mouth:-.28},curiga:{eyes:-.075,brows:.28,asymmetry:.55,squint:.11}
 };
 function faceAccentPulse(age,duration){
  var u=age/duration;
@@ -15907,13 +15910,17 @@ function faceAccentPulse(age,duration){
 }
 function expressionOnset(q,t,e){
  if(RM||q.m==='tidur')return e;
- visitExpressionEvents(q,t,.47,.22,function(event,age,weight){
+ visitExpressionEvents(q,t,.64,.25,function(event,age,weight){
   var accent=FACE_ACCENTS[event.name];if(!accent)return;
-  var power=event.power*weight,eyes=faceAccentPulse(age,.32)*power,
-   brows=faceAccentPulse(age-.035,.37)*power,mouth=faceAccentPulse(age-.07,.4)*power;
+  var power=event.power*weight,eyes=faceAccentPulse(age,.32)*power;
+  var brows=faceAccentPulse(age-.025,accent.release?.49:.37)*power;
+  var mouth=faceAccentPulse(age-(accent.release?.14:.07),accent.release?.48:.4)*power;
   e.op+=accent.eyes*eyes;
+  e.sq+=(accent.squint||0)*eyes;
   e.by+=accent.brows*brows;
+  e.browArch+=(accent.arch||0)*brows;
   e.bz+=(accent.asymmetry||0)*brows;
+  e.cheek+=(accent.cheek||0)*mouth;
   if(!q.inner)e.c+=(accent.mouth||0)*mouth;
  });
  return e;
@@ -18001,7 +18008,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:475,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:478,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  faceReactionDetail:{version:499,automatic:true,rules:['serius menyempitkan mata sedikit untuk fokus. curiga lebih asimetris, heran dan kaget membuka mata serta mengangkat alis, dan lega melunakkan kelopak lalu mengangkat pipi. Gunakan ~halus untuk reaksi kecil.']},
   heldTaskGaze:{version:496,automatic:true,rules:['Mata melihat HP terlebih dahulu sebelum kepala ikut menunduk. Saat menurunkan HP atau menoleh setelah melihat HP atau buku, gunakan ke_ID untuk menentukan lawan bicara. Mata berpindah lebih dahulu, lalu kepala mengikuti. Tatapan eksplisit melirik_kiri dan melirik_kanan tetap berlaku.']},
   armShotContinuity:{version:493,automatic:true,rules:['Peralihan tampak depan ke samping mencampur warna lengan secara bertahap. Pilihan kamera menjaga bentuk dan garis luar lengan, sedangkan visibilitas lipatan halus mengikuti jarak kamera.']},
   sleeveMotion:{version:490,automatic:true,rules:['Manset lengan panjang mengikuti arah telapak dan pergelangan yang tampil. Tekukan siku memperdalam lipatan kain, lalu lipatan melunak saat lengan lurus.']},

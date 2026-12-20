@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V497–V499 — Ekspresi yang terbaca saat diam
+
+- Bedakan fokus, curiga, heran, kaget, dan lega lewat kelopak, alis, dan pipi.
+- Buat alis, mata, dan senyum bergerak dengan waktu berbeda mengikuti cue ekspresi dan intensitasnya.
+
 ## V494–V496 — Tatapan dari benda ke lawan bicara
 
 - Haluskan arah mata ketika melihat HP. Saat HP diturunkan atau tokoh menoleh setelah membaca, mata pindah ke lawan bicara sebelum kepala menyusul.
