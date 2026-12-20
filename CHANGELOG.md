@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V494–V496 — Tatapan dari benda ke lawan bicara
+
+- Haluskan arah mata ketika melihat HP. Saat HP diturunkan atau tokoh menoleh setelah membaca, mata pindah ke lawan bicara sebelum kepala menyusul.
+- Pakai target ke_ID dan pertahankan arahan tatapan yang ditulis di naskah.
+
 ## V491–V493 — Kontinuitas lengan dan kain antarsudut
 
 - Campur warna lengan depan dan belakang selama peralihan sudut tokoh. Jaga sambungan bahu dan pergelangan saat benda berada di depan dada.
