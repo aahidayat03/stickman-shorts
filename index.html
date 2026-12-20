@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V529</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V532</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11923,10 +11923,16 @@ function storageCavity(layer,id,box){
  mk('rect',{x:x,y:y,width:w,height:h,rx:2,fill:cold?'#adc8ce':warm?'#534736':'#293c46',stroke:'#4e6069','stroke-width':2},cavity);
  mk('path',{d:'M'+x+' '+y+'H'+(x+w)+'L'+(x+w-8)+' '+(y+9)+'H'+(x+8)+'ZM'+x+' '+y+'L'+(x+8)+' '+(y+9)+'V'+(y+h-8)+'L'+x+' '+(y+h)+'Z',fill:cold?'#7796a5':'#172a32',opacity:.67},cavity);
  if(h<40)return cavity;
+ var edge=Math.min(7,w*.085),bottom=y+h;
+ var shell=mk('g',{'data-storage-shell':id},cavity);
+ mk('path',{d:'M'+(x+w)+' '+y+'L'+(x+w-edge)+' '+(y+9)+'V'+(bottom-8)+'L'+(x+w)+' '+bottom+'Z',fill:cold?'#76939d':warm?'#80664b':'#4c6470'},shell);
+ mk('path',{d:'M'+(x+edge)+' '+(bottom-8)+'H'+(x+w-edge)+'L'+(x+w)+' '+bottom+'H'+x+'Z',fill:cold?'#d4e4e5':warm?'#9a7b58':'#647a83'},shell);
+ mk('path',{d:'M'+(x+edge)+' '+(y+10)+'V'+(bottom-9)+'H'+(x+w-edge)+'V'+(y+10),fill:'none',stroke:cold?'#5e7884':'#263d48','stroke-width':1.3,opacity:.78},shell);
  var shelfRows=id==='loker'?[.51]:[.33,.67];
  shelfRows.concat([.98]).forEach(function(at,i){
   var level=y+h*at,g=mk('g',{'data-storage-shelf':i},cavity);
   mk('path',{d:'M'+(x+4)+' '+level+'H'+(x+w-4)+'L'+(x+w-10)+' '+(level-6)+'H'+(x+10)+'Z',fill:cold?'#e4f2f1':warm?'#a48663':'#869aa2'},g);
+  if(at<.95)mk('rect',{x:x+4,y:level,width:w-8,height:2.9,fill:cold?'#a2bdc6':warm?'#806749':'#4c626c','data-shelf-lip':''},g);
   var types=warm?['#ded1aa','#92a994','#bb956a']:cold?['#efe2be','#9bb8ad','#d5aa89']:['#8fa7a0','#ae8a65','#b9bbb4'];
   for(var j=0;j<3;j++){
    var width=w*(warm?.22:cold?.11:.13),height=h*(warm?.048:cold?.115:.105),left=x+w*(.15+j*.24)+(i%2)*2;
@@ -11962,8 +11968,11 @@ function mountStorageDrawer(node,a){
  var b=a.profile.box,x=b[0],y=b[1],w=b[2],h=b[3];
  var layer=mk('g',{'data-storage-layer':'drawer'},node);
  storageCavity(layer,a.id,b);
- mk('path',{'data-drawer-tray':'',fill:'#75888d',stroke:'#435765','stroke-width':1.2},layer);
- mk('path',{'data-drawer-rails':'',fill:'none',stroke:'#bdc9cb','stroke-width':1.65,'stroke-linecap':'round'},layer);
+ mk('path',{'data-drawer-wall':'',fill:'#4c6270','stroke':'#354653','stroke-width':.85},layer);
+ mk('path',{'data-drawer-tray':'',fill:'#75888d',stroke:'#435765','stroke-width':1.05},layer);
+ mk('path',{'data-drawer-floor':'',fill:'#9fafa8',stroke:'#546e71','stroke-width':.6},layer);
+ mk('path',{'data-drawer-rails':'',fill:'none',stroke:'#3b515e','stroke-width':3,'stroke-linecap':'round'},layer);
+ mk('path',{'data-drawer-rail-light':'',fill:'none',stroke:'#bdc9cb','stroke-width':.95,'stroke-linecap':'round'},layer);
  var drawer=mk('g',{'data-storage-drawer':'1'},layer);
  mk('rect',{x:x,y:y,width:w,height:h,rx:3,fill:a.profile.color,stroke:'#354454','stroke-width':2},drawer);
  mk('path',{d:'M'+(x+4)+' '+(y+2)+'H'+(x+w-4)+'M'+(x+4)+' '+(y+h-3)+'H'+(x+w-4),fill:'none',stroke:'#d9d4c2','stroke-width':1,opacity:.54},drawer);
@@ -11987,12 +11996,21 @@ function paintStorage(a,node,pose){
   return;
  }
  var x=b[0],y=b[1],w=b[2],h=b[3],dx=-pose.dir*22*open,dy=5*open;
- var backX=x+pose.dir*5,backY=y+4;
- var tray='M'+(x+dx)+' '+(y+dy)+'L'+backX+' '+backY+'H'+(backX+w-3)+'L'+(x+w+dx)+' '+(y+dy)+'Z';
- var rail=y+h*.72;
- var rails='M'+(x+3)+' '+rail+'L'+(x+4+dx)+' '+(rail+dy)+'M'+(x+w-3)+' '+rail+'L'+(x+w-4+dx)+' '+(rail+dy);
- sa(layer.querySelector('[data-drawer-tray]'),{d:open>.001?tray:''});
- sa(layer.querySelector('[data-drawer-rails]'),{d:open>.001?rails:''});
+ var nearX=x+dx,nearY=y+dy,backY=y,backX=x+pose.dir*2*open;
+ var tray='M'+nearX+' '+nearY+'L'+backX+' '+backY+'H'+(backX+w)+'L'+(nearX+w)+' '+nearY+'Z';
+ var inset=Math.min(w*.13,3),rear=mixNumber(backX,nearX,.18),front=mixNumber(backX,nearX,.92);
+ var floor='M'+(rear+inset)+' '+mixNumber(backY,nearY,.18)+'H'+(rear+w-inset)+
+  'L'+(front+w-inset)+' '+mixNumber(backY,nearY,.92)+'H'+(front+inset)+'Z';
+ var out=pose.dir>0?0:w,side='M'+(backX+out)+' '+backY+'L'+(nearX+out)+' '+nearY+
+  'v'+(h*.73)+'L'+(backX+out)+' '+(backY+h*.73)+'Z';
+ var rail=y+h*.64;
+ var rails='M'+(x+out)+' '+rail+'L'+(nearX+out)+' '+(rail+dy);
+ var exposed=open>.001;
+ sa(layer.querySelector('[data-drawer-wall]'),{d:exposed?side:''});
+ sa(layer.querySelector('[data-drawer-tray]'),{d:exposed?tray:''});
+ sa(layer.querySelector('[data-drawer-floor]'),{d:exposed?floor:''});
+ sa(layer.querySelector('[data-drawer-rails]'),{d:exposed?rails:''});
+ sa(layer.querySelector('[data-drawer-rail-light]'),{d:exposed?rails:''});
  sa(layer.querySelector('[data-storage-drawer]'),{transform:'translate('+dx+' '+dy+')'});
 }
 function assetNode(a){return a.source==='object'?OBL[a.objectIndex]:$('cam').querySelector('[data-instance="'+a.key+'"]')}
@@ -18307,7 +18325,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:508,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:511,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  storageInterior:{version:532,automatic:true,rules:['Laci memperlihatkan dasar, dinding samping, dan rel sesuai bukaan. Lemari menampilkan kedalaman dinding dan tepi rak saat pintu berputar.']},
   fixtureLightContinuity:{version:529,automatic:true,rules:['Warna dasar benda mengikuti cahaya yang sama di shot lebar, sedang, dan dekat. Aksen kayu lebih lembut; logam, kaca, dan keramik menanggapi arah lampu atau jendela. Uji di kantor dan kafe pada siang dan malam.']},
   fixtureCloseupDetail:{version:526,automatic:true,rules:['Garis utama tetap terbaca dari shot lebar. Serat, label, dan aksen halus muncul bertahap saat ukurannya cukup besar di gambar, termasuk saat zoom atau ekspor.']},
   roomServiceDetails:{version:523,automatic:true,rules:['Kantor punya perangkat kerja dan laci arsip. Kafe punya area mesin kopi, cangkir, dan piring tatakan. Perlengkapan bawaan mengikuti meja atau konter ketika perabot itu diganti.']},

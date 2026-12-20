@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V530–V532 — Kedalaman laci dan lemari
+
+- Gambar sisi, dasar, dan rel laci dari posisi bukaan yang sama dengan gagang.
+- Perjelas dinding belakang, dasar, dan ketebalan rak lemari.
+
 ## V527–V529 — Cahaya bahan dari siang ke malam
 
 - Pakai sumber cahaya ruangan yang sama saat kamera berubah. Bedakan respons tepi kayu, logam, kaca, dan keramik.
