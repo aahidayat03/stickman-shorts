@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V536–V538 — Cahaya di dalam penyimpanan
+
+- Redam cahaya di balik pintu atau muka laci ketika baru terbuka, lalu terang secara bertahap.
+- Gunakan sumber cahaya ruangan untuk bayangan kusen lemari dan sorotan pada tepi bukaan laci.
+
 ## V533–V535 — Isi penyimpanan
 
 - Isi laci meja dengan map dan alat tulis. Isi lemari besi dengan map tegak serta tumpukan dokumen.

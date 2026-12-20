@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V535</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V538</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11976,6 +11976,10 @@ function storageCavity(layer,id,box){
   }
  });
  if(id==='loker')mk('rect',{x:x+w*.5-2,y:y+1,width:4,height:h-2,fill:'#a7b9c1'},cavity);
+ var shade=mk('g',{'data-storage-recess-shade':'','pointer-events':'none'},cavity);
+ mk('rect',{x:x+.8,y:y+.8,width:w-1.6,height:h-1.6,rx:1,fill:'#233540','data-storage-ambient-shadow':''},shade);
+ mk('path',{fill:'#1b2c37','data-storage-jamb-shadow':'left'},shade);
+ mk('path',{fill:'#1b2c37','data-storage-jamb-shadow':'right'},shade);
  return cavity;
 }
 function mountStorageDoors(node,a){
@@ -12009,6 +12013,8 @@ function mountStorageDrawer(node,a){
  mk('path',{'data-drawer-rails':'',fill:'none',stroke:'#3b515e','stroke-width':3,'stroke-linecap':'round'},layer);
  mk('path',{'data-drawer-rail-light':'',fill:'none',stroke:'#bdc9cb','stroke-width':.95,'stroke-linecap':'round'},layer);
  if(a.id==='meja_belajar')mountDeskDrawerContents(layer,a);
+ mk('path',{'data-drawer-recess-shade':'',fill:'#263944','pointer-events':'none'},layer);
+ mk('path',{'data-drawer-opening-light':'',fill:'none',stroke:'#d4d8c3','stroke-width':.78,'stroke-linecap':'round','pointer-events':'none'},layer);
  var drawer=mk('g',{'data-storage-drawer':'1'},layer);
  mk('rect',{x:x,y:y,width:w,height:h,rx:3,fill:a.profile.color,stroke:'#354454','stroke-width':2},drawer);
  mk('path',{d:'M'+(x+4)+' '+(y+2)+'H'+(x+w-4)+'M'+(x+4)+' '+(y+h-3)+'H'+(x+w-4),fill:'none',stroke:'#d9d4c2','stroke-width':1,opacity:.54},drawer);
@@ -12017,12 +12023,30 @@ function mountStorageDrawer(node,a){
  if(finish)drawer.appendChild(finish);
  return layer;
 }
+function storageLighting(a,box,open){
+ var x=a.x+(box[0]+box[2]*.5)*a.sx,y=a.y+(box[1]+box[3]*.28)*a.sy;
+ var lamp=localLightAt(x,y),night=clamp(STAGE_PALETTE_WEIGHT,0,1),exposure=smoothUnit(open);
+ return {side:lamp?clamp(lamp.x*5,-1,1):0,shade:clamp(.42+.13*night-.28*exposure-(lamp?lamp.direct*.28:0),.08,.56),
+  lamp:lamp,exposure:exposure};
+}
+function paintCabinetRecess(layer,box,light,open){
+ var [x,y,w,h]=box,reach=Math.min(w*.24,26)*(1-.41*open);
+ var shade=layer.querySelector('[data-storage-ambient-shadow]');
+ sa(shade,{opacity:light.shade.toFixed(4)});
+ ['left','right'].forEach(function(side){
+  var sign=side==='left'?1:-1,edge=sign>0?x+1:x+w-1,offset=sign*reach;
+  var path='M'+edge+' '+(y+1)+'h'+(offset*.37)+'l'+(offset*.63)+' '+(h*.18)+'l'+(-offset*.28)+' '+(h*.68)+'l'+(-offset*.72)+' '+(h*.13)+'Z';
+  sa(layer.querySelector('[data-storage-jamb-shadow="'+side+'"]'),{d:path,opacity:(light.shade*.69*(.63+sign*light.side*.31)).toFixed(4)});
+ });
+}
 function paintStorage(a,node,pose){
  var p=a.profile,b=p.box,open=pose.open,layer=node.querySelector('[data-storage-layer]');
  if(!layer)layer=p.storage==='doors'?mountStorageDoors(node,a):mountStorageDrawer(node,a);
  if(!layer)return;
- sa(layer,{'data-storage-open':open.toFixed(5)});
+ var light=storageLighting(a,b,open);
+ sa(layer,{'data-storage-open':open.toFixed(5),'data-storage-exposure':light.exposure.toFixed(4)});
  if(p.storage==='doors'){
+  paintCabinetRecess(layer,b,light,open);
   layer.querySelectorAll('[data-storage-door]').forEach(function(door){
    var side=door.getAttribute('data-storage-door'),m=cabinetPanelMatrix(p,side,open);
    var width=b[2]*(p.single?1:.5),free=b[0]+width,thick=(side==='left'?1:-1)*Math.min(13,width*.23)*open;
@@ -12047,6 +12071,11 @@ function paintStorage(a,node,pose){
  sa(layer.querySelector('[data-drawer-floor]'),{d:exposed?floor:''});
  sa(layer.querySelector('[data-drawer-rails]'),{d:exposed?rails:''});
  sa(layer.querySelector('[data-drawer-rail-light]'),{d:exposed?rails:''});
+ var glow=light.lamp;
+ sa(layer.querySelector('[data-drawer-recess-shade]'),{d:exposed?floor:'',opacity:light.shade.toFixed(4)});
+ sa(layer.querySelector('[data-drawer-opening-light]'),{d:exposed?'M'+(front+inset)+' '+mixNumber(backY,nearY,.92)+'H'+(front+w-inset):'',
+  stroke:glow?viewColor('#d4d8c3',glow.keyColor||glow.color,clamp(glow.direct*1.2,0,.58)):'#d4d8c3',
+  opacity:((.30+(glow?glow.direct*.74:0))*light.exposure).toFixed(4)});
  var stock=layer.querySelector('[data-drawer-stock]');
  if(stock){
   sa(layer.querySelector('[data-drawer-stock-clip]'),{d:exposed?floor:''});
@@ -18375,7 +18404,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:514,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:517,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  storageLighting:{version:538,automatic:true,rules:['Bayangan di balik panel memudar selama bukaan bertambah. Arah lampu dan jendela memengaruhi sisi bayangan, serta semburat cahaya pada tepi laci.']},
   storageContents:{version:535,automatic:true,rules:['Laci meja belajar berisi dokumen dan alat tulis. Isi bergerak bersama laci dan terlihat di bidang bukaan. Lemari besi berisi map dan tumpukan dokumen. Konter kafe juga memiliki serbet dan toples.']},
   storageInterior:{version:532,automatic:true,rules:['Laci memperlihatkan dasar, dinding samping, dan rel sesuai bukaan. Lemari menampilkan kedalaman dinding dan tepi rak saat pintu berputar.']},
   fixtureLightContinuity:{version:529,automatic:true,rules:['Warna dasar benda mengikuti cahaya yang sama di shot lebar, sedang, dan dekat. Aksen kayu lebih lembut; logam, kaca, dan keramik menanggapi arah lampu atau jendela. Uji di kantor dan kafe pada siang dan malam.']},
