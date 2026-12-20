@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V502</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V505</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -15878,14 +15878,15 @@ function contextualBlink(sc,q,t,state){
  var focus=!!(state.heldPlan||st.activity||st.handover||/^(serius|menyipit|curiga)$/.test(eventName));
  var duration=idle?.135+.07*variety:.19,blink=focus&&(k+seed)%3!==0?0:sceneBlinkPulse(clock,start,duration,sc);
  if(idle&&!focus&&variety<.19)blink=Math.max(blink,.86*sceneBlinkPulse(clock,start+duration+.055,.14,sc));
- if(/^(kaget|takjub|heran)$/.test(eventName)&&age<.28)blink=0;
+ if(/^(kaget|takjub|heran)$/.test(eventName)&&age<.5)blink=0;
  q.e.forEach(function(n,i){
   if(!/^(kaget|takjub|heran)$/.test(n)||i&&n===q.e[i-1])return;
   var age=i?t+(q.expressionOffset||0)-q.tb[i-1]:expressionAge(sc,initial,t);
 
   var onset=clock-age,end=i;while(q.e[end+1]===n)end++;
   var cueEnd=end+1<q.e.length?sc.s+q.tb[end]-(q.expressionOffset||0):sc.s+sc.d;
-  if(onset+.34<=cueEnd)blink=Math.max(blink,sceneBlinkPulse(clock,onset+.34,.19,sc));
+  var settle=onset+.62;
+  if(settle<=cueEnd)blink=Math.max(blink,sceneBlinkPulse(clock,settle,.19,sc));
  });
  return blink;
 }
@@ -15986,14 +15987,15 @@ function expressionFor(sc,q,t,state,baseOnly){
  }
  if(baseOnly)return e;
  expressionOnset(q,t,e);
- if(!cue||cue.eyes<.001)applyReactionGaze(q,t,e,state.silentBeat);
+ applyReactionGaze(q,t,e,state.silentBeat,cue?1-cue.eyes:1);
  e.blink=sceneBlink(sc,q,t,state);e.worldGaze=true;return e;
 }
-function applyReactionGaze(q,t,e,silent){
+function applyReactionGaze(q,t,e,silent,share){
  if(!silent||silent.lookWeight<=.000001)return;
- var weight=clamp(silent.lookWeight,0,1)*(1-manualGaze(q,t).amount);
+ if(share===undefined)share=1;
+ var weight=clamp(silent.lookWeight,0,1)*(1-manualGaze(q,t).amount)*share;
  e.lk=clamp(mixNumber(e.lk,silent.look/silent.lookWeight,weight),-1,1);
- e.lookY=clamp(e.lookY+silent.down,-1,1);
+ e.lookY=clamp(e.lookY+silent.down*share,-1,1);
 }
 function restKind(q){return q.stage.seatApproach?null:q.stage.support?q.stage.support.type==='bed'?'bed':'seat':/duduk/.test(q.m)?'seat':null}
 function restProgress(q,t){var st=q.stage,kind=restKind(q);if(st.ride)return 1;if(!kind)return 0;return clamp((t-st.ready)/st.restDuration,0,1)}
@@ -17019,10 +17021,10 @@ function cameraPortraitFit(box,sc,limit,eye,lead){
  camera.y=clamp(eye-(eyeLine-320)/z,box.bottom-(band.bottom-10-320)/z,box.top-(band.top+10-320)/z);
  return camera;
 }
-function cameraPortraitBounds(q,state,chest){
+function cameraPortraitBounds(q,state,chest,includeHeld){
  var c=CH[q.id],r=24*characterHeadScale(c)*state.scale,half=r*((c.acc||[]).indexOf('hijab')>=0?1.9:1.55);
  var box={left:state.head[0]-half,right:state.head[0]+half,top:state.head[1]-r*1.95,bottom:state.head[1]+chest*state.scale};
- return cameraUnion(box,q.p?cameraHeldBounds(q,state):null);
+ return cameraUnion(box,q.p&&includeHeld!==false?cameraHeldBounds(q,state):null);
 }
 function cameraHeldBounds(q,state){
  var b=carriedDialogueBox(q,state);
@@ -17244,6 +17246,31 @@ function directorGesture(sc,q,t,wide,peer){
  var camera=RM||sc.cameraSpec.cut?pair.camera:blendDialogueCamera(wide,pair.camera,entry*exit);
  return {camera:keepActionInFrame(camera,pair.cover,sc),cover:pair.cover};
 }
+function directorHeldReaction(sc,q,t,wide,opening,blend){
+ if(!q.p||q.stage.activity||q.stage.handover||q.stage.selfTransfer||
+    !(PHONE_READING.test(q.m)||/^(duduk_)?membaca$/.test(q.m)))return null;
+ var offset=sc.segmentOffset||0,clock=t+offset,duration=sc.sourceDuration||sc.d;
+ var cueOffset=offset-(q.expressionOffset||0),earliest=offset?.9:Math.max(.9,q.stage.ready+.62);
+ var beat=q.tb.findIndex(function(time,i){
+  var at=time+cueOffset,name=q.e[i+1];
+  return name!==q.e[i]&&/^(kaget|heran|takjub|curiga|bingung|lega)$/.test(name)&&at>=earliest&&at<=duration-.4;
+ });
+ if(beat<0)return null;
+ beat=q.tb[beat]+cueOffset;
+ var state=actorState(sc,q,t,sc.s+t),plan=state.heldPlan;
+ if(!plan)return null;
+ var object=cameraHeldBounds(q,state);
+ if(!object)return null;
+ var face=cameraPortraitBounds(q,state,42,false);
+ var insert=cameraFitTarget(object,5.15,sc);
+ var portrait=cameraPortraitFit(face,sc,3.55,state.head[1],cameraPortraitLook(q,state,t)*11*state.scale);
+ var span=Math.min(.48,blend),entry=span?cameraRamp(clock-opening,span):1;
+ var turn=span?cameraRamp(clock-beat+span*.62,span):Number(clock>=beat);
+ var shot=blendDialogueCamera(blendDialogueCamera(wide,insert,entry),portrait,turn);
+ return {camera:shot,cover:turn>.99?face:entry>.99&&turn<.01?object:null,
+  kind:turn<.5?'Detail benda':'Reaksi wajah',focus:q.id,amount:.66*entry,
+  reactionFocus:blendFocusBox(object,face,turn),reactionMix:turn};
+}
 function directorShot(sc,t,wide){
  var spec=sc.cameraSpec,clock=clamp(t+(sc.segmentOffset||0),0,sc.sourceDuration||sc.d),duration=sc.sourceDuration||sc.d;
  var q=sc.cs.find(function(a){return a.id===spec.actor})||sc.cs.find(isDialogueSpeaker)||
@@ -17263,6 +17290,8 @@ function directorShot(sc,t,wide){
   return {camera:exchange,cover:exchange.cover,kind:exchange.shot,focus:exchange.focus,amount:exchange.rack};
  }
  if(clock<opening)return {camera:safeWide,kind:'Pembuka',focus:null,amount:0};
+ var reaction=!sc.cameraFrame.fixed&&directorHeldReaction(sc,q,local,safeWide,opening,blend);
+ if(reaction)return reaction;
  if(active){
   var tracking=directorAction(sc,q,local,safeWide),progress=blend?cameraRamp(clock-opening,blend):1;
   return {camera:blendDialogueCamera(safeWide,tracking,progress),kind:'Aksi',focus:q.id,amount:0};
@@ -17317,7 +17346,7 @@ function directorFocus(amount,zoom){
 }
 function directedCamera(sc,t){
  var spec=sc.cameraSpec,wide=cameraEstablish(sc);if(sc.cam==='sutradara'){
-  var shot=directorShot(sc,t,wide);return Object.assign(shot.camera,{shot:shot.kind,focus:shot.focus,rack:shot.amount,cover:shot.cover});
+  var shot=directorShot(sc,t,wide);return Object.assign(shot.camera,{shot:shot.kind,focus:shot.focus,rack:shot.amount,cover:shot.cover,reactionFocus:shot.reactionFocus,reactionMix:shot.reactionMix});
  }if(sc.cam==='establishing_tinggi')return cameraHighEstablish(sc,t);if(sc.cam==='sejajar_mata')return cameraEyeLevel(sc,t,spec);if(sc.cam==='luas')return wide;if(sc.cam==='reaksi')return cameraReaction(sc,t,spec.actor);
  var box=cameraObjectBounds(sc,sc.cameraTarget,t);if(!box)return wide;var focus=cameraFitTarget(box,10,sc);
  if(sc.cam==='dekati_objek'){
@@ -17340,6 +17369,7 @@ function directedCamera(sc,t){
 function lensSubject(sc,t,camera){
  var target=sc.cameraTarget,mode=sc.cam,spec=sc.cameraSpec||{},clock=t+(sc.segmentOffset||0),duration=sc.sourceDuration||sc.d;
  var amount=mode==='reaksi'?.69:mode==='zoom_wajah'?.63:mode==='sutradara'?.65*(camera.rack||0):0;
+ if(mode==='sutradara'&&camera.reactionFocus)return {box:camera.reactionFocus,amount:.83*(camera.rack||0),kind:camera.reactionMix>=.5?'wajah':'objek'};
  if(!target&&!amount)return {box:null,amount:0,kind:'lebar'};
  var owner=target&&target.owner,selected=owner||camera.focus||spec.actor;
  var q=sc.cs.find(function(item){return item.id===selected})||sc.cs.find(isDialogueSpeaker)||sc.cs[0];
@@ -18030,7 +18060,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:481,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:484,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  directedHeldReaction:{version:505,automatic:true,rules:['Dalam mode sutradara, cue ekspresi bertempo saat membaca buku atau memakai HP dapat memicu perpindahan dari detail benda ke wajah. Sisakan waktu melihat benda sebelum cue dan waktu untuk reaksi di akhir scene.'],example:'5 | kantor | siang | D:serius~halus@2>heran~halus@3.5>lega~halus:lihat_hp | sutradara:D:halus'},
   faceAngleDetail:{version:502,automatic:true,rules:['Bentuk wajah menyambung saat melewati tampak depan. Mata yang jauh memudar saat kepala menyamping. Pantulan kacamata mengecil di tepi atas lensa agar pupil tetap terlihat.']},
   faceReactionDetail:{version:499,automatic:true,rules:['serius menyempitkan mata sedikit untuk fokus. curiga lebih asimetris, heran dan kaget membuka mata serta mengangkat alis, dan lega melunakkan kelopak lalu mengangkat pipi. Gunakan ~halus untuk reaksi kecil.']},
   heldTaskGaze:{version:496,automatic:true,rules:['Mata melihat HP terlebih dahulu sebelum kepala ikut menunduk. Saat menurunkan HP atau menoleh setelah melihat HP atau buku, gunakan ke_ID untuk menentukan lawan bicara. Mata berpindah lebih dahulu, lalu kepala mengikuti. Tatapan eksplisit melirik_kiri dan melirik_kanan tetap berlaku.']},

@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V503–V505 — Kamera dari benda ke wajah
+
+- Mulai dari detail HP atau buku yang sedang dilihat, kemudian pindah ke wajah pada cue reaksi yang ditulis di naskah sutradara.
+- Simpan pembingkaian wajah dan benda di area yang aman dari subtitle. Jadwalkan kedipan sesudah awal reaksi kaget atau heran.
+- Sinkronkan Panduan AI V484 dan Database Aset V1.
+
 ## V500–V502 — Kontur wajah dan kejernihan mata
 
 - Buat kontur wajah simetris di tampak depan supaya pipi dan rahang bergerak mulus ketika tokoh berubah arah.
