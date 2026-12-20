@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V518–V520 — Sambungan dan material benda
+
+- Gambar bibir baki, glasir cangkir, sambungan meja, gagang laci, panel lemari, dan kusen jendela dengan tepi yang sesuai bahan.
+- Tempelkan gambar muka laci pada bagian yang bergerak saat laci dibuka.
+
 ## V515–V517 — Kedalaman meja dan ruang tangan
 
 - Perhitungkan pergelangan yang menjangkau meja pada urutan gambar meja dan tubuh. Tambahkan bayangan ringan ketika benda yang masih dipegang mendekati permukaan.

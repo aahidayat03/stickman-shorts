@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V517</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V520</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4690,7 +4690,47 @@ function closeupJoinery(id){
     '" stroke-width="'+edge[1]+'" opacity=".48" stroke-linecap="round"/>';
   }).join('')+'</g></g>';
 }
+var FIXTURE_MATERIALS={
+ wood:{dark:'#725843',light:'#ead1aa',width:1.25},
+ metal:{dark:'#526770',light:'#dbe8e4',width:1.08},
+ ceramic:{dark:'#b7b0a1',light:'#fff7e5',width:1.34},
+ glass:{dark:'#5e746d',light:'#dcece1',width:1.17}
+};
+var FIXTURE_DETAILS={
+ meja_belajar:['wood','M-69 -81V-85H66Q70 -85 70 -88M17 -50H58V-30',
+  'M-67 -82H65M20 -49H56V-33','M-59 -87q17-2 31-1m48 1q19-2 33-1M22 -44q14-2 32 0',116],
+ meja_kasir:['wood','M-86 -96H85M-63 -66V-22H64V-66',
+  'M-89 -103H88M-58 -63H61M-58 -26H58','M-56 -57q24-3 45 -1m21 0q24-2 42 0M-56 -32H52',145],
+ lemari_besi:['metal','M-53 -179V-26H53M-3 -180V-26M3 -180V-26M-10 -114h-9v24h9M10 -114h9v24h-9',
+  'M-51 -180H-5M5 -180H51V-27M-48 -29H-5M-14 -111v14M14 -111v14',
+  'M-46 -160h27m35 0h27M-46 -153h27m35 0h27M-46 -146h27m35 0h27M-40 -130h23m39 0h21',151],
+ lemari_laci:['wood','M-52 -137V-104M-52 -97V-64M-52 -57V-24M49 -134V-105M49 -94V-65M49 -54V-25',
+  'M-47 -134H46M-47 -94H46M-47 -54H46M-11 -124H11M-11 -84H11M-11 -44H11','M-44 -112q20 2 33 0m13 0q16-2 34 0M-44 -72h31m6 40h41',130],
+ jendela:['glass','M-68 -148V-24H67M-70 -90H70M-4 -147V-25','M-65 -147H64V-27M4 -146V-28M-73 -18H73','M-63 -122l21-22M33 -29l25-26m3 5l4-5M9 -88h12',119],
+ nampan_makanan:['metal','M-61 -9Q0 8 62 -9','M-60 -11Q0 2 59 -11','M-49 -7q13 4 26 4m48 0q13-1 25-5',63],
+ kopi_besar:['ceramic','M-31 -19Q0 -15 31 -19M46 -40Q67 -38 76 -50',
+  'M-35 -22Q0 -18 35 -22M53 -95Q73 -96 80 -83','M-31 -25Q-9 -22 4 -24M17 -24l11-1',67]
+};
+function fixtureStroke(material,role,d,opacity){
+ var p=FIXTURE_MATERIALS[material],color=role==='shadow'?p.dark:p.light,width=p.width*(role==='fine'?.66:role==='shadow'?1.45:1);
+ return '<path d="'+d+'" data-fixture-ink="'+role+'" data-fixture-base="'+color+'" data-fixture-opacity="'+opacity+
+  '" data-optical-stroke="" fill="none" stroke="'+color+'" stroke-width="'+width+'" opacity="'+opacity+'" stroke-linecap="round" stroke-linejoin="round"/>';
+}
+function fixtureTrim(id){
+ var a=FIXTURE_DETAILS[id],kind=a[0];
+ return '<g data-fixture-trim="'+id+'" data-fixture-material="'+kind+'" pointer-events="none">'+
+  fixtureStroke(kind,'shadow',a[1],.69)+fixtureStroke(kind,'edge',a[2],.78)+
+  '<g data-optical-detail="'+a[4]+'" data-fixture-fine="">'+fixtureStroke(kind,'fine',a[3],.55)+'</g></g>';
+}
+function deskDrawerTrim(){
+ return '<g data-drawer-finish="" data-fixture-material="wood" pointer-events="none">'+
+  fixtureStroke('wood','shadow','M18 -72V-54H57M30 -64h15',.57)+
+  fixtureStroke('wood','edge','M20 -73H56V-55M32 -67h10',.77)+
+  '<g data-optical-detail="39" data-fixture-fine="">'+fixtureStroke('wood','fine','M21 -58q15-2 22-1m4 0 6-1',.54)+'</g></g>';
+}
 function applyMaterialArtwork(){
+ Object.keys(FIXTURE_DETAILS).forEach(function(id){if(OD[id])OD[id].s+=fixtureTrim(id)});
+ OD.meja_belajar.s+=deskDrawerTrim();
  Object.keys(WOOD_SURFACES).forEach(function(id){
   if(OD[id])OD[id].s+=objectArtworkLayer(id,WOOD_SURFACES[id],'data-wood-grain',205);
  });
@@ -11927,6 +11967,8 @@ function mountStorageDrawer(node,a){
  mk('rect',{x:x,y:y,width:w,height:h,rx:3,fill:a.profile.color,stroke:'#354454','stroke-width':2},drawer);
  mk('path',{d:'M'+(x+4)+' '+(y+2)+'H'+(x+w-4)+'M'+(x+4)+' '+(y+h-3)+'H'+(x+w-4),fill:'none',stroke:'#d9d4c2','stroke-width':1,opacity:.54},drawer);
  mk('rect',{x:x+w*.32,y:y+h*.5-2,width:w*.36,height:4,rx:2,fill:'#354454'},drawer);
+ var finish=node.querySelector('[data-drawer-finish]');
+ if(finish)drawer.appendChild(finish);
  return layer;
 }
 function paintStorage(a,node,pose){
@@ -18186,7 +18228,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:496,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:499,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  fixtureMaterials:{version:520,automatic:true,rules:['Tepi kayu, lipatan panel logam, bibir baki, dan glasir cangkir dibuat berbeda. Detail muka laci ikut bergerak saat laci dibuka.']},
   addressedTableDepth:{version:517,automatic:true,rules:['Pada adegan dua tokoh di sekitar meja, bibir meja mengikuti kedalaman tubuh dan jangkauan tangan. Mode sutradara menyisakan ruang untuk benda yang dipegang dan bagian meja di dekatnya.']},
   directedPairCoverage:{version:514,automatic:true,rules:['Pada mode sutradara, panggilan visual lewat ke_ID memakai shot berdua sebelum kamera mendekat ke pendengar. Arah pandang dan posisi kiri-kanan memakai posisi asli tokoh.']},
   addressedListenerReaction:{version:511,automatic:true,rules:['Setelah panggilan visual lewat ke_ID, pendengar mengangkat alis dan memberi satu respons kecil. Tokoh yang curiga memberi jeda dan lebih sedikit mengangguk. Untuk dialog bersuara, respons mengikuti frasa.']},
