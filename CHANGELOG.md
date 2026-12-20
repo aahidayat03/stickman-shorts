@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V509–V511 — Satu respons pendengar per pemicu
+
+- Setelah tatapan berpindah, munculkan perubahan kecil pada alis dan anggukan sesuai ekspresi.
+- Pertahankan waktu respons saat adegan berlanjut agar anggukan tidak dimulai lagi.
+
 ## V506–V508 — Posisi kedua tokoh dan arah badan
 
 - Perhitungkan ruang untuk wajah pendengar dan tangan pemegang benda saat menyusun dua tokoh.
