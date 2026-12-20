@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V527–V529 — Cahaya bahan dari siang ke malam
+
+- Pakai sumber cahaya ruangan yang sama saat kamera berubah. Bedakan respons tepi kayu, logam, kaca, dan keramik.
+- Pertahankan serat muka meja dan laci di bidangnya saat laci bergerak.
+- Sinkronkan Panduan AI V508 dan Database Aset V1.
+
 ## V524–V526 — Detail bertahap saat zoom
 
 - Pertahankan garis utama pada gambar lebar. Munculkan serat dan aksen tipis bertahap sesuai ukuran di gambar.

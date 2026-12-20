@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V526</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V529</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4626,8 +4626,7 @@ var WOOD_SURFACES={
  meja_bulat:[['M-56 -89Q-24 -93 5 -91T59 -89M-50 -79Q-19 -84 18 -81T49 -79','#bf9d7d',1.15],
   ['M-64 -84C-32 -86 34 -86 64 -84M-29 -76Q-3 -78 25 -76','#7a5f46',1]],
  meja_makan:[['M-88 -99Q-52 -102 -18 -99T49 -98T88 -100M-80 -94Q-44 -96 -2 -94T77 -94','#c5a17c',1.1]],
- meja_belajar:[['M-67 -87Q-38 -89 -10 -86T44 -85L66 -87M-65 -81Q-18 -83 28 -81T65 -81','#cca984',1.1],
-  ['M20 -66Q31 -64 42 -66T56 -65M22 -58Q39 -59 54 -58','#927155',.8]],
+ meja_belajar:[['M-67 -87Q-38 -89 -10 -86T44 -85L66 -87M-65 -81Q-18 -83 28 -81T65 -81','#cca984',1.1]],
  kursi_makan:[['M-19 -109Q-9 -111 2 -109T19 -109M-18 -99Q-6 -101 5 -99T19 -99M-18 -88Q0 -92 18 -88','#b18b6c',1.05],
   ['M-33 -54Q-9 -56 12 -54T33 -54','#b79375',1.2]]
 };
@@ -11944,6 +11943,8 @@ function mountStorageDoors(node,a){
  if(!match)return null;
  var parent=match.parentNode,front=mk('g',{});
  for(var next=match;next;){var following=next.nextSibling;front.appendChild(next);next=following}
+ var trim=node.querySelector('[data-fixture-trim="lemari_besi"]');
+ if(trim)front.appendChild(trim);
  var layer=mk('g',{'data-storage-layer':'doors'},parent),defs=mk('defs',{},layer);
  storageCavity(layer,a.id,b);
  (p.single?['left']:['left','right']).forEach(function(side){
@@ -12966,6 +12967,30 @@ function paintOpticalDetails(camera){
   if(LITE)alpha*=.72;
   var authored=Number(node.getAttribute('stroke-opacity')||1),opacity=String(+(alpha*authored).toFixed(3));
   if(node.style.strokeOpacity!==opacity)node.style.strokeOpacity=opacity;
+ });
+}
+var FIXTURE_LIGHT_RESPONSE={wood:.38,metal:.83,ceramic:.62,glass:.72};
+function paintFixtureMaterials(A){
+ var view=$('cam'),marks=view.querySelectorAll('[data-fixture-ink]');
+ if(!marks.length)return;
+ var world=view.getCTM().inverse(),palette=STAGE_PALETTES[CUR],night=palette?Math.max(0,STAGE_PALETTE_WEIGHT):0;
+ marks.forEach(function(mark){
+  var base=mark.getAttribute('data-fixture-base'),opacity=+mark.getAttribute('data-fixture-opacity'),role=mark.getAttribute('data-fixture-ink');
+  var ctm=mark.getCTM();
+  if(!ctm)return;
+  var b=mark.fixtureBounds||(mark.fixtureBounds=mark.getBBox()),m=world.multiply(ctm);
+  var center=viewPoint(m,[b.x+b.width*.5,b.y+b.height*.5]),light=LITE?null:localLightAt(center[0],center[1]);
+  var owner=mark.closest('[data-fixture-material]'),material=owner&&owner.getAttribute('data-fixture-material');
+  var response=FIXTURE_LIGHT_RESPONSE[material]||.4,ink=night?viewColor(base,palette.ambient,night*(role==='shadow'?.21:.15)):base;
+  var facing=light?clamp((-light.x*m.c-light.y*m.d)/(Math.hypot(m.c,m.d)*Math.hypot(light.x,light.y)||1),-1,1):0;
+  if(light&&role!=='shadow'){
+   var key=light.keyColor||light.color;
+   var strength=clamp(light.amount*.19+response*light.direct*(.18+.82*Math.max(0,facing)),0,.43);
+   ink=viewColor(ink,key,strength);
+   opacity=clamp(opacity+response*light.direct*facing*.35,.34,.9);
+  }else if(light)opacity*=1-.14*light.amount;
+  opacity*=1-.47*A.sil;
+  sa(mark,{stroke:ink,opacity:opacity.toFixed(4)});
  });
 }
 function updateStagePalette(A){
@@ -17963,7 +17988,7 @@ renderAssetState(sc,tt);renderTablePlanes(sc);renderRoomFurniture(sc);renderExte
 /* kamera */
 var cs=camera.z,cx=camera.x,cy=camera.y;
 sa($('cam'),{transform:'translate(180 320) scale('+cs+') translate('+(-cx)+' '+(-cy)+')'});
-var leader=sc.cs[0],scroll=leader&&leader.stage.move&&leader.stage.move.virtual?motionSample(leader,tt).distance:sc.sp*tt;var off=sc.off+scroll;renderPersonalMaterials(sc,tt);stageParallax(camera,sc.bg,off,paintFocusDepth(sc,tt,camera,A));paintRoomSeparation(sc,tt,camera,A);renderRoomForeground(sc,tt,camera);paintOpticalDetails(camera)}
+var leader=sc.cs[0],scroll=leader&&leader.stage.move&&leader.stage.move.virtual?motionSample(leader,tt).distance:sc.sp*tt;var off=sc.off+scroll;renderPersonalMaterials(sc,tt);stageParallax(camera,sc.bg,off,paintFocusDepth(sc,tt,camera,A));paintRoomSeparation(sc,tt,camera,A);renderRoomForeground(sc,tt,camera);paintFixtureMaterials(A);paintOpticalDetails(camera)}
 /* hujan/angin/debu/kabut/kilat */
 RAIN_SHELTERS=sc&&!indoor&&Math.max(A.rain,wetness)>.01?rainShelters(sc):[];
 groundWeatherTrail(sc,tt,A,wetness,indoor,passers,RAIN_SHELTERS);
@@ -18282,7 +18307,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:505,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:508,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  fixtureLightContinuity:{version:529,automatic:true,rules:['Warna dasar benda mengikuti cahaya yang sama di shot lebar, sedang, dan dekat. Aksen kayu lebih lembut; logam, kaca, dan keramik menanggapi arah lampu atau jendela. Uji di kantor dan kafe pada siang dan malam.']},
   fixtureCloseupDetail:{version:526,automatic:true,rules:['Garis utama tetap terbaca dari shot lebar. Serat, label, dan aksen halus muncul bertahap saat ukurannya cukup besar di gambar, termasuk saat zoom atau ekspor.']},
   roomServiceDetails:{version:523,automatic:true,rules:['Kantor punya perangkat kerja dan laci arsip. Kafe punya area mesin kopi, cangkir, dan piring tatakan. Perlengkapan bawaan mengikuti meja atau konter ketika perabot itu diganti.']},
   fixtureMaterials:{version:520,automatic:true,rules:['Tepi kayu, lipatan panel logam, bibir baki, dan glasir cangkir dibuat berbeda. Detail muka laci ikut bergerak saat laci dibuka.']},
