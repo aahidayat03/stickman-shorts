@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V532</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V535</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11916,6 +11916,40 @@ function storageGrip(a,open,dir){
  var m=cabinetPanelMatrix(p,side,open);
  return {x:a.x+(m[0]*grip[0]+m[4])*a.sx,y:a.y+(m[1]*grip[0]+grip[1]+m[5])*a.sy};
 }
+function officeShelfContents(group,x,y,w,index){
+ var stock=mk('g',{'data-storage-stock':'office'},group);
+ var colors=['#b7a17f','#91aaa5','#b89580','#b8bcb0'];
+ if(index===1){
+  [0,1,2].forEach(function(i){
+   var left=x+w*.22+i*2,top=y-4-i*4;
+   mk('rect',{x:left,y:top,width:w*.59,height:3.6,rx:.65,fill:colors[i],stroke:'#516770','stroke-width':.54},stock);
+   mk('path',{d:'M'+(left+3)+' '+(top+1.3)+'h'+(w*.46),stroke:'#e2d9c7','stroke-width':.73},stock);
+  });
+  return;
+ }
+ [0,1,2,3].forEach(function(i){
+  var left=x+w*(.16+i*.18),height=[14,19,16,22][(i+index)%4],top=y-height-3;
+  var width=w*.15;
+  mk('path',{d:'M'+left+' '+y+'V'+(top+1.5)+'L'+(left+2)+' '+top+'H'+(left+width)+'V'+y+'Z',
+   fill:colors[(i+index)%4],stroke:'#4e666c','stroke-width':.58},stock);
+  mk('rect',{x:left+2,y:top+4,width:width-4,height:3.4,rx:.4,fill:'#e7dfc8'},stock);
+  mk('circle',{cx:left+width/2,cy:y-3.2,r:1,fill:'#556963'},stock);
+ });
+}
+function mountDeskDrawerContents(layer,a){
+ var id='drawer-contents-'+a.key.replace(/[^a-z0-9_-]/gi,'-');
+ var clip=mk('clipPath',{id:id,clipPathUnits:'userSpaceOnUse'},layer);
+ mk('path',{'data-drawer-stock-clip':''},clip);
+ var well=mk('g',{'clip-path':'url(#'+id+')','data-drawer-stock-window':''},layer);
+ var stock=mk('g',{'data-drawer-stock':'office'},well);
+ mk('path',{d:'M.12 .19H.56L.53 .76H.10Z',fill:'#536367',opacity:.53},stock);
+ mk('path',{d:'M.13 .22H.54L.51 .82H.11Z',fill:'#a68158'},stock);
+ mk('path',{d:'M.16 .29H.51L.49 .76H.14Z',fill:'#e4dcc4'},stock);
+ mk('path',{d:'M.19 .40H.46V.46H.19ZM.19 .55H.43V.61H.19Z',fill:'#7b8d8b'},stock);
+ mk('rect',{x:.61,y:.27,width:.09,height:.58,rx:.016,fill:'#d0a46a'},stock);
+ mk('path',{d:'M.61 .85H.70L.66 .98Z',fill:'#d9c3a2'},stock);
+ mk('rect',{x:.73,y:.34,width:.12,height:.39,rx:.02,fill:'#779394'},stock);
+}
 function storageCavity(layer,id,box){
  var x=box[0],y=box[1],w=box[2],h=box[3];
  var cavity=mk('g',{'data-storage-cavity':id},layer);
@@ -11933,6 +11967,7 @@ function storageCavity(layer,id,box){
   var level=y+h*at,g=mk('g',{'data-storage-shelf':i},cavity);
   mk('path',{d:'M'+(x+4)+' '+level+'H'+(x+w-4)+'L'+(x+w-10)+' '+(level-6)+'H'+(x+10)+'Z',fill:cold?'#e4f2f1':warm?'#a48663':'#869aa2'},g);
   if(at<.95)mk('rect',{x:x+4,y:level,width:w-8,height:2.9,fill:cold?'#a2bdc6':warm?'#806749':'#4c626c','data-shelf-lip':''},g);
+  if(id==='lemari_besi'){officeShelfContents(g,x,level,w,i);return}
   var types=warm?['#ded1aa','#92a994','#bb956a']:cold?['#efe2be','#9bb8ad','#d5aa89']:['#8fa7a0','#ae8a65','#b9bbb4'];
   for(var j=0;j<3;j++){
    var width=w*(warm?.22:cold?.11:.13),height=h*(warm?.048:cold?.115:.105),left=x+w*(.15+j*.24)+(i%2)*2;
@@ -11973,6 +12008,7 @@ function mountStorageDrawer(node,a){
  mk('path',{'data-drawer-floor':'',fill:'#9fafa8',stroke:'#546e71','stroke-width':.6},layer);
  mk('path',{'data-drawer-rails':'',fill:'none',stroke:'#3b515e','stroke-width':3,'stroke-linecap':'round'},layer);
  mk('path',{'data-drawer-rail-light':'',fill:'none',stroke:'#bdc9cb','stroke-width':.95,'stroke-linecap':'round'},layer);
+ if(a.id==='meja_belajar')mountDeskDrawerContents(layer,a);
  var drawer=mk('g',{'data-storage-drawer':'1'},layer);
  mk('rect',{x:x,y:y,width:w,height:h,rx:3,fill:a.profile.color,stroke:'#354454','stroke-width':2},drawer);
  mk('path',{d:'M'+(x+4)+' '+(y+2)+'H'+(x+w-4)+'M'+(x+4)+' '+(y+h-3)+'H'+(x+w-4),fill:'none',stroke:'#d9d4c2','stroke-width':1,opacity:.54},drawer);
@@ -12011,6 +12047,11 @@ function paintStorage(a,node,pose){
  sa(layer.querySelector('[data-drawer-floor]'),{d:exposed?floor:''});
  sa(layer.querySelector('[data-drawer-rails]'),{d:exposed?rails:''});
  sa(layer.querySelector('[data-drawer-rail-light]'),{d:exposed?rails:''});
+ var stock=layer.querySelector('[data-drawer-stock]');
+ if(stock){
+  sa(layer.querySelector('[data-drawer-stock-clip]'),{d:exposed?floor:''});
+  viewMatrix(stock,new DOMMatrix([w,0,pose.dir*21,-4.7,nearX,nearY-.18]));
+ }
  sa(layer.querySelector('[data-storage-drawer]'),{transform:'translate('+dx+' '+dy+')'});
 }
 function assetNode(a){return a.source==='object'?OBL[a.objectIndex]:$('cam').querySelector('[data-instance="'+a.key+'"]')}
@@ -12479,6 +12520,15 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
     });
     path('M276 407h9l-1 4q-4 2-7 0Z M289 402h10l-1 9q-6 3-8-1Z','#e9decc','#87958b',.72,dishes);
     finishEdge(dishes,'M273 411q12 4 24 0M290 403h8','ceramic','edge',.74);
+    var pantry=node('g',{'data-cafe-storage-stock':'counter','data-fixture-material':'ceramic'},station);
+    node('ellipse',{cx:234,cy:419,rx:23,ry:2.6,fill:'#604c40',opacity:.35},pantry);
+    path('M211 405h18v13h-20Z','#a78760','#725b46',.85,pantry);
+    path('M213 399h13l-2 11h-12Z','#ece3cc','none',1,pantry);
+    path('M213 404h11m-10 2h9','none','#b7a891',.7,pantry);
+    rect(235,396,12,22,'#acb7a0',2.5,pantry);
+    rect(234,394,14,4,'#867255',1.2,pantry);
+    rect(237,405,8,6,'#e5ddc9',1,pantry);
+    finishEdge(pantry,'M237 399v5m0 8v3M211 416h16','ceramic','edge',.7);
    }
    var counter=node('g',{'data-location-cue':'coffee-shelf'},group);
    rect(255,369,117,5,'#655449',1,counter);
@@ -18325,7 +18375,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:511,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:514,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  storageContents:{version:535,automatic:true,rules:['Laci meja belajar berisi dokumen dan alat tulis. Isi bergerak bersama laci dan terlihat di bidang bukaan. Lemari besi berisi map dan tumpukan dokumen. Konter kafe juga memiliki serbet dan toples.']},
   storageInterior:{version:532,automatic:true,rules:['Laci memperlihatkan dasar, dinding samping, dan rel sesuai bukaan. Lemari menampilkan kedalaman dinding dan tepi rak saat pintu berputar.']},
   fixtureLightContinuity:{version:529,automatic:true,rules:['Warna dasar benda mengikuti cahaya yang sama di shot lebar, sedang, dan dekat. Aksen kayu lebih lembut; logam, kaca, dan keramik menanggapi arah lampu atau jendela. Uji di kantor dan kafe pada siang dan malam.']},
   fixtureCloseupDetail:{version:526,automatic:true,rules:['Garis utama tetap terbaca dari shot lebar. Serat, label, dan aksen halus muncul bertahap saat ukurannya cukup besar di gambar, termasuk saat zoom atau ekspor.']},

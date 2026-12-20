@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V533–V535 — Isi penyimpanan
+
+- Isi laci meja dengan map dan alat tulis. Isi lemari besi dengan map tegak serta tumpukan dokumen.
+- Tambahkan serbet dan toples pada konter kafe. Gambar isi laci mengikuti bukaan dan ikut maju saat laci ditarik.
+
 ## V530–V532 — Kedalaman laci dan lemari
 
 - Gambar sisi, dasar, dan rel laci dari posisi bukaan yang sama dengan gagang.
