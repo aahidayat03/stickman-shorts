@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V539–V541 — Close-up buka dan tutup
+
+- Tambahkan sasaran kamera untuk laci meja belajar dan rak lemari besi, termasuk ruang yang dibutuhkan saat bagian depan bergerak.
+- Catat isi penyimpanan di Database Aset dan sinkronkan Panduan AI V520.
+
 ## V536–V538 — Cahaya di dalam penyimpanan
 
 - Redam cahaya di balik pintu atau muka laci ketika baru terbuka, lalu terang secara bertahap.
