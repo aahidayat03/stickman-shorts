@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V524–V526 — Detail bertahap saat zoom
+
+- Pertahankan garis utama pada gambar lebar. Munculkan serat dan aksen tipis bertahap sesuai ukuran di gambar.
+- Gunakan ambang ukuran yang sama di preview dan render video.
+
 ## V521–V523 — Area kerja kantor dan servis kafe
 
 - Tata perangkat kerja dan arsip di kantor, serta mesin kopi, cangkir, dan tatakan di kafe.

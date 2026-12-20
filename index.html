@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V523</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V526</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -12949,7 +12949,8 @@ function paintOpticalDetails(camera){
      node.opticalBounds=bounds;
      var m=world.multiply(ctm),target=+node.getAttribute('data-optical-detail');
      var size=Math.max(bounds.width*Math.hypot(m.a,m.b),bounds.height*Math.hypot(m.c,m.d))*camera.z;
-     alpha=smoothUnit((size-target*.72)/(target*.56));
+     alpha=node.hasAttribute('data-fixture-fine')?
+      smoothUnit((size-target*.61)/(target*.84)):smoothUnit((size-target*.72)/(target*.56));
     }
    }
   }
@@ -12959,7 +12960,10 @@ function paintOpticalDetails(camera){
  strokes.forEach(function(node){
   var ctm=node.getCTM(),width=Number(node.getAttribute('stroke-width')||1);
   var coverage=ctm?strokeCoverage(world.multiply(ctm),width,camera.z):0;
-  var alpha=smoothUnit((coverage-.6)/1.10)*(LITE?.72:1);
+  var role=node.getAttribute('data-fixture-ink'),alpha=smoothUnit((coverage-.6)/1.10);
+  if(role==='fine')alpha=smoothUnit((coverage-.87)/1.55);
+  else if(role)alpha=Math.max(alpha,.42*smoothUnit(coverage/1.13));
+  if(LITE)alpha*=.72;
   var authored=Number(node.getAttribute('stroke-opacity')||1),opacity=String(+(alpha*authored).toFixed(3));
   if(node.style.strokeOpacity!==opacity)node.style.strokeOpacity=opacity;
  });
@@ -18278,7 +18282,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:502,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:505,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  fixtureCloseupDetail:{version:526,automatic:true,rules:['Garis utama tetap terbaca dari shot lebar. Serat, label, dan aksen halus muncul bertahap saat ukurannya cukup besar di gambar, termasuk saat zoom atau ekspor.']},
   roomServiceDetails:{version:523,automatic:true,rules:['Kantor punya perangkat kerja dan laci arsip. Kafe punya area mesin kopi, cangkir, dan piring tatakan. Perlengkapan bawaan mengikuti meja atau konter ketika perabot itu diganti.']},
   fixtureMaterials:{version:520,automatic:true,rules:['Tepi kayu, lipatan panel logam, bibir baki, dan glasir cangkir dibuat berbeda. Detail muka laci ikut bergerak saat laci dibuka.']},
   addressedTableDepth:{version:517,automatic:true,rules:['Pada adegan dua tokoh di sekitar meja, bibir meja mengikuti kedalaman tubuh dan jangkauan tangan. Mode sutradara menyisakan ruang untuk benda yang dipegang dan bagian meja di dekatnya.']},
