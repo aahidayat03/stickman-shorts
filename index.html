@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V511</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V514</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -17325,6 +17325,21 @@ function directorHeldReaction(sc,q,t,wide,opening,blend){
   kind:turn<.5?'Detail benda':'Reaksi wajah',focus:q.id,amount:.66*entry,
   reactionFocus:blendFocusBox(object,face,turn),reactionMix:turn};
 }
+function directorAddressedPair(sc,t){
+ var pair=sc.addressedPair;
+ if(!pair||sc.cameraFrame.fixed)return null;
+ var age=addressedPairAge(sc,pair,t),source=pair.source,listener=pair.listener;
+ var a=actorState(sc,source,t,sc.s+t),b=actorState(sc,listener,t,sc.s+t);
+ var sourceBox=cameraPortraitBounds(source,a,61),listenerBox=cameraPortraitBounds(listener,b,59);
+ var both=cameraUnion(sourceBox,listenerBox),two=cameraPortraitFit(both,sc,2.58,(a.head[1]+b.head[1])*.5,0);
+ var side=Math.sign(a.head[0]-b.head[0]),reaction=cameraPortraitFit(listenerBox,sc,3.45,b.head[1],side*17*b.scale);
+ // Both views keep the existing screen direction and leave space on the addressed side.
+ var turn=RM||sc.cameraSpec.cut?Number(age>=.61):cameraRamp(age-.45,.32);
+ var shot=blendDialogueCamera(two,reaction,turn);
+ return {camera:shot,cover:turn<.01?both:turn>.99?listenerBox:null,
+  kind:turn<.5?'Dua tokoh':'Reaksi pendengar',focus:turn<.5?source.id:listener.id,
+  amount:.63*turn,pairShot:true};
+}
 function directorShot(sc,t,wide){
  var spec=sc.cameraSpec,clock=clamp(t+(sc.segmentOffset||0),0,sc.sourceDuration||sc.d),duration=sc.sourceDuration||sc.d;
  var q=sc.cs.find(function(a){return a.id===spec.actor})||sc.cs.find(isDialogueSpeaker)||
@@ -17343,6 +17358,8 @@ function directorShot(sc,t,wide){
   var exchange=cameraExchange(sc,h,local,box,safeWide,2.9,progress,RM||spec.cut);
   return {camera:exchange,cover:exchange.cover,kind:exchange.shot,focus:exchange.focus,amount:exchange.rack};
  }
+ var addressed=directorAddressedPair(sc,local);
+ if(addressed)return addressed;
  if(clock<opening)return {camera:safeWide,kind:'Pembuka',focus:null,amount:0};
  var reaction=!sc.cameraFrame.fixed&&directorHeldReaction(sc,q,local,safeWide,opening,blend);
  if(reaction)return reaction;
@@ -17400,7 +17417,7 @@ function directorFocus(amount,zoom){
 }
 function directedCamera(sc,t){
  var spec=sc.cameraSpec,wide=cameraEstablish(sc);if(sc.cam==='sutradara'){
-  var shot=directorShot(sc,t,wide);return Object.assign(shot.camera,{shot:shot.kind,focus:shot.focus,rack:shot.amount,cover:shot.cover,reactionFocus:shot.reactionFocus,reactionMix:shot.reactionMix});
+  var shot=directorShot(sc,t,wide);return Object.assign(shot.camera,{shot:shot.kind,focus:shot.focus,rack:shot.amount,cover:shot.cover,reactionFocus:shot.reactionFocus,reactionMix:shot.reactionMix,pairShot:shot.pairShot});
  }if(sc.cam==='establishing_tinggi')return cameraHighEstablish(sc,t);if(sc.cam==='sejajar_mata')return cameraEyeLevel(sc,t,spec);if(sc.cam==='luas')return wide;if(sc.cam==='reaksi')return cameraReaction(sc,t,spec.actor);
  var box=cameraObjectBounds(sc,sc.cameraTarget,t);if(!box)return wide;var focus=cameraFitTarget(box,10,sc);
  if(sc.cam==='dekati_objek'){
@@ -17573,7 +17590,7 @@ function cameraExitFrame(sc,t,camera){
 function cameraFor(sc,t){
  var root=cameraRoot(sc),previous=root.previousScene,clock=t+(sc.segmentOffset||0);
  var sameLocation=previous&&previous.bg===sc.bg&&!(sc.cameraSpec&&sc.cameraSpec.cut);
- if(DIRECTED_CAMERAS.indexOf(sc.cam)>=0){var result=directedCamera(sc,t),duration=Math.min(.9,(sc.sourceDuration||sc.d)*.3);if(sameLocation&&sc.cam!=='dekati_objek'&&!RM&&clock<duration){
+ if(DIRECTED_CAMERAS.indexOf(sc.cam)>=0){var result=directedCamera(sc,t),duration=Math.min(result.pairShot?.36:.9,(sc.sourceDuration||sc.d)*.3);if(sameLocation&&sc.cam!=='dekati_objek'&&!RM&&clock<duration){
   var entry=cameraRamp(clock,duration),outgoing=cameraFor(previous,previous.d);
   Object.assign(result,joinShot(sc,previous,t,outgoing,result,entry,blendDialogueCamera(outgoing,result,entry)));
   if(result.rack)result.rack*=entry;
@@ -18114,7 +18131,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:490,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:493,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  directedPairCoverage:{version:514,automatic:true,rules:['Pada mode sutradara, panggilan visual lewat ke_ID memakai shot berdua sebelum kamera mendekat ke pendengar. Arah pandang dan posisi kiri-kanan memakai posisi asli tokoh.']},
   addressedListenerReaction:{version:511,automatic:true,rules:['Setelah panggilan visual lewat ke_ID, pendengar mengangkat alis dan memberi satu respons kecil. Tokoh yang curiga memberi jeda dan lebih sedikit mengangguk. Untuk dialog bersuara, respons mengikuti frasa.']},
   addressedStaging:{version:508,automatic:true,rules:['Gunakan ke_ID saat tokoh menurunkan HP atau menoleh setelah membaca. Pendengar menatap, lalu bahunya ikut berputar. Pertahankan kursi dan posisi tokoh yang sedang memegang benda.']},
   directedHeldReaction:{version:505,automatic:true,rules:['Dalam mode sutradara, cue ekspresi bertempo saat membaca buku atau memakai HP dapat memicu perpindahan dari detail benda ke wajah. Sisakan waktu melihat benda sebelum cue dan waktu untuk reaksi di akhir scene.'],example:'5 | kantor | siang | D:serius~halus@2>heran~halus@3.5>lega~halus:lihat_hp | sutradara:D:halus'},

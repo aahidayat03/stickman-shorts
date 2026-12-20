@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V512–V514 — Kamera berdua dan close-up pendengar
+
+- Pertahankan kedua wajah dan benda di shot awal. Dahulukan waktu tatapan sebelum kamera masuk ke reaksi pendengar.
+- Sisakan ruang ke arah lawan bicara dan jaga kiri-kanan sepanjang perpindahan.
+
 ## V509–V511 — Satu respons pendengar per pemicu
 
 - Setelah tatapan berpindah, munculkan perubahan kecil pada alis dan anggukan sesuai ekspresi.
