@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V514</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V517</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -13988,6 +13988,47 @@ function furnitureBand(parent,id,b,top,bottom){
  mk('rect',{x:b.x-12,y:top,width:b.width+24,height:Math.max(.01,bottom-top)},clip);
  return 'url(#'+id+')';
 }
+function addressedTable(sc,box,maxGap){
+ var x=(box.left+box.right)*.5,found=null;
+ sc.assets.forEach(function(a){
+  if(!a.grounded||!TABLE_CAST_TOPS[a.id]||(sc.assetInitial[a.key]||{}).hidden)return;
+  var span=placementSurfaceSpan(a),gap=Math.abs(span.y-box.bottom);
+  if(x<span.left||x>span.right||gap>=maxGap)return;
+  found=a;maxGap=gap;
+ });
+ return found;
+}
+function addressedPaintRig(q){
+ return [RC[q.id+(q.v?'F':'')],RC[q.id+'V'],RC[q.id+'T']].find(function(r){
+  return r&&r.renderState&&r.g.style.display!=='none'&&Number(r.g.style.opacity||1)>.5;
+ });
+}
+function addressedTableShadow(sc,t,entries){
+ var pair=sc.addressedPair,q=pair&&pair.source,r=q&&addressedPaintRig(q);
+ if(!r||LITE||!r.pk||Number(r.pr.style.opacity||1)<.1)return;
+ var bounds=q.carriedAsset?fullObjectBounds(q.carriedAsset.id):handoverBounds(r.pk);
+ if(!bounds.width)return;
+ if(r.transferFlipped)bounds=Object.assign({},bounds,{x:-bounds.x-bounds.width});
+ var box=cameraMappedBox(bounds,viewWorld(r,r.pr),.1),table=addressedTable(sc,box,44);
+ if(!table)return;
+ var span=placementSurfaceSpan(table),height=span.y-box.bottom;
+ var weight=smoothUnit((height+4)/11)*(1-smoothUnit((height-5)/39));
+ if(weight<.01)return;
+ var solid=sc.solids.find(function(part){return part.assetKey===table.key});
+ if(!solid||depthAt(q,t)>solid.z1+18)return;
+ var g=contactLayer(entries,'addressed-shadow-'+q.id,solid.z1+.006,{'data-addressed-table-shadow':q.id});
+ var layer=clipTablePaint(g,table,'addressed-table-light-'+q.id),width=box.right-box.left;
+ mk('ellipse',{cx:(box.left+box.right)*.5,cy:span.y-1.7,rx:clamp(width*.67,5,23),ry:2.05+height*.04,
+  fill:'url(#contact-soft)',opacity:weight*.52},layer);
+}
+function addressedTableReach(sc,q,span){
+ var pair=sc.addressedPair;
+ if(!pair||pair.source!==q)return false;
+ var r=addressedPaintRig(q);
+ if(!r)return false;
+ var hand=r.F?r.h1:r.h,point=viewPoint(viewWorld(r,hand),[0,0]),pad=11*r.renderState.scale;
+ return point[0]+pad>span.left&&point[0]-pad<span.right&&Math.abs(point[1]-span.y)<pad+8;
+}
 function renderFurnitureDepth(sc,t,entries){
  sc.assets.forEach(function(a){
   var table=a.profile.role==='table',seatEdge=SEAT_DEPTH_EDGE[a.id];
@@ -13998,7 +14039,8 @@ function renderFurnitureDepth(sc,t,entries){
   var back=table?center-.01:solid.z0;
   var overlap=sc.cs.some(function(q){
    var z=depthAt(q,t),x=actorPosition(q,t),width=actorClearance(q);
-   return z>=back&&z<edge&&x+width>span.left&&x-width<span.right;
+   if(z<back||z>=edge)return false;
+   return x+width>span.left&&x-width<span.right||table&&addressedTableReach(sc,q,span);
   });
   if(!overlap)return;
   var top=table&&a.restDeck?Math.min(b.y-12,a.profile.surfaceY-TABLE_CAST_TOPS[a.id][1]-3):b.y-12,bottom=b.y+b.height+12,split=table?clamp(a.profile.surfaceY+Math.min(21,b.height*.24),b.y+8,bottom-17):seatEdge;
@@ -14168,7 +14210,7 @@ function sortSceneDepth(sc,t){
  clearContactLayers();
  var entries=[];SOLID_NODES.forEach(function(node){var asset=sc.assets.find(function(a){return a.key===node.getAttribute('data-instance')});entries.push({node:node,depth:assetDrawDepth(sc,asset,t),key:node.getAttribute('data-solid'),order:0})});sc.ob.forEach(function(o,i){if(o.solidId&&OBL[i])entries.push({node:OBL[i],depth:o.f?10000:assetDrawDepth(sc,sc.assets.find(function(a){return a.source==='object'&&a.objectIndex===i}),t),key:o.solidId,order:1});else{var a=sc.assets.find(function(a){return a.source==='object'&&a.objectIndex===i&&a.mountKey});if(a&&OBL[i])entries.push({node:OBL[i],depth:o.f?10000:assetDrawDepth(sc,a,t),key:a.key,order:1.1})}});
  sc.cs.forEach(function(q){var r=RC[q.id+(q.v?'F':'')],z=depthAt(q,t);if(r)entries.push({node:r.g,depth:z,key:'actor-'+q.id});var v=RC[q.id+'V'];if(v&&q.stage.viewTurn&&t<q.stage.viewTurn.duration)entries.push({node:v.g,depth:z+.00005,key:'view-'+q.id});var vf=RC[q.id+'VF'];if(vf&&vf.g.style.display!=='none')entries.push({node:vf.g,depth:z+.00008,key:'view-face-'+q.id});var f=RC[q.id+'T'];if(f&&f.g.style.display!=='none')entries.push({node:f.g,depth:z+.0001,key:'turn-'+q.id})});
- renderFurnitureDepth(sc,t,entries);renderTableMoisture(sc,t,entries);renderTableCasts(sc,t,entries);renderMountedContacts(sc,t,entries);renderBookHandCasts(sc,entries);renderContactArms(sc,t,entries);socialArmLayer(sc,t,entries);renderHandovers(sc,t,entries);
+ renderFurnitureDepth(sc,t,entries);addressedTableShadow(sc,t,entries);renderTableMoisture(sc,t,entries);renderTableCasts(sc,t,entries);renderMountedContacts(sc,t,entries);renderBookHandCasts(sc,entries);renderContactArms(sc,t,entries);socialArmLayer(sc,t,entries);renderHandovers(sc,t,entries);
  entries.sort(function(a,b){return a.depth-b.depth||(a.order===undefined?2:a.order)-(b.order===undefined?2:b.order)||a.key.localeCompare(b.key)});var layer=$('chars'),tail=layer.lastElementChild;
  for(var i=entries.length-1;i>=0;i--){
   var piece=entries[i].node;
@@ -15204,7 +15246,10 @@ function conversationFacing(sc,q,t,attention){
 function conversationAim(facing){return .88*clamp(facing.dir*Math.abs(facing.dx)/65,-1,1)}
 function applyConversationFacing(q,P,facing,prior){
  if(!facing)return;
- if(q.v)P.yaw=mixNumber(prior?prior.P.yaw||0:P.yaw||0,conversationAim(facing)/.8,facing.look);
+ if(q.v){
+  var aim=conversationAim(facing)*(facing.addressed?.72:1);
+  P.yaw=mixNumber(prior?prior.P.yaw||0:P.yaw||0,aim/.8,facing.look);
+ }
  else if(facing.addressed){
   P.yaw=mixNumber(P.yaw||0,facing.dir===q.stage.dir?0:.92,facing.look);
   P.twist=mixNumber(P.twist||0,.32*facing.dir*q.stage.dir,facing.shoulders);
@@ -17331,7 +17376,14 @@ function directorAddressedPair(sc,t){
  var age=addressedPairAge(sc,pair,t),source=pair.source,listener=pair.listener;
  var a=actorState(sc,source,t,sc.s+t),b=actorState(sc,listener,t,sc.s+t);
  var sourceBox=cameraPortraitBounds(source,a,61),listenerBox=cameraPortraitBounds(listener,b,59);
- var both=cameraUnion(sourceBox,listenerBox),two=cameraPortraitFit(both,sc,2.58,(a.head[1]+b.head[1])*.5,0);
+ var both=cameraUnion(sourceBox,listenerBox),held=source.p&&cameraHeldBounds(source,a);
+ var table=held&&addressedTable(sc,held,48);
+ if(table){
+  var span=placementSurfaceSpan(table),center=clamp((held.left+held.right)*.5,span.left,span.right),room=16*a.scale;
+  both=cameraUnion(both,cameraRect([[Math.max(span.left,center-room),span.y-4],
+   [Math.min(span.right,center+room),span.y+9]],2));
+ }
+ var two=cameraPortraitFit(both,sc,2.58,(a.head[1]+b.head[1])*.5,0);
  var side=Math.sign(a.head[0]-b.head[0]),reaction=cameraPortraitFit(listenerBox,sc,3.45,b.head[1],side*17*b.scale);
  // Both views keep the existing screen direction and leave space on the addressed side.
  var turn=RM||sc.cameraSpec.cut?Number(age>=.61):cameraRamp(age-.45,.32);
@@ -17659,6 +17711,9 @@ function renderRoomForeground(sc,t,camera){
   protect.push(cameraRect([head],radius));
   var hand=cameraGestureBounds(q,state);
   if(hand)protect.push(hand);
+  if(sc.addressedPair&&sc.addressedPair.source===q&&q.p){
+   var held=cameraHeldBounds(q,state);if(held)protect.push(held);
+  }
  });
  var shift=RM||LITE?0:clamp((180-camera.x)*.22,-38,38);
  BG_FRONT.forEach(function(n){
@@ -18131,7 +18186,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:493,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:496,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  addressedTableDepth:{version:517,automatic:true,rules:['Pada adegan dua tokoh di sekitar meja, bibir meja mengikuti kedalaman tubuh dan jangkauan tangan. Mode sutradara menyisakan ruang untuk benda yang dipegang dan bagian meja di dekatnya.']},
   directedPairCoverage:{version:514,automatic:true,rules:['Pada mode sutradara, panggilan visual lewat ke_ID memakai shot berdua sebelum kamera mendekat ke pendengar. Arah pandang dan posisi kiri-kanan memakai posisi asli tokoh.']},
   addressedListenerReaction:{version:511,automatic:true,rules:['Setelah panggilan visual lewat ke_ID, pendengar mengangkat alis dan memberi satu respons kecil. Tokoh yang curiga memberi jeda dan lebih sedikit mengangguk. Untuk dialog bersuara, respons mengikuti frasa.']},
   addressedStaging:{version:508,automatic:true,rules:['Gunakan ke_ID saat tokoh menurunkan HP atau menoleh setelah membaca. Pendengar menatap, lalu bahunya ikut berputar. Pertahankan kursi dan posisi tokoh yang sedang memegang benda.']},

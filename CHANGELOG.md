@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V515–V517 — Kedalaman meja dan ruang tangan
+
+- Perhitungkan pergelangan yang menjangkau meja pada urutan gambar meja dan tubuh. Tambahkan bayangan ringan ketika benda yang masih dipegang mendekati permukaan.
+- Beri ruang untuk tangan, benda yang dipegang, dan bibir meja pada shot berdua.
+- Sinkronkan Panduan AI V496 dan Database Aset V1.
+
 ## V512–V514 — Kamera berdua dan close-up pendengar
 
 - Pertahankan kedua wajah dan benda di shot awal. Dahulukan waktu tatapan sebelum kamera masuk ke reaksi pendengar.
