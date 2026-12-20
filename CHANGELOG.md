@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V521–V523 — Area kerja kantor dan servis kafe
+
+- Tata perangkat kerja dan arsip di kantor, serta mesin kopi, cangkir, dan tatakan di kafe.
+- Tambahkan detil pengunci pada kusen. Gambar perlengkapan bersama meja atau konter yang menopangnya.
+
 ## V518–V520 — Sambungan dan material benda
 
 - Gambar bibir baki, glasir cangkir, sambungan meja, gagang laci, panel lemari, dan kusen jendela dengan tepi yang sesuai bahan.

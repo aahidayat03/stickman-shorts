@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V520</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V523</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -12367,6 +12367,13 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
   function path(d,color,stroke,width,parent){return node('path',{d:d,fill:color||'none',stroke:stroke||'none','stroke-width':width||1,'stroke-linecap':'round','stroke-linejoin':'round'},parent||group)}
   function circle(x,y,r,color,parent){return node('circle',{cx:x,cy:y,r:r,fill:color},parent||group)}
   function text(x,y,label,size,color,parent){var n=node('text',{x:x,y:y,'text-anchor':'middle','font-family':'sans-serif','font-weight':'700','font-size':size,fill:color||ink},parent||group);n.textContent=label;return n}
+  function finishEdge(parent,d,material,role,opacity){
+   var p=FIXTURE_MATERIALS[material],ink=role==='shadow'?p.dark:p.light;
+   return node('path',{d:d,fill:'none',stroke:ink,'stroke-width':p.width,'stroke-linecap':'round',
+    'stroke-linejoin':'round',opacity:opacity,'data-fixture-ink':role,'data-fixture-base':ink,
+    'data-fixture-opacity':opacity,'data-optical-stroke':''},parent);
+  }
+  function fixtureFine(parent,size){return node('g',{'data-fixture-fine':'','data-optical-detail':size},parent)}
   function decorChoice(slot,length){
    var hash=Math.imul(seed^slot,0x45d9f3b);
    return ((hash^(hash>>>16))>>>0)%length;
@@ -12416,6 +12423,14 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
      blend(trim,'#eee4d0',.22),'none',1,sill);
     rect(x-7,bottom+5,w+14,4,trim,1,sill);
     path('M'+(x-6)+' '+(bottom+8.5)+'H'+(right+6),'none',blend(trim,'#273544',.52),.95,sill);
+    if(kind!=='bedroom'){
+     var hardware=node('g',{'data-location-decor':kind+'-window-hardware','data-fixture-material':'metal'},sill);
+     var latch=x+w*.57;
+     rect(latch-7,bottom-4,14,5,kind==='office'?'#6a8285':'#786754',1.4,hardware);
+     path('M'+(latch-4)+' '+(bottom-2)+'h9l2-3','none','#495d5c',1.25,hardware);
+     finishEdge(hardware,'M'+(latch-5)+' '+(bottom-2.5)+'h8M'+(x+2)+' '+(bottom+6)+'H'+(right-2),'metal','edge',.64);
+     finishEdge(fixtureFine(hardware,107),'M'+(x+4)+' '+(bottom+4)+'H'+(right-4),'metal','fine',.59);
+    }
    }
   }
   if(kind==='cafe'){
@@ -12429,6 +12444,22 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
     path('M196 554H386V560H196Z','#344440','none',1,joinery);
     var grain=node('g',{'data-wood-grain':'counter','data-optical-detail':255,opacity:.64},joinery);
     path('M202 425Q227 423 250 425T302 425T349 425T381 424M203 427Q236 426 258 427T309 427T381 427','none','#806346',.68,grain);
+    var station=node('g',{'data-location-decor':'cafe-service-station','data-room-service':'cafe','pointer-events':'none'},cabinet);
+    var bar=node('g',{'data-fixture-material':'metal'},station);
+    rect(322,372,36,45,'#647777',2,bar);rect(325,376,30,9,'#354e52',1.5,bar);
+    rect(325,388,30,22,'#425b5c',1.5,bar);rect(324,411,33,6,'#9caeaa',1,bar);
+    circle(331,380,1.55,'#e1c68f',bar);circle(337,380,1.4,'#c0cebb',bar);
+    path('M333 389h14m-10 2v5m6-5v5m-8 10h13','none','#adbdb5',1.22,bar);
+    path('M339 395h7l-1 7h-5Z','#e9dec8','none',1,bar);
+    finishEdge(bar,'M325 374H354M326 415H354','metal','edge',.75);
+    finishEdge(fixtureFine(bar,53),'M327 412h4m3 0h4m3 0h4m3 0h4M348 390v14','metal','fine',.65);
+    var dishes=node('g',{'data-fixture-material':'ceramic'},station);
+    node('ellipse',{cx:285,cy:419,rx:24,ry:3,fill:'#644e40',opacity:.44},dishes);
+    [417,414,411].forEach(function(y){
+     node('ellipse',{cx:285,cy:y,rx:14,ry:3.2,fill:'#d7ddce',stroke:'#909a8d','stroke-width':.73},dishes);
+    });
+    path('M276 407h9l-1 4q-4 2-7 0Z M289 402h10l-1 9q-6 3-8-1Z','#e9decc','#87958b',.72,dishes);
+    finishEdge(dishes,'M273 411q12 4 24 0M290 403h8','ceramic','edge',.74);
    }
    var counter=node('g',{'data-location-cue':'coffee-shelf'},group);
    rect(255,369,117,5,'#655449',1,counter);
@@ -12488,6 +12519,25 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
      path('M210 '+y+'l7-5h'+w+'l-7 5Z',['#ded9c6','#c7d5cf','#e3ddc8'][decorChoice(53+i,3)],'#8f9d92',.55,tray);
     });
     path('M205 464H237l7-6v5l-7 5h-32Z','#839796','none',1,tray);
+    var tools=node('g',{'data-location-decor':'office-workstation-tools','data-room-service':'office','data-fixture-material':'metal','pointer-events':'none'},desk);
+    path('M248 464l6-5h43l5 5v3h-54Z','#65797e','#425961',.85,tools);
+    path('M325 464l4-8h8l5 8q-9 4-17 0Z','#809b9d','#51696d',.75,tools);
+    path('M330 448l-2-13m6 13 1-15m3 15 3-11','none','#7d8271',1.42,tools);
+    path('M325 446h16l-2 13q-5 3-12 0Z','#71898c','#4f666e',.75,tools);
+    finishEdge(tools,'M252 465H298M327 448h12','metal','edge',.73);
+    finishEdge(fixtureFine(tools,67),'M253 462h42m-39 2h37M329 451v6m3-6v7m3-7v6','metal','fine',.6);
+    var archive=node('g',{'data-location-decor':'office-archive','data-room-service':'office','data-fixture-material':'metal','pointer-events':'none'},group);
+    path('M43 381h83v99H43Z','#789095','#576c71',1.3,archive);
+    path('M43 382h83l-5 6H48Z','#9babaa','none',1,archive);
+    [393,420,447].forEach(function(y){
+     rect(49,y,71,22,'#96a9a8',2,archive);
+     path('M51 '+(y+2)+'h67m-68 16h69','none','#677e83',.75,archive);
+     rect(58,y+7,13,7,'#e5deca',1,archive);
+     path('M83 '+(y+10)+'h15m-12 2h9','none','#4b626a',1.42,archive);
+    });
+    rect(47,479,7,7,'#52666a',1,archive);rect(114,479,7,7,'#52666a',1,archive);
+    finishEdge(archive,'M49 387H121M51 394H117M51 421H117M51 448H117','metal','edge',.68);
+    finishEdge(fixtureFine(archive,96),'M60 403h8m-8 27h8m-8 27h8M110 399v8m0 19v8m0 19v8','metal','fine',.58);
     var folders=node('g',{'data-location-decor':'office-wall-files'},group);
     rect(43,377,82,6,'#7f908d',1,folders);
     [0,1,2,3].forEach(function(i){
@@ -12829,7 +12879,7 @@ function paintStageDepth(camera,focus){
 }
 var ROOM_BACKGROUND_DETAILS='[data-location-cue="coffee-menu"],[data-location-cue="coffee-shelf"],'+
  '[data-location-cue="bedroom-print"],[data-location-cue="office-glass"],[data-location-cue="calendar"],'+
- '[data-location-decor="office-wall-files"],[data-location-decor="office-desk-tray"]';
+ '[data-location-decor="office-wall-files"],[data-location-decor="office-desk-tray"],[data-room-service]';
 function roomBackdropDetails(){
  return Array.from($('cam').querySelectorAll(ROOM_BACKGROUND_DETAILS)).map(function(node){
   return {node:node,opacity:Number(node.getAttribute('opacity')||1),bounds:node.getBBox()};
@@ -18228,7 +18278,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:499,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:502,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  roomServiceDetails:{version:523,automatic:true,rules:['Kantor punya perangkat kerja dan laci arsip. Kafe punya area mesin kopi, cangkir, dan piring tatakan. Perlengkapan bawaan mengikuti meja atau konter ketika perabot itu diganti.']},
   fixtureMaterials:{version:520,automatic:true,rules:['Tepi kayu, lipatan panel logam, bibir baki, dan glasir cangkir dibuat berbeda. Detail muka laci ikut bergerak saat laci dibuka.']},
   addressedTableDepth:{version:517,automatic:true,rules:['Pada adegan dua tokoh di sekitar meja, bibir meja mengikuti kedalaman tubuh dan jangkauan tangan. Mode sutradara menyisakan ruang untuk benda yang dipegang dan bagian meja di dekatnya.']},
   directedPairCoverage:{version:514,automatic:true,rules:['Pada mode sutradara, panggilan visual lewat ke_ID memakai shot berdua sebelum kamera mendekat ke pendengar. Arah pandang dan posisi kiri-kanan memakai posisi asli tokoh.']},
