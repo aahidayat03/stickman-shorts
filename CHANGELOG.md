@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V506–V508 — Posisi kedua tokoh dan arah badan
+
+- Perhitungkan ruang untuk wajah pendengar dan tangan pemegang benda saat menyusun dua tokoh.
+- Arahkan tatapan dan bahu pendengar secara bertahap untuk adegan menurunkan HP atau menoleh ke orang yang disebut lewat ke_ID.
+
 ## V503–V505 — Kamera dari benda ke wajah
 
 - Mulai dari detail HP atau buku yang sedang dilihat, kemudian pindah ke wajah pada cue reaksi yang ditulis di naskah sutradara.

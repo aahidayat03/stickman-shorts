@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V505</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V508</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -14196,10 +14196,32 @@ function invitationPose(q,P,t){
 function conversationExtent(q){var c=CH[q.id],scale=q.stage.scale*(c.tinggi||1),headScale=characterHeadScale(c),face=characterFace(c,q.id),radius=29*headScale*Math.max(1,face.width,face.jaw),reach=0;(q.e||['netral']).forEach(function(expression){var mood=MOTION_MOODS[motionMoodKey(expression)],body=(q.v?mood.lean*.3:mood.lean)+(c.badan==='tua'?(q.v?5:9):0),pitch=mood.head+3,rad=Math.PI/180;reach=Math.max(reach,Math.abs(Math.sin(body*rad)*78+Math.sin((body+pitch)*rad)*characterHeadAnchor(q.id)))});return (Math.max(isCartoonStyle()?50:40,radius+reach)+12)*scale}
 function conversationGap(a,b){return Math.max(72,conversationExtent(a)+conversationExtent(b))}
 function conversationStanding(q){return /^(diam|berdiri|menoleh|mengangguk|menggeleng|tertawa)$/.test(q.m)&&!q.a&&!q.stage.support&&!q.stage.seatRise&&!q.stage.activity&&!q.stage.partner&&!q.stage.handover&&!q.stage.selfTransfer&&q.response!=='pasif'}
+function planAddressedPair(sc){
+ if(sc.cs.length!==2)return;
+ var source=sc.cs.find(function(q){
+  var old=q.stage.previous;
+  return q.target&&!q.inner&&!q.monologue&&q.response!=='pasif'&&!q.stage.partner&&!q.stage.activity&&
+   (/^(duduk_)?menurunkan_hp$/.test(q.m)||old&&
+    (PHONE_READING.test(old.m)||/^(duduk_)?membaca$/.test(old.m))&&/^(menoleh|diam|berdiri|duduk)$/.test(q.m));
+ });
+ if(!source)return;
+ var listener=sc.cs.find(function(q){return q.id===source.target&&q!==source});
+ if(!conversationCanFace(listener)||isDialogueSpeaker(listener))return;
+ var previous=sc.previousScene&&sc.previousScene.addressedPair;
+ var continued=previous&&previous.source.id===source.id&&previous.listener.id===listener.id&&
+  previous.source.m===source.m&&previous.listener.m===listener.m;
+ sc.addressedPair={source:source,listener:listener,origin:continued?previous.origin||previous:null};
+}
+function addressedPairAge(sc,pair,t){
+ var source=(pair.origin||pair).source,st=source.stage;
+ return sc.s+t-st.sceneStart-(/^(duduk_)?menurunkan_hp$/.test(source.m)?phoneReady(source):st.ready);
+}
 function planConversationSpacing(sc){
- var actors=sc.cs.filter(function(q){return /^(diam|berdiri|duduk|menoleh|mengangguk|menggeleng|tertawa)$/.test(q.m)&&!q.stage.activity&&!q.stage.partner&&!q.stage.handover});
- if(actors.length<2||!actors.some(function(q){var old=q.stage.previous;return isDialogueSpeaker(q)||old&&(old.stage.partner||old.stage.handover)}))return;
- var ordered=actors.slice().sort(function(a,b){return a.stage.x1-b.stage.x1||a.id.localeCompare(b.id)}),original=ordered.map(function(q){return q.stage.x1}),movable=ordered.map(conversationStanding);
+ var pair=sc.addressedPair;
+ var actors=sc.cs.filter(function(q){return q===(pair&&pair.source)||
+  /^(diam|berdiri|duduk|menoleh|mengangguk|menggeleng|tertawa)$/.test(q.m)&&!q.stage.activity&&!q.stage.partner&&!q.stage.handover});
+ if(actors.length<2||!pair&&!actors.some(function(q){var old=q.stage.previous;return isDialogueSpeaker(q)||old&&(old.stage.partner||old.stage.handover)}))return;
+ var ordered=actors.slice().sort(function(a,b){return a.stage.x1-b.stage.x1||a.id.localeCompare(b.id)}),original=ordered.map(function(q){return q.stage.x1}),movable=ordered.map(function(q){return q!==(pair&&pair.source)&&conversationStanding(q)});
  if(ordered.length>=3&&actors.length===sc.cs.length&&movable.every(Boolean)&&ordered.every(function(q){return !q.stage.previous})){
   var first=ordered[0],last=ordered[ordered.length-1],leftPad=Math.max(35,conversationExtent(first)),rightPad=Math.max(35,conversationExtent(last)),
    gaps=ordered.slice(1).map(function(q,i){return conversationGap(ordered[i],q)}),
@@ -14283,7 +14305,7 @@ function planScenes(scenes){
   var bed=sc.bg==='kamar'?{x:185,y:470}:sc.bg==='rumah_sakit'?{x:185,y:424}:null;
   if(bed){var sleeper=sc.cs.find(function(q){return q.m==='tidur'});if(sleeper){sleeper.stage.support={type:'bed',x:bed.x,y:bed.y};sleeper.stage.x1=bed.x;sleeper.stage.dir=1}}
   planAssetActions(sc,held,world);bindRoadRiders(sc);sc.cs.forEach(function(q){validateUsage(sc,q)});bindSeatModels(sc);sc.cs.forEach(function(q){bindBedExit(q);planSeatedApproach(sc,q)});planHandSwaps(sc,held);planHandovers(sc,held);pairInteractions(sc);
-  PetInteraction.facing(sc);planConversationSpacing(sc);finalizeMotion(sc,scenes[index+1]);planStandOffs(sc,scenes[index+1]);coordinateConversationSteps(sc);planNavigation(sc);sc.cs.forEach(function(q){if(q.stage.ride){q.stage.x1=riderPoint(q,sc.d,'seat').x;q.stage.move=null;q.stage.nav=null;q.stage.ready=0}});planPickupReach(sc,scenes[index+1]);planGroundInteractions(sc);settleReachActions(sc,held);planPaperContacts(sc);settleHandoverPlans(sc,held);planToolResponses(sc);planGuitarRuns(sc);planPhoneRuns(sc);planPersonalResponses(sc);rememberStoragePose(sc);rememberComputerScreen(sc);finalizeAssetPower(sc,world);rememberLoweredPhones(sc,held);rememberPersonalResponses(sc,held);rememberToolUsage(sc,held);rememberWorkProps(sc,held);finishHandSwaps(sc,held);rememberHoldingHands(sc,held);
+  PetInteraction.facing(sc);planAddressedPair(sc);planConversationSpacing(sc);finalizeMotion(sc,scenes[index+1]);planStandOffs(sc,scenes[index+1]);coordinateConversationSteps(sc);planNavigation(sc);sc.cs.forEach(function(q){if(q.stage.ride){q.stage.x1=riderPoint(q,sc.d,'seat').x;q.stage.move=null;q.stage.nav=null;q.stage.ready=0}});planPickupReach(sc,scenes[index+1]);planGroundInteractions(sc);settleReachActions(sc,held);planPaperContacts(sc);settleHandoverPlans(sc,held);planToolResponses(sc);planGuitarRuns(sc);planPhoneRuns(sc);planPersonalResponses(sc);rememberStoragePose(sc);rememberComputerScreen(sc);finalizeAssetPower(sc,world);rememberLoweredPhones(sc,held);rememberPersonalResponses(sc,held);rememberToolUsage(sc,held);rememberWorkProps(sc,held);finishHandSwaps(sc,held);rememberHoldingHands(sc,held);
   sc.cs.forEach(function(q){bindExpressionEvents(sc,q)});
  });
  scenes.forEach(planTableMoisture);
@@ -15157,9 +15179,15 @@ function interactionPause(previous,duration){if(!previous||!previous.stage)retur
 
 /* Conversation facing is derived from the scene, never from the last rendered frame. */
 function conversationCanFace(q){return !!(q&&q.stage&&!q.inner&&!q.monologue&&/^(diam|berdiri|duduk)$/.test(q.m)&&!q.p&&!q.a&&!q.stage.activity&&!q.stage.partner&&q.response!=='pasif')}
-function conversationIntent(sc,q,t,attention){if(!conversationCanFace(q))return null;var a=attention||attentionFor(sc,q,t),peer=a.target;if(!peer||!/^(diam|berdiri|duduk)$/.test(peer.m)||!isDialogueSpeaker(q)&&!isDialogueSpeaker(peer))return null;var dx=actorPosition(peer,t)-actorPosition(q,t),dir=Math.abs(dx)>12?(dx>0?1:-1):q.stage.dir;return {peer:peer,dir:dir,dx:dx}}
+function conversationIntent(sc,q,t,attention){if(!conversationCanFace(q))return null;var a=attention||attentionFor(sc,q,t),peer=a.target;if(!peer||!a.addressed&&(!/^(diam|berdiri|duduk)$/.test(peer.m)||!isDialogueSpeaker(q)&&!isDialogueSpeaker(peer)))return null;var dx=actorPosition(peer,t)-actorPosition(q,t),dir=Math.abs(dx)>12?(dx>0?1:-1):q.stage.dir;return {peer:peer,dir:dir,dx:dx}}
 function conversationFacing(sc,q,t,attention){
  var intent=conversationIntent(sc,q,t,attention);if(!intent)return null;
+ if(attention.addressed){
+  // A glance across the table turns the upper body while the stance remains planted.
+  return Object.assign(intent,{from:q.stage.dir,seatFold:0,turn:null,addressed:true,
+   look:smoothUnit((attention.addressedAge-.295)/.34),
+   shoulders:smoothUnit((attention.addressedAge-.41)/.38)});
+ }
  var st=q.stage,old=st.previous,before=old&&st.previousScene?conversationIntent(st.previousScene,old,st.previousScene.d):null,
   gaze=attention.handoff,from=old&&!old.v&&old.m!=='duduk'&&before?before.dir:old?old.stage.dir:st.dir,seatFold=0,turn=null;
  if(!q.v&&q.m==='duduk'){
@@ -15177,6 +15205,10 @@ function conversationAim(facing){return .88*clamp(facing.dir*Math.abs(facing.dx)
 function applyConversationFacing(q,P,facing,prior){
  if(!facing)return;
  if(q.v)P.yaw=mixNumber(prior?prior.P.yaw||0:P.yaw||0,conversationAim(facing)/.8,facing.look);
+ else if(facing.addressed){
+  P.yaw=mixNumber(P.yaw||0,facing.dir===q.stage.dir?0:.92,facing.look);
+  P.twist=mixNumber(P.twist||0,.32*facing.dir*q.stage.dir,facing.shoulders);
+ }
  else if(q.m==='duduk'){
   P.yaw=mixNumber(prior?prior.P.yaw||0:P.yaw||0,facing.dir===q.stage.dir?0:1,facing.look);
   P.twist=Math.sin(Math.PI*facing.seatFold)*.8;
@@ -15602,7 +15634,7 @@ function actorCore(sc,q,t,globalTime){
  var upright=q.v?1-clamp(P.lie||0,0,1):1-clamp(Math.abs(P.ph)/85,0,1),breath=.2+.8*upright,ambient=q.m==='bangun'&&st.riseMode!=='floor'?ex(actionClock(q,t),recoveryDuration(q)):1;if(q.v)P.tl+=(Math.sin(globalTime*(2.2*breathTempo)+seed)*.6*breath+(CH[q.id].badan==='tua'?5*upright:0))*ambient;else{P.ph+=(Math.sin(globalTime*(2.2*breathTempo)+seed)*.55*breath+(CH[q.id].badan==='tua'?9*upright:0))*ambient;P.ua+=Math.sin(globalTime*(2.2*breathTempo)+seed)*.9*ambient;P.ub+=Math.sin(globalTime*(2.2*breathTempo)+seed+.4)*.7*ambient}
  var attention=attentionFor(sc,q,t),quiet=!RM&&livingIdleEligible(q)&&!q.b&&!st.move&&!attention.target;
  emotionalSeat(q,P,t);applyEmotionalResidue(q,P,memory,quiet);
- var facing=conversationFacing(sc,q,t,attention),dialogue=conversationGesture(sc,q,t,attention,facing);if(facing&&!q.v&&q.m!=='duduk')dir=facing.turn&&turnClock(facing.turn,t)<0?facing.turn.from:facing.dir;var response=listeningResponse(q,dialogue,attention,t,facing);if(dialogue){dialogue.response=response;prepareListenerGesture(q,dialogue,response,t)}applyConversationPose(q,P,dialogue);applyDialogueStroke(q,P,dialogue);applyListeningResponse(q,P,response);socialBodyPose(q,P,t);var petFocus=PetInteraction.pose(sc,q,P,t);
+ var facing=conversationFacing(sc,q,t,attention),dialogue=conversationGesture(sc,q,t,attention,facing);if(facing&&!facing.addressed&&!q.v&&q.m!=='duduk')dir=facing.turn&&turnClock(facing.turn,t)<0?facing.turn.from:facing.dir;var response=listeningResponse(q,dialogue,attention,t,facing);if(dialogue){dialogue.response=response;prepareListenerGesture(q,dialogue,response,t)}applyConversationPose(q,P,dialogue);applyDialogueStroke(q,P,dialogue);applyListeningResponse(q,P,response);socialBodyPose(q,P,t);var petFocus=PetInteraction.pose(sc,q,P,t);
  var directed=directedGesturePose(sc,q,t,x,scale,dir);
  if(directed)applyDirectedGesture(q,P,directed);
  applyLivingIdle(q,P,t,globalTime,characterStyle,dialogue,facing);
@@ -15674,6 +15706,7 @@ function actorCore(sc,q,t,globalTime){
  else if(q.m==='menoleh')P.twist=.25*(P.yaw||0);
  if(q.v&&st.typingPosture&&t>=st.ready){var typingTurn=ex(t-st.ready,.65)*ex(restProgress(q,t)-.65,.35);P.twist=mixNumber(P.twist,st.dir*.62,typingTurn);P.pelvis=mixNumber(P.pelvis,st.dir*.2,typingTurn)}
 
+ if(q.v&&facing&&facing.addressed)P.twist=mixNumber(P.twist||0,.51*facing.dir,facing.shoulders);
  if(q.v&&view){P.twist=mixNumber(P.twist||0,view.twist,view.mix);P.pelvis=mixNumber(P.pelvis||0,view.twist*.42,view.mix)}
  var groundDepth=actorGroundDepth(q,t);
  if(support&&support.type==='bed'&&st.bedScale){
@@ -15785,6 +15818,11 @@ function dialogueHandoff(sc,q,t,target,before){
 function attentionFor(sc,q,t,skipPrevious){
  var sleep=q.m==='tidur'||q.e[seg(q,t)[0]]==='tidur';if(sleep||q.inner||q.monologue)return {weight:0,target:null,listener:false,delay:0};
  if(q.response==='pasif')return {weight:0,target:null,listener:false,delay:0};
+ var addressed=sc.addressedPair;
+ if(addressed&&addressed.listener===q){
+  var age=addressedPairAge(sc,addressed,t),weight=smoothUnit((age-.19)/.24);
+  return {target:addressed.source,weight:weight,listener:true,delay:.19,addressed:addressed,addressedAge:age};
+ }
  var target=q.stage.partner||(q.stage.invitation&&q.stage.invitation.other),listener=false,delay=target?(q.stage.x0>target.stage.x0?.18:.06):.18;
  var ensemble=!target&&ensembleAttention(sc,q);
  if(ensemble){
@@ -18060,7 +18098,8 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:484,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:487,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  addressedStaging:{version:508,automatic:true,rules:['Gunakan ke_ID saat tokoh menurunkan HP atau menoleh setelah membaca. Pendengar menatap, lalu bahunya ikut berputar. Pertahankan kursi dan posisi tokoh yang sedang memegang benda.']},
   directedHeldReaction:{version:505,automatic:true,rules:['Dalam mode sutradara, cue ekspresi bertempo saat membaca buku atau memakai HP dapat memicu perpindahan dari detail benda ke wajah. Sisakan waktu melihat benda sebelum cue dan waktu untuk reaksi di akhir scene.'],example:'5 | kantor | siang | D:serius~halus@2>heran~halus@3.5>lega~halus:lihat_hp | sutradara:D:halus'},
   faceAngleDetail:{version:502,automatic:true,rules:['Bentuk wajah menyambung saat melewati tampak depan. Mata yang jauh memudar saat kepala menyamping. Pantulan kacamata mengecil di tepi atas lensa agar pupil tetap terlihat.']},
   faceReactionDetail:{version:499,automatic:true,rules:['serius menyempitkan mata sedikit untuk fokus. curiga lebih asimetris, heran dan kaget membuka mata serta mengangkat alis, dan lega melunakkan kelopak lalu mengangkat pipi. Gunakan ~halus untuk reaksi kecil.']},
