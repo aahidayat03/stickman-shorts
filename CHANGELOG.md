@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V554–V556 — Struktur ruangan tetap di tempat
+
+- Kunci kusen dan ujung rak pada titik yang sama di ruangan saat kamera mendekat, bergeser, atau kembali ke shot lebar.
+- Pakai batas bentuk yang sama saat menggambar struktur dan menghitung area yang bisa menutupi subjek.
+
 ## V551–V553 — Kontinuitas dekor saat kamera berganti
 
 - Dokumentasikan dekor otomatis, tatakan yang tetap di meja, dan bayangan perlengkapan di Panduan AI V532 dan Database Aset V1.

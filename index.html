@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V553</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V556</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -4899,6 +4899,12 @@ function planSurfacePlacements(sc,items,memory){
  });
 }
 var ROOM_PROJECTION={kafe:[174,267],kamar:[211,281],kantor:[153,253]};
+function roomForegroundBounds(bg){
+ if(!ROOM_PROJECTION[bg])return [];
+ var floor=BG[bg].g+59;
+ return [{id:'jamb',left:12,right:35,top:-180,bottom:floor},
+  {id:'shelf-end',left:327,right:351,top:bg==='kantor'?317:362,bottom:floor}];
+}
 var ROOM_REAR_FLOOR=-60;
 var ROOM_SURFACE_LIMITS={meja_makan:105,meja_belajar:103,meja_bulat:105,meja_kopi:56,meja_samping:95,
  meja_lipat:105,kursi_makan:53,kursi_kantor:54,kursi_lipat:56};
@@ -12824,14 +12830,15 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
   if(!ROOM_PROJECTION[id])return;
   var front=doc.querySelector('[data-layer="front"]');
   var colors={kafe:['#665346','#4b3932','#ae906e'],kamar:['#73695a','#544b41','#a39680'],kantor:['#526771','#344851','#8da3a8']}[id];
-  var y=BG[id].g+59;
-  var jamb=node('g',{'data-room-foreground':'jamb','data-front-box':'12,35,-180,'+y},front);
+  var [left,right]=roomForegroundBounds(id),y=left.bottom;
+  function part(box){return node('g',{'data-room-foreground':box.id,
+   'data-front-box':[box.left,box.right,box.top,box.bottom].join(',')},front)}
+  var jamb=part(left);
   node('path',{d:'M12 -180H27V'+(y-7)+'L12 '+y+'Z',fill:colors[0]},jamb);
   node('path',{d:'M27 -180H35V'+(y-10)+'L27 '+(y-7)+'Z',fill:colors[1]},jamb);
   node('path',{d:'M15 -180V'+(y-7),fill:'none',stroke:colors[2],'stroke-width':1.8,opacity:.62},jamb);
   node('path',{d:'M26 '+(y-80)+'V'+(y-10),fill:'none',stroke:colors[2],'stroke-width':.9,opacity:.65},jamb);
-  var top=id==='kantor'?325:370;
-  var shelf=node('g',{'data-room-foreground':'shelf-end','data-front-box':'327,351,'+top+','+y},front);
+  var top=right.top+8,shelf=part(right);
   node('path',{d:'M327 '+top+'L338 '+(top-8)+'H351V'+(y-6)+'L338 '+y+'H327Z',fill:colors[0]},shelf);
   node('path',{d:'M338 '+(top-8)+'H351V'+(y-6)+'L338 '+y+'Z',fill:colors[1]},shelf);
   node('path',{d:'M330 '+(top+3)+'H337V'+(y-4)+'M329 '+(top+66)+'H337M329 '+(top+134)+'H337',fill:'none',stroke:colors[2],'stroke-width':1.35,opacity:.58},shelf);
@@ -18001,7 +18008,7 @@ function roomParallax(camera,bg){
  });
  return dx*.11;
 }
-/* Move the edge of the framing away from a subject without moving the action itself. */
+/* Foreground architecture stays fixed in the room as the camera moves. */
 function renderRoomForeground(sc,t,camera){
  if(!BG_FRONT.length)return;
  var focus=sc.cameraTarget&&cameraObjectBounds(sc,sc.cameraTarget,t),protect=focus?[focus]:[];
@@ -18017,17 +18024,15 @@ function renderRoomForeground(sc,t,camera){
    var held=cameraHeldBounds(q,state);if(held)protect.push(held);
   }
  });
- var shift=RM||LITE?0:clamp((180-camera.x)*.22,-38,38);
  BG_FRONT.forEach(function(n){
   var b=n.frontBox||(n.frontBox=n.getAttribute('data-front-box').split(',').map(Number));
-  var side=b[0]<180?-1:1,weight=0;
+  var weight=0;
   protect.forEach(function(box){
-   var x=Math.max(box.left-b[1]-shift,b[0]+shift-box.right),y=Math.max(box.top-b[3],b[2]-box.bottom);
+   var x=Math.max(box.left-b[1],b[0]-box.right),y=Math.max(box.top-b[3],b[2]-box.bottom);
    var blend=smoothUnit(1-Math.max(0,x)/23)*smoothUnit(1-Math.max(0,y)/15);
    weight=Math.max(weight,blend);
   });
-  sa(n,{transform:'translate('+(shift+side*weight*43).toFixed(4)+' 0)',opacity:(1-.91*weight).toFixed(4),
-   'data-front-protection':weight.toFixed(4)});
+  sa(n,{opacity:(1-.91*weight).toFixed(4),'data-front-protection':weight.toFixed(4)});
  });
 }
 function stageParallax(camera,bg,offset,focus){
