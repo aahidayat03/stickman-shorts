@@ -5,6 +5,7 @@
 - Dokumentasikan dekor otomatis, tatakan yang tetap di meja, dan bayangan perlengkapan di Panduan AI V532 dan Database Aset V1.
 - Tambahkan contoh naskah yang mempertahankan meja dan properti di beberapa sudut kamera saat cangkir diambil dan ditaruh kembali.
 - Batasi bayangan baki pada permukaan meja agar pergantian cahaya tidak menggeser bayangan furnitur di lantai.
+- Gambar tatakan di dalam batas permukaan meja agar tampil di pratinjau SVG dan ekspor MP4.
 
 ## V548–V550 — Bayangan kontak perlengkapan bawaan
 

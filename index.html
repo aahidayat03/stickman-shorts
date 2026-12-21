@@ -14134,17 +14134,25 @@ function renderCoffeeSaucers(sc,t,entries){
   var rest=a.tableRest;
   if(a.id!=='kopi_besar'||!rest||!['meja_kopi','meja_makan'].includes(rest.table.id))return;
   var table=rest.table,depth=assetDrawDepth(sc,a,t),base=restAssetPoint(a,[0,a.bounds.y+a.bounds.height]);
-  var x=base.x,y=base.y,rx=clamp(68*Math.abs(a.sx),6,24),ry=clamp(rx*.25,1.65,5.4);
+  var top=TABLE_CAST_TOPS[table.id],surface=placementSurfaceSpan(table).y,width=top[0]*Math.abs(table.sx);
+  var x=base.x,y=base.y,offset=Math.abs(x-table.x);
+  var rx=Math.min(clamp(68*Math.abs(a.sx),6,24),.87*(width-offset));
+  if(rx<1)return;
+  var ry=clamp(rx*.25,1.65,5.4);
+  // Fit the saucer to the receiving surface in world coordinates for both SVG and canvas.
+  if(!top[2]){
+   var reach=(offset+rx)/width,half=top[1]*Math.abs(table.sy)*Math.sqrt(1-reach*reach);
+   ry=Math.min(ry,half*.55);
+   y=clamp(y,surface-half+ry,surface+half-ry);
+  }else if(!table.restDeck)y=surface+ry;
   var key='coffee-saucer-'+i;
   var rear=contactLayer(entries,key,depth-.001,{'data-coffee-saucer':a.key,'pointer-events':'none'});
-  var plane=clipTablePaint(rear,table,key+'-back');
-  mk('ellipse',{cx:x,cy:y,rx:rx,ry:ry,fill:'#c0c5b6',stroke:'#757e73','stroke-width':.65},plane);
-  mk('ellipse',{cx:x,cy:y-.35,rx:rx*.75,ry:ry*.67,fill:'#d8dbcc'},plane);
+  mk('ellipse',{cx:x,cy:y,rx:rx,ry:ry,fill:'#c0c5b6',stroke:'#757e73','stroke-width':.65},rear);
+  mk('ellipse',{cx:x,cy:y-.35,rx:rx*.75,ry:ry*.67,fill:'#d8dbcc'},rear);
   // Only the near lip sits in front of the cup. The held prop and its fingers stay on the actor.
   var front=contactLayer(entries,key+'-lip',depth+.001,{'data-coffee-saucer-lip':a.key,'pointer-events':'none'});
-  var edge=clipTablePaint(front,table,key+'-front');
   mk('path',{d:'M'+(x-rx*.95)+' '+y+'Q'+x+' '+(y+ry*1.65)+' '+(x+rx*.95)+' '+y,
-   fill:'none',stroke:'#f1eee0','stroke-width':.75,'stroke-linecap':'round'},edge);
+   fill:'none',stroke:'#f1eee0','stroke-width':.75,'stroke-linecap':'round'},front);
  });
 }
 function tableCastDepth(sc,a){
