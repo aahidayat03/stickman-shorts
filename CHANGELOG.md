@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V548–V550 — Bayangan kontak perlengkapan bawaan
+
+- Tambahkan bayangan di bawah tatakan, baki, serbet, dan toples di kafe serta baki arsip di kantor.
+- Sesuaikan arah bayangan dengan cahaya lampu dan jendela. Pertahankan bayangan kontak di atas bidang penopangnya pada shot lebar atau dekat.
+
 ## V545–V547 — Tatakan dan bibir baki
 
 - Gambar badan tatakan di bawah cangkir dan bibir dekat di depannya. Tatakan tetap di posisi istirahat ketika cangkir diangkat atau ditaruh kembali.

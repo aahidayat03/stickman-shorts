@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V547</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V550</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -12473,6 +12473,11 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
     'data-fixture-opacity':opacity,'data-optical-stroke':''},parent);
   }
   function fixtureFine(parent,size){return node('g',{'data-fixture-fine':'','data-optical-detail':size},parent)}
+  function fixtureSupport(parent,id,x,y,width,depth,height,back,front){
+   var shadow=node('g',{'data-fixture-support':id,'data-support-plane':[x,y,width,depth,height,back,front].join(','),'pointer-events':'none'},parent);
+   node('ellipse',{'data-fixture-cast':'',fill:'url(#stage-cast-soft)',opacity:0},shadow);
+   node('ellipse',{cx:x,cy:y,rx:width,ry:depth,fill:'url(#contact-soft)',opacity:.76},shadow);
+  }
   function decorChoice(slot,length){
    var hash=Math.imul(seed^slot,0x45d9f3b);
    return ((hash^(hash>>>16))>>>0)%length;
@@ -12553,7 +12558,7 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
     finishEdge(bar,'M325 374H354M326 415H354','metal','edge',.75);
     finishEdge(fixtureFine(bar,53),'M327 412h4m3 0h4m3 0h4m3 0h4M348 390v14','metal','fine',.65);
     var dishes=node('g',{'data-fixture-material':'ceramic'},station);
-    node('ellipse',{cx:285,cy:419,rx:24,ry:3,fill:'#644e40',opacity:.44},dishes);
+    fixtureSupport(dishes,'tatakan-kafe',285,418,19,2.7,10,413,422);
     [417,414,411].forEach(function(y){
      node('ellipse',{cx:285,cy:y,rx:14,ry:3.2,fill:'#d7ddce',stroke:'#909a8d','stroke-width':.73},dishes);
     });
@@ -12561,9 +12566,11 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
     path('M272 410.5Q285 416 298 410.5Q297 414.8 285 415Q274 415 272 410.5Z','#c2cec1','#909a8d',.65,dishes);
     finishEdge(dishes,'M274 412Q285 416 296 412M290 403h8','ceramic','edge',.74);
     var pantry=node('g',{'data-cafe-storage-stock':'counter','data-fixture-material':'ceramic'},station);
-    node('ellipse',{cx:234,cy:419,rx:23,ry:2.6,fill:'#604c40',opacity:.35},pantry);
+    fixtureSupport(pantry,'baki-konter',232,421,25,1.55,4,416,424);
     path('M208 419l5-6h36l6 6v3h-47Z','#90785c','#655341',.76,pantry);
     path('M211 418l4-3h33l4 3Z','#c0a481','none',1,pantry);
+    fixtureSupport(pantry,'serbet-konter',219,416.5,10,1.0,7,414,418.5);
+    fixtureSupport(pantry,'toples-konter',241,416.5,7,1.0,19,414,418.5);
     path('M211 405h18v13h-20Z','#a78760','#725b46',.85,pantry);
     path('M213 399h13l-2 11h-12Z','#ece3cc','none',1,pantry);
     path('M213 404h11m-10 2h9','none','#b7a891',.7,pantry);
@@ -12625,6 +12632,7 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
     path('M203 478H346M213 486v68M335 486v68','none','#b9a18a',1.1,joinery);
     circle(215,486,1.35,'#d0baa1',joinery);circle(335,486,1.35,'#d0baa1',joinery);
     var tray=node('g',{'data-location-decor':'office-desk-tray'},desk);
+    fixtureSupport(tray,'baki-arsip',224,467.5,19,2.15,12,455,472);
     path('M205 463l10-7h30l-7 7v5h-33Z','#668085','#476065',1,tray);
     [0,1,2].forEach(function(i){
      var y=460-i*2,w=[20,23,25][decorChoice(23+i,3)];
@@ -13082,6 +13090,24 @@ function paintOpticalDetails(camera){
  });
 }
 var FIXTURE_LIGHT_RESPONSE={wood:.38,metal:.83,ceramic:.62,glass:.72};
+function paintFixtureSupports(A){
+ var view=$('cam'),shadows=view.querySelectorAll('[data-fixture-support]');
+ if(!shadows.length)return;
+ var world=view.getCTM().inverse();
+ shadows.forEach(function(shadow){
+  var [x,y,rx,ry,height,back,front]=shadow.supportPlane||
+   (shadow.supportPlane=shadow.getAttribute('data-support-plane').split(',').map(Number));
+  var cast=shadow.firstElementChild,local=shadow.getCTM();
+  if(LITE||!local){sa(cast,{opacity:0});return}
+  var m=world.multiply(local);
+  var [px,py]=viewPoint(m,[x,y]);
+  var light=castLightAt(px,py-height*Math.hypot(m.c,m.d)*.42);
+  var dx=clamp(light.dx*height*.37,-rx*.9,rx*.9)*(m.a<0?-1:1);
+  var depth=Math.min(ry*1.35,(front-back)*.48),cy=clamp(y+light.dy*height*.08,back+depth,front-depth);
+  sa(cast,{cx:(x+dx).toFixed(3),cy:cy.toFixed(3),rx:(rx+Math.abs(dx)*.48).toFixed(3),ry:depth,
+   opacity:(clamp(Math.sqrt(light.amount)*.98,0,.63)*(1-.68*A.sil)).toFixed(4)});
+ });
+}
 function paintFixtureMaterials(A){
  var view=$('cam'),marks=view.querySelectorAll('[data-fixture-ink]');
  if(!marks.length)return;
@@ -18131,7 +18157,7 @@ renderAssetState(sc,tt);renderTablePlanes(sc);renderRoomFurniture(sc);renderExte
 /* kamera */
 var cs=camera.z,cx=camera.x,cy=camera.y;
 sa($('cam'),{transform:'translate(180 320) scale('+cs+') translate('+(-cx)+' '+(-cy)+')'});
-var leader=sc.cs[0],scroll=leader&&leader.stage.move&&leader.stage.move.virtual?motionSample(leader,tt).distance:sc.sp*tt;var off=sc.off+scroll;renderPersonalMaterials(sc,tt);stageParallax(camera,sc.bg,off,paintFocusDepth(sc,tt,camera,A));paintRoomSeparation(sc,tt,camera,A);renderRoomForeground(sc,tt,camera);paintFixtureMaterials(A);paintOpticalDetails(camera)}
+var leader=sc.cs[0],scroll=leader&&leader.stage.move&&leader.stage.move.virtual?motionSample(leader,tt).distance:sc.sp*tt;var off=sc.off+scroll;renderPersonalMaterials(sc,tt);stageParallax(camera,sc.bg,off,paintFocusDepth(sc,tt,camera,A));paintRoomSeparation(sc,tt,camera,A);renderRoomForeground(sc,tt,camera);paintFixtureMaterials(A);paintFixtureSupports(A);paintOpticalDetails(camera)}
 /* hujan/angin/debu/kabut/kilat */
 RAIN_SHELTERS=sc&&!indoor&&Math.max(A.rain,wetness)>.01?rainShelters(sc):[];
 groundWeatherTrail(sc,tt,A,wetness,indoor,passers,RAIN_SHELTERS);
