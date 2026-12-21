@@ -17856,10 +17856,20 @@ function cameraTableContact(sc,t,camera){
  [Math.max(0,t-.09),t,Math.min(sc.d,t+.14)].forEach(function(time){
   var state=actorState(sc,q,time,sc.s+time),wrist=cameraWrist(q,state);
   box=cameraUnion(box,cameraRect([wrist],13*state.scale));
+  // During the reach, keep hair and chin in the same shot as the wrist.
+  box=cameraUnion(box,cameraPortraitBounds(q,state,31,false));
   var opacity=heldAssetOpacity(q,time),held=opacity>0&&cameraHeldBounds(q,state);
   if(held)box=cameraUnion(box,blendFocusBox(surface,held,smoothUnit(opacity)));
  });
  box=cameraUnion(box,cameraAssetBounds(sc,item,at));
+ if(sc.cs.length===2){
+  var peer=sc.cs.find(function(actor){return actor!==q});
+  if(!peer.stage.move&&!peer.stage.activity){
+   var other=actorState(sc,peer,t,sc.s+t),face=cameraPortraitBounds(peer,other,30,false);
+   var distance=Math.max(box.left-face.right,face.left-box.right);
+   box=blendFocusBox(box,cameraUnion(box,face),1-smoothUnit((distance-22)/32));
+  }
+ }
  var limit=sc.cam==='sutradara'?2.35:2.85,framed=cameraRoomCrop(sc,cameraFitTarget(box,limit,sc),box);
  var result=blendDialogueCamera(camera,framed,weight);
  if(proof&&sc.cam!=='cerita_objek'){
@@ -17873,12 +17883,12 @@ function cameraTableContact(sc,t,camera){
 /* A hard object insert may omit a passive bystander that covers the stationary subject. */
 function objectInsertUnderlay(sc,t,camera){
  var target=sc.cameraTarget;
- if(!ROOM_PROJECTION[sc.bg]||!sc.cameraSpec.cut||camera.z<3.2||!target||
+ if(!sc.cameraSpec.cut||!target||camera.z<(sc.cam==='makro_objek'?1.6:3.2)||
     !/^(makro_objek|fokus_objek)$/.test(sc.cam)||!/^(asset|object)$/.test(target.type))return null;
  var asset=sc.assets.find(function(a){return target.type==='asset'?a.key===target.key:a.source==='object'&&a.objectIndex===target.index});
  if(!asset||asset.physicsPlan||sc.assetActions.some(function(q){return q.stage.assetTarget===asset}))return null;
  var box=cameraObjectBounds(sc,target,t);
- return box?{box:box,depth:assetDrawDepth(sc,asset,t)}:null;
+ return box?{box:box,depth:assetDrawDepth(sc,asset,t),macro:sc.cam==='makro_objek'}:null;
 }
 function objectInsertObscured(q,state,t,insert){
  if(!insert||q.p||q.b||q.inner||q.monologue||q.gesture||q.stage.move||q.stage.activity||
@@ -17887,10 +17897,11 @@ function objectInsertObscured(q,state,t,insert){
  var box=insert.box,w=box.right-box.left,h=box.bottom-box.top,hip=state.x,head=state.head,scale=state.scale;
  var half=18*characterBodyWidth(CH[q.id])*scale,
   actor={left:Math.min(hip-half,head[0]-24*scale),right:Math.max(hip+half,head[0]+24*scale),
-   top:head[1]-33*scale,bottom:state.y+45*scale};
+   top:head[1]-33*scale,bottom:insert.macro?state.footY:state.y+45*scale};
  var across=Math.min(box.right,actor.right)-Math.max(box.left,actor.left),
   height=Math.min(box.bottom,actor.bottom)-Math.max(box.top,actor.top);
- return across>=.55*w&&height>=.55*h;
+ // A broad book may be mostly visible but have its text covered by the torso.
+ return insert.macro?across>=Math.min(.28*w,half)&&height>=.32*h:across>=.55*w&&height>=.55*h;
 }
 /* Give the exchange a shared shot before reframing the recipient's face. */
 function cameraExchange(sc,h,t,box,start,limit,entry,cut){
@@ -17936,7 +17947,9 @@ function cameraReaction(sc,t,id){
  if(!/^(diam|berdiri|duduk|menoleh|mengangguk|menggeleng|tertawa)$/.test(q.m)||q.stage.activity||
   q.stage.partner||q.stage.seatRise&&t<q.stage.seatRise.duration||q.stage.move&&t<q.stage.arrive)at=t;
  var state=actorState(sc,q,at,sc.s+at),look=cameraPortraitLook(q,state,at);
- return cameraPortraitFit(cameraPortraitBounds(q,state,78),sc,3.3,state.head[1],look*20*state.scale);
+ var box=cameraPortraitBounds(q,state,86),peer=cameraListener(sc,q);
+ var shot=cameraPortraitFit(box,sc,2.95,state.head[1],look*17*state.scale);
+ return directorPair(sc,peer,at,box,shot,false).camera;
 }
 /* Story composition uses the existing 2D artwork; no perspective distortion. */
 var CAMERA_DETAILS={
@@ -17997,7 +18010,7 @@ function directorPair(sc,peer,t,box,shot,keepPeer){
 }
 function directorPortrait(sc,q,t,peer){
  var state=actorState(sc,q,t,sc.s+t),look=cameraPortraitLook(q,state,t,peer);
- var box=cameraPortraitBounds(q,state,95),shot=cameraPortraitFit(box,sc,3.15,state.head[1],look*20*state.scale);
+ var box=cameraPortraitBounds(q,state,95),shot=cameraPortraitFit(box,sc,2.95,state.head[1],look*20*state.scale);
  return directorPair(sc,peer,t,box,shot,false);
 }
 function directorAction(sc,q,t,wide){
@@ -18106,6 +18119,18 @@ function directorShot(sc,t,wide){
  var sameBeat=q.stage.ready<=t+.01,acting=spec.peer||isDialogueSpeaker(q);
  var subject=q,kind='Tokoh',camera,cover=null;
  var beat=Math.max(opening+blend+.5,duration*.62),canReverse=peer&&acting&&!q.stage.support&&!peer.stage.activity&&!peer.stage.move&&duration-beat>.65;
+ // Land on the listener as the authored change of expression starts.
+ if(canReverse&&!SpeechTrack.has()){
+  var cue=peer.tb.find(function(at,i){return i+1<peer.e.length&&peer.e[i]!==peer.e[i+1]&&
+   at>opening+blend+.32&&at<duration-.5});
+  var space=duration-.65;
+  if(cue!==undefined)beat=clamp(cue-blend*.72,opening+blend+.25,space);
+  else{
+   var mood=q.e[0],shift=/^(sedih|malu|lelah|galau)$/.test(mood)?.10:
+    /^(kaget|panik|marah|kesal)$/.test(mood)||/\?/.test(sc.nar)?-.06:0;
+   beat=clamp(beat+shift*duration,opening+blend+.35,space);
+  }
+ }
  if(canReverse&&SpeechTrack.has()){
   var phrase=SpeechTrack.phraseEndAfter(q,sc.s+Math.max(0,opening-(sc.segmentOffset||0))+.55,sc.s+sc.d-.55);
   if(phrase!==null)beat=clamp(phrase-sc.s+(sc.segmentOffset||0),opening+blend+.5,duration-.65);
@@ -18165,7 +18190,13 @@ function directedCamera(sc,t){
  }
  if(sc.cam==='makro_objek'){
   var detail=spec.detail==='utuh'?box:cameraMacroDetail(sc,sc.cameraTarget,t,spec.detail);
-  return detail?cameraRoomCrop(sc,cameraFitTarget(detail,14,sc),detail):wide;
+  var asset=cameraTargetAsset(sc,sc.cameraTarget);
+  if(!spec.detail&&asset&&sc.itemText&&asset.id===sc.itemText.target&&!asset.physicsPlan&&
+     !sc.assetActions.some(function(actor){return actor.stage.assetTarget===asset})){
+   var region=STORY_PAPER[asset.id]||(asset.id==='hp_besar'&&[-52,-150,104,132]);
+   if(region)detail=cameraMappedBox({x:region[0],y:region[1],width:region[2],height:region[3]},assetRestMatrix(asset),4);
+  }
+  return detail?cameraRoomCrop(sc,cameraFitTarget(detail,region?18:14,sc),detail):wide;
  }if(sc.cam==='fokus_objek')return focus;
  var clock=cameraShotClock(sc,t);
  if(sc.cam==='cerita_objek'&&sc.cameraTarget.type==='handover'){
@@ -18395,11 +18426,11 @@ function renderRoomForeground(sc,t,camera){
   if(!q.stage.activity&&!q.p&&!q.stage.handover&&!visibleGesture(q)&&!isDialogueSpeaker(q)&&camera.z<1.6)return;
   var rig=RC[q.id+(q.v?'F':'')],state=rig&&rig.renderState;
   if(!state||isLocomotion(q)&&!q.p&&!isDialogueSpeaker(q))return;
-  var head=state.head,radius=34*state.scale;
+  var head=state.head,radius=40*state.scale*characterHeadScale(CH[q.id]);
   protect.push(cameraRect([head],radius));
   var hand=cameraGestureBounds(q,state);
   if(hand)protect.push(hand);
-  if(sc.addressedPair&&sc.addressedPair.source===q&&q.p){
+  if(q.p&&(camera.z>1.6||sc.addressedPair&&sc.addressedPair.source===q)){
    var held=cameraHeldBounds(q,state);if(held)protect.push(held);
   }
  });
