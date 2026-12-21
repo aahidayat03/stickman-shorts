@@ -1264,7 +1264,7 @@ self.onmessage=async function(event){
 <div class="row"><label>Baju <input type="color" id="kc1"></label><label>Celana <input type="color" id="kc2"></label><label>Rambut <input type="color" id="kc3"></label><label>Hijab <input type="color" id="kc4"></label></div>
 <div class="row"><select id="kks" aria-label="Warna kulit"><option value="#8c93a0">Kulit: bawaan</option><option value="#f1d3b8">Kulit: putih</option><option value="#e8c39e">Kulit: langsat</option><option value="#c68a5a">Kulit: sawo</option><option value="#8d5a3b">Kulit: gelap</option></select><select id="kbd" aria-label="Badan"><option value="normal">Badan: normal</option><option value="gemuk">Badan: gemuk</option><option value="kurus">Badan: kurus</option><option value="anak">Badan: anak</option><option value="tua">Badan: tua</option></select><select id="kgy" aria-label="Rambut"><option value="pendek">Rambut: pendek</option><option value="poni">Rambut: poni</option><option value="kuncir">Rambut: kuncir</option><option value="keriting">Rambut: keriting</option><option value="belah_samping">Rambut: belah samping</option><option value="cepak">Rambut: cepak</option><option value="ikal">Rambut: ikal</option><option value="bob">Rambut: bob</option><option value="botak">Rambut: botak</option></select></div>
 <label>Bentuk wajah <select id="kwajah"><option value="otomatis">Ciri karakter bawaan</option><option value="oval">Oval</option><option value="bulat">Bulat</option><option value="tegas">Tegas</option><option value="ramping">Ramping</option><option value="lembut">Lembut</option></select></label>
-<label>Pembawaan <select id="kpersona"><option value="otomatis">Bawaan tokoh</option><option value="seimbang">Seimbang</option><option value="pemalu">Pemalu</option><option value="ramah">Ramah</option><option value="tegas">Tegas</option><option value="tenang">Tenang</option></select></label>
+<label>Pembawaan <select id="kpersona"><option value="otomatis">Bawaan tokoh</option><option value="percaya_diri">Percaya diri</option><option value="santai">Santai</option><option value="temperamental">Temperamental</option><option value="seimbang">Seimbang</option><option value="pemalu">Pemalu</option><option value="ramah">Ramah</option><option value="tegas">Tegas</option><option value="tenang">Tenang</option></select></label>
 <label>Detail profesi <select id="kjob"><option value="">Kasual / tanpa seragam</option></select></label>
 <label>Detail pakaian <select id="kmotif"><option value="otomatis">Karakter bawaan</option><option value="polos">Jahitan &amp; kantong</option><option value="garis">Garis kasual</option><option value="batik">Motif batik</option><option value="sport">Sport</option></select></label>
 <div class="row" id="kac"></div>
@@ -3528,6 +3528,9 @@ var CHARACTER_LIBRARY=Object.assign({},CHARACTER_PRESETS,PROFESSION_PRESETS);
 /* Stable, editable temperament; movement contacts retain their own authority. */
 var TEMPERAMENT_LABELS={seimbang:'Seimbang',pemalu:'Pemalu',ramah:'Ramah',tegas:'Tegas',tenang:'Tenang'};
 var TEMPERAMENTS={
+ percaya_diri:{amplitude:1.04,tempo:1.02,delay:0,head:.93,breath:.97,settle:.91},
+ santai:{amplitude:.83,tempo:.86,delay:.10,head:1.03,breath:.84,settle:1.19},
+ temperamental:{amplitude:1.13,tempo:1.18,delay:0,head:1.13,breath:1.12,settle:.82},
  seimbang:{amplitude:1,tempo:1,delay:0,head:1,breath:1,settle:1},
  pemalu:{amplitude:.66,tempo:.88,delay:.12,head:.78,breath:1.04,settle:1.16},
  ramah:{amplitude:1.1,tempo:1.06,delay:.015,head:1.06,breath:1.02,settle:.92},
@@ -15898,7 +15901,8 @@ function dialogueScore(sc,q){
   var reaction=/\b(maaf|minta ampun|nyesel)\b/i.test(clause)?'concern':
    /\b(utang|hutang|tagihan|bayar|transfer|ribu|juta)\b/i.test(clause)||/rp\s*\d/i.test(clause)?'consider':
    /\b(selamat|berhasil|lulus|makasih)\b/i.test(clause)?'warm':null;
-  return {at:at,duration:span,end:at+span,emphasis:emphasis,reaction:reaction,kind:kind,energy:energy,reflect:reflect,emphatic:emphatic,mouth:clauseMouthShapes(clause,span)};
+  var variation=((Math.floor(root.s*10)+seed+i*2)%3+3)%3-1;
+  return {at:at,duration:span,end:at+span,variation:variation,emphasis:emphasis,reaction:reaction,kind:kind,energy:energy,reflect:reflect,emphatic:emphatic,mouth:clauseMouthShapes(clause,span)};
  });
  beats.forEach(function(beat,i){beat.articulation=clauseArticulation(clauses[i],beat.kind,source.e[seg(source,beat.at)[0]])});
  return cache[q.id]={key:key,beats:beats};
@@ -15921,7 +15925,7 @@ function scoredDialogueTiming(sc,q,t){
   if(heard.duration>=.28&&clock>=responseStart)break;
   responseIndex--;
  }
- return {scored:true,weight:weight,stroke:stroke,pause:pause,cycle:index,key:index,phase:age,period:beat.duration,u:u,audio:false,
+ return {scored:true,variation:beat.variation,weight:weight,stroke:stroke,pause:pause,cycle:index,key:index,phase:age,period:beat.duration,u:u,audio:false,
   intent:beat.kind,articulation:beat.articulation,responseAge:responseIndex>=0?clock-responseStart:-Infinity,
   reaction:responseIndex>=0?beats[responseIndex].reaction:null,responseIndex:responseIndex,responseIntent:responseIndex>=0?beats[responseIndex].kind:null};
 }
@@ -16232,6 +16236,33 @@ function applySilentBeat(q,P,beat,dir,weight){
  P[q.v?'tl':'ph']+=beat.lean*sign*weight;
 }
 // Counterbalance a lean at the hips, keeping both ankle targets in world space.
+// Chest angle, head pitch, shoulder lift, open arm and elbow curl in rig units.
+var ACTING_HABITS={
+ pemalu:[2.1,3.1,1,-6,10],percaya_diri:[-1.3,-2.4,-.6,7,-4],
+ santai:[-2.1,1.5,-1.7,-2,5],temperamental:[2.6,-.6,1.8,8,-7],
+ ramah:[1.2,-.6,.3,4,3],tenang:[-.6,.5,-.8,-1,2],
+ tegas:[.5,-1.4,-.4,3,-3],seimbang:[0,0,0,0,0]
+};
+function actingHabit(q,P,g,t,clock,style){
+ var st=q.stage;
+ if(RM||q.gesture||q.inner||q.petAnimal||q.p||q.response==='pasif'||! /^(diam|berdiri|duduk)$/.test(q.m)||
+    st.turn||st.move||st.viewTurn||st.activity||st.partner||st.handover||st.seatRise||st.ride)return;
+ var id=q.id.charCodeAt(0),h=ACTING_HABITS[style.key],seated=q.m==='duduk';
+ var ready=seated?smoothUnit((restProgress(q,t)-.7)/.3):smoothUnit((actionClock(q,t)+.04)/.45);
+ var base=ready*(.76+.19*Math.sin(clock*1.12*style.tempo+id*1.43));
+ var automatic=g&&g.role==='speaker'&&g.timing.scored&&!g.self;
+ var weight=automatic?g.weight*ready:0,back=automatic&&g.swap;
+ var variant=automatic?g.timing.variation:0;
+ var lift=base+weight*(style.key==='temperamental'?.72:.34);
+ P.shrug+=h[2]*lift;
+ P.ht+=h[1]*base+variant*weight*1.7;
+ if(q.v)P.tl+=(back?-1:1)*h[0]*lift*.6;
+ else P.ph+=h[0]*lift*(seated?.58:1);
+ if(!weight)return;
+ var arm=q.v?(back?'s2':'s1'):(back?'ub':'ua'),elbow=q.v?(back?'e2':'e1'):(back?'fb':'fa');
+ P[arm]+=(h[3]+variant*6)*weight;
+ P[elbow]+=(h[4]-variant*8)*weight;
+}
 // Follow the stroke with the chest, then the elbow. No integration over past frames.
 function upperFollow(q,P,t,g){
  var st=q.stage;
@@ -16322,6 +16353,7 @@ function actorCore(sc,q,t,globalTime){
  var directed=directedGesturePose(sc,q,t,x,scale,dir);
  if(directed)applyDirectedGesture(q,P,directed);
  applyLivingIdle(q,P,t,globalTime,characterStyle,dialogue,facing);
+ actingHabit(q,P,dialogue,t,globalTime,characterStyle);
  upperFollow(q,P,t,dialogue);
  balanceStance(q,P,t,globalTime,dir,dialogue);
  var silent=quiet?silentBeat(sc,q,t,dir):null;
