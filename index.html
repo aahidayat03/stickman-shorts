@@ -3826,6 +3826,23 @@ function captionPlacement(sc,position,style,pages){
 }
 
 function captionEnabled(sc){return !!(sc&&sc.nar&&$('cpn').checked)}
+// Director cues are computed on the source line, not on its individual action segments.
+function storyBeat(sc){
+ var root=cameraRoot(sc),text=(root.nar||'').trim();
+ if(root.cam!=='sutradara'||!text||SpeechTrack.has()||RM)return '';
+ var prior=root.previousScene;
+ if(!root.cs.some(function(q){return q.b||q.inner||q.monologue})){
+  return /[?!][*]*$/.test(text)&&root.cs.every(function(q){return /^(diam|berdiri|duduk)$/.test(q.m)})?'offscreen':'';
+ }
+ if(/^\*\*.+\*\*$/.test(text)&&prior&&prior.bg===root.bg&&/[?…!][*]*\s*$/.test(prior.nar||''))return 'answer';
+ if(/\b(ternyata|rupanya|padahal|sebenarnya|ketahuan|akhirnya)\b|[.!?,…]\s*\*\*/i.test(text))return 'reveal';
+ return /\b(utang|hutang|bohong|kenapa|salah|tagihan|bayar|mana|jangan|berani)\b|[?!]/i.test(text)?'conflict':'';
+}
+function storyPause(sc){
+ var root=cameraRoot(sc),d=root.sourceDuration||root.d;
+ if(d<1.65||!root.cs.some(function(q){return q.b&&!q.gesture&&!q.inner}))return 0;
+ return storyBeat(root)==='answer'?Math.min(.27,d*.105):0;
+}
 function captionStartTimes(sc,pages){
  var root=cameraRoot(sc),duration=root.sourceDuration||root.d,
   segments=root.sourceIndex===undefined?[root]:SC.filter(function(s){return s.sourceIndex===root.sourceIndex}),
@@ -3838,7 +3855,12 @@ function captionStartTimes(sc,pages){
   return starts;
  }
  var hasDialogue=segments.some(function(s){return s.cs.some(function(q){return q.b||q.inner||q.monologue})});
- if(hasDialogue||starts.length<2)return starts;
+ if(hasDialogue){
+  var pause=storyPause(sc);
+  if(pause&&starts.length&&(!starts[1]||starts[1]-pause>.48))starts[0]=pause;
+  return starts;
+ }
+ if(starts.length<2)return starts;
  var scene=segments.find(function(s){return (s.assetActions||[]).some(tableItemAction)});
  if(!scene)return starts;
  var q=scene.assetActions.find(tableItemAction),
@@ -15934,8 +15956,8 @@ function dialogueScore(sc,q){
  var root=sc;while(root.segmentIndex&&root.previousScene&&root.previousScene.sourceIndex===sc.sourceIndex)root=root.previousScene;
  var source=root.cs.find(function(p){return p.id===q.id})||q,text=(sc.nar||'').trim(),duration=sc.sourceDuration||sc.d;
  if(!text||!q.stage)return null;
- var pause=replyPause(root,source);
- var key=[text,duration,pause,q.id,CH[q.id].badan,characterTemperament(q.id).key,source.e.join(','),source.tb.join(','),source.stage.ready,source.stage.restDuration,selfDialogueMode(sc,q),!!q.inner].join('|'),cache=root.dialogueScores||(root.dialogueScores={});
+ var pause=replyPause(root,source),drama=source.gesture?0:storyPause(root);
+ var key=[text,duration,pause,drama,!!RM,q.id,CH[q.id].badan,characterTemperament(q.id).key,source.e.join(','),source.tb.join(','),source.stage.ready,source.stage.restDuration,selfDialogueMode(sc,q),!!q.inner].join('|'),cache=root.dialogueScores||(root.dialogueScores={});
  if(cache[q.id]&&cache[q.id].key===key)return cache[q.id];
  var spoken=speechWords(text);
  var clauses=(spoken.match(/[^.!?;,\u2026]+[.!?;,\u2026]*/g)||[spoken]).filter(function(s){return s.trim()});
@@ -15947,8 +15969,11 @@ function dialogueScore(sc,q){
   var expression=source.e[seg(source,begin)[0]],quiet=/^(sedih|malu|lelah|tenang|galau|putus_asa|ngantuk)$/.test(expression);
   var ending=clause.trim(),reflect=/\.\.\.$|…$/.test(ending),question=/\?$/.test(ending),emphatic=/!$/.test(ending);
   var delay=Math.min(slot*.18,.15+hs(seed+i*7)*.16+characterStyle.delay),at=begin+delay+(i?0:Math.min(pause,slot*.11));
+  if(!i&&drama)at=Math.max(at,begin+drama+.075);
+  if(i&&slot>=1.25&&!q.gesture&&/\*\*/.test(clause)&&storyBeat(root)==='reveal')at+=Math.min(.19,slot*.09);
   var baseSpan=(quiet?1.65:1.25+hs(seed+i*11)*.35)/(tempo*characterStyle.tempo);
   var span=Math.min(slot*(reflect?.46:question?.61:.69),Math.max(baseSpan,weights[i]*.27));
+  span=Math.min(span,Math.max(.001,begin+slot-at-.015));
   var kind=selfDialogueMode(sc,q)?monologueIntent(clause,expression,i,q.inner):dialogueIntent(clause,expression,i);
   var energy=quiet?.62:emphatic?1:.86+hs(seed+i*13)*.14;
   var emphasis=clauseAccent(clause);
@@ -16861,6 +16886,7 @@ function expressionFor(sc,q,t,state,baseOnly){
  expressionOnset(q,t,e);
  applyReactionGaze(q,t,e,state.silentBeat,cue?1-cue.eyes:1);
  faceSubtext(sc,q,t,state,e);
+ offscreenLook(sc,q,t,state,e);
  e.blink=sceneBlink(sc,q,t,state);e.worldGaze=true;return e;
 }
 function applyReactionGaze(q,t,e,silent,share){
@@ -18263,6 +18289,38 @@ function directorAddressedPair(sc,t){
   kind:turn<.5?'Dua tokoh':'Reaksi pendengar',focus:turn<.5?source.id:listener.id,
   amount:.63*turn,pairShot:true};
 }
+function offscreenLook(sc,q,t,state,e){
+ if(sc.cam!=='sutradara'||q.p||q.b||q.response==='pasif'||manualGaze(q,t).amount||storyBeat(sc)!=='offscreen')return;
+ var age=t+(sc.segmentOffset||0)-.17-sc.cs.indexOf(q)*.115;
+ var weight=smoothUnit(age/.24)*(1-smoothUnit((age-1.1)/.63));
+ var side=sc.cs[0].stage.dir||1;
+ e.lk=mixNumber(e.lk,side*.82,weight);e.by-=weight*.7;e.lookY-=.21*weight;
+}
+function storyCamera(sc,t,q,peer,wide,clock,duration,blend){
+ if(sc.cameraFrame.fixed||duration<1.45||q.stage.activity||q.stage.move||q.stage.partner||q.stage.handover||q.p||isFloorAction(q))return null;
+ var beat=storyBeat(sc);
+ if(!beat||! /^(diam|berdiri|duduk)$/.test(q.m))return null;
+ if(beat!=='offscreen'&&!isDialogueSpeaker(q))return null;
+ if(peer&&(peer.stage.activity||peer.stage.move||peer.stage.partner||peer.stage.handover||peer.p||peer.response==='pasif'))return null;
+ var first=directorPortrait(sc,q,t,peer),pair=directorPair(sc,peer,t,first.cover,first.camera,true);
+ var start=beat==='answer'?pair:beat==='offscreen'?{camera:wide}:beat==='conflict'?pair:first;
+ var focus=beat==='answer'||beat==='offscreen'||!peer?q:peer;
+ var shot=focus===q?first:directorPortrait(sc,focus,t,q);
+ var when=duration*.53;
+ if(beat==='offscreen')when=Math.min(.64,duration*.27);
+ else if(beat==='answer')when=storyPause(sc)||.17;
+ else{
+  var score=dialogueScore(sc,q),beats=score&&score.beats,last=beats&&beats[beats.length-1];
+  if(last)when=last.at+last.duration*(beat==='reveal'?.82:.94);
+  var cue=peer&&peer.tb.find(function(at,i){return i+1<peer.e.length&&peer.e[i]!==peer.e[i+1]&&at>.5&&at<duration-.48});
+  if(cue!==undefined)when=cue-blend*.63;
+  when=clamp(when,.46,duration-.53-blend);
+ }
+ var w=blend?cameraRamp(clock-when,blend):Number(clock>=when);
+ var kind=beat==='offscreen'?'Suara luar layar':beat==='answer'?'Jawaban':beat==='reveal'?'Pengungkapan':'Konflik';
+ return {camera:blendDialogueCamera(start.camera,shot.camera,w),cover:w===1?shot.cover:w===0?start.cover:null,
+  kind:w>.72&&focus!==q?'Reaksi pendengar':kind,focus:w>.5?focus.id:q.id,amount:w*.76};
+}
 function directorShot(sc,t,wide){
  var spec=sc.cameraSpec,clock=clamp(t+(sc.segmentOffset||0),0,sc.sourceDuration||sc.d),duration=sc.sourceDuration||sc.d;
  var q=sc.cs.find(function(a){return a.id===spec.actor})||sc.cs.find(isDialogueSpeaker)||
@@ -18281,6 +18339,8 @@ function directorShot(sc,t,wide){
   var exchange=cameraExchange(sc,h,local,box,safeWide,2.9,progress,RM||spec.cut);
   return {camera:exchange,cover:exchange.cover,kind:exchange.shot,focus:exchange.focus,amount:exchange.rack};
  }
+ var story=!active&&storyCamera(sc,local,q,peer,safeWide,clock,duration,blend);
+ if(story)return story;
  var addressed=directorAddressedPair(sc,local);
  if(addressed)return addressed;
  if(clock<opening)return {camera:safeWide,kind:'Pembuka',focus:null,amount:0};
@@ -18835,8 +18895,8 @@ var FINISHED_STORIES={
    '2.4 | kafe | siang,lampu_hangat | {0}:curiga:diam:bicara:gestur_tanya:ke_{1}, {1}:gugup:diam | sejajar_mata:{0}:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Yang delapan lagi? | sfx:kafe@0:16',
    '2.4 | kafe | siang,lampu_hangat | {0}:bosan:diam, {1}:gugup+nakal:diam:bicara:ke_{0} | reaksi:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Nanti gue… | sfx:kafe@0:16',
    '2.8 | kafe | siang,lampu_hangat | {0}:lelah:diam:bicara:ke_{1}, {1}:malu:diam | reaksi:{0}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Gue hafal. | sfx:kafe@0:16',
-   '2.6 | kafe | siang,lampu_hangat | {0}:serius:diam, {1}:malu:diam | luas:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Kopinya digabung, Kak? | sfx:kafe@0:16, sfx:bel@0.05:22',
-   '2.4 | kafe | siang,lampu_hangat | {0}:tenang:berdiri:bicara:gestur_tegas, {1}:malu:diam | sejajar_mata:{0}:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | **Pisah, Kak.** | sfx:kafe@0:16, sfx:drum_lucu@0.5:28'
+   '2.6 | kafe | siang,lampu_hangat | {0}:serius:diam, {1}:malu:diam | sutradara:{0}:halus | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Kopinya digabung, Kak? | sfx:kafe@0:16, sfx:bel@0.05:22',
+   '2.4 | kafe | siang,lampu_hangat | {0}:tenang:berdiri:bicara, {1}:malu:diam | sutradara:{0}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | **Pisah, Kak.** | sfx:kafe@0:16, sfx:drum_lucu@0.5:28'
   ]
  },
  pesan_ibu:{
