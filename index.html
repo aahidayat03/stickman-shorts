@@ -12475,8 +12475,8 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
     'data-fixture-opacity':opacity,'data-optical-stroke':''},parent);
   }
   function fixtureFine(parent,size){return node('g',{'data-fixture-fine':'','data-optical-detail':size},parent)}
-  function fixtureSupport(parent,id,x,y,width,depth,height,back,front){
-   var shadow=node('g',{'data-fixture-support':id,'data-support-plane':[x,y,width,depth,height,back,front].join(','),'pointer-events':'none'},parent);
+  function fixtureSupport(parent,id,x,y,width,depth,height,plane){
+   var shadow=node('g',{'data-fixture-support':id,'data-support-plane':[x,y,width,depth,height].concat(plane).join(','),'pointer-events':'none'},parent);
    node('ellipse',{'data-fixture-cast':'',fill:'url(#stage-cast-soft)',opacity:0},shadow);
    node('ellipse',{cx:x,cy:y,rx:width,ry:depth,fill:'url(#contact-soft)',opacity:.76},shadow);
   }
@@ -12560,7 +12560,7 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
     finishEdge(bar,'M325 374H354M326 415H354','metal','edge',.75);
     finishEdge(fixtureFine(bar,53),'M327 412h4m3 0h4m3 0h4m3 0h4M348 390v14','metal','fine',.65);
     var dishes=node('g',{'data-fixture-material':'ceramic'},station);
-    fixtureSupport(dishes,'tatakan-kafe',285,418,19,2.7,10,413,422);
+    fixtureSupport(dishes,'tatakan-kafe',285,418,19,2.7,10,[259,311,413,422]);
     [417,414,411].forEach(function(y){
      node('ellipse',{cx:285,cy:y,rx:14,ry:3.2,fill:'#d7ddce',stroke:'#909a8d','stroke-width':.73},dishes);
     });
@@ -12568,11 +12568,11 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
     path('M272 410.5Q285 416 298 410.5Q297 414.8 285 415Q274 415 272 410.5Z','#c2cec1','#909a8d',.65,dishes);
     finishEdge(dishes,'M274 412Q285 416 296 412M290 403h8','ceramic','edge',.74);
     var pantry=node('g',{'data-cafe-storage-stock':'counter','data-fixture-material':'ceramic'},station);
-    fixtureSupport(pantry,'baki-konter',232,421,25,1.55,4,416,424);
+    fixtureSupport(pantry,'baki-konter',232,421,25,1.55,4,[201,263,416,424]);
     path('M208 419l5-6h36l6 6v3h-47Z','#90785c','#655341',.76,pantry);
     path('M211 418l4-3h33l4 3Z','#c0a481','none',1,pantry);
-    fixtureSupport(pantry,'serbet-konter',219,416.5,10,1.0,7,414,418.5);
-    fixtureSupport(pantry,'toples-konter',241,416.5,7,1.0,19,414,418.5);
+    fixtureSupport(pantry,'serbet-konter',219,416.5,8,1.0,7,[211,250,414,418.5]);
+    fixtureSupport(pantry,'toples-konter',241,416.5,7,1.0,19,[211,250,414,418.5]);
     path('M211 405h18v13h-20Z','#a78760','#725b46',.85,pantry);
     path('M213 399h13l-2 11h-12Z','#ece3cc','none',1,pantry);
     path('M213 404h11m-10 2h9','none','#b7a891',.7,pantry);
@@ -12634,7 +12634,7 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
     path('M203 478H346M213 486v68M335 486v68','none','#b9a18a',1.1,joinery);
     circle(215,486,1.35,'#d0baa1',joinery);circle(335,486,1.35,'#d0baa1',joinery);
     var tray=node('g',{'data-location-decor':'office-desk-tray'},desk);
-    fixtureSupport(tray,'baki-arsip',224,467.5,19,2.15,12,455,472);
+    fixtureSupport(tray,'baki-arsip',224,467.5,19,2.15,12,[202,255,455,472]);
     path('M205 463l10-7h30l-7 7v5h-33Z','#668085','#476065',1,tray);
     [0,1,2].forEach(function(i){
      var y=460-i*2,w=[20,23,25][decorChoice(23+i,3)];
@@ -13097,7 +13097,7 @@ function paintFixtureSupports(A){
  if(!shadows.length)return;
  var world=view.getCTM().inverse();
  shadows.forEach(function(shadow){
-  var [x,y,rx,ry,height,back,front]=shadow.supportPlane||
+  var [x,y,rx,ry,height,left,right,back,front]=shadow.supportPlane||
    (shadow.supportPlane=shadow.getAttribute('data-support-plane').split(',').map(Number));
   var cast=shadow.firstElementChild,local=shadow.getCTM();
   if(LITE||!local){sa(cast,{opacity:0});return}
@@ -13105,8 +13105,10 @@ function paintFixtureSupports(A){
   var [px,py]=viewPoint(m,[x,y]);
   var light=castLightAt(px,py-height*Math.hypot(m.c,m.d)*.42);
   var dx=clamp(light.dx*height*.37,-rx*.9,rx*.9)*(m.a<0?-1:1);
+  // Keep the cast within the fixture so it cannot change the bounds used for its floor shadow.
+  var cx=clamp(x+dx,left+rx,right-rx),span=Math.min(rx+Math.abs(dx)*.48,cx-left,right-cx);
   var depth=Math.min(ry*1.35,(front-back)*.48),cy=clamp(y+light.dy*height*.08,back+depth,front-depth);
-  sa(cast,{cx:(x+dx).toFixed(3),cy:cy.toFixed(3),rx:(rx+Math.abs(dx)*.48).toFixed(3),ry:depth,
+  sa(cast,{cx:cx.toFixed(3),cy:cy.toFixed(3),rx:span.toFixed(3),ry:depth,
    opacity:(clamp(Math.sqrt(light.amount)*.98,0,.63)*(1-.68*A.sil)).toFixed(4)});
  });
 }
