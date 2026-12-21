@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V557–V559 — Potongan furnitur di tepi close-up
+
+- Sesuaikan crop saat hanya potongan tipis kusen, rak, konter, atau kaki kursi yang tersisa di tepi frame.
+- Satukan permukaan kopi dan kilau gelas dengan dekor cangkir bawaan. Detail ikut disembunyikan ketika tempat cangkir dipakai properti naskah.
+
 ## V554–V556 — Struktur ruangan tetap di tempat
 
 - Kunci kusen dan ujung rak pada titik yang sama di ruangan saat kamera mendekat, bergeser, atau kembali ke shot lebar.
