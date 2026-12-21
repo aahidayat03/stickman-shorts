@@ -15960,7 +15960,8 @@ function dialogueScore(sc,q){
  var key=[text,duration,pause,drama,!!RM,q.id,CH[q.id].badan,characterTemperament(q.id).key,source.e.join(','),source.tb.join(','),source.stage.ready,source.stage.restDuration,selfDialogueMode(sc,q),!!q.inner].join('|'),cache=root.dialogueScores||(root.dialogueScores={});
  if(cache[q.id]&&cache[q.id].key===key)return cache[q.id];
  var spoken=speechWords(text);
- var clauses=(spoken.match(/[^.!?;,\u2026]+[.!?;,\u2026]*/g)||[spoken]).filter(function(s){return s.trim()});
+ var clauses=(spoken.match(/[^.!?;,\u2026]+[.!?;,\u2026]*(?:\*\*(?=\s|$))?/g)||[spoken]).filter(function(s){return s.replace(/\*/g,'').trim()});
+ if(!clauses.length)return null;
  if(clauses.length>24)clauses=clauses.slice(0,23).concat(clauses.slice(23).join(' '));
  var characterStyle=characterTemperament(q.id);var weights=clauses.map(function(s){return Math.max(2,s.trim().split(/\s+/).length)}),total=weights.reduce(function(a,b){return a+b},0),ready=source.stage.ready+(source.m==='duduk'?(source.stage.restDuration||0):0),start=Math.min(duration,Math.max(ready,source.stage.viewTurn?source.stage.viewTurn.duration:0)),available=Math.max(0,duration-start),used=0,seed=dialogueSeed(text+'|'+q.id),tempo=CH[q.id].badan==='tua'?.86:CH[q.id].badan==='anak'?1.12:1;
  var beats=clauses.map(function(clause,i){
@@ -18290,7 +18291,7 @@ function directorAddressedPair(sc,t){
   amount:.63*turn,pairShot:true};
 }
 function offscreenLook(sc,q,t,state,e){
- if(sc.cam!=='sutradara'||q.p||q.b||q.response==='pasif'||manualGaze(q,t).amount||storyBeat(sc)!=='offscreen')return;
+ if(sc.cam!=='sutradara'||q.p&&!/^(diam|berdiri|duduk)$/.test(q.m)||q.b||q.response==='pasif'||manualGaze(q,t).amount||storyBeat(sc)!=='offscreen')return;
  var age=t+(sc.segmentOffset||0)-.17-sc.cs.indexOf(q)*.115;
  var weight=smoothUnit(age/.24)*(1-smoothUnit((age-1.1)/.63));
  var side=sc.cs[0].stage.dir||1;
@@ -18299,11 +18300,11 @@ function offscreenLook(sc,q,t,state,e){
 function storyCamera(sc,t,q,peer,wide,clock,duration,blend){
  if(sc.cameraFrame.fixed||duration<1.45||q.stage.activity||q.stage.move||q.stage.partner||q.stage.handover||q.p||isFloorAction(q))return null;
  var beat=storyBeat(sc);
- if(!beat||! /^(diam|berdiri|duduk)$/.test(q.m))return null;
+ if(!beat||! /^(diam|berdiri|duduk)$/.test(q.m)||q.gesture)return null;
  if(beat!=='offscreen'&&!isDialogueSpeaker(q))return null;
- if(peer&&(peer.stage.activity||peer.stage.move||peer.stage.partner||peer.stage.handover||peer.p||peer.response==='pasif'))return null;
+ if(peer&&(peer.stage.activity||peer.stage.move||peer.stage.partner||peer.stage.handover||peer.p&&!/^(diam|berdiri|duduk)$/.test(peer.m)||peer.response==='pasif'))return null;
  var first=directorPortrait(sc,q,t,peer),pair=directorPair(sc,peer,t,first.cover,first.camera,true);
- var start=beat==='answer'?pair:beat==='offscreen'?{camera:wide}:beat==='conflict'?pair:first;
+ var start=beat==='answer'||beat==='offscreen'||beat==='conflict'?pair:first;
  var focus=beat==='answer'||beat==='offscreen'||!peer?q:peer;
  var shot=focus===q?first:directorPortrait(sc,focus,t,q);
  var when=duration*.53;
