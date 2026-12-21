@@ -4,6 +4,7 @@
 
 - Sinkronkan Panduan AI V544 dan Database Aset V1 dengan geometri struktur depan dan cakupan titik kontak meja.
 - Tambahkan contoh naskah kantor yang menyorot HP di meja, mengikuti gerak ambil dan taruh, lalu kembali ke shot lebar.
+- Akhiri framing kontak setelah tangan lepas agar close-up kembali ke properti yang sudah diam di meja.
 
 ## V560–V562 — Benda, tangan, dan bidang kontak
 

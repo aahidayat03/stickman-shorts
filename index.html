@@ -17387,6 +17387,9 @@ function cameraObjectBounds(sc,target,t){
  if(target.type==='held'){
   var q=sc.cs.find(function(q){return q.id===target.owner});
   if(!q||!q.p)return null;
+  if(q.m==='meletakkan'&&tableItemAction(q)&&!heldAssetOpacity(q,t)){
+   return cameraAssetBounds(sc,q.stage.assetTarget,t);
+  }
   var s=actorState(sc,q,t,sc.s+t),swap=s.swapPlan;
   if(swap&&q.stage.selfTransfer){
    var box=cameraMappedBox(q.stage.selfTransfer.item.bounds,swap.matrix,9);
@@ -17500,6 +17503,10 @@ function keepActionInFrame(camera,box,sc){
   y:clamp(camera.y,box.bottom-(band.bottom-320)/z,box.top-(band.top-320)/z)};
 }
 function cameraTargetAsset(sc,target){
+ if(target&&target.type==='held'){
+  var owner=sc.cs.find(function(q){return q.id===target.owner});
+  return owner&&owner.m==='meletakkan'&&tableItemAction(owner)?owner.stage.assetTarget:null;
+ }
  if(!target||target.type!=='asset'&&target.type!=='object')return null;
  return sc.assets.find(function(a){
   return target.type==='asset'?a.key===target.key:a.source==='object'&&a.objectIndex===target.index;
@@ -17538,9 +17545,9 @@ function cameraTableContact(sc,t,camera){
  var q=cameraTableActor(sc);
  if(!q||sc.cameraFrame&&sc.cameraFrame.fixed)return camera;
  var st=q.stage,c=TABLE_CONTACT,taking=q.m==='mengambil',at=tableContactTime(q,taking?'grasp':'touchdown'),
-  span=Math.max(.001,Math.min(1.8,st.duration-st.ready)),u=activityTime(q,t);
- var weight=cameraRamp((t-st.ready)/span-(taking?.03:.12),.21)*
-  (1-cameraRamp(u-(taking?.83:c.release+.04),taking?.24:.20));
+  span=Math.max(.001,Math.min(1.8,st.duration-st.ready)),clock=(t-st.ready)/span;
+ var weight=cameraRamp(clock-(taking?.03:.12),.21)*
+  (1-cameraRamp(clock-(taking?.83:c.release+.04),taking?.24:.20));
  if(weight<=0)return camera;
  var item=st.assetTarget,table=st.tableSupport;
  var proof=cameraObjectBounds(sc,sc.cameraTarget,t);
@@ -17554,6 +17561,10 @@ function cameraTableContact(sc,t,camera){
  box=cameraUnion(box,cameraAssetBounds(sc,item,at));
  var limit=sc.cam==='sutradara'?2.35:2.85,framed=cameraRoomCrop(sc,cameraFitTarget(box,limit,sc),box);
  var result=blendDialogueCamera(camera,framed,weight);
+ if(proof&&sc.cam!=='cerita_objek'){
+  var subject=taking?proof:cameraUnion(proof,surface);
+  Object.assign(result,keepActionInFrame(result,blendFocusBox(subject,box,weight),sc));
+ }
  return Object.assign({},camera,result,{tableContact:weight,tableCover:box,
   shot:sc.cam==='sutradara'&&weight>.5?'Kontak meja':camera.shot,
   focus:sc.cam==='sutradara'&&weight>.5?q.id:camera.focus});
