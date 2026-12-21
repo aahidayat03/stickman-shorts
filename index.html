@@ -1200,7 +1200,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V585</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V603</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -1209,7 +1209,7 @@ self.onmessage=async function(event){
 <textarea id="tx" spellcheck="false" aria-label="Naskah animasi" placeholder="Tempel naskah dari AI di sini…"></textarea><div id="err" role="status"></div>
 <div class="row"><button id="ld" class="p" style="flex:2">Muat naskah</button><button id="pst" style="flex:1">Tempel</button><button id="und" style="display:none">Urungkan</button></div>
 <details id="scriptTools"><summary>Contoh &amp; edit scene</summary>
-<div class="row"><select id="exampleChoice" aria-label="Pilih contoh naskah"><option value="story">Cerita pendek</option><option value="theme">Tema pembuka · Tujuh Belas Ribu Doang</option><optgroup label="Cerita siap putar"><option value="kopi_tujuh_belas">Tujuh Belas Ribu Doang · 75 detik</option><option value="pesan_ibu">Pesan dari Ibu</option><option value="bangku_bertiga">Bangku buat bertiga</option><option value="kotak_p3k_teman">Kotak P3K buat teman</option></optgroup><option value="dialogue">Dialog · lebar &amp; close-up</option><option value="acting">Akting dialog · reaksi pendengar</option><option value="cinematic">Sinematik · kedalaman &amp; kamera otomatis</option><option value="monologue">Monolog &amp; dalam hati</option><option value="motion">Gerakan karakter</option><option value="motionPolish">Gerak berbobot · jalan, putar, duduk</option><option value="contactPolish">Kontak · serahkan gelas, duduk, bangun</option><option value="sequence">Rangkaian aksi</option><option value="objects">Benda bergerak</option><option value="interaction">Interaksi karakter</option><option value="advanced">Tampak depan &amp; benda</option></select><button id="eg">Isi contoh</button></div>
+<div class="row"><select id="exampleChoice" aria-label="Pilih contoh naskah"><option value="story">Cerita pendek</option><option value="theme">Tema pembuka · Tujuh Belas Ribu Doang</option><optgroup label="Cerita siap putar"><option value="kopi_tujuh_belas">Tujuh Belas Ribu Doang · 75 detik</option><option value="diskon_karyawan">Diskon Karyawan · 18 detik</option><option value="pesan_ibu">Pesan dari Ibu</option><option value="bangku_bertiga">Bangku buat bertiga</option><option value="kotak_p3k_teman">Kotak P3K buat teman</option></optgroup><option value="dialogue">Dialog · lebar &amp; close-up</option><option value="acting">Akting dialog · reaksi pendengar</option><option value="cinematic">Sinematik · kedalaman &amp; kamera otomatis</option><option value="monologue">Monolog &amp; dalam hati</option><option value="motion">Gerakan karakter</option><option value="motionPolish">Gerak berbobot · jalan, putar, duduk</option><option value="contactPolish">Kontak · serahkan gelas, duduk, bangun</option><option value="sequence">Rangkaian aksi</option><option value="objects">Benda bergerak</option><option value="interaction">Interaksi karakter</option><option value="advanced">Tampak depan &amp; benda</option></select><button id="eg">Isi contoh</button></div>
 <details id="sceneEditor"><summary>Edit scene per kartu</summary><p class="mut">Isi Tema pembuka di kartu scene untuk menampilkan tulisan di awal scene.</p><div id="cds"></div></details>
 <button id="clr">Hapus naskah</button></details>
 </section>
@@ -10951,7 +10951,7 @@ function surfaceRipple(sc,a,t){
    }
    var distance=Math.abs(st.assetTarget.x-a.x);
    var dt=now-scene.s-tableContactTime(q,'touchdown')-.035-distance*.0008;
-   if(dt<=0||dt>=.92||distance>145)return;
+   if(dt<=0||dt>=.92)return;
    var strength=/buku|botol|teko/.test(st.assetTarget.id)?.56:.31;
    wave+=strength*Math.exp(-distance/125-dt*4)*Math.sin(dt*18)*(1-smoothUnit((dt-.58)/.34));
   });
@@ -18341,7 +18341,15 @@ function directorShot(sc,t,wide){
   return {camera:exchange,cover:exchange.cover,kind:exchange.shot,focus:exchange.focus,amount:exchange.rack};
  }
  var story=!active&&storyCamera(sc,local,q,peer,safeWide,clock,duration,blend);
- if(story)return story;
+ if(story){
+  // Reserve space above both heads until the opening title has faded.
+  if(sc.theme&&clock<SCENE_THEME_SECONDS+blend){
+   var enter=blend?cameraRamp(clock-SCENE_THEME_SECONDS,blend):0;
+   return {camera:blendDialogueCamera(wide,story.camera,enter),cover:null,amount:story.amount*enter,
+    kind:enter<.5?'Pembuka':story.kind,focus:enter<.5?null:story.focus};
+  }
+  return story;
+ }
  var addressed=directorAddressedPair(sc,local);
  if(addressed)return addressed;
  if(clock<opening)return {camera:safeWide,kind:'Pembuka',focus:null,amount:0};
@@ -18869,6 +18877,17 @@ $('stage').onclick=function(){if(document.body.classList.contains('rec')&&armed)
 $('ex').onclick=function(){try{if(WK)WK.release();WK=null}catch(e){}play=false;armed=false;document.body.classList.remove('rec');try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}frame(T)};
 var EG='4 | jalan_kota | senja,gerimis | A:kaget>bingung:berdiri | zoom_wajah\n3.5 | jalan_kota | senja,gerimis | A:panik:lari:masuk_kiri | geser_kanan\n4 | tepi_laut | malam,kabut,vignette | A:sedih:duduk, B:diam:berdiri | zoom_masuk\n3 | hutan | pagi,debu,angin | A:lega:melambai | statis\n4 | ruangan_dalam | malam,hujan,kilat,lampu_hangat | C:curiga>ide:menoleh:hp, B:marah:menunjuk | guncang_halus';
 var FINISHED_STORIES={
+ diskon_karyawan:{
+  title:'Diskon Karyawan',cast:2,note:'Di kasir, teman yang kehabisan uang mendadak punya ide. Perhatikan jeda sebelum jawaban terakhir. Pertanyaan tanpa penanda bicara berasal dari kasir di luar layar.',
+  lines:[
+   '3 | kafe | siang | {0}:curiga:diam:bicara:ke_{1}, {1}:senang@1.4>gugup:diam | sutradara:{0}:halus | | Lo yakin mau traktir? | sfx:kafe@0:12 | @tema: Diskon Karyawan',
+   '4 | kafe | siang | {0}:heran@2.4>kaget:diam, {1}:gugup:diam:bicara:ke_{0} | sutradara:{1}:halus | | Aduh, ternyata saldo gue **Rp17.000**. | sfx:kafe@0:12',
+   '3 | kafe | siang | {0}:bingung:diam, {1}:ide:diam:bicara:ke_{0} | sutradara:{1}:halus | | Eh, karyawan sini gratis makan! | sfx:kafe@0:12',
+   '3 | kafe | siang | {0}:curiga:diam:bicara:ke_{1}, {1}:gugup+nakal:diam | sutradara:{0}:halus | | Sejak kapan lo kerja di sini? | sfx:kafe@0:12',
+   '2.5 | kafe | siang | {0}:heran:diam, {1}:malu:diam | sutradara:{1}:halus | | Mau bayar, Kak? | sfx:kafe@0:12, sfx:bel@0.1:22',
+   '2.5 | kafe | siang | {0}:kaget:diam, {1}:senang:diam:bicara | sutradara:{1}:cut | | **Mau ngelamar, Kak.** | sfx:kafe@0:12, sfx:drum_lucu@0.6:25'
+  ]
+ },
  kopi_tujuh_belas:{
   title:'Tujuh Belas Ribu Doang',cast:2,note:'Dialog tanpa sulih suara. Ulangi janji teman lewat pencarian chat, tunjukkan nominal yang masuk, lalu tutup dengan keputusan singkat. Pertanyaan kasir datang dari luar layar.',
   lines:[
@@ -19208,8 +19227,16 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:564,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
-  actingAndFraming:{version:585,automatic:true,rules:[
+  guideVersion:565,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  actingAndFraming:{version:603,automatic:true,rules:[
+   'Di Karakter, pilih Pembawaan bila perlu. Gerak bahu, dada, siku dan tatapan menyesuaikan aksi serta pembawaan. Hindari mengulang gestur manual di setiap kalimat.',
+   'Untuk dialog tanpa rekaman, tulis nominal seperti Rp17.000, persentase seperti 25% dan singkatan umum seperti HP, ATM, QRIS atau KTP. Gerak mulut mengikuti perkiraan pelafalan Indonesia. Subtitle tetap memakai teks asli. Fitur ini tidak membuat suara.',
+   'Gunakan kata spontan seperti aduh, eh atau hehe bila sesuai suasana. Jika memakai sulih suara, ikuti waktu rekaman. Tatapan dan gestur eksplisit tetap diprioritaskan.',
+   'Gunakan duduk:pakai_kursi_makan dengan kursi di kolom objek. Dekatkan meja jika tokoh perlu bertumpu. Pertahankan posisi meja, gelas, tangan dan properti saat hanya mengubah kamera.',
+   'Untuk pertanyaan kasir di luar layar, gunakan sutradara dengan tokoh yang diam atau duduk, tanpa bicara, lalu akhiri pertanyaan dengan tanda tanya. Gunakan pola ini hanya untuk dialog di luar layar. Untuk narasi biasa pilih kamera lain.',
+   'Untuk jawaban pamungkas setelah pertanyaan, buat baris baru berdurasi minimal 1,65 detik di latar yang sama dengan kamera sutradara. Tandai seluruh jawaban dengan ** dan pakai satu pembicara tanpa gestur manual. Contoh ada di diskon_karyawan. Jeda singkat diambil dari durasi baris tersebut.',
+   'Untuk pengungkapan, gunakan ternyata atau padahal bila alami. Pada percakapan sederhana sutradara memilih kapan menyorot pendengar. Untuk kendali penuh gunakan reaksi atau sejajar_mata.',
+
    'Diam dan berdiri memakai pergeseran berat badan. Beri waktu sekitar satu detik untuk membungkuk sebelum tokoh kembali berdiri.',
    'Pakai menoleh untuk lirikan yang diikuti kepala. Coba gugup+nakal untuk tokoh yang menyembunyikan sesuatu. Malu dan kesal punya perubahan singkat pada mata dan alis.',
    'Tulis satu pembicara per baris. Beri tanda ** pada frasa yang perlu ditekankan, misalnya Itu **sembilan kali**. Saat berganti pembicara, sediakan ruang untuk jeda reaksi.',
@@ -19406,7 +19433,7 @@ function scriptGuide(characters){
    targets:Object.keys(FURNITURE_PROFILES).map(function(id){return Object.assign({id:id},publicAssetProfile(id))}),
    rules:['Target tersedia di latar/kolom objek. Untuk ID ganda, pilih yang kompatibel, terdekat dan belum dipakai.', 'Kursi/kasur di lantai; ukuran/posisi menentukan pose.', 'Tanpa pakai_: target kompatibel terdekat, atau pose bebas jika tidak ada.', 'Mengambil/meletakkan hanya role pickup. carryObject menjadi properti mini otomatis; jangan tulis ID properti buatan. Barang dibawa ke scene berikutnya; tanpa_properti melepasnya.', 'meletakkan perlu barang cocok, hasil mengambil atau properti eksplisit.', 'Status benda/pintu berlanjut pada latar sama. Pertahankan ID, posisi, ukuran dan urutan duplikat.', 'Lemari: storage doors; laci: storage drawer. Furnitur terbuka tetap menjadi penghalang.', 'menyalakan/mematikan perlu power:true. Status dan gerak komponen mesin berlanjut sesuai waktu.', 'Tombol/pintu memakai tangan kosong saat membawa HP/gelas/tas ringan. Barang besar/lebar diletakkan dulu; tanpa_properti melepas properti virtual.', 'Menyapu memakai sapu prosedural yang mengikuti tangan dan lantai; tidak perlu target.', 'Semua gerakan punya versi depan; depan mendukung pakai_ untuk furnitur/aktivitas. Arah jalan/lari hanya untuk samping.']},
   soundEffects:{template:'sfx:ID@detik[:volume]',source:'sintesis bawaan',volumeGuide:{"range":[0,100],"parserDefaultWhenOmitted":70,"aiMustWriteExplicitVolume":true,"defaultWorkflow":"tanpa_voice_over","defaultVolumeProfile":"withoutSpeech","speechTokenPolicy":"bicara, monolog, dalam_hati dan narasi teks tidak memicu penurunan volume. Gunakan profil rendah hanya jika ada audio unggahan aktif.","whenUploadedVoiceExists":{"music":[12,20],"ambience":[8,15],"softActions":[15,30],"normalAccents":[30,45],"dramaticAccents":[45,60]},"withoutSpeech":{"music":[22,35],"ambience":[15,25],"softActions":[25,40],"normalAccents":[40,55],"dramaticAccents":[50,65]},"overlap":"Untuk 3+ suara bersamaan, turunkan latar 20–30% dari angka yang dipilih; utamakan satu musik. Persen bersifat relatif, bukan penjumlahan/dB.","selection":"Tentukan dari kebutuhan adegan: suara jauh lebih pelan; kejadian dekat lebih jelas; aksen besar tetap singkat. Utamakan campuran musik/ambience/SFX untuk video tanpa voice-over.","uiSuggestions":"Panel menyarankan volume berdasarkan jenis suara, lapisan latar dan audio unggahan yang benar-benar aktif; token ucapan saja tidak memengaruhi volume. Nilai manual dan volume di naskah tetap dihormati.","automation":"Belum ada ducking otomatis mengikuti loudness voice. Angka adalah gain cue konstan; perubahan per scene ditulis ulang."},catalog:SoundEffects.catalog.map(function(c){var entry={id:c.id,name:c.name,category:c.category,loop:c.loop};if(c.music){entry.music=true;entry.tempo=c.tempo}return entry}),musicMoodGuide:[{"mood":"Takut","useWhen":"Ketakutan pribadi, ragu bergerak, merasa diikuti."},{"mood":"Cemas","useWhen":"Menunggu kabar, pikiran berputar, khawatir tanpa ancaman nyata."},{"mood":"Ancaman","useWhen":"Bahaya mendekat, antagonis hadir, tekanan tersembunyi."},{"mood":"Pengejaran","useWhen":"Lari, kabur, memburu atau berusaha mencapai tempat aman."},{"mood":"Genting","useWhen":"Batas waktu, keadaan darurat, pertolongan yang harus segera datang."},{"mood":"Investigasi","useWhen":"Mencari petunjuk, menyusun dugaan, membaca tanda yang aneh."},{"mood":"Duka","useWhen":"Kehilangan, penyesalan, perpisahan berat; musik renggang."},{"mood":"Kesepian","useWhen":"Sendiri, terasing, malam sepi, merenung tanpa ucapan."},{"mood":"Konflik","useWhen":"Perdebatan, kemarahan tertahan, pengkhianatan, ketegangan antartokoh."},{"mood":"Terungkap","useWhen":"Rahasia terbuka atau fakta mengejutkan; latar penemuan, bukan dentuman jumpscare."},{"mood":"Harapan","useWhen":"Muncul jalan keluar, dukungan datang, sembuh atau damai setelah masalah."},{"mood":"Kemenangan","useWhen":"Berhasil, selamat, kerja keras terbayar; akhir cerita yang tuntas."},{"mood":"Petualangan","useWhen":"Perjalanan, tempat baru, menjelajah, bertemu hal di luar kebiasaan."},{"mood":"Fantasi","useWhen":"Keajaiban, mimpi, tempat magis; lembut dan berkilau."},{"mood":"Hangat","useWhen":"Keluarga, persahabatan, perhatian sehari-hari dan kebersamaan."},{"mood":"Nostalgia","useWhen":"Kenangan masa kecil, kampung halaman, benda atau cerita dari masa lalu."},{"mood":"Damai","useWhen":"Jeda cerita, suasana aman, istirahat, tidur dan lega sesudah ketegangan."},{"mood":"Jenaka","useWhen":"Kelakuan lucu, salah tingkah, rencana iseng dan kesalahpahaman ringan."},{"mood":"Rindu","useWhen":"Rindu seseorang, sayang yang belum disampaikan, dekat atau menunggu pertemuan."},{"mood":"Takjub","useWhen":"Melihat sesuatu yang besar, indah, luar biasa atau akhirnya memahami dunia baru."}],rules:["Pilih SFX sesuai lokasi, cuaca, aksi, dan emosi tiap scene; boleh tanpa SFX bila tidak perlu.","Utamakan 1 latar dan 1–2 aksen; jangan menumpuk semua efek atau mengulang aksen tanpa kejadian.","ID musik_* adalah musik latar cerita. Pilih satu menurut emosi tokoh dan momen: takut/cemas/ancaman/pengejaran/genting berbeda kebutuhan; lihat musicMoodGuide dan category. Alur utama tanpa voice-over: musik 22–35 dan ambience 15–25 sebagai awal. Dialog teks serta token bicara/monolog/dalam_hati tidak menurunkan musik; sesuaikan suasana dan lapisan suara, hindari dua musik sekaligus. Jangan memilih musik happy ketika tokoh takut hanya karena lokasi cerah.","Kolom 8 setelah narasi; kolom sebelumnya tetap ditulis meski kosong. Pisahkan beberapa efek dengan koma.","Waktu sejak awal scene, >=0 dan <durasi. Latar mulai @0; aksen tepat saat aksi/kejadian, bukan selalu @0.","Tulis volume eksplisit pada setiap cue: sfx:ID@detik:volume. Parser tetap default 70 bila volume dihilangkan; jangan mengandalkan default itu untuk musik/ambience. Gunakan volumeGuide menurut dialog, jenis suara dan kebutuhan momen; angka bukan dB atau target loudness.","loop:true otomatis berulang sampai akhir scene asal, tanpa token loop. Untuk meneruskan latar, tulis ulang cue di scene berikutnya.","Efek lain sekali putar, boleh melintasi scene berikutnya, dipotong di akhir proyek. Ulang benturan/petir hanya saat kejadian berulang.","Pilih ambience sesuai lokasi: hutan_pagi, kantor_sibuk, dalam_bus, dll. Hujan di kamar: hujan_jendela pelan. Tag visual tidak otomatis bersuara.","Saat 3 suara atau lebih bertumpuk, turunkan musik/ambience sekitar 20–30% dari pilihan awal. Musik menegangkan tidak harus keras; pertahankan dialog jelas. Aksen pendek boleh lebih kuat bila sesuai kejadian, hindari semuanya maksimum.","Jaga musik tetap sesuai suasana ketika ada dialog teks atau gerak mulut; jangan membuat pola turun-naik karena token ucapan pada video tanpa voice-over. Perubahan volume antarscene memakai cue eksplisit. Profil rendah whenUploadedVoiceExists hanya bila benar-benar memakai audio unggahan.","Maksimal 16 efek per scene, 256 per proyek. Efek emosi fade otomatis; jangan menambah token fade.","Sintetis/offline; bercampur audio saat putar/ekspor, tidak memicu lipsync. Keramaian berupa gumaman tanpa kata."]},
-  characterCustomization:{temperament:{values:Object.keys(TEMPERAMENTS),note:'Ubah nama & penampilan > Pembawaan. Simpan; bukan token naskah.'},professions:{presets:Object.keys(PROFESSION_PRESETS),note:'Karakter > Variasi siap pakai > Profesi > Tambah/ganti ID. Unduh panduan setelah mengubah karakter; bukan token naskah.'},styles:['kartun','stick','chibi'],styleNote:'Karakter > Gaya karakter: chibi berkepala besar, badan pendek. Gaya global tersimpan di proyek/HTML/SVG; bukan token naskah.',faceShapes:FACE_SHAPES.slice(),faceNote:'Karakter: wajah/mata/rahang/usia; ciri mengikuti ekspresi/menoleh.',hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),rules:['Karakter > Ubah nama & penampilan > rambut/motif/warna/garis > Simpan karakter.','Rambut mengikuti kepala; hijab menutupnya. Peci/topi/botak tersedia.','Pakaian: kerah/kantong/kancing/resleting, motif batik/garis/sport.','Tampilan di panel Karakter, disimpan di proyek/HTML/database. Naskah memakai nama/ID.']},
+  characterCustomization:{temperament:{values:Object.keys(TEMPERAMENTS),note:'Pilih Pembawaan di pengaturan karakter lalu simpan. Jangan masukkan nilainya sebagai token naskah.'},professions:{presets:Object.keys(PROFESSION_PRESETS),note:'Karakter > Variasi siap pakai > Profesi > Tambah/ganti ID. Unduh panduan setelah mengubah karakter; bukan token naskah.'},styles:['kartun','stick','chibi'],styleNote:'Karakter > Gaya karakter: chibi berkepala besar, badan pendek. Gaya global tersimpan di proyek/HTML/SVG; bukan token naskah.',faceShapes:FACE_SHAPES.slice(),faceNote:'Karakter: wajah/mata/rahang/usia; ciri mengikuti ekspresi/menoleh.',hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),rules:['Karakter > Ubah nama & penampilan > rambut/motif/warna/garis > Simpan karakter.','Rambut mengikuti kepala; hijab menutupnya. Peci/topi/botak tersedia.','Pakaian: kerah/kantong/kancing/resleting, motif batik/garis/sport.','Tampilan di panel Karakter, disimpan di proyek/HTML/database. Naskah memakai nama/ID.']},
   subtitles:{enabledIn:'Pengaturan tampilan > Tampilkan subtitle',defaultEnabled:true,export:'Narasi yang tampil ikut tertanam pada video ekspor.',styleSetting:'Gaya subtitle',styles:{shorts:'Potongan singkat hingga lima kata, maksimal dua baris; teks putih dengan garis luar gelap, kata penting kuning, pop singkat.',kotak:'Kotak gelap klasik dengan teks utuh bergantian, maksimal dua baris.'},emphasis:'Tandai **kata penting** di kolom narasi. Penanda tidak tampil. Jika potongan tidak memiliki penanda, satu kata dipilih otomatis dari kata isi/angka.',timing:'Waktu mengikuti bobot baca dan tanda baca selama scene asli. Rangkaian aksi tidak mengulang halaman. Bukan sinkron kata terhadap voice-over. Potongan tidak diselingi layar kosong.',authoring:'Gunakan kalimat ringkas dan durasi cukup. Panel memberi tahu jika rata-rata potongan terlalu singkat; semua kata tetap dipertahankan.',position:'Atas/tengah/bawah adalah preferensi; posisi menyesuaikan agar mengurangi tertutupnya wajah/kaki dan menjaga area aman.',motion:'Pop memakai waktu proyek yang sama untuk preview/ekspor; Kurangi gerakan atau mode hemat menampilkan teks stabil.',persistence:'Pilihan gaya/posisi disimpan dalam proyek dan HTML portabel.'},
   naturalLocomotion:{version:175,automatic:true,motions:['jalan','lari','langkah_kecil','jalan_mundur','langkah_samping'],rules:['Ayun kaki berbasis jarak dengan awal/akhir halus; langkah pendek/mundur/samping mempertahankan titik tujuan.','Jalan tampak samping: pinggul merendah ringan saat menerima berat; lengan/siku mengikuti fase dengan sedikit keterlambatan, kepala mengimbangi. Rute kedalaman tetap memakai solver sebelumnya.','Tempo, ekspresi, beban, jalur dan format naskah lama dipertahankan. Tidak ada ID atau token baru.','Preview, seek dan ekspor memakai waktu deterministik yang sama.']},
   reactionDirection:{version:226,automatic:true,rules:['Saat karakter bereaksi tanpa dialog, pupil bergerak dulu. Kepala dan bahu mengikuti arah yang sama.','melirik_kiri dan melirik_kanan menetapkan arah di layar. Dialog, gerak tangan, dan fokus pada benda tetap mengikuti aksi naskah.']},
@@ -19564,18 +19591,60 @@ compat.onclick=function(){if(running||!recorderFormats.length)return;select.valu
 document.addEventListener('visibilitychange',function(){if(running&&document.hidden){cancelled=true;cancelReason='hidden'}});
 window.addEventListener('pagehide',function(){if(running){cancelled=true;cancelReason='hidden'}});
 share.onclick=async function(){if(!resultFile||!navigator.share)return;share.disabled=true;try{await navigator.share({files:[resultFile],title:'Video Stickman'})}catch(e){if(e.name!=='AbortError')status.textContent='Menu berbagi belum bisa dibuka. Gunakan tombol unduh atau Buka video.'}finally{share.disabled=false}};
+// Move a radial gradient's translate/scale to its rectangle in the HD export clone.
+// This keeps the ellipse in user space without rasterizing two full-size temporary patterns.
+function exportFocusGradients(svg){
+ [['room-subject-gradient','room-subject-veil'],['depth-focus-gradient','depth-focus-wash']].forEach(function(ids){
+  var rect=svg.querySelector('#'+ids[1]),gradient=svg.querySelector('#'+ids[0]);
+  if(!rect||!gradient)return;
+  if(rect.getAttribute('opacity')==='0'){rect.remove();return}
+  var transform=gradient.getAttribute('gradientTransform')||'';
+  var m=/^translate\(([-\d.]+) ([-\d.]+)\) scale\(([\d.]+) ([\d.]+)\)$/.exec(transform);
+  if(!m||!(+m[3]>0&&+m[4]>0))return;
+  var x=Number(rect.getAttribute('x')),y=Number(rect.getAttribute('y'));
+  var w=Number(rect.getAttribute('width')),h=Number(rect.getAttribute('height'));
+  sa(rect,{x:(x-m[1])/m[3],y:(y-m[2])/m[4],width:w/m[3],height:h/m[4],transform:transform});
+  gradient.removeAttribute('gradientTransform');
+ });
+}
+function videoRateCeiling(width,fps){
+ return width>=1080?(fps>30?14000000:10000000):width>=720?(fps>30?9000000:6200000):(fps>30?3000000:1800000);
+}
 function videoBitrate(width,fps,audio){
- var desired=width>=1080?(fps>30?14000000:10000000):width>=720?(fps>30?9000000:6200000):(fps>30?3000000:1800000);
+ var desired=videoRateCeiling(width,fps);
  var budget=StickmanRecovery.byteBudget*8*.78/Math.max(1,TOT+.15)-(audio?80000:0);
  return Math.max(32000,Math.min(desired,Math.floor(budget)));
+}
+// Allocate by scene cost without reading ahead or buffering rendered frames.
+function segmentCost(first,end,fps){
+ var from=first/fps,to=end/fps,units=0;
+ for(var i=atT(from);i<SC.length&&SC[i].s<to;i++){
+  var sc=SC[i],span=Math.max(0,Math.min(to,sc.s+sc.d)-Math.max(from,sc.s));
+  var moving=sc.cs.some(function(q){var st=q.stage;return st.move||st.turn||st.handover||st.activity||st.ride||isFloorAction(q)});
+  var travel=/^(sutradara|dekati_objek|zoom|ikuti|guncang|pan)/.test(sc.cam);
+  var detail=sc.itemText||/^(reaksi|makro_objek|zoom_wajah|fokus_objek)$/.test(sc.cam);
+  units+=span*(1+(moving?.31:0)+(travel?.34:0)+(detail?.13:0)+(sc.nar?.07:0));
+ }
+ return Math.max(end-first,units*fps);
+}
+function segmentRate(entry,remaining,first,end,units,left){
+ // Reserve space for container overhead and codec overshoot. Do not spend savings on the last few frames.
+ var frames=end-first,rate=remaining*8*.87*entry.fps*units/(Math.max(left,units)*frames);
+ var limit=Math.min(videoRateCeiling(entry.width,entry.fps),entry.bitrate*1.75);
+ return Math.max(64000,Math.floor(Math.min(limit,rate)));
 }
 // Put a fresh keyframe on a cut. Bound segment size even when there are no cuts.
 function exportCuts(fps,count){
  var cuts=[];
  SC.forEach(function(sc,i){
-  if(!i||sc.segmentIndex||(!sc.cameraSpec.cut&&sc.bg===SC[i-1].bg))return;
-  var frame=Math.ceil(sc.s*fps-1e-7);
-  if(frame>0&&frame<count&&frame-(cuts[cuts.length-1]||0)>=fps*.45)cuts.push(frame);
+  if(i&&!sc.segmentIndex&&(sc.cameraSpec.cut||sc.bg!==SC[i-1].bg)){
+   var boundary=Math.ceil(sc.s*fps-1e-7);
+   if(boundary>0&&boundary<count&&boundary-(cuts[cuts.length-1]||0)>=fps*.45)cuts.push(boundary);
+  }
+  // The short cut from the pair to a punchline is as significant as a change of background.
+  if(sc.segmentIndex||!sc.cameraSpec.cut||storyBeat(sc)!=='answer'||!storyPause(sc))return;
+  var frame=Math.ceil((sc.s+storyPause(sc))*fps-1e-7);
+  if(frame<count&&frame-(cuts[cuts.length-1]||0)>=fps*.19)cuts.push(frame);
  });
  cuts.push(count);
  return cuts;
@@ -19590,13 +19659,15 @@ function finishVideoInk(pixels,width,height,rows){
  var stride=width*4,prev=rows[0],row=rows[1];
  prev.set(pixels.subarray(0,stride));
  for(var y=1;y<height-1;y++){
-  var start=y*stride;
+  var start=y*stride,caption=y>height*.70&&y<height*.94;
   row.set(pixels.subarray(start,start+stride));
   for(var x=4;x<stride-4;x+=4){
    var p=start+x;
    var edge=4*row[x+1]-prev[x+1]-pixels[p+stride+1]-row[x-3]-row[x+5];
-   if(edge>-32&&edge<32)continue;
-   var delta=Math.max(-9,Math.min(9,Math.round(edge*.065)));
+   // Reject low-contrast texture. Limit halos on dark outlines and white captions.
+   if(edge>-43&&edge<43)continue;
+   var gain=caption?.087:.074,cap=caption?11:9;
+   var delta=Math.max(-cap,Math.min(cap,Math.round(edge*gain)));
    pixels[p]+=delta;pixels[p+1]+=delta;pixels[p+2]+=delta;
   }
   var tmp=prev;prev=row;row=tmp;
@@ -19620,7 +19691,7 @@ function resize(width){
 }
 async function draw(t){
 checkCancel();T=t;try{frame(t)}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}var svg=$('sv').cloneNode(true);svg.querySelectorAll('[style*="display: none"]').forEach(function(n){n.remove()});svg.setAttribute('xmlns',NS);svg.setAttribute('width',canvas.width);svg.setAttribute('height',canvas.height);
-if(directCanvas){if(!window.StickmanCanvasRenderer)throw failure('Pustaka ekspor HP belum termuat. Muat ulang saat online.','render');try{await StickmanCanvasRenderer.render(ctx,svg)}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}checkCancel();return}
+if(directCanvas){if(canvas.width>=1080)exportFocusGradients(svg);if(!window.StickmanCanvasRenderer)throw failure('Pustaka ekspor HP belum termuat. Muat ulang saat online.','render');try{await StickmanCanvasRenderer.render(ctx,svg)}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}checkCancel();return}
 if(!renderImage)renderImage=new Image();var url=URL.createObjectURL(new Blob([serializer.serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}));
 try{await controlled(new Promise(function(resolve,reject){renderImage.onload=resolve;renderImage.onerror=function(){reject(failure('Gagal menggambar scene ke video.','render'))};renderImage.src=url}),10000,'Browser terlalu lama menggambar frame video.');checkCancel();ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(renderImage,0,0,canvas.width,canvas.height)}finally{renderImage.onload=null;renderImage.onerror=null;renderImage.src='';URL.revokeObjectURL(url)}
 }
@@ -19629,7 +19700,7 @@ resize(width);var encoder=null,encoderFailure=null,active=true,produced=0,muxer=
 function assertEncoder(){checkCancel();if(encoderFailure)throw encoderFailure;if(!encoder||encoder.state!=='configured')throw failure('Encoder video berhenti di browser ini.','encoder')}
 try{
 var level=width>=1080?(fps>30?'2a':'28'):width>=720&&fps>30?'20':'1f',bitrate=videoBitrate(width,fps,!!audioConfig);entry.bitrate=bitrate;entry.kind='encoder';
-var config={codec:'avc1.4200'+level,width:canvas.width,height:canvas.height,bitrate:bitrate,framerate:fps,latencyMode:'realtime',avc:{format:'avc'}};entry.codec=config.codec;
+var config={codec:'avc1.4200'+level,width:canvas.width,height:canvas.height,bitrate:bitrate,bitrateMode:'variable',framerate:fps,latencyMode:'realtime',avc:{format:'avc'}};entry.codec=config.codec;
 status.textContent='Menyiapkan MP4 '+width+' × '+canvas.height+' · '+fps+' fps'+(number?' (pemulihan '+number+')':'')+'…';
 var support=await VideoEncoder.isConfigSupported(config);checkCancel();if(!support.supported)throw failure('Resolusi atau frame rate MP4 ini tidak didukung encoder browser.','unsupported');
 muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:canvas.width,height:canvas.height},audio:audioConfig?{codec:'aac',numberOfChannels:1,sampleRate:24000}:undefined,firstTimestampBehavior:'offset',fastStart:'in-memory'});
@@ -19678,13 +19749,16 @@ if(audioConfig&&!preparedAudio){status.textContent='Menyiapkan suara…';try{pre
 entry.bitrate=videoBitrate(width,fps,!!preparedAudio);entry.audioSource=preparedAudio?preparedAudio.source:'none';
 muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:canvas.width,height:canvas.height},audio:preparedAudio?{codec:preparedAudio.codec,numberOfChannels:preparedAudio.numberOfChannels,sampleRate:preparedAudio.sampleRate}:audioConfig?{codec:audioConfig.codec==='opus'?'opus':'aac',numberOfChannels:1,sampleRate:24000}:undefined,firstTimestampBehavior:'offset',fastStart:'in-memory'});
 var totalUs=Math.round(TOT*1000000),segmentFrames=StickmanRecovery.appleTouch&&width>=1080?fps:Math.min(60,fps*2),count=entry.frames;
-var cuts=exportCuts(fps,count),cut=0,rows=[new Uint8Array(width*4),new Uint8Array(width*4)];
+var unitsLeft=segmentCost(0,count,fps),cuts=exportCuts(fps,count),cut=0,rows=[new Uint8Array(width*4),new Uint8Array(width*4)];
 var audioBytes=preparedAudio?preparedAudio.chunks.reduce(function(sum,c){return sum+c.data.byteLength},0):0;
 for(var first=0;first<count;first=end){
 while(cuts[cut]<=first)cut++;
 var end=segmentLimit(first,segmentFrames,cuts[cut]);
 var remaining=StickmanRecovery.byteBudget-audioBytes-encodedBytes;
-var rate=Math.min(entry.bitrate,Math.max(64000,Math.floor(remaining*8*.86*fps/(count-first))));
+var units=segmentCost(first,end,fps),rate=segmentRate(entry,remaining,first,end,units,unitsLeft);
+unitsLeft=Math.max(0,unitsLeft-units);
+entry.maxBitrate=Math.max(entry.maxBitrate||0,rate);
+if(remaining<Math.max(32768,(count-first)*8000/fps))throw failure('Sisa memori tidak cukup untuk menyelesaikan video.','memory');
 entry.minBitrate=Math.min(entry.minBitrate||rate,rate);
 checkCancel();session=StickmanSoftwareExport.open();status.textContent='Menyiapkan potongan '+(entry.segments+1)+'…';
 await controlled(session.start({width:canvas.width,height:canvas.height,fps:fps,bitrate:rate}),30000,'Encoder alternatif terlalu lama dimuat.');
@@ -19699,7 +19773,7 @@ await new Promise(function(resolve){setTimeout(resolve,0)});
 var file=await controlled(session.finish(),30000,'Potongan video belum selesai.');session.close();session=null;var segment=StickmanSoftwareExport.readSegment(file,end-first);entry.maxSegmentBytes=Math.max(entry.maxSegmentBytes,file.byteLength);
 for(var j=0;j<segment.samples.length;j++){
 checkCancel();var sample=segment.samples[j],n=first+j,timestamp=Math.round(n*1000000/fps),duration=Math.min(totalUs,Math.round((n+1)*1000000/fps))-timestamp;
-encodedBytes+=sample.data.length;if(encodedBytes>StickmanRecovery.byteBudget)throw failure('Buffer video mencapai batas memori. Coba 360p atau naskah lebih pendek.','memory');
+encodedBytes+=sample.data.length;if(encodedBytes+audioBytes>StickmanRecovery.byteBudget)throw failure('Buffer video mencapai batas memori. Coba 360p atau naskah lebih pendek.','memory');
 muxer.addVideoChunkRaw(sample.data,sample.key?'key':'delta',timestamp,duration,j===0?{decoderConfig:{codec:segment.codec,codedWidth:canvas.width,codedHeight:canvas.height,description:segment.description}}:undefined);entry.produced++;
 }
 entry.segments++;entry.encodedBytes=encodedBytes;file=null;segment=null;

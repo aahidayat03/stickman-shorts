@@ -1,5 +1,16 @@
 # Riwayat perubahan Stickman Shorts
 
+## V586–V603 — Pembawaan, dialog, interaksi dan ekspor
+
+- **V586–V588** — Bahu dan dada mengikuti gerak bicara, lambaian dan pemakaian benda. Sudut buku dan HP berubah bersama titik genggaman. Siku ikut mereda setelah gestur.
+- **V589–V591** — Tambahkan Percaya diri, Santai dan Temperamental di menu Pembawaan. Delapan profil mengatur postur dan gerak lengan. Variasi mengikuti waktu naskah sehingga pemutaran ulang konsisten.
+- **V592–V594** — Untuk dialog tanpa sulih suara, perkirakan pelafalan angka, nominal rupiah, persentase dan singkatan umum untuk gerak mulut. Pertahankan teks asli di layar. Tambahkan reaksi kecil saat menahan tawa dan salah tingkah.
+- **V595–V597** — Sesuaikan posisi duduk dengan sandaran atau meja, pindahkan beban saat menjangkau benda dan pertahankan genggaman pada pergantian kamera. Minuman di meja yang sama merespons ketika benda lain diletakkan.
+- **V598–V600** — Kamera sutradara mengikuti konflik dan pengungkapan pada percakapan sederhana. Pertanyaan tanpa pembicara di layar diikuti reaksi tokoh. Untuk jawaban singkat, tandai seluruh kalimat dengan `**` agar subtitle dan mulut memberi jeda. Contoh baru Diskon Karyawan dan penutup baru Tujuh Belas Ribu Doang.
+- **V601–V603** — MP4 bertahap membagi bitrate menurut gerakan, detail dan sisa ruang setelah audio. Batasi penajaman kontur dan sesuaikan keyframe untuk potongan jawaban. Dua gradasi cahaya digambar langsung di 1080p agar tidak perlu dua kanvas tambahan sebesar gambar penuh. Pertahankan batas memori dan penurunan resolusi otomatis jika diperlukan.
+
+Panduan AI V565 dan Database Aset V1 memuat pembawaan baru, contoh, dan aturan sutradara V603. Pengaturan lama tetap berlaku. Fitur pelafalan mengatur gerak mulut tanpa menghasilkan audio.
+
 ## V568–V585 — Akting, teks objek, kamera, dan ekspor
 
 - **V568–V570** — Seimbangkan tubuh di atas kaki saat diam dan berbicara. Pinggul bergerak ke belakang saat membungkuk. Haluskan perpindahan antara membungkuk dan berdiri.
