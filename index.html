@@ -11292,12 +11292,12 @@ function personalPropPlan(q,state,t){
  var profile=personalPropProfile(q);if(!profile||q.stage.activity&&!workingBack(q)||q.stage.partner)return null;var P=state.P,head=heldHead(q,P),clock=q.m==='minum'?drinkClock(q,t):actionClock(q,t),handScale=isCartoonStyle()?1.3:1,side=q.v?(P.handDir<0?-1:1):1,scale=q.transferVisual?q.transferVisual.sx/state.scale:q.carriedAsset?q.carriedAsset.sx/state.scale:handScale*(profile.kind==='drink'||profile.kind==='umbrella'?1.35:profile.kind==='phone'?1.15:1.3),angle=0,origin,gripA,gripB=null,lip=null,contact=false,sip=0,phone=phoneMotion(q,t);
  if(profile.kind==='umbrella'){gripA=profile.grip;origin={x:head.x+side*(24*head.scale+12)-scale*gripA[0],y:head.y+24*head.scale+7-14*(P.crouch||0)-scale*gripA[1]};
  }else if(profile.kind==='drink'){var cycle=drinkUsageCycle(q,t);sip=cycle.sip;contact=cycle.contact;angle=personalEntryAngle(q,t,-(profile.straw?4:profile.bottle?62:q.v&&profile.handle?20:50)*sip*side);var c=Math.cos(head.angle),sn=Math.sin(head.angle),mouth=headMouth(q,P).map(function(v){return v*head.scale});lip={x:head.x+c*mouth[0]-sn*mouth[1],y:head.y+sn*mouth[0]+c*mouth[1]};var ar=angle*Math.PI/180,dx=scale*(Math.cos(ar)*profile.rim[0]-Math.sin(ar)*profile.rim[1]),dy=scale*(Math.sin(ar)*profile.rim[0]+Math.cos(ar)*profile.rim[1]),rest={x:head.x+side*36,y:head.y+78};origin={x:mixNumber(rest.x,lip.x-dx,sip),y:mixNumber(rest.y,lip.y-dy,sip)};gripA=profile.grip;
- }else{var center={x:head.x+(q.v?(q.m==='lihat_hp'?side*30:profile.kind==='phone'?side*4:0):profile.kind==='phone'?34:32),y:head.y+24*head.scale+10+profile.halfHeight*scale+Math.sin(clock*.8)*.35};angle=personalEntryAngle(q,t,q.v?0:profile.kind==='book'?10:6);var ar=angle*Math.PI/180,dx=scale*(Math.cos(ar)*profile.center[0]-Math.sin(ar)*profile.center[1]),dy=scale*(Math.sin(ar)*profile.center[0]+Math.cos(ar)*profile.center[1]);origin={x:center.x-dx,y:center.y-dy};gripA=side>0?profile.right:profile.left;if(q.m!=='lihat_hp')gripB=side>0?profile.left:profile.right}
+ }else{var center={x:head.x+(q.v?(q.m==='lihat_hp'?side*30:profile.kind==='phone'?side*4:0):profile.kind==='phone'?34:32),y:head.y+24*head.scale+10+profile.halfHeight*scale+Math.sin(clock*.8)*.35};angle=personalEntryAngle(q,t,(q.v?0:profile.kind==='book'?10:6)+side*wristFlex(q,profile,phone,t));var ar=angle*Math.PI/180,dx=scale*(Math.cos(ar)*profile.center[0]-Math.sin(ar)*profile.center[1]),dy=scale*(Math.sin(ar)*profile.center[0]+Math.cos(ar)*profile.center[1]);origin={x:center.x-dx,y:center.y-dy};gripA=side>0?profile.right:profile.left;if(q.m!=='lihat_hp')gripB=side>0?profile.left:profile.right}
  if(profile.kind==='book'&&gripB)gripB=bookOtherGrip(q,profile,gripB,t);
  if(phone&&phone.lower>0){angle*=1-phone.lower;var bw=characterBodyWidth(CH[q.id]),handX=q.v?side*((isCartoonStyle()?23:15)*bw+12+Math.abs(gripA[0]*scale)):mixNumber(36,-14,workingBack(q)?ex(t,.35):0),restAngle=angle*Math.PI/180,low={x:handX-scale*(Math.cos(restAngle)*gripA[0]-Math.sin(restAngle)*gripA[1]),y:3-scale*(Math.sin(restAngle)*gripA[0]+Math.cos(restAngle)*gripA[1])};origin.x=mixNumber(origin.x,low.x,phone.lower);origin.y=mixNumber(origin.y,low.y,phone.lower)}
  if(q.transferVisual&&q.stage.previous&&q.stage.previous.stage.handover)angle*=ex(t,.35);if(profile.kind==='drink'&&contact){var shoulder;if(q.v){var skeleton=frontSkeleton(q.id,P);shoulder={x:skeleton.x1,y:skeleton.sy1}}else{var pitch=P.ph*Math.PI/180;shoulder={x:Math.sin(pitch)*70,y:-Math.cos(pitch)*70-(P.shrug||0)}}function gripDistance(turn){var radians=turn*Math.PI/180,dx=profile.grip[0]-profile.rim[0],dy=profile.grip[1]-profile.rim[1];return Math.hypot(lip.x+scale*(Math.cos(radians)*dx-Math.sin(radians)*dy)-shoulder.x,lip.y+scale*(Math.sin(radians)*dx+Math.cos(radians)*dy)-shoulder.y)}if(gripDistance(angle)<5){var sign=-side,lo=0,hi=20;if(gripDistance(angle+sign*hi)<5)sign=-sign;if(gripDistance(angle+sign*hi)>=5){for(var step=0;step<12;step++){var mid=(lo+hi)/2;if(gripDistance(angle+sign*mid)<5)lo=mid;else hi=mid}angle+=sign*hi;var adjusted=angle*Math.PI/180;origin={x:lip.x-scale*(Math.cos(adjusted)*profile.rim[0]-Math.sin(adjusted)*profile.rim[1]),y:lip.y-scale*(Math.sin(adjusted)*profile.rim[0]+Math.cos(adjusted)*profile.rim[1])}}}}var a=angle*Math.PI/180,matrix={a:Math.cos(a)*scale,b:Math.sin(a)*scale,c:-Math.sin(a)*scale,d:Math.cos(a)*scale,e:origin.x,f:origin.y},blend=ex(Math.max(0,profile.kind==='umbrella'?t:actionClock(q,t)),q.m==='minum'?Math.min(.45,q.stage.duration*.25):.45);
  if(blend<1){var actual=heldLocal(q,state,wristPoint(q,state)),target=heldPoint(matrix,gripA);matrix.e+=(actual.x-target.x)*(1-blend);matrix.f+=(actual.y-target.y)*(1-blend)}
- var shoulders;if(q.v){var skeleton=frontSkeleton(q.id,P);shoulders=[[skeleton.x1,skeleton.S[1]],[skeleton.x2,skeleton.S[1]]]}else{var pr=P.ph*Math.PI/180,shoulder=[Math.sin(pr)*70,-Math.cos(pr)*70-(P.shrug||0)];shoulders=[shoulder,shoulder]}
+ var shoulders;if(q.v){var skeleton=frontSkeleton(q.id,P);shoulders=[[skeleton.x1,skeleton.sy1],[skeleton.x2,skeleton.sy2]]}else{var pr=P.ph*Math.PI/180,shoulder=[Math.sin(pr)*70,-Math.cos(pr)*70-(P.shrug||0)];shoulders=[shoulder,shoulder]}
  for(var pass=0;pass<4;pass++){[gripA,gripB].forEach(function(grip,i){if(!grip)return;var point=heldPoint(matrix,grip),dx=point.x-shoulders[i][0],dy=point.y-shoulders[i][1],distance=Math.hypot(dx,dy);if(distance>82.5){var supportWeight=i&&phone?phone.backWeight:1;matrix.e-=dx*(distance-82.5)/distance*supportWeight;matrix.f-=dy*(distance-82.5)/distance*supportWeight}else if((profile.kind==='book'||profile.kind==='drink'&&!contact)&&distance<5){var nx=distance>.0001?dx/distance:i?-1:1,ny=distance>.0001?dy/distance:0;matrix.e+=nx*(5-distance);matrix.f+=ny*(5-distance)}})}
  var previous=q.stage.previous,joinsCarry=sameHeldItem(q,previous)&&!!(q.carriedAsset||q.transferVisual)&&
   !previous.stage.handover&&!previous.stage.selfTransfer&&(!previous.stage.activity||heldAssetOpacity(previous,previous.stage.duration)>.999);
@@ -16232,6 +16232,50 @@ function applySilentBeat(q,P,beat,dir,weight){
  P[q.v?'tl':'ph']+=beat.lean*sign*weight;
 }
 // Counterbalance a lean at the hips, keeping both ankle targets in world space.
+// Follow the stroke with the chest, then the elbow. No integration over past frames.
+function upperFollow(q,P,t,g){
+ var st=q.stage;
+ if(RM||st.activity||st.partner||st.handover||st.selfTransfer||st.ride||st.move||st.turn||st.viewTurn||q.petAnimal)return;
+ var lift=0,release=0,side=q.v?(P.handDir<0?-1:1):1;
+ if(g&&g.role==='speaker'&&g.timing.scored&&!q.gesture&&!g.self&&!q.p){
+  var u=g.timing.u,gate=smoothUnit((t-st.ready+.001)/.24);
+  var lead=motionEasePulse((u+.04)/.7)*gate;
+  release=motionEasePulse((u-.68)/.42)*gate;
+  var back=g.swap,elbow=q.v?(back?'e2':'e1'):(back?'fb':'fa');
+  side=back?-1:1;
+  P[elbow]+=g.weight*(5*motionEasePulse((u-.28)/.62)-3*lead)+2.8*release;
+  lift=lead*.76+g.weight*.32;
+ }else if(/^(melambai|menunjuk)$/.test(q.m)){
+  var age=actionClock(q,t);
+  lift=smoothUnit(age/.38)*(.68+.13*Math.sin(age*6));
+  release=motionEasePulse((age-.36)/.38);
+ }else if(q.m==='minum'){
+  var sip=drinkUsageCycle(q,t).sip;
+  lift=.86*sip;
+ }else if(/^(duduk_)?(membaca|pegang_hp|lihat_hp|membaca_hp|menggulir_hp|mengetik_hp|menurunkan_hp)$/.test(q.m)){
+  var f=phoneMotion(q,t),z=actionClock(q,t);
+  lift=smoothUnit(z/.42)*(.47+(f?.swipe||0)*.32)*(1-(f?.lower||0));
+  release=f?motionEasePulse((f.lower-.6)/.4)*.72:motionEasePulse((z-.33)/.41)*.48;
+ }else return;
+ var drive=lift-.46*release;
+ P.shrug+=1.42*drive;
+ if(q.v){P.tl+=side*drive*.92;P.bend+=lift*.021}
+ else P.ph+=drive*1.66;
+ P.ht-=drive*.81;
+}
+// Adjust wrist and prop as a unit before solving both arms against the same grip points.
+function wristFlex(q,profile,phone,t){
+ if(RM||q.stage.handover||q.stage.selfTransfer||q.stage.activity)return 0;
+ var age=actionClock(q,t),settle=motionEasePulse((age-.14)/.55);
+ if(profile.kind==='phone'&&phone){
+  return (1-phone.lower)*(1.9*phone.swipe-1.4*phone.lift+.48*(phone.taps[0]-phone.taps[1]));
+ }
+ if(profile.kind==='book'&&/^(duduk_)?membaca$/.test(q.m)){
+  var turn=bookTurnAt(q,t);
+  return turn.weight*(1-2*turn.progress)*2.8-settle;
+ }
+ return profile.kind==='phone'?-1.55*settle:0;
+}
 function balanceStance(q,P,t,clock,dir,dialogue){
  var st=q.stage,bow=q.m==='membungkuk';
  if(RM||(!bow&&!/^(berdiri|diam)$/.test(q.m))||q.p||st.activity||st.turn||st.move||st.ride||
@@ -16278,6 +16322,7 @@ function actorCore(sc,q,t,globalTime){
  var directed=directedGesturePose(sc,q,t,x,scale,dir);
  if(directed)applyDirectedGesture(q,P,directed);
  applyLivingIdle(q,P,t,globalTime,characterStyle,dialogue,facing);
+ upperFollow(q,P,t,dialogue);
  balanceStance(q,P,t,globalTime,dir,dialogue);
  var silent=quiet?silentBeat(sc,q,t,dir):null;
  if(basis&&!carryJoin){
