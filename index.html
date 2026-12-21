@@ -1192,6 +1192,7 @@ self.onmessage=async function(event){
 <g id="fog"></g><circle id="lamp" cx="105" cy="185" r="250" fill="url(#lp)" opacity="0"></circle>
 <g id="rain" stroke="#cfe3f2" stroke-width="1.3" stroke-linecap="round"></g><g id="wind" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></g><g id="dust" fill="#fff"></g>
 <rect id="fl" width="360" height="640" fill="#fff" opacity="0"></rect><rect id="vg" width="360" height="640" fill="url(#vg)" opacity="0"></rect><g id="reaction-cues" aria-hidden="true" pointer-events="none"></g><g id="caption-group"><rect id="caption-plate" x="18" y="489" width="294" height="42" rx="9" fill="#101923" fill-opacity=".68" opacity="0"></rect><text id="cap" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-weight="700" font-size="20" fill="#fff" stroke="#101923" stroke-width="1.3" stroke-linejoin="round" paint-order="stroke" opacity="0"></text></g>
+<g id="message-insert" display="none" pointer-events="none"></g>
 <g id="scene-theme" display="none" pointer-events="none" role="img">
 <rect id="scene-theme-plate" rx="14" fill="#131a21" fill-opacity=".86" stroke="#fff" stroke-opacity=".16"></rect>
 <text id="scene-theme-text" x="165" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-weight="800" fill="#fff8eb"></text>
@@ -11147,7 +11148,90 @@ function renderScreenContent(node,state){
  sa(layer.children[3],{d:compose});sa(layer.children[4],{d:caret,opacity:(.64+.36*touch).toFixed(3)});
  sa(layer,{'data-screen-keys':keys,'data-screen-scroll':scroll.toFixed(4)});
 }
+// Keep lettering in the object's coordinate system, including during pickup.
+var STORY_PAPER={
+ buku_terbuka:[-78,-97,69,61],buku_baca:[-6,-18,12,19],buku:[2,-10,10,7],
+ kertas:[-7,-30,20,9],tumpukan_kertas:[-50,-83,111,22]
+};
+function storyNotice(sc,t){
+ var cue=(sc.sfx||[]).find(function(c){return c.id==='uang_masuk'||c.id==='notifikasi'});
+ if(!cue||t+(sc.segmentOffset||0)<cue.at)return null;
+ if(sc.itemText&&sc.itemText.kind==='hp')return {target:sc.itemText.target,label:cue.id==='uang_masuk'?'MASUK':'PESAN',text:sc.itemText.text};
+ var amount=(sc.nar||'').match(/\bRp\s*\d+(?:[.,]\d+)*/i);
+ if(cue.id!=='uang_masuk'||!amount)return null;
+ var actors=sc.cs.filter(function(q){return /^hp/.test(q.p)&&!q.carriedAsset});
+ var phones=sc.ob.filter(function(o){return o.n==='hp_besar'});
+ if(actors.length+phones.length!==1)return null;
+ return {target:phones.length?'hp_besar':actors[0].id+'.hp',label:'MASUK',text:amount[0]};
+}
+function itemLines(text){
+ var lines=[],line='';
+ text.split(' ').forEach(function(word){
+  if(line&&Array.from(line+' '+word).length>12){lines.push(line);line=''}
+  line+=(line?' ':'')+word;
+ });
+ if(line)lines.push(line);
+ return lines;
+}
+function renderStoryText(node,id,actor,sc,notice){
+ var old=node._storyText,kind=/^hp/.test(id)?'hp':/^buku/.test(id)?'buku':'kertas';
+ var key=actor?actor+'.'+kind:id,field=sc.itemText;
+ function matches(c){return c&&(c.target===key||c.target===id)}
+ var card=matches(notice)?notice:matches(field)?field:null;
+ if(card&&card===field&&kind==='hp'&&(sc.sfx||[]).some(function(c){return /^(uang_masuk|notifikasi)$/.test(c.id)}))card=null;
+ if(!card&&!old)return;
+ var phone=kind==='hp',paper=STORY_PAPER[id],host=card&&(phone?node.querySelector('[data-screen-ui="phone"]'):paper&&materialRoot(node));
+ if(!host){if(old){old.remove();node._storyText=null}return}
+ var box=phone?[.065,.19,.87,.74]:paper;
+ if(!old||old.parentNode!==host){
+  if(old)old.remove();
+  old=node._storyText=mk('g',{'data-story-text':'',stroke:'none','pointer-events':'none'},host);
+  var page=host.querySelector('[data-book-response]');
+  if(page&&page.parentNode===host)host.insertBefore(old,page);
+ }
+ var m=host.getCTM(),flip=m&&m.a*m.d-m.b*m.c<0;
+ var stamp=[card.text,card.label,id,flip].join('|');
+ if(old.stamp===stamp)return;
+ old.stamp=stamp;old.replaceChildren();
+ var wide=id==='tumpukan_kertas',flat=phone&&node.getAttribute('data-table-posture')==='layar',
+  height=wide?26:flat?64:phone?102:id==='kertas'?46:78;
+ sa(old,{'data-story-text':card.text,transform:'translate('+(box[0]+(flip?box[2]:0))+' '+box[1]+') scale('+((flip?-1:1)*box[2]/100)+' '+box[3]/height+')'});
+ var money=card.label==='MASUK';
+ mk('rect',{width:100,height:height,rx:phone?6:1,fill:phone?(money?'#d3f4df':'#e7f5fa'):'#fff9e7'},old);
+ var lines=wide?[card.text]:itemLines(card.text),top=phone?25:0,ctx=captionMeasure('shorts');
+ ctx.font='700 20px sans-serif';
+ var width=Math.max.apply(null,lines.map(function(line){return ctx.measureText(line).width}));
+ var size=Math.min(20,1750/Math.max(1,width),(height-top-4)/(lines.length*1.18));
+ function label(text,y,font,fill){
+  mk('text',{x:50,y:y,'font-size':font,'font-family':'sans-serif','font-weight':700,'text-anchor':'middle',fill:fill},old).textContent=text;
+ }
+ if(phone)label(card.label||'CHAT',18,13,money?'#147050':'#256387');
+ lines.forEach(function(line,i){label(line,top+(height-top)/2+(i-(lines.length-1)/2)*size*1.16+size*.34,size,'#122e40')});
+}
+// A front view shows the phone's case. Keep the message off the back of the device.
+function renderMessageInsert(sc,t,camera){
+ var layer=$('message-insert'),target=sc&&sc.cameraTarget;
+ layer.setAttribute('display','none');
+ if(!target||target.type!=='held'||!/^hp/.test(target.id)||camera.z<2||
+    $('scene-theme').getAttribute('display')==='inline')return;
+ var q=sc.cs.find(function(actor){return actor.id===target.owner});
+ if(!q||personalPropId(q)!=='hp_pegang_d'||q.carriedAsset)return;
+ var notice=storyNotice(sc,t),item=notice||sc.itemText;
+ if(!item||item.target!==q.id+'.hp'||!notice&&sc.sfx.some(function(c){return /^(uang_masuk|notifikasi)$/.test(c.id)}))return;
+ var lines=itemLines(item.text),height=lines.length*21+18;
+ var y=captionEnabled(sc)&&CAPTION_PLAN&&CAPTION_PLAN.y<220?420:78;
+ sa(layer,{display:'inline',transform:'translate(32 '+y+')',opacity:RM?1:smoothUnit((camera.z-2)/.6)});
+ if(layer.label===item.text)return;
+ layer.label=item.text;layer.replaceChildren();
+ mk('rect',{width:274,height:height,rx:12,fill:'#e3f6ef',stroke:'#35655c','stroke-width':1.5},layer);
+ var ctx=captionMeasure('shorts');ctx.font='700 18px sans-serif';
+ lines.forEach(function(line,i){
+  var size=Math.min(18,18*242/Math.max(1,ctx.measureText(line).width));
+  mk('text',{x:137,y:25+i*21,'font-family':'sans-serif','font-size':size,'text-anchor':'middle','font-weight':700,fill:'#143843'},layer).textContent=line;
+ });
+}
 function renderPersonalMaterials(sc,t){
+ var notice=storyNotice(sc,t);
  var world=$('cam').getCTM().inverse(),lines;
  function glassView(id,depth){
   if(GLASS_LIQUIDS[id])return {world:world,lines:lines||(lines=glassBackgroundLines(sc)),depth:depth};
@@ -11159,6 +11243,7 @@ function renderPersonalMaterials(sc,t){
   renderItemMaterial(R.pr,id,content,state.heldPlan&&state.heldPlan.pageTurn,LIQUID_MATERIALS[id]?cupSurfaceResponse(q,age):0,glassView(id,depthAt(q,age)));
   if(state.heldPlan&&state.heldPlan.kind==='phone')renderScreenContent(R.pr,phoneScreenState(q,age));
   else renderScreenContent(R.pr,content);
+  renderStoryText(R.pr,id,q.id,sc,notice);
   renderPropHighlights(R.pr,world);
   finishPersonalOcclusion(R,id,state);
   renderTurningPageShadow(R,world);
@@ -11169,6 +11254,7 @@ function renderPersonalMaterials(sc,t){
   if(!node)return;
   renderItemMaterial(node,h.item.id,h.item.personalState,null,0,glassView(h.item.id,depthAt(h.receiver,t)));
   renderScreenContent(node,h.item.personalState);
+  renderStoryText(node,h.item.id,h.giver.id,sc,notice);
   renderPropHighlights(node,world);
  });
  sc.assets.forEach(function(a){
@@ -11181,6 +11267,7 @@ function renderPersonalMaterials(sc,t){
   renderPropHighlights(node,world);
   if(a.profile.role==='computer')renderScreenContent(node,computerScreenState(sc,a,sc.assetActions.find(function(q){return q.stage.assetTarget===a}),t));
   else if(a.id==='hp_besar')renderScreenContent(node,content);
+  renderStoryText(node,material,null,sc,notice);
  });
 }
 
@@ -11434,6 +11521,21 @@ function rememberToolUsage(sc,held){sc.cs.forEach(function(q){if(!TOOL_USE.test(
 /* Empty optional columns at the end are separators, never narration. Keep inner object/narration slots. */
 function scriptColumns(line){var cols=line.split('|').map(function(value){return value.trim()});while(cols.length>6&&cols[cols.length-1]==='')cols.pop();return cols}
 function formatScriptColumns(cols){var values=cols.map(function(value){return value.trim()});while(values.length>4&&values[values.length-1]==='')values.pop();return values.join(' | ')}
+function takeItemText(cols){
+ return cols.length>4&&/^@isi\s*:/i.test(cols[cols.length-1])?cols.pop():'';
+}
+function parseItemText(field,cs,objects){
+ var value=field.replace(/^@isi\s*:/i,'').trim(),eq=value.indexOf('=');
+ var target=value.slice(0,eq).trim(),text=value.slice(eq+1).trim().replace(/\s+/g,' ');
+ var held=/^([^.]+)\.(hp|buku|kertas)$/.exec(target);
+ if(eq<=0||!text||Array.from(text).length>48)throw Error('gunakan @isi: target=teks dengan 1–48 karakter.');
+ if(held){
+  if(!cs.some(function(q){return q.id===held[1]}))throw Error('karakter '+held[1]+' tidak ada di scene.');
+ }else if(!/^(hp_besar|buku_terbuka|tumpukan_kertas)$/.test(target)||objects.filter(function(o){return o.n===target}).length!==1){
+  throw Error('pilih satu objek di scene atau properti karakter, misalnya @isi: A.hp=Sudah sampai?');
+ }
+ return {target:target,text:text,kind:held?held[2]:target==='hp_besar'?'hp':target==='buku_terbuka'?'buku':'kertas'};
+}
 function takeSceneTheme(cols){
  return cols.length>4&&/^@tema\s*:/i.test(cols[cols.length-1])?cols.pop():'';
 }
@@ -11454,6 +11556,7 @@ var themeField=takeSceneTheme(p),theme=themeField.replace(/^@tema\s*:/i,'').trim
 if(themeField&&(!theme||Array.from(theme).length>SCENE_THEME_LIMIT)){
  er.push(n+'isi @tema: dengan 1–'+SCENE_THEME_LIMIT+' karakter.');bad=1;
 }
+var itemField=takeItemText(p),itemText=null;
 var d=parseFloat(p[0].replace(',','.'));if(!(d>0&&d<=120)){er.push(n+'durasi "'+p[0]+'" harus angka 0–120 detik');bad=1}
 var bg=nm(p[1]);bg=BGA[bg]||bg;if(!BG[bg]){er.push(n+'latar "'+p[1]+'" tidak ada. Pilihan: '+Object.keys(BG).join(', '));bad=1}
 var tg=p[2].split(',').map(nm).filter(function(x){return x&&x!='-'}).map(function(x){return x=='lampu'?'lampu_hangat':(TGA[x]||x)});
@@ -11481,10 +11584,11 @@ if(!cs.length){er.push(n+'minimal satu karakter');bad=1}
 var cameraSpec;try{cameraSpec=parseCameraDirection(p[4]||'statis')}catch(e){er.push(n+e.message);bad=1}var km=cameraSpec?cameraSpec.mode:'statis';
 var ob=[];if(p[5])p[5].split(',').forEach(function(q){q=q.trim();if(!q)return;var z=q.split(':').map(nm),o={n:OBA[z[0]]||z[0],x:180,s:.8,f:0,px:0,up:0};if(!OD[o.n]){er.push(n+'objek "'+z[0]+'" tidak ada. Pilihan: '+Object.keys(OD).join(', '));bad=1;return}if(AnimalActors.isAnimal(o.n))o.f=1;z.slice(1).forEach(function(w){if(OBJECT_PHYSICS_TOKENS.indexOf(w)>=0||VEHICLE_TOKENS.indexOf(w)>=0){if(o.physics){er.push(n+'pilih satu aksi fisika per objek.');bad=1}else{o.physics=w;if(AnimalActors.isAnimal(o.n)){er.push(n+'gunakan gerakan hewan untuk '+o.n+'.');bad=1}}}else if(/^(lantai|lantai_jauh|meja|dinding|rak)$/.test(w)){if(o.placement){er.push(n+'pilih satu penempatan lantai/meja/dinding.');bad=1}else o.placement=w}else if(w=='kiri'){o.x=80;o.px=1}else if(w=='tengah'){o.x=180;o.px=1}else if(w=='kanan'){o.x=280;o.px=1}else if(w=='atas'){o.up=1;o.px=1}else if(w=='kecil')o.s=.5;else if(w=='sedang')o.s=.8;else if(w=='besar')o.s=1.2;else if(w=='raksasa')o.s=1.9;else if(w=='depan')o.f=1;else if(AnimalActors.isAnimal(o.n)&&w==='belakang')o.f=0;else if(AnimalActors.isAnimal(o.n)&&AnimalActors.motions(o.n).indexOf(w)>=0){if(o.animalMotion){er.push(n+'pilih satu gerakan hewan per scene.');bad=1}o.animalMotion=w}else if(AnimalActors.isAnimal(o.n)&&/^(hadap_kiri|hadap_kanan)$/.test(w)){if(o.animalFacing){er.push(n+'pilih satu arah hadap hewan.');bad=1}o.animalFacing=w==='hadap_kiri'?-1:1}else{er.push(n+'"'+w+'" bukan posisi (kiri, tengah, kanan, atas), ukuran (kecil, sedang, besar, raksasa), atau penempatan (lantai, lantai_jauh, meja, rak, dinding) / depan');bad=1}});if(AnimalActors.isAnimal(o.n)&&o.animalMotion&&/^(jalan|lari|terbang|lompat)_/.test(o.animalMotion)&&o.animalFacing&&o.animalFacing!==(/_kiri$/.test(o.animalMotion)?-1:1)){er.push(n+'arah hadap hewan harus mengikuti arah geraknya.');bad=1}if(AnimalActors.isAnimal(o.n)&&o.up){er.push(n+'hewan tidak memakai atas; gunakan terbang_kiri/terbang_kanan untuk burung.');bad=1}if(o.up&&o.placement){er.push(n+'atas adalah posisi ilustrasi; jangan gabungkan dengan lantai/meja/dinding.');bad=1}if(AnimalActors.isAnimal(o.n)&&o.placement&&o.placement!=='lantai'){er.push(n+'hewan tidak dipasang pada meja/dinding.');bad=1}if(o.placement==='lantai_jauh'&&(!ROOM_PROJECTION[bg]||o.physics||o.f||!/^(table|seat)$/.test((assetProfile(o.n)||{}).role))){er.push(n+'lantai_jauh hanya untuk meja atau kursi di kafe, kamar, atau kantor.');bad=1}if(o.placement==='dinding'&&!WALL_PLACEMENTS[o.n]){er.push(n+'objek '+o.n+' bukan perlengkapan dinding.');bad=1}if(o.placement==='meja'&&!tabletopObject(o.n)&&!(/^(pickup|computer|pot)$/.test((assetProfile(o.n)||{}).role))){er.push(n+'objek '+o.n+' bukan benda meja.');bad=1}o.sizeFactor=o.s;o.s*=objectBaseScale(o.n);ob.push(o)});
 cs.forEach(function(q){if(!q.petAnimal)return;var matches=ob.filter(function(o){return o.n===q.petAnimal});if(matches.length!==1){er.push(n+'target hewan harus muncul tepat satu kali di kolom objek.');bad=1;return}var o=matches[0];if(q.petMode==='elus'&&((o.animalMotion&&o.animalMotion!=='diam')||o.animalFacing)){er.push(n+'elus_hewan_ memerlukan hewan diam tanpa arah hadap lain.');bad=1}if(q.petMode==='panggil'&&(!PetInteraction.callable.test(ANIMAL_TYPES[o.n].species)||o.animalMotion&&o.animalMotion!=='diam'||o.animalFacing)){er.push(n+'panggil_hewan_ memakai hewan kecil yang diam, tanpa arah hadap/gerakan lain.');bad=1}if(q.petMode==='panggil'&&cs.filter(function(p){return p.petAnimal===q.petAnimal&&p.petMode==='panggil'}).length>1){er.push(n+'satu hewan hanya dipanggil satu karakter per scene.');bad=1}});
+if(itemField)try{itemText=parseItemText(itemField,cs,ob)}catch(e){er.push(n+e.message);bad=1}
 var sfx=[],lastColumn=p[p.length-1];if(p.length>=8&&/^sfx:/i.test(lastColumn)){try{sfx=SoundEffects.parse(p.pop(),d,n)}catch(e){er.push(e.message);bad=1}}
 if(bad)return;
 var sp=cs[0].a?0:/^(jalan|lari)$/.test(cs[0].m)?(cs[0].m==='lari'?90:40)*gaitProfile(cs[0]).speedFactor:0;
-S.push({s:t,d:d,bg:bg,A:mkA(tg),cs:cs,cam:km,cameraSpec:cameraSpec,off:off,sp:sp,li:i,raw:ln,ob:ob,sfx:sfx,nar:p.slice(6).join(' | ').trim(),theme:theme});t+=d;off+=sp*d});
+S.push({s:t,d:d,bg:bg,A:mkA(tg),cs:cs,cam:km,cameraSpec:cameraSpec,off:off,sp:sp,li:i,raw:ln,ob:ob,sfx:sfx,itemText:itemText,nar:p.slice(6).join(' | ').trim(),theme:theme});t+=d;off+=sp*d});
 if(S.reduce(function(n,sc){return n+(sc.sfx||[]).length},0)>256)er.push('Maksimal 256 efek suara per proyek.');
 var planned=false;if(!skipPlanning&&!er.length&&S.some(function(sc){return DIRECTED_CAMERAS.indexOf(sc.cam)>=0||sc.ob.some(function(o){return !!o.placement||!!o.physics})||sc.cs.some(function(q){return RESTRICTED_USE.test(q.m)||!!q.use||!!q.gesture||!!q.petAnimal||!!q.rider||HANDOVER_MOTIONS.test(q.m)})})){try{planScenes(S);planned=true}catch(e){if(!e.assetValidation)throw e;er.push(e.message)}}return{S:S,er:er,tot:t,planned:planned}}
 /* Action programs compile to render segments while authored scenes stay intact in the editor. */
@@ -11956,7 +12060,7 @@ var SoundEffects=(function(){
  queueMicrotask(function(){suggestVolume(true)});
  $('sfxPreview').onclick=function(){preview($('sfxChoice').value,+$('sfxVolume').value/100).catch(function(e){$('sfxStatus').textContent=e.message})};
  $('sfxDownload').onclick=function(){var a=document.createElement('a'),url=URL.createObjectURL(wav($('sfxChoice').value));a.href=url;a.download=$('sfxChoice').value+'.wav';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1000)};
- $('sfxInsert').onclick=function(){var parsed=parseScript(),index=Number($('sfxScene').value)-1;if(!parsed)return;var sc=parsed.S[index],at=Number($('sfxTime').value),volume=Number($('sfxVolume').value);if(!sc||!Number.isFinite(at)||at<0||at>=sc.d){$('sfxStatus').textContent='Pilih nomor scene yang tersedia dan detik sebelum scene berakhir.';return}var lines=$('tx').value.split(/\r?\n/),cols=scriptColumns(lines[sc.li]),theme=takeSceneTheme(cols),last=cols[cols.length-1],old=cols.length>=8&&/^sfx:/i.test(last)?cols.pop().trim():'';while(cols.length<7)cols.push(' ');cols.push(' '+(old?old+', ':'')+'sfx:'+$('sfxChoice').value+'@'+at+':'+volume);if(theme)cols.push(theme);var candidate=lines.slice();candidate[sc.li]=formatScriptColumns(cols);var checked=window.parse(candidate.join('\n'));if(checked.er.length){$('sfxStatus').textContent=checked.er[0];return}$('tx').value=candidate.join('\n');stop();if(load()){play=false;T=sc.s+at;frame(T);StickmanRecovery.save();$('sfxStatus').textContent='Efek ditambahkan ke scene '+(index+1)+'. Tekan Putar untuk mendengar hasilnya.'}};
+ $('sfxInsert').onclick=function(){var parsed=parseScript(),index=Number($('sfxScene').value)-1;if(!parsed)return;var sc=parsed.S[index],at=Number($('sfxTime').value),volume=Number($('sfxVolume').value);if(!sc||!Number.isFinite(at)||at<0||at>=sc.d){$('sfxStatus').textContent='Pilih nomor scene yang tersedia dan detik sebelum scene berakhir.';return}var lines=$('tx').value.split(/\r?\n/),cols=scriptColumns(lines[sc.li]),theme=takeSceneTheme(cols),item=takeItemText(cols),last=cols[cols.length-1],old=cols.length>=8&&/^sfx:/i.test(last)?cols.pop().trim():'';while(cols.length<7)cols.push(' ');cols.push(' '+(old?old+', ':'')+'sfx:'+$('sfxChoice').value+'@'+at+':'+volume);if(item)cols.push(item);if(theme)cols.push(theme);var candidate=lines.slice();candidate[sc.li]=formatScriptColumns(cols);var checked=window.parse(candidate.join('\n'));if(checked.er.length){$('sfxStatus').textContent=checked.er[0];return}$('tx').value=candidate.join('\n');stop();if(load()){play=false;T=sc.s+at;frame(T);StickmanRecovery.save();$('sfxStatus').textContent='Efek ditambahkan ke scene '+(index+1)+'. Tekan Putar untuk mendengar hasilnya.'}};
  function parseScript(){var r=window.parse($('tx').value);if(r.er.length){$('sfxStatus').textContent=r.er[0];return null}return r}
  $('sfxEnabled').onchange=function(){stop();if(window.StickmanRecovery)StickmanRecovery.save();frame(T)};
  document.addEventListener('visibilitychange',function(){if(document.hidden){stop();if(audition){try{audition.stop()}catch(e){}}}});window.addEventListener('pagehide',stop);
@@ -15756,7 +15860,7 @@ function clauseMouthShapes(text,duration){
 }
 function replyPause(sc,q){
  var prior=q.stage.previousScene,old=q.stage.previous;
- if(!prior||!old||old.b||!q.b||q.inner||q.monologue||SpeechTrack.has()||prior.sourceIndex===sc.sourceIndex)return 0;
+ if(!prior||!old||old.b||!q.b||q.inner||q.monologue||SpeechTrack.has()||sc.sourceIndex!==undefined&&prior.sourceIndex===sc.sourceIndex)return 0;
  var other=prior.cs.find(function(p){return p.b&&!p.inner&&!p.monologue&&p.id!==q.id&&(!p.target||p.target===q.id)});
  if(!other)return 0;
  var hesitant=/^(gugup|bingung|malu|curiga)$/.test(q.e[0]);
@@ -18472,7 +18576,7 @@ renderMoodGrade(A,camera,indoor,T,sc);sa($('vg'),{opacity:A.vg});
 var fl=0;if(A.fl&&!RM){var fk=Math.floor(T/3.1),fs=fk*3.1+hs(fk)*2,fd=T-fs;if(fd>0&&fd<.35)fl=fd<.08?1:fd<.15?.15:fd<.22?.9:Math.max(0,(.35-fd)/.13*.6)}
 sa($('fl'),{opacity:fl*.8});
 sa($('fd'),{opacity:T<0?-T/3:(sc?sceneFade(sc,ix,t):0)});
-var authoredIndex=sc&&sc.sourceIndex!==undefined?sc.sourceIndex:ix,sceneTime=t+(sc?sc.segmentOffset||0:0);renderCaption(sc,authoredIndex,sceneTime,A);renderSceneTheme(sc,sceneTime);renderReactionCues(sc,tt,camera,A);
+var authoredIndex=sc&&sc.sourceIndex!==undefined?sc.sourceIndex:ix,sceneTime=t+(sc?sc.segmentOffset||0:0);renderCaption(sc,authoredIndex,sceneTime,A);renderSceneTheme(sc,sceneTime);renderMessageInsert(sc,tt,camera);renderReactionCues(sc,tt,camera,A);
 if(!SC.length)$('exportCaptionStatus').hidden=true;
 /* info */
 if(sc){var ifs=T.toFixed(1)+'|'+ix+'|'+editScenes().length+'|'+TOT;if(ifs!==IFS){IFS=ifs;$('info').textContent='Scene '+(authoredIndex+1)+'/'+editScenes().length+' · '+T.toFixed(1)+' / '+TOT.toFixed(1)+' dtk';$('js').value=authoredIndex}}
@@ -18512,19 +18616,19 @@ var FINISHED_STORIES={
    '3.6 | kafe | siang,lampu_hangat | {0}:serius:mengambil:pakai_hp_besar, {1}:heran:diam | dekati_objek:hp_besar:halus | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja |  | sfx:kafe@0:16, sfx:buka_hp@1.85:34',
    '3.5 | kafe | siang,lampu_hangat | {0}:tenang:menggulir_hp, {1}:heran:diam:bicara:ke_{0} | sejajar_mata:{0}:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Kok buka chat kita? | sfx:kafe@0:16',
    '3.6 | kafe | siang,lampu_hangat | {0}:tenang:membaca_hp:bicara, {1}:heran:diam | sutradara:{0}:halus | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Cari **“nanti gue transfer”**. | sfx:kafe@0:16, sfx:klik@0.4:25',
-   '3 | kafe | siang,lampu_hangat | {0}:serius:menggulir_hp:bicara, {1}:heran@1.6>gugup:diam | dekati_objek:{0}.hp_besar:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Jumat lalu. Jumat sebelumnya. | sfx:kafe@0:16, sfx:klik@0.4:22, sfx:klik@1.7:22',
+   '3 | kafe | siang,lampu_hangat | {0}:serius:menggulir_hp:bicara, {1}:heran@1.6>gugup:diam | dekati_objek:{0}.hp_besar:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Jumat lalu. Jumat sebelumnya. | sfx:kafe@0:16, sfx:klik@0.4:22, sfx:klik@1.7:22 | @isi: {0}.hp=Nanti gue transfer',
    '2.8 | kafe | siang,lampu_hangat | {0}:serius:pegang_hp:bicara, {1}:gugup:diam | sejajar_mata:{0}:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Nih. **Sembilan kali.** | sfx:kafe@0:16',
    '2.8 | kafe | siang,lampu_hangat | {0}:tenang:pegang_hp, {1}:gugup:diam:bicara:ke_{0} | reaksi:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Belum gue bayar? | sfx:kafe@0:16',
    '3.7 | kafe | siang,lampu_hangat | {0}:serius:membaca_hp:bicara, {1}:gugup:diam | sutradara:{0}:halus | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Kalau “udah gue transfer”? | sfx:kafe@0:16',
    '2.2 | kafe | siang,lampu_hangat | {0}:tenang:pegang_hp:bicara, {1}:malu:diam | reaksi:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | **Nol hasil.** | sfx:kafe@0:16, sfx:gagal_lucu@0.25:24',
-   '3.5 | kafe | siang,lampu_hangat | {0}:tenang:meletakkan:pakai_hp_besar, {1}:malu:diam | fokus_objek:hp_besar:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | 9 × Rp17.000 = **Rp153.000** | sfx:kafe@0:16, sfx:klik@1.22:24',
+   '3.5 | kafe | siang,lampu_hangat | {0}:tenang:meletakkan:pakai_hp_besar, {1}:malu:diam | fokus_objek:hp_besar:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | 9 × Rp17.000 = **Rp153.000** | sfx:kafe@0:16, sfx:klik@1.22:24 | @isi: hp_besar=9 × Rp17.000',
    '3 | kafe | siang,lampu_hangat | {0}:serius:diam, {1}:gugup:berdiri:bicara:gestur_tanya:ke_{0} | sejajar_mata:{0}:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Seratus lima puluh tiga ribu?! | sfx:kafe@0:16',
    '3.2 | kafe | siang,lampu_hangat | {0}:tenang:diam:bicara:gestur_jelas:ke_{1}, {1}:malu:diam | reaksi:{0}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Iya. **Doang.** | sfx:kafe@0:16',
    '3 | kafe | siang,lampu_hangat | {0}:serius:diam, {1}:malu:diam:bicara:gestur_diri:ke_{0} | sejajar_mata:{0}:{1}:halus | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Oke, oke. Gue bayar sekarang. | sfx:kafe@0:16',
    '3 | kafe | siang,lampu_hangat | {0}:tenang:diam, {1}:serius:mengetik_hp | sutradara:{1}:halus | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja |  | sfx:kafe@0:16, sfx:ketik@0.2:22, sfx:kirim_pesan@2.4:32',
-   '2.8 | kafe | siang,lampu_hangat | {0}:kaget@1.2>menyipit:diam, {1}:tenang:menurunkan_hp | makro_objek:hp_besar:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Uang masuk **Rp17.000** | sfx:kafe@0:16, sfx:uang_masuk@0.1:42',
+   '2.8 | kafe | siang,lampu_hangat | {0}:kaget@1.2>menyipit:diam, {1}:tenang:menurunkan_hp | makro_objek:hp_besar:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Uang masuk **Rp17.000** | sfx:kafe@0:16, sfx:uang_masuk@0.1:42 | @isi: hp_besar=Rp17.000',
    '2.4 | kafe | siang,lampu_hangat | {0}:curiga:diam:bicara:gestur_tanya:ke_{1}, {1}:gugup:diam | sejajar_mata:{0}:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Yang delapan lagi? | sfx:kafe@0:16',
-   '2.4 | kafe | siang,lampu_hangat | {0}:bosan:diam, {1}:gugup:diam:bicara:ke_{0} | reaksi:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Nanti gue… | sfx:kafe@0:16',
+   '2.4 | kafe | siang,lampu_hangat | {0}:bosan:diam, {1}:gugup+nakal:diam:bicara:ke_{0} | reaksi:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Nanti gue… | sfx:kafe@0:16',
    '2.8 | kafe | siang,lampu_hangat | {0}:lelah:diam:bicara:ke_{1}, {1}:malu:diam | reaksi:{0}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Gue hafal. | sfx:kafe@0:16',
    '2.6 | kafe | siang,lampu_hangat | {0}:serius:diam, {1}:malu:diam | luas:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Kopinya digabung, Kak? | sfx:kafe@0:16, sfx:bel@0.05:22',
    '2.4 | kafe | siang,lampu_hangat | {0}:tenang:berdiri:bicara:gestur_tegas, {1}:malu:diam | sejajar_mata:{0}:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | **Pisah, Kak.** | sfx:kafe@0:16, sfx:drum_lucu@0.5:28'
@@ -18646,24 +18750,35 @@ var CAMERA_LABELS={dekati_objek:'Mendekati barang · ikuti genggaman',establishi
 var CAMERA_DIRECTION={default:'statis',rules:['Untuk kamera maju mendekati barang di tangan: dekati_objek:A.hp. Awal scene pertama lebar, lalu mendekat maksimal 2.2 detik dan terus mengikuti barang. Pada latar yang sama mulai dari framing terakhir; target eksplisit dianjurkan. Boleh buku/gelas/payung/barang lain: gunakan ID properti yang benar. A.hp adalah singkatan keluarga HP, termasuk hp_pegang dan HP hasil mengambil.','Pembuka: establishing_tinggi untuk komposisi 2D atas → lokasi; untuk perspektif dari bukit pilih artwork latar yang sudah menggambarkan sudut itu.','Dialog bersama sejajar mata: sejajar_mata, atau sejajar_mata:A:B untuk pasangan tertentu. Satu ID memilih portrait karakter itu. Aksi kontak tetap mendapat shot lebar.','Detail penting: makro_objek:jam_besar:jarum atau makro_objek:bunga_besar:bunga. utuh untuk seluruh benda. Kamera tidak menambahkan animasi mekar atau membaca detail dari narasi.','Objek penting: letakkan di kolom 6, gunakan fokus_objek:ID. Cerita ringkas: cerita_objek:ID:A:cut; untuk aliran pan gunakan :halus.','Kontrol waktu shot dengan baris terpisah luas → fokus_objek:ID:cut → reaksi:A:cut. SFX/musik @detik ditentukan dari durasi, tanpa beat detector otomatis.','Obrolan/debat/saling bereaksi: statis, kedua karakter terlihat.','Memberi barang/peluk/salaman/aksi benda: statis; tangan dan objek terlihat.','Pengakuan/kabar penting/emosi kuat: dialog_sinematik; satu bicara/scene, ke_ID memilih pendengar.','Merenung sendiri: zoom_wajah; depan untuk frontal. zoom_wajah membingkai semua wajah bila karakter lebih dari satu.','Jangan close-up tiap baris. Kembali lebar setelah penekanan. Tulis kedua karakter bila harus terlihat.']};
 function cameraOptions(value){var custom=KAM.indexOf(value)<0?'<option value="'+esc(value).replace(/"/g,'&quot;')+'" selected>'+esc(value)+'</option>':'';return custom+KAM.map(function(id){return '<option value="'+id+'"'+(id===value?' selected':'')+'>'+CAMERA_LABELS[id]+'</option>'}).join('')}
 function opt(l,v){return l.map(function(x){return'<option'+(x==v?' selected':'')+'>'+x+'</option>'}).join('')}
-function cards(){if(!$('sceneEditor').open){$('cds').replaceChildren();return}$('cds').innerHTML=editScenes().map(function(s,k){return'<div class="cd"><div class="ch"><b>Scene '+(k+1)+'</b><label>dtk <input type="number" class="dd" step="0.5" min="0.5" max="120" value="'+s.d+'" data-k="'+k+'"></label><span class="ca"><button data-a="up" data-k="'+k+'" aria-label="Naik">\u25B2</button><button data-a="dn" data-k="'+k+'" aria-label="Turun">\u25BC</button><button data-a="dp" data-k="'+k+'" aria-label="Duplikat">\u29C9</button><button data-a="rm" data-k="'+k+'" aria-label="Hapus">\u2715</button></span></div><div class="ch" style="margin-top:6px"><select class="ss" data-f="bg" data-k="'+k+'">'+opt(Object.keys(BG),s.bg)+'</select><select class="ss" data-f="cam" data-k="'+k+'">'+cameraOptions(s.cameraSpec?s.cameraSpec.raw:s.cam)+'</select></div>'+((DIRECTED_CAMERAS.indexOf(s.cam)>=0||s.cameraSpec&&s.cameraSpec.cut)?'<label class="mut">Arahan shot <input type="text" class="ss" style="width:100%" data-f="cam" data-k="'+k+'" value="'+esc(s.cameraSpec?s.cameraSpec.raw:s.cam).replace(/"/g,'&quot;')+'" placeholder="cerita_objek:kalender:A:cut"></label>':'')+'<input type="text" class="ss nr" style="width:100%;margin-top:6px" data-f="nar" data-k="'+k+'" placeholder="Narasi (opsional)" value="'+esc(s.nar||'').replace(/"/g,'&quot;')+'"><label class="mut" style="display:block;margin-top:8px">Tema pembuka (opsional) <input type="text" class="ss nr" style="width:100%" data-f="theme" data-k="'+k+'" placeholder="Tujuh Belas Ribu Doang" value="'+esc(s.theme||'').replace(/"/g,'&quot;')+'"></label><div class="cr">'+esc(s.raw)+'</div></div>'}).join('')}
+function cards(){if(!$('sceneEditor').open){$('cds').replaceChildren();return}$('cds').innerHTML=editScenes().map(function(s,k){return'<div class="cd"><div class="ch"><b>Scene '+(k+1)+'</b><label>dtk <input type="number" class="dd" step="0.5" min="0.5" max="120" value="'+s.d+'" data-k="'+k+'"></label><span class="ca"><button data-a="up" data-k="'+k+'" aria-label="Naik">\u25B2</button><button data-a="dn" data-k="'+k+'" aria-label="Turun">\u25BC</button><button data-a="dp" data-k="'+k+'" aria-label="Duplikat">\u29C9</button><button data-a="rm" data-k="'+k+'" aria-label="Hapus">\u2715</button></span></div><div class="ch" style="margin-top:6px"><select class="ss" data-f="bg" data-k="'+k+'">'+opt(Object.keys(BG),s.bg)+'</select><select class="ss" data-f="cam" data-k="'+k+'">'+cameraOptions(s.cameraSpec?s.cameraSpec.raw:s.cam)+'</select></div>'+((DIRECTED_CAMERAS.indexOf(s.cam)>=0||s.cameraSpec&&s.cameraSpec.cut)?'<label class="mut">Arahan shot <input type="text" class="ss" style="width:100%" data-f="cam" data-k="'+k+'" value="'+esc(s.cameraSpec?s.cameraSpec.raw:s.cam).replace(/"/g,'&quot;')+'" placeholder="cerita_objek:kalender:A:cut"></label>':'')+'<input type="text" class="ss nr" style="width:100%;margin-top:6px" data-f="nar" data-k="'+k+'" placeholder="Narasi (opsional)" value="'+esc(s.nar||'').replace(/"/g,'&quot;')+'"><label class="mut" style="display:block;margin-top:8px">Tema pembuka (opsional) <input type="text" class="ss nr" style="width:100%" data-f="theme" data-k="'+k+'" placeholder="Tujuh Belas Ribu Doang" value="'+esc(s.theme||'').replace(/"/g,'&quot;')+'"></label><label class="mut" style="display:block;margin-top:8px">Teks objek (opsional) <input type="text" class="ss nr" style="width:100%" data-f="itemText" data-k="'+k+'" placeholder="A.hp=Sudah sampai?" value="'+esc(s.itemText?s.itemText.target+'='+s.itemText.text:'').replace(/"/g,'&quot;')+'"></label><div class="cr">'+esc(s.raw)+'</div></div>'}).join('')}
 function edl(k,a,v){var E=editScenes();if(!E[k])return;var L=$('tx').value.split(/\r?\n/),i=E[k].li,j,x;
 if(a=='up'&&k>0){j=E[k-1].li;x=L[i];L[i]=L[j];L[j]=x;k--}
 else if(a=='dn'&&k<E.length-1){j=E[k+1].li;x=L[i];L[i]=L[j];L[j]=x;k++}
 else if(a=='dp'){L.splice(i+1,0,L[i]);k++}
 else if(a=='rm'){if(E.length<2)return;L.splice(i,1);k=Math.max(0,k-1)}
+else if(a=='itemText'){
+ var cols=scriptColumns(L[i]),theme=takeSceneTheme(cols),value=v.trim();
+ takeItemText(cols);
+ if(value){
+  if(value.includes('|')){$('err').textContent='Teks objek tidak boleh memuat |.';return}
+  try{parseItemText(value,E[k].cs,E[k].ob)}catch(e){$('err').textContent=e.message;return}
+  cols.push('@isi: '+value);
+ }
+ if(theme)cols.push(theme);
+ L[i]=formatScriptColumns(cols);
+}
 else if(a=='theme'){
  var cols=scriptColumns(L[i]),value=v.replace(/\|/g,'/').trim().replace(/\s+/g,' ');
  if(Array.from(value).length>SCENE_THEME_LIMIT){$('err').textContent='Tema pembuka maksimal '+SCENE_THEME_LIMIT+' karakter.';return}
  takeSceneTheme(cols);if(value)cols.push('@tema: '+value);
  L[i]=formatScriptColumns(cols);
 }
-else if(a=='nar'){var q3=scriptColumns(L[i]),theme=takeSceneTheme(q3);while(q3.length<5)q3.push(' statis');while(q3.length<6)q3.push(' ');var sound=q3.length>=8&&/^sfx:/i.test(q3[q3.length-1].trim())?q3.pop():null;q3=q3.slice(0,6);var vv=v.replace(/\|/g,'/').trim();if(vv||sound)q3.push(' '+vv);if(sound)q3.push(sound);if(theme)q3.push(theme);L[i]=formatScriptColumns(q3)}
+else if(a=='nar'){var q3=scriptColumns(L[i]),theme=takeSceneTheme(q3),item=takeItemText(q3);while(q3.length<5)q3.push(' statis');while(q3.length<6)q3.push(' ');var sound=q3.length>=8&&/^sfx:/i.test(q3[q3.length-1].trim())?q3.pop():null;q3=q3.slice(0,6);var vv=v.replace(/\|/g,'/').trim();if(vv||sound)q3.push(' '+vv);if(sound)q3.push(sound);if(item)q3.push(item);if(theme)q3.push(theme);L[i]=formatScriptColumns(q3)}
 else if(a=='bg'||a=='cam'){
- var q2=scriptColumns(L[i]),theme=takeSceneTheme(q2);
+ var q2=scriptColumns(L[i]),theme=takeSceneTheme(q2),item=takeItemText(q2);
  while(q2.length<5)q2.push(' statis');
  q2[a=='bg'?1:4]=' '+v+(a=='bg'?' ':'');
- if(theme)q2.push(theme);
+ if(item)q2.push(item);if(theme)q2.push(theme);
  L[i]=formatScriptColumns(q2);
 }
 else if(a=='du'){var d=parseFloat(v);if(!(d>0&&d<=120))return;var p=scriptColumns(L[i]);p[0]=' '+d+' ';L[i]=formatScriptColumns(p)}
