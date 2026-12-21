@@ -1192,10 +1192,14 @@ self.onmessage=async function(event){
 <g id="fog"></g><circle id="lamp" cx="105" cy="185" r="250" fill="url(#lp)" opacity="0"></circle>
 <g id="rain" stroke="#cfe3f2" stroke-width="1.3" stroke-linecap="round"></g><g id="wind" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></g><g id="dust" fill="#fff"></g>
 <rect id="fl" width="360" height="640" fill="#fff" opacity="0"></rect><rect id="vg" width="360" height="640" fill="url(#vg)" opacity="0"></rect><g id="reaction-cues" aria-hidden="true" pointer-events="none"></g><g id="caption-group"><rect id="caption-plate" x="18" y="489" width="294" height="42" rx="9" fill="#101923" fill-opacity=".68" opacity="0"></rect><text id="cap" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-weight="700" font-size="20" fill="#fff" stroke="#101923" stroke-width="1.3" stroke-linejoin="round" paint-order="stroke" opacity="0"></text></g>
+<g id="scene-theme" display="none" pointer-events="none" role="img">
+<rect id="scene-theme-plate" rx="14" fill="#131a21" fill-opacity=".86" stroke="#fff" stroke-opacity=".16"></rect>
+<text id="scene-theme-text" x="165" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-weight="800" fill="#fff8eb"></text>
+</g>
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V565</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V566</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -1204,8 +1208,8 @@ self.onmessage=async function(event){
 <textarea id="tx" spellcheck="false" aria-label="Naskah animasi" placeholder="Tempel naskah dari AI di sini…"></textarea><div id="err" role="status"></div>
 <div class="row"><button id="ld" class="p" style="flex:2">Muat naskah</button><button id="pst" style="flex:1">Tempel</button><button id="und" style="display:none">Urungkan</button></div>
 <details id="scriptTools"><summary>Contoh &amp; edit scene</summary>
-<div class="row"><select id="exampleChoice" aria-label="Pilih contoh naskah"><option value="story">Cerita pendek</option><optgroup label="Cerita siap putar"><option value="pesan_ibu">Pesan dari Ibu</option><option value="bangku_bertiga">Bangku buat bertiga</option><option value="kotak_p3k_teman">Kotak P3K buat teman</option></optgroup><option value="dialogue">Dialog · lebar &amp; close-up</option><option value="acting">Akting dialog · reaksi pendengar</option><option value="cinematic">Sinematik · kedalaman &amp; kamera otomatis</option><option value="monologue">Monolog &amp; dalam hati</option><option value="motion">Gerakan karakter</option><option value="motionPolish">Gerak berbobot · jalan, putar, duduk</option><option value="contactPolish">Kontak · serahkan gelas, duduk, bangun</option><option value="sequence">Rangkaian aksi</option><option value="objects">Benda bergerak</option><option value="interaction">Interaksi karakter</option><option value="advanced">Tampak depan &amp; benda</option></select><button id="eg">Isi contoh</button></div>
-<details id="sceneEditor"><summary>Edit scene per kartu</summary><div id="cds"></div></details>
+<div class="row"><select id="exampleChoice" aria-label="Pilih contoh naskah"><option value="story">Cerita pendek</option><option value="theme">Tema pembuka · Tujuh Belas Ribu Doang</option><optgroup label="Cerita siap putar"><option value="pesan_ibu">Pesan dari Ibu</option><option value="bangku_bertiga">Bangku buat bertiga</option><option value="kotak_p3k_teman">Kotak P3K buat teman</option></optgroup><option value="dialogue">Dialog · lebar &amp; close-up</option><option value="acting">Akting dialog · reaksi pendengar</option><option value="cinematic">Sinematik · kedalaman &amp; kamera otomatis</option><option value="monologue">Monolog &amp; dalam hati</option><option value="motion">Gerakan karakter</option><option value="motionPolish">Gerak berbobot · jalan, putar, duduk</option><option value="contactPolish">Kontak · serahkan gelas, duduk, bangun</option><option value="sequence">Rangkaian aksi</option><option value="objects">Benda bergerak</option><option value="interaction">Interaksi karakter</option><option value="advanced">Tampak depan &amp; benda</option></select><button id="eg">Isi contoh</button></div>
+<details id="sceneEditor"><summary>Edit scene per kartu</summary><p class="mut">Isi Tema pembuka di kartu scene untuk menampilkan tulisan di awal scene.</p><div id="cds"></div></details>
 <button id="clr">Hapus naskah</button></details>
 </section>
 <div id="exportPanel" class="cd" aria-label="Ekspor video">
@@ -3750,6 +3754,7 @@ hp_besar:{fy:0,sw:0,s:'<rect x="-62" y="-170" width="124" height="170" rx="16" f
 jam_besar:{fy:200,sw:4,s:'<circle cy="-60" r="58" fill="#f4f1e8" stroke="#101018" stroke-width="4"/><path d="M0 -60V-100M0 -60L26 -46" stroke="#222" stroke-width="6" stroke-linecap="round"/><circle cy="-60" r="5" fill="#222"/>'}};
 function wrap(s,m){var w=s.split(/\s+/),L=[],c='';w.forEach(function(x){if(!x)return;if((c+' '+x).trim().length>m&&c){L.push(c);c=x}else c=c?c+' '+x:x});if(c)L.push(c);return L}
 var CAi=-1,CAp='',CAPTION_PLAN=null,CAPTION_MEASURE=null;
+var SCENE_THEME_LIMIT=64,SCENE_THEME_SECONDS=2.2,SCENE_THEME_PLAN=null;
 /* Captions are screen-space SVG, driven by the authored scene clock in preview and export. */
 var CAPTION_STYLES={shorts:{size:26,weight:900,stroke:5,maxWords:5,width:264,lineHeight:30},kotak:{size:20,weight:700,stroke:1.3,width:264,lineHeight:25}};
 function captionStyle(){return $('cps')&&CAPTION_STYLES[$('cps').value]?$('cps').value:'shorts'}
@@ -3846,6 +3851,42 @@ function renderCaption(sc,authoredIndex,sceneTime,atmosphere){var text=$('cap'),
  sa(plate,{x:165-width/2,width:width,y:plan.y-half,height:half*2})}var elapsed=Math.max(0,sceneTime-plan.starts[0]),alpha=style==='shorts'?1:ex(elapsed,.25),age=Math.max(0,sceneTime-plan.starts[index]),scale=style==='shorts'?captionPop(age):1;var shade=atmosphere?smoothUnit((atmosphere.oa+atmosphere.rain*.16-.2)/.31):0;
  sa(text,{opacity:alpha});
  sa(plate,{opacity:style==='kotak'?alpha:shade*.67});sa(group,{'data-caption-pop':scale,transform:scale===1?'matrix(1 0 0 1 0 0)':'translate(165 '+plan.y+') scale('+scale+') translate(-165 '+(-plan.y)+')'});
+}
+
+function sceneThemeLayout(text){
+ var size=34,maxWidth=248,ctx=captionMeasure('shorts');
+ ctx.font='800 '+size+'px system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+ var lines=[text],width=ctx.measureText(text).width;
+ if(width>maxWidth){
+  var words=text.split(' ');
+  for(var i=1;i<words.length;i++){
+   var first=words.slice(0,i).join(' '),second=words.slice(i).join(' ');
+   var widest=Math.max(ctx.measureText(first).width,ctx.measureText(second).width);
+   if(widest<width){lines=[first,second];width=widest}
+  }
+ }
+ var fontSize=Math.min(size,Math.floor(size*maxWidth/Math.max(1,width)));
+ return {text:text,lines:lines,fontSize:fontSize,width:width*fontSize/size+38,height:Math.max(58,lines.length*fontSize*1.12+24)};
+}
+function renderSceneTheme(sc,sceneTime){
+ var layer=$('scene-theme'),text=sc&&sc.theme,duration=text?Math.min(sc.sourceDuration||sc.d,SCENE_THEME_SECONDS):0;
+ if(!duration||sceneTime<0||sceneTime>=duration-1e-7){layer.setAttribute('display','none');return}
+ var label=$('scene-theme-text'),plate=$('scene-theme-plate');
+ if(!SCENE_THEME_PLAN||SCENE_THEME_PLAN.text!==text){
+  SCENE_THEME_PLAN=sceneThemeLayout(text);
+  label.replaceChildren();
+  SCENE_THEME_PLAN.lines.forEach(function(line){mk('tspan',{x:165},label).textContent=line});
+  sa(label,{'font-size':SCENE_THEME_PLAN.fontSize});
+  sa(layer,{'aria-label':text});
+ }
+ var plan=SCENE_THEME_PLAN,y=captionEnabled(sc)&&CAPTION_PLAN&&CAPTION_PLAN.y<245?415:158;
+ var fade=Math.min(.24,duration*.27),alpha=RM?1:smoothUnit((duration-sceneTime)/fade);
+ sa(layer,{display:'inline',opacity:alpha.toFixed(4)});
+ sa(plate,{x:165-plan.width/2,y:y-plan.height/2,width:plan.width,height:plan.height});
+ var gap=plan.fontSize*1.12;
+ Array.from(label.children).forEach(function(line,i){
+  sa(line,{y:y+(i-(plan.lines.length-1)/2)*gap+plan.fontSize*.34});
+ });
 }
 
 var EXA={capek:'lelah',letih:'lelah',lemas:'lelah',lesu:'lelah',terkejut:'kaget',kaget_banget:'kaget',bahagia:'senang',gembira:'senang',tersenyum:'senang',senyum:'senang',riang:'senang',senang_banget:'semangat',antusias:'semangat',sedih_banget:'putus_asa',frustrasi:'putus_asa',bete:'bosan',jenuh:'bosan',kesel:'kesal',jengkel:'kesal',sebal:'kesal',gelisah:'cemas',khawatir:'cemas',was_was:'cemas',tersipu:'malu',malu_malu:'malu',kagum:'takjub',terpukau:'takjub',tawa:'ngakak',tertawa:'ngakak',tertawa_lepas:'ngakak',menangis:'nangis',tangis:'nangis',terkejut_takut:'takut',ketakutan:'takut',cuek:'diam',datar:'diam',pasrah:'putus_asa',licik:'nakal',usil:'nakal',jahil:'nakal',marah_banget:'marah',murka:'marah',emosi:'marah',ragu:'bingung',penasaran:'curiga',waspada:'curiga',bangga_banget:'bangga',lega_banget:'lega',kantuk:'ngantuk',mengantuk:'ngantuk',pening:'pusing',mual:'sakit',lemah:'lelah',tegang:'gugup',grogi:'gugup',nervous:'gugup',takut_banget_:'takut'},
@@ -11367,6 +11408,9 @@ function rememberToolUsage(sc,held){sc.cs.forEach(function(q){if(!TOOL_USE.test(
 /* Empty optional columns at the end are separators, never narration. Keep inner object/narration slots. */
 function scriptColumns(line){var cols=line.split('|').map(function(value){return value.trim()});while(cols.length>6&&cols[cols.length-1]==='')cols.pop();return cols}
 function formatScriptColumns(cols){var values=cols.map(function(value){return value.trim()});while(values.length>4&&values[values.length-1]==='')values.pop();return values.join(' | ')}
+function takeSceneTheme(cols){
+ return cols.length>4&&/^@tema\s*:/i.test(cols[cols.length-1])?cols.pop():'';
+}
 var PERSPECTIVE_STAGE={
  taman:{limit:104,vanishingX:180},lapangan:{limit:115,vanishingX:180},
  jalan_desa:{limit:95,vanishingX:186},sawah:{limit:92,vanishingX:180},
@@ -11380,6 +11424,10 @@ function depthScale(q,depth){
 function parse(txt,skipPlanning){var S=[],er=[],t=0,off=0;
 txt.split(/\r?\n/).forEach(function(ln,i){ln=ln.trim();if(!ln||ln[0]=='#')return;var n='Baris '+(i+1)+': ',p=scriptColumns(ln),bad=0;
 if(p.length<4){er.push(n+'harus punya minimal 4 bagian dipisah tanda |');return}
+var themeField=takeSceneTheme(p),theme=themeField.replace(/^@tema\s*:/i,'').trim().replace(/\s+/g,' ');
+if(themeField&&(!theme||Array.from(theme).length>SCENE_THEME_LIMIT)){
+ er.push(n+'isi @tema: dengan 1–'+SCENE_THEME_LIMIT+' karakter.');bad=1;
+}
 var d=parseFloat(p[0].replace(',','.'));if(!(d>0&&d<=120)){er.push(n+'durasi "'+p[0]+'" harus angka 0–120 detik');bad=1}
 var bg=nm(p[1]);bg=BGA[bg]||bg;if(!BG[bg]){er.push(n+'latar "'+p[1]+'" tidak ada. Pilihan: '+Object.keys(BG).join(', '));bad=1}
 var tg=p[2].split(',').map(nm).filter(function(x){return x&&x!='-'}).map(function(x){return x=='lampu'?'lampu_hangat':(TGA[x]||x)});
@@ -11410,7 +11458,7 @@ cs.forEach(function(q){if(!q.petAnimal)return;var matches=ob.filter(function(o){
 var sfx=[],lastColumn=p[p.length-1];if(p.length>=8&&/^sfx:/i.test(lastColumn)){try{sfx=SoundEffects.parse(p.pop(),d,n)}catch(e){er.push(e.message);bad=1}}
 if(bad)return;
 var sp=cs[0].a?0:/^(jalan|lari)$/.test(cs[0].m)?(cs[0].m==='lari'?90:40)*gaitProfile(cs[0]).speedFactor:0;
-S.push({s:t,d:d,bg:bg,A:mkA(tg),cs:cs,cam:km,cameraSpec:cameraSpec,off:off,sp:sp,li:i,raw:ln,ob:ob,sfx:sfx,nar:p.slice(6).join(' | ').trim()});t+=d;off+=sp*d});
+S.push({s:t,d:d,bg:bg,A:mkA(tg),cs:cs,cam:km,cameraSpec:cameraSpec,off:off,sp:sp,li:i,raw:ln,ob:ob,sfx:sfx,nar:p.slice(6).join(' | ').trim(),theme:theme});t+=d;off+=sp*d});
 if(S.reduce(function(n,sc){return n+(sc.sfx||[]).length},0)>256)er.push('Maksimal 256 efek suara per proyek.');
 var planned=false;if(!skipPlanning&&!er.length&&S.some(function(sc){return DIRECTED_CAMERAS.indexOf(sc.cam)>=0||sc.ob.some(function(o){return !!o.placement||!!o.physics})||sc.cs.some(function(q){return RESTRICTED_USE.test(q.m)||!!q.use||!!q.gesture||!!q.petAnimal||!!q.rider||HANDOVER_MOTIONS.test(q.m)})})){try{planScenes(S);planned=true}catch(e){if(!e.assetValidation)throw e;er.push(e.message)}}return{S:S,er:er,tot:t,planned:planned}}
 /* Action programs compile to render segments while authored scenes stay intact in the editor. */
@@ -11882,7 +11930,7 @@ var SoundEffects=(function(){
  queueMicrotask(function(){suggestVolume(true)});
  $('sfxPreview').onclick=function(){preview($('sfxChoice').value,+$('sfxVolume').value/100).catch(function(e){$('sfxStatus').textContent=e.message})};
  $('sfxDownload').onclick=function(){var a=document.createElement('a'),url=URL.createObjectURL(wav($('sfxChoice').value));a.href=url;a.download=$('sfxChoice').value+'.wav';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},1000)};
- $('sfxInsert').onclick=function(){var parsed=parseScript(),index=Number($('sfxScene').value)-1;if(!parsed)return;var sc=parsed.S[index],at=Number($('sfxTime').value),volume=Number($('sfxVolume').value);if(!sc||!Number.isFinite(at)||at<0||at>=sc.d){$('sfxStatus').textContent='Pilih nomor scene yang tersedia dan detik sebelum scene berakhir.';return}var lines=$('tx').value.split(/\r?\n/),cols=scriptColumns(lines[sc.li]),last=cols[cols.length-1],old=cols.length>=8&&/^sfx:/i.test(last)?cols.pop().trim():'';while(cols.length<7)cols.push(' ');cols.push(' '+(old?old+', ':'')+'sfx:'+$('sfxChoice').value+'@'+at+':'+volume);var candidate=lines.slice();candidate[sc.li]=formatScriptColumns(cols);var checked=window.parse(candidate.join('\n'));if(checked.er.length){$('sfxStatus').textContent=checked.er[0];return}$('tx').value=candidate.join('\n');stop();if(load()){play=false;T=sc.s+at;frame(T);StickmanRecovery.save();$('sfxStatus').textContent='Efek ditambahkan ke scene '+(index+1)+'. Tekan Putar untuk mendengar hasilnya.'}};
+ $('sfxInsert').onclick=function(){var parsed=parseScript(),index=Number($('sfxScene').value)-1;if(!parsed)return;var sc=parsed.S[index],at=Number($('sfxTime').value),volume=Number($('sfxVolume').value);if(!sc||!Number.isFinite(at)||at<0||at>=sc.d){$('sfxStatus').textContent='Pilih nomor scene yang tersedia dan detik sebelum scene berakhir.';return}var lines=$('tx').value.split(/\r?\n/),cols=scriptColumns(lines[sc.li]),theme=takeSceneTheme(cols),last=cols[cols.length-1],old=cols.length>=8&&/^sfx:/i.test(last)?cols.pop().trim():'';while(cols.length<7)cols.push(' ');cols.push(' '+(old?old+', ':'')+'sfx:'+$('sfxChoice').value+'@'+at+':'+volume);if(theme)cols.push(theme);var candidate=lines.slice();candidate[sc.li]=formatScriptColumns(cols);var checked=window.parse(candidate.join('\n'));if(checked.er.length){$('sfxStatus').textContent=checked.er[0];return}$('tx').value=candidate.join('\n');stop();if(load()){play=false;T=sc.s+at;frame(T);StickmanRecovery.save();$('sfxStatus').textContent='Efek ditambahkan ke scene '+(index+1)+'. Tekan Putar untuk mendengar hasilnya.'}};
  function parseScript(){var r=window.parse($('tx').value);if(r.er.length){$('sfxStatus').textContent=r.er[0];return null}return r}
  $('sfxEnabled').onchange=function(){stop();if(window.StickmanRecovery)StickmanRecovery.save();frame(T)};
  document.addEventListener('visibilitychange',function(){if(document.hidden){stop();if(audition){try{audition.stop()}catch(e){}}}});window.addEventListener('pagehide',stop);
@@ -18273,7 +18321,7 @@ renderMoodGrade(A,camera,indoor,T,sc);sa($('vg'),{opacity:A.vg});
 var fl=0;if(A.fl&&!RM){var fk=Math.floor(T/3.1),fs=fk*3.1+hs(fk)*2,fd=T-fs;if(fd>0&&fd<.35)fl=fd<.08?1:fd<.15?.15:fd<.22?.9:Math.max(0,(.35-fd)/.13*.6)}
 sa($('fl'),{opacity:fl*.8});
 sa($('fd'),{opacity:T<0?-T/3:(sc?sceneFade(sc,ix,t):0)});
-var authoredIndex=sc&&sc.sourceIndex!==undefined?sc.sourceIndex:ix,sceneTime=t+(sc?sc.segmentOffset||0:0);renderCaption(sc,authoredIndex,sceneTime,A);renderReactionCues(sc,tt,camera,A);
+var authoredIndex=sc&&sc.sourceIndex!==undefined?sc.sourceIndex:ix,sceneTime=t+(sc?sc.segmentOffset||0:0);renderCaption(sc,authoredIndex,sceneTime,A);renderSceneTheme(sc,sceneTime);renderReactionCues(sc,tt,camera,A);
 if(!SC.length)$('exportCaptionStatus').hidden=true;
 /* info */
 if(sc){var ifs=T.toFixed(1)+'|'+ix+'|'+editScenes().length+'|'+TOT;if(ifs!==IFS){IFS=ifs;$('info').textContent='Scene '+(authoredIndex+1)+'/'+editScenes().length+' · '+T.toFixed(1)+' / '+TOT.toFixed(1)+' dtk';$('js').value=authoredIndex}}
@@ -18325,6 +18373,12 @@ var FINISHED_STORIES={
   ]
  }
 };
+function themeOpeningExample(id){
+ return [
+  '3 | kafe | siang | '+id+':tenang:diam | luas:cut | meja_kopi:tengah:sedang | Talangin dulu, ya. | @tema: Tujuh Belas Ribu Doang',
+  '3 | kafe | siang | '+id+':curiga:lihat_hp | sutradara:'+id+':halus | meja_kopi:tengah:sedang | Transfer yang kemarin belum masuk.'
+ ].join('\n');
+}
 function finishedStoryScript(story,ids){
  return story.lines.map(function(line){return line.replace(/\{([0-2])\}/g,function(_,i){return ids[+i]})}).join('\n');
 }
@@ -18334,6 +18388,7 @@ var SCRIPT_EXAMPLES={monologue:function(){$('tx').value=monologueDemoScript(Obje
 '10 | taman | siang | A:netral:mematikan+pakai_kipas_berdiri@3>berdiri@2>menyalakan+pakai_kipas_berdiri@3>berdiri@2 | statis | kipas_berdiri:kanan:sedang | Kipas berhenti lalu berputar lagi.',
 '9 | taman | siang | A:senang:mengambil+pakai_kotak_perkakas@3>berdiri@2>meletakkan+pakai_kotak_perkakas@4:depan | statis | kotak_perkakas:kanan:kecil | Bawa lalu kembalikan.'
 ].join('\n');load()}};
+SCRIPT_EXAMPLES.theme=function(){$('tx').value=themeOpeningExample(Object.keys(CH)[0]);load()};
 $('eg').onclick=function(){var example=SCRIPT_EXAMPLES[$('exampleChoice').value];if(example)example()};
 SCRIPT_EXAMPLES.cinematic=function(){
  var ids=Object.keys(CH),a=ids[0],b=ids[1];
@@ -18409,14 +18464,26 @@ var CAMERA_LABELS={dekati_objek:'Mendekati barang · ikuti genggaman',establishi
 var CAMERA_DIRECTION={default:'statis',rules:['Untuk kamera maju mendekati barang di tangan: dekati_objek:A.hp. Awal scene pertama lebar, lalu mendekat maksimal 2.2 detik dan terus mengikuti barang. Pada latar yang sama mulai dari framing terakhir; target eksplisit dianjurkan. Boleh buku/gelas/payung/barang lain: gunakan ID properti yang benar. A.hp adalah singkatan keluarga HP, termasuk hp_pegang dan HP hasil mengambil.','Pembuka: establishing_tinggi untuk komposisi 2D atas → lokasi; untuk perspektif dari bukit pilih artwork latar yang sudah menggambarkan sudut itu.','Dialog bersama sejajar mata: sejajar_mata, atau sejajar_mata:A:B untuk pasangan tertentu. Satu ID memilih portrait karakter itu. Aksi kontak tetap mendapat shot lebar.','Detail penting: makro_objek:jam_besar:jarum atau makro_objek:bunga_besar:bunga. utuh untuk seluruh benda. Kamera tidak menambahkan animasi mekar atau membaca detail dari narasi.','Objek penting: letakkan di kolom 6, gunakan fokus_objek:ID. Cerita ringkas: cerita_objek:ID:A:cut; untuk aliran pan gunakan :halus.','Kontrol waktu shot dengan baris terpisah luas → fokus_objek:ID:cut → reaksi:A:cut. SFX/musik @detik ditentukan dari durasi, tanpa beat detector otomatis.','Obrolan/debat/saling bereaksi: statis, kedua karakter terlihat.','Memberi barang/peluk/salaman/aksi benda: statis; tangan dan objek terlihat.','Pengakuan/kabar penting/emosi kuat: dialog_sinematik; satu bicara/scene, ke_ID memilih pendengar.','Merenung sendiri: zoom_wajah; depan untuk frontal. zoom_wajah membingkai semua wajah bila karakter lebih dari satu.','Jangan close-up tiap baris. Kembali lebar setelah penekanan. Tulis kedua karakter bila harus terlihat.']};
 function cameraOptions(value){var custom=KAM.indexOf(value)<0?'<option value="'+esc(value).replace(/"/g,'&quot;')+'" selected>'+esc(value)+'</option>':'';return custom+KAM.map(function(id){return '<option value="'+id+'"'+(id===value?' selected':'')+'>'+CAMERA_LABELS[id]+'</option>'}).join('')}
 function opt(l,v){return l.map(function(x){return'<option'+(x==v?' selected':'')+'>'+x+'</option>'}).join('')}
-function cards(){if(!$('sceneEditor').open){$('cds').replaceChildren();return}$('cds').innerHTML=editScenes().map(function(s,k){return'<div class="cd"><div class="ch"><b>Scene '+(k+1)+'</b><label>dtk <input type="number" class="dd" step="0.5" min="0.5" max="120" value="'+s.d+'" data-k="'+k+'"></label><span class="ca"><button data-a="up" data-k="'+k+'" aria-label="Naik">\u25B2</button><button data-a="dn" data-k="'+k+'" aria-label="Turun">\u25BC</button><button data-a="dp" data-k="'+k+'" aria-label="Duplikat">\u29C9</button><button data-a="rm" data-k="'+k+'" aria-label="Hapus">\u2715</button></span></div><div class="ch" style="margin-top:6px"><select class="ss" data-f="bg" data-k="'+k+'">'+opt(Object.keys(BG),s.bg)+'</select><select class="ss" data-f="cam" data-k="'+k+'">'+cameraOptions(s.cameraSpec?s.cameraSpec.raw:s.cam)+'</select></div>'+((DIRECTED_CAMERAS.indexOf(s.cam)>=0||s.cameraSpec&&s.cameraSpec.cut)?'<label class="mut">Arahan shot <input type="text" class="ss" style="width:100%" data-f="cam" data-k="'+k+'" value="'+esc(s.cameraSpec?s.cameraSpec.raw:s.cam).replace(/"/g,'&quot;')+'" placeholder="cerita_objek:kalender:A:cut"></label>':'')+'<input type="text" class="ss nr" style="width:100%;margin-top:6px" data-f="nar" data-k="'+k+'" placeholder="Narasi (opsional)" value="'+esc(s.nar||'').replace(/"/g,'&quot;')+'"><div class="cr">'+esc(s.raw)+'</div></div>'}).join('')}
+function cards(){if(!$('sceneEditor').open){$('cds').replaceChildren();return}$('cds').innerHTML=editScenes().map(function(s,k){return'<div class="cd"><div class="ch"><b>Scene '+(k+1)+'</b><label>dtk <input type="number" class="dd" step="0.5" min="0.5" max="120" value="'+s.d+'" data-k="'+k+'"></label><span class="ca"><button data-a="up" data-k="'+k+'" aria-label="Naik">\u25B2</button><button data-a="dn" data-k="'+k+'" aria-label="Turun">\u25BC</button><button data-a="dp" data-k="'+k+'" aria-label="Duplikat">\u29C9</button><button data-a="rm" data-k="'+k+'" aria-label="Hapus">\u2715</button></span></div><div class="ch" style="margin-top:6px"><select class="ss" data-f="bg" data-k="'+k+'">'+opt(Object.keys(BG),s.bg)+'</select><select class="ss" data-f="cam" data-k="'+k+'">'+cameraOptions(s.cameraSpec?s.cameraSpec.raw:s.cam)+'</select></div>'+((DIRECTED_CAMERAS.indexOf(s.cam)>=0||s.cameraSpec&&s.cameraSpec.cut)?'<label class="mut">Arahan shot <input type="text" class="ss" style="width:100%" data-f="cam" data-k="'+k+'" value="'+esc(s.cameraSpec?s.cameraSpec.raw:s.cam).replace(/"/g,'&quot;')+'" placeholder="cerita_objek:kalender:A:cut"></label>':'')+'<input type="text" class="ss nr" style="width:100%;margin-top:6px" data-f="nar" data-k="'+k+'" placeholder="Narasi (opsional)" value="'+esc(s.nar||'').replace(/"/g,'&quot;')+'"><label class="mut" style="display:block;margin-top:8px">Tema pembuka (opsional) <input type="text" class="ss nr" style="width:100%" data-f="theme" data-k="'+k+'" placeholder="Tujuh Belas Ribu Doang" value="'+esc(s.theme||'').replace(/"/g,'&quot;')+'"></label><div class="cr">'+esc(s.raw)+'</div></div>'}).join('')}
 function edl(k,a,v){var E=editScenes();if(!E[k])return;var L=$('tx').value.split(/\r?\n/),i=E[k].li,j,x;
 if(a=='up'&&k>0){j=E[k-1].li;x=L[i];L[i]=L[j];L[j]=x;k--}
 else if(a=='dn'&&k<E.length-1){j=E[k+1].li;x=L[i];L[i]=L[j];L[j]=x;k++}
 else if(a=='dp'){L.splice(i+1,0,L[i]);k++}
 else if(a=='rm'){if(E.length<2)return;L.splice(i,1);k=Math.max(0,k-1)}
-else if(a=='nar'){var q3=scriptColumns(L[i]);while(q3.length<5)q3.push(' statis');while(q3.length<6)q3.push(' ');var sound=q3.length>=8&&/^sfx:/i.test(q3[q3.length-1].trim())?q3.pop():null;q3=q3.slice(0,6);var vv=v.replace(/\|/g,'/').trim();if(vv||sound)q3.push(' '+vv);if(sound)q3.push(sound);L[i]=formatScriptColumns(q3)}
-else if(a=='bg'||a=='cam'){var q2=scriptColumns(L[i]);while(q2.length<5)q2.push(' statis');q2[a=='bg'?1:4]=' '+v+(a=='bg'?' ':'');L[i]=formatScriptColumns(q2)}
+else if(a=='theme'){
+ var cols=scriptColumns(L[i]),value=v.replace(/\|/g,'/').trim().replace(/\s+/g,' ');
+ if(Array.from(value).length>SCENE_THEME_LIMIT){$('err').textContent='Tema pembuka maksimal '+SCENE_THEME_LIMIT+' karakter.';return}
+ takeSceneTheme(cols);if(value)cols.push('@tema: '+value);
+ L[i]=formatScriptColumns(cols);
+}
+else if(a=='nar'){var q3=scriptColumns(L[i]),theme=takeSceneTheme(q3);while(q3.length<5)q3.push(' statis');while(q3.length<6)q3.push(' ');var sound=q3.length>=8&&/^sfx:/i.test(q3[q3.length-1].trim())?q3.pop():null;q3=q3.slice(0,6);var vv=v.replace(/\|/g,'/').trim();if(vv||sound)q3.push(' '+vv);if(sound)q3.push(sound);if(theme)q3.push(theme);L[i]=formatScriptColumns(q3)}
+else if(a=='bg'||a=='cam'){
+ var q2=scriptColumns(L[i]),theme=takeSceneTheme(q2);
+ while(q2.length<5)q2.push(' statis');
+ q2[a=='bg'?1:4]=' '+v+(a=='bg'?' ':'');
+ if(theme)q2.push(theme);
+ L[i]=formatScriptColumns(q2);
+}
 else if(a=='du'){var d=parseFloat(v);if(!(d>0&&d<=120))return;var p=scriptColumns(L[i]);p[0]=' '+d+' ';L[i]=formatScriptColumns(p)}
 else return;
 $('tx').value=L.join('\n');if(load()){play=false;T=editScenes()[Math.min(k,editScenes().length-1)].s;frame(T)}}
@@ -18436,7 +18503,7 @@ $('sceneEditor').addEventListener('toggle',function(){cards()});
 $('cds').onclick=function(e){var b=e.target.closest('button[data-a]');if(b)edl(+b.getAttribute('data-k'),b.getAttribute('data-a'))};
 $('cds').onchange=function(e){var t=e.target;if(t.classList.contains('dd'))edl(+t.getAttribute('data-k'),'du',t.value.replace(',','.'));else if(t.classList.contains('ss'))edl(+t.getAttribute('data-k'),t.getAttribute('data-f'),t.value)};
 kld();kfill();
-$('hp').innerHTML='<p>Satu baris per scene, pisahkan kolom dengan |.</p><pre>durasi | latar | suasana | karakter:ekspresi:gerakan | kamera | objek | narasi</pre><pre>3 | taman | siang | A:senang:melambai | statis | | Halo!</pre><pre>3 | taman | siang | A:senang:melambai | statis | | Halo! | sfx:pop@0:50</pre><p>Tanpa SFX, akhiri setelah narasi tanpa tanda | penutup. Kolom kosong di ujung tidak perlu ditulis. Jika memakai SFX, tambahkan kolom kedelapan seperti contoh. Objek yang tidak dipakai tetap kosong sebelum narasi. Untuk interaksi pilih ke_B; untuk memakai benda pilih pakai_ID_OBJEK.</p><p>Kamera: <b>statis</b> untuk obrolan dan interaksi agar kedua karakter terlihat; <b>dialog_sinematik</b> untuk penekanan emosi; <b>zoom_wajah</b> untuk merenung sendiri. Tulis kedua karakter di naskah bila keduanya harus terlihat. Jangan close-up setiap baris.</p><p><b>luas</b> mengenalkan tempat; <b>fokus_objek:kalender</b> menyorot objek; <b>reaksi:A</b> menyorot ekspresi A. <b>cerita_objek:kalender:A</b> menyusun tempat → objek → reaksi. Tambahkan <b>:halus</b> untuk pan halus atau <b>:cut</b> untuk potongan langsung. Objek penting harus ada di kolom objek atau sedang dipegang, bukan sekadar disebut di narasi.</p><p><b>dekati_objek:A.hp</b>: kamera mendekati HP yang dipegang A. Gunakan <b>dekati_objek:A.gelas</b>, <b>dekati_objek:A.buku_baca</b>, atau ID barang yang sedang dibawa. Tanpa target, barang genggam didahulukan. <b>:cut</b> langsung dekat; <b>:halus</b> mendekat lembut. Barang tetap pada ukuran dan titik genggam semula.</p><p><b>establishing_tinggi</b>: pembuka dari area atas ke lokasi (komposisi 2D). <b>sejajar_mata:A:B</b>: dialog A dan B bersama; satu ID untuk portrait. <b>makro_objek:jam_besar:jarum</b>: detail jarum; <b>makro_objek:bunga_besar:bunga</b>: kuntum bunga. Untuk semua benda gunakan <b>makro_objek:ID:utuh</b>. Bagian detail harus terdaftar; kamera tidak membuat sudut 3D atau animasi mekar baru.</p><p>Sudut karakter: <code>depan</code>, <code>tiga_perempat_kiri</code>, <code>tiga_perempat_kanan</code>, <code>belakang</code>, serta <code>menoleh_bahu_kiri</code> dan <code>menoleh_bahu_kanan</code>. Contoh <code>A:netral:berdiri:belakang</code>.</p><p>Ekspresi: <code>senang~halus</code> melembutkan ekspresi, <code>kaget~kuat</code> mempertegasnya, dan <code>senang+cemas</code> memberi nuansa cemas pada wajah senang. Contoh urutan <code>kaget~kuat@1.5&gt;bingung+cemas~halus@3&gt;lega</code>.</p><p>Aturan lengkap, contoh, dan semua nama aset ada di Unduh panduan AI pada menu Simpan, buka &amp; panduan AI.</p>';
+$('hp').innerHTML='<p>Satu baris per scene, pisahkan kolom dengan |.</p><pre>durasi | latar | suasana | karakter:ekspresi:gerakan | kamera | objek | narasi</pre><pre>3 | taman | siang | A:senang:melambai | statis | | Halo!</pre><pre>3 | taman | siang | A:senang:melambai | statis | | Halo! | sfx:pop@0:50</pre><p>Tanpa SFX, akhiri setelah narasi tanpa tanda | penutup. Kolom kosong di ujung tidak perlu ditulis. Jika memakai SFX, tambahkan kolom kedelapan seperti contoh. Tambahkan <b>| @tema: Teks tema</b> di akhir baris untuk tulisan pembuka scene. Bacaan yang muncul hanya teks setelah @tema:. Objek yang tidak dipakai tetap kosong sebelum narasi. Untuk interaksi pilih ke_B; untuk memakai benda pilih pakai_ID_OBJEK.</p><p>Kamera: <b>statis</b> untuk obrolan dan interaksi agar kedua karakter terlihat; <b>dialog_sinematik</b> untuk penekanan emosi; <b>zoom_wajah</b> untuk merenung sendiri. Tulis kedua karakter di naskah bila keduanya harus terlihat. Jangan close-up setiap baris.</p><p><b>luas</b> mengenalkan tempat; <b>fokus_objek:kalender</b> menyorot objek; <b>reaksi:A</b> menyorot ekspresi A. <b>cerita_objek:kalender:A</b> menyusun tempat → objek → reaksi. Tambahkan <b>:halus</b> untuk pan halus atau <b>:cut</b> untuk potongan langsung. Objek penting harus ada di kolom objek atau sedang dipegang, bukan sekadar disebut di narasi.</p><p><b>dekati_objek:A.hp</b>: kamera mendekati HP yang dipegang A. Gunakan <b>dekati_objek:A.gelas</b>, <b>dekati_objek:A.buku_baca</b>, atau ID barang yang sedang dibawa. Tanpa target, barang genggam didahulukan. <b>:cut</b> langsung dekat; <b>:halus</b> mendekat lembut. Barang tetap pada ukuran dan titik genggam semula.</p><p><b>establishing_tinggi</b>: pembuka dari area atas ke lokasi (komposisi 2D). <b>sejajar_mata:A:B</b>: dialog A dan B bersama; satu ID untuk portrait. <b>makro_objek:jam_besar:jarum</b>: detail jarum; <b>makro_objek:bunga_besar:bunga</b>: kuntum bunga. Untuk semua benda gunakan <b>makro_objek:ID:utuh</b>. Bagian detail harus terdaftar; kamera tidak membuat sudut 3D atau animasi mekar baru.</p><p>Sudut karakter: <code>depan</code>, <code>tiga_perempat_kiri</code>, <code>tiga_perempat_kanan</code>, <code>belakang</code>, serta <code>menoleh_bahu_kiri</code> dan <code>menoleh_bahu_kanan</code>. Contoh <code>A:netral:berdiri:belakang</code>.</p><p>Ekspresi: <code>senang~halus</code> melembutkan ekspresi, <code>kaget~kuat</code> mempertegasnya, dan <code>senang+cemas</code> memberi nuansa cemas pada wajah senang. Contoh urutan <code>kaget~kuat@1.5&gt;bingung+cemas~halus@3&gt;lega</code>.</p><p>Aturan lengkap, contoh, dan semua nama aset ada di Unduh panduan AI pada menu Simpan, buka &amp; panduan AI.</p>';
 /* Drafts and export-interruption markers stay in this browser; no project is uploaded. */
 (function(){
 var embeddedNode=$('stickman-embedded-project'),embeddedProject=null,documentId=embeddedNode&&embeddedNode.getAttribute('data-document-id')||'',suffix=(/^[a-z0-9_-]{1,100}$/i.test(documentId)?':'+documentId:'')+(STICKMAN_SAFE_MODE?':safe':'');
@@ -18578,7 +18645,14 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:544,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:545,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  openingTheme:{version:566,syntax:'| @tema: TEKS TEMA',maximumCharacters:SCENE_THEME_LIMIT,seconds:SCENE_THEME_SECONDS,
+   rules:['Tambahkan @tema: di akhir baris scene yang ingin diberi teks pembuka, sesudah SFX jika ada. Untuk judul video, pakai di baris pertama saja.','Tulis frasa yang ingin dibaca penonton setelah @tema:. Teks akan tampil sekitar 2,2 detik atau sampai scene berakhir. Narasi tetap untuk subtitle.','Pilih 3–7 kata yang menyebut detail konkret dari cerita dan menimbulkan rasa penasaran. Simpan jawaban atau kejutan untuk adegannya.'],
+   formulas:[
+    {formula:'Detail spesifik + frasa kontras',example:'Tujuh Belas Ribu Doang'},
+    {formula:'Kejadian sehari-hari + akibat yang bikin penasaran',example:'Titip Kopi, Jadi Utang'},
+    {formula:'Pertanyaan pendek yang dijawab oleh cerita',example:'Siapa yang Bayar Kopi?'}
+   ],example:themeOpeningExample(a)},
   closeupContinuity:{version:565,automatic:true,rules:['Pakai daftar objek yang sama saat berpindah dari shot lebar ke close-up, lalu saat objek diambil atau ditaruh. Framing menyesuaikan tangan, objek, dan permukaan tempat objek ditaruh.'],example:[
    '2 | kantor | siang | '+a+':tenang:diam | luas:cut | meja_belajar:tengah:besar, hp_besar:kiri:kecil:meja',
    '2 | kantor | siang | '+a+':tenang:diam | makro_objek:hp_besar:cut | meja_belajar:tengah:besar, hp_besar:kiri:kecil:meja',
@@ -18688,7 +18762,7 @@ function scriptGuide(characters){
   dialogueFocus:{version:271,automatic:true,rules:['Dalam dialog naskah, pilih pembicara dengan bicara dan lawannya dengan ke_ID. Tatapan bisa bertahan ketika orang yang sama bicara di beberapa adegan berurutan.','Ketika fokus berpindah ke orang lain, mata bergerak dulu, disusul kepala dan bahu. Saat perlu memutar badan dari tampak samping, kaki bergantian menapak.','Gunakan pasif untuk karakter yang tidak perlu merespons. Arah melirik dari naskah tetap dipakai.']},
   aiInstructions:[
    'Gunakan format scene dan ID allowedValues/aliases.',
-   'Satu blok text, satu scene/baris: 7 kolom, SFX kolom 8. Tanpa kolom kosong/tanda | di ujung.',
+   'Satu blok teks, satu scene per baris. SFX opsional di kolom 8. Tema pembuka opsional memakai | @tema: TEKS TEMA di akhir baris, sesudah SFX jika ada.',
    'Pemisah | kolom, koma daftar, : opsi. Objek kosong tetap ditulis sebelum narasi.',
    'Rangkaian aksi: + opsi, @ durasi, > antar-langkah; lihat actionSequences.',
    'Karakter: ID characters atau nama unik characterNames. ID/opsi wajib dari allowedValues.',
@@ -18705,6 +18779,7 @@ function scriptGuide(characters){
    template:'durasi | latar | suasana | karakter:ekspresi:gerakan | kamera | objek:posisi:ukuran | narasi',
    separators:{column:'|',list:',',characterAndObjectOption:':',expressionChange:'>',expressionEndTime:'@',scene:'\n'},
    comments:'Abaikan baris kosong atau berawalan #.',
+   openingTheme:'Akhiri baris scene dengan | @tema: Teks tema. Teks pembuka terpisah dari narasi dan efek suara.',
    names:'ID dari allowedValues; aset huruf_kecil, karakter HURUF_BESAR.',
    columns:[
     {index:1,name:'durasi',required:true,type:'number',unit:'seconds',minimumExclusive:0,maximumInclusive:120,example:'3.5'},

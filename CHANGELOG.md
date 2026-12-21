@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V566 — Tema pembuka
+
+- Tampilkan teks tema di awal scene dari kolom `@tema:` atau kolom Tema pembuka di kartu scene. Teks ikut pada preview, pencarian timeline, dan ekspor video.
+- Tambahkan rumus membuat judul, contoh naskah, dan aturan penempatan di Panduan AI V545.
+
 ## V563–V565 — Kontinuitas saat kamera mendekat dan menjauh
 
 - Sinkronkan Panduan AI V544 dan Database Aset V1 dengan geometri struktur depan dan cakupan titik kontak meja.
