@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V544</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V547</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -5513,7 +5513,8 @@ add('meja_makan',feet(170,-92)+R(-94,-106,188,16,wood,4)+
  tableDressing('gelas',[-6,-123,6,-107],R(-6,-123,12,16,blue,2)));
 add('meja_kopi',feet(129,-37)+E(0,-49,78,15,wood)+
  tableDressing('serbet',[-62,-58,-37,-45],P('M-62 -48L-55 -58H-37L-42 -45Z','#e1d6b9','#907d63',1)+P('M-57 -50L-44 -48','none','#bda982',1))+
- tableDressing('cangkir',[-7,-73,23,-50],R(-7,-73,14,23,white,3)+P('M7 -69Q25 -71 20 -57H7','none',white,4)));
+ tableDressing('cangkir',[-13,-73,23,-45],E(0,-50,13,4,'#c2c4ad','#716d5f',1)+
+  R(-7,-73,14,23,white,3)+P('M7 -69Q25 -71 20 -57H7','none',white,4)+P('M-12 -50Q0 -44 12 -50','none','#eff0d9',1)));
 add('lemari_laci',feet(110,-13)+box(-60,-147,120,134,wood)+[-137,-97,-57].map(function(y){return R(-51,y,102,34,'#d1ad86',3)+R(-15,y+13,30,5,ink,2)}).join(''));
 add('bufet',feet(168,-16)+box(-89,-108,178,92,wood)+R(-81,-100,79,75,'#cba37c',3)+R(4,-100,77,75,'#cba37c',3)+C(-13,-62,3,ink)+C(15,-62,3,ink)+R(-95,-119,190,12,white,3));
 add('rak_dinding',R(-79,-10,158,10,wood,3)+P('M-63 -10V-38M63 -10V-38','none',steel,5)+R(-59,-53,15,43,red,2)+R(-40,-47,14,37,blue,2)+R(-22,-57,15,47,gold,2)+R(31,-38,33,28,green,4)+P('M48 -38V-67','none',green,4)+E(35,-60,14,8,green)+E(58,-75,14,8,green),100);
@@ -12557,16 +12558,20 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
      node('ellipse',{cx:285,cy:y,rx:14,ry:3.2,fill:'#d7ddce',stroke:'#909a8d','stroke-width':.73},dishes);
     });
     path('M276 407h9l-1 4q-4 2-7 0Z M289 402h10l-1 9q-6 3-8-1Z','#e9decc','#87958b',.72,dishes);
-    finishEdge(dishes,'M273 411q12 4 24 0M290 403h8','ceramic','edge',.74);
+    path('M272 410.5Q285 416 298 410.5Q297 414.8 285 415Q274 415 272 410.5Z','#c2cec1','#909a8d',.65,dishes);
+    finishEdge(dishes,'M274 412Q285 416 296 412M290 403h8','ceramic','edge',.74);
     var pantry=node('g',{'data-cafe-storage-stock':'counter','data-fixture-material':'ceramic'},station);
     node('ellipse',{cx:234,cy:419,rx:23,ry:2.6,fill:'#604c40',opacity:.35},pantry);
+    path('M208 419l5-6h36l6 6v3h-47Z','#90785c','#655341',.76,pantry);
+    path('M211 418l4-3h33l4 3Z','#c0a481','none',1,pantry);
     path('M211 405h18v13h-20Z','#a78760','#725b46',.85,pantry);
     path('M213 399h13l-2 11h-12Z','#ece3cc','none',1,pantry);
     path('M213 404h11m-10 2h9','none','#b7a891',.7,pantry);
     rect(235,396,12,22,'#acb7a0',2.5,pantry);
     rect(234,394,14,4,'#867255',1.2,pantry);
     rect(237,405,8,6,'#e5ddc9',1,pantry);
-    finishEdge(pantry,'M237 399v5m0 8v3M211 416h16','ceramic','edge',.7);
+    path('M208 418.5Q230 420 255 418.5V422H208Z','#ac8e6a','#725b46',.72,pantry);
+    finishEdge(pantry,'M237 399v5m0 8v3M211 420h41','ceramic','edge',.7);
    }
    var counter=node('g',{'data-location-cue':'coffee-shelf'},group);
    rect(255,369,117,5,'#655449',1,counter);
@@ -12626,6 +12631,7 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
      path('M210 '+y+'l7-5h'+w+'l-7 5Z',['#ded9c6','#c7d5cf','#e3ddc8'][decorChoice(53+i,3)],'#8f9d92',.55,tray);
     });
     path('M205 464H237l7-6v5l-7 5h-32Z','#839796','none',1,tray);
+    path('M206 464.4H236.6L243 459','none','#b4c5be',.86,tray);
     var tools=node('g',{'data-location-decor':'office-workstation-tools','data-room-service':'office','data-fixture-material':'metal','pointer-events':'none'},desk);
     path('M248 464l6-5h43l5 5v3h-54Z','#65797e','#425961',.85,tools);
     path('M325 464l4-8h8l5 8q-9 4-17 0Z','#809b9d','#51696d',.75,tools);
@@ -14093,6 +14099,24 @@ function clipTablePaint(group,table,id){
  }else mk('path',{d:tableTopOutline(table),transform:'translate('+table.x+' '+table.y+') scale('+(table.sx*(table.flipX||1))+' '+table.sy+')'},clip);
  return mk('g',{'clip-path':'url(#'+id+')'},group);
 }
+function renderCoffeeSaucers(sc,t,entries){
+ sc.assets.forEach(function(a,i){
+  var rest=a.tableRest;
+  if(a.id!=='kopi_besar'||!rest||!['meja_kopi','meja_makan'].includes(rest.table.id))return;
+  var table=rest.table,depth=assetDrawDepth(sc,a,t),base=restAssetPoint(a,[0,a.bounds.y+a.bounds.height]);
+  var x=base.x,y=base.y,rx=clamp(68*Math.abs(a.sx),6,24),ry=clamp(rx*.25,1.65,5.4);
+  var key='coffee-saucer-'+i;
+  var rear=contactLayer(entries,key,depth-.001,{'data-coffee-saucer':a.key,'pointer-events':'none'});
+  var plane=clipTablePaint(rear,table,key+'-back');
+  mk('ellipse',{cx:x,cy:y,rx:rx,ry:ry,fill:'#c0c5b6',stroke:'#757e73','stroke-width':.65},plane);
+  mk('ellipse',{cx:x,cy:y-.35,rx:rx*.75,ry:ry*.67,fill:'#d8dbcc'},plane);
+  // Only the near lip sits in front of the cup. The held prop and its fingers stay on the actor.
+  var front=contactLayer(entries,key+'-lip',depth+.001,{'data-coffee-saucer-lip':a.key,'pointer-events':'none'});
+  var edge=clipTablePaint(front,table,key+'-front');
+  mk('path',{d:'M'+(x-rx*.95)+' '+y+'Q'+x+' '+(y+ry*1.65)+' '+(x+rx*.95)+' '+y,
+   fill:'none',stroke:'#f1eee0','stroke-width':.75,'stroke-linecap':'round'},edge);
+ });
+}
 function tableCastDepth(sc,a){
  var solid=sc.solids.find(function(s){return s.assetKey===a.mountKey});
  return Math.max((a.depth||0)-.002,solid?solid.z1+.007:-Infinity);
@@ -14448,7 +14472,7 @@ function sortSceneDepth(sc,t){
  clearContactLayers();
  var entries=[];SOLID_NODES.forEach(function(node){var asset=sc.assets.find(function(a){return a.key===node.getAttribute('data-instance')});entries.push({node:node,depth:assetDrawDepth(sc,asset,t),key:node.getAttribute('data-solid'),order:0})});sc.ob.forEach(function(o,i){if(o.solidId&&OBL[i])entries.push({node:OBL[i],depth:o.f?10000:assetDrawDepth(sc,sc.assets.find(function(a){return a.source==='object'&&a.objectIndex===i}),t),key:o.solidId,order:1});else{var a=sc.assets.find(function(a){return a.source==='object'&&a.objectIndex===i&&a.mountKey});if(a&&OBL[i])entries.push({node:OBL[i],depth:o.f?10000:assetDrawDepth(sc,a,t),key:a.key,order:1.1})}});
  sc.cs.forEach(function(q){var r=RC[q.id+(q.v?'F':'')],z=depthAt(q,t);if(r)entries.push({node:r.g,depth:z,key:'actor-'+q.id});var v=RC[q.id+'V'];if(v&&q.stage.viewTurn&&t<q.stage.viewTurn.duration)entries.push({node:v.g,depth:z+.00005,key:'view-'+q.id});var vf=RC[q.id+'VF'];if(vf&&vf.g.style.display!=='none')entries.push({node:vf.g,depth:z+.00008,key:'view-face-'+q.id});var f=RC[q.id+'T'];if(f&&f.g.style.display!=='none')entries.push({node:f.g,depth:z+.0001,key:'turn-'+q.id})});
- renderFurnitureDepth(sc,t,entries);addressedTableShadow(sc,t,entries);renderTableMoisture(sc,t,entries);renderTableCasts(sc,t,entries);renderMountedContacts(sc,t,entries);renderBookHandCasts(sc,entries);renderContactArms(sc,t,entries);socialArmLayer(sc,t,entries);renderHandovers(sc,t,entries);
+ renderFurnitureDepth(sc,t,entries);addressedTableShadow(sc,t,entries);renderTableMoisture(sc,t,entries);renderTableCasts(sc,t,entries);renderCoffeeSaucers(sc,t,entries);renderMountedContacts(sc,t,entries);renderBookHandCasts(sc,entries);renderContactArms(sc,t,entries);socialArmLayer(sc,t,entries);renderHandovers(sc,t,entries);
  entries.sort(function(a,b){return a.depth-b.depth||(a.order===undefined?2:a.order)-(b.order===undefined?2:b.order)||a.key.localeCompare(b.key)});var layer=$('chars'),tail=layer.lastElementChild;
  for(var i=entries.length-1;i>=0;i--){
   var piece=entries[i].node;

@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V545–V547 — Tatakan dan bibir baki
+
+- Gambar badan tatakan di bawah cangkir dan bibir dekat di depannya. Tatakan tetap di posisi istirahat ketika cangkir diangkat atau ditaruh kembali.
+- Perjelas urutan piring, cangkir, serbet, dan toples di konter kafe serta kertas di baki kantor.
+
 ## V542–V544 — Dekor meja per benda
 
 - Pertahankan dekor bawaan di area yang kosong. Sembunyikan piring, gelas, cangkir, atau serbet yang bertabrakan dengan posisi istirahat properti naskah.
