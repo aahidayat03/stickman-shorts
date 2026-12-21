@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V542–V544 — Dekor meja per benda
+
+- Pertahankan dekor bawaan di area yang kosong. Sembunyikan piring, gelas, cangkir, atau serbet yang bertabrakan dengan posisi istirahat properti naskah.
+- Pertahankan ruang untuk properti selama properti diangkat agar dekor tidak muncul mendadak di bawah tangan.
+
 ## V539–V541 — Close-up buka dan tutup
 
 - Tambahkan sasaran kamera untuk laci meja belajar dan rak lemari besi, termasuk ruang yang dibutuhkan saat bagian depan bergerak.

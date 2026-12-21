@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V541</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V544</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -5506,8 +5506,14 @@ function add(id,s,fy){if(OD[id]||OD4[id])throw Error('Duplicate object '+id);OD4
 // Furniture (10).
 add('kasur_double',feet(164,-25)+R(-86,-113,172,109,wood,6)+R(-82,-76,164,54,white,9)+R(-74,-87,63,24,'#d8d8dd',6)+R(10,-87,63,24,'#d8d8dd',6)+R(-80,-53,160,32,blue,3)+P('M-63 -39H63','none','#bae1e7',3));
 add('kursi_makan',feet(64,-47)+R(-38,-60,76,14,wood,3)+R(-32,-128,64,65,wood,4)+R(-23,-117,46,42,'#d6b58d',2)+P('M-27 -129V-48M27 -129V-48','none',wood,6));
-add('meja_makan',feet(170,-92)+R(-94,-106,188,16,wood,4)+'<g data-table-dressing="plates">'+E(-48,-107,24,5,white)+E(48,-107,24,5,white)+R(-6,-123,12,16,blue,2)+'</g>');
-add('meja_kopi',feet(129,-37)+E(0,-49,78,15,wood)+'<g data-table-dressing="cup">'+R(-7,-73,14,23,white,3)+P('M7 -69Q25 -71 20 -57H7','none',white,4)+'</g>');
+function tableDressing(id,box,art){return '<g data-table-dressing="'+id+'" data-dressing-box="'+box.join(',')+'">'+art+'</g>'}
+add('meja_makan',feet(170,-92)+R(-94,-106,188,16,wood,4)+
+ tableDressing('piring-kiri',[-72,-112,-24,-102],E(-48,-107,24,5,white))+
+ tableDressing('piring-kanan',[24,-112,72,-102],E(48,-107,24,5,white))+
+ tableDressing('gelas',[-6,-123,6,-107],R(-6,-123,12,16,blue,2)));
+add('meja_kopi',feet(129,-37)+E(0,-49,78,15,wood)+
+ tableDressing('serbet',[-62,-58,-37,-45],P('M-62 -48L-55 -58H-37L-42 -45Z','#e1d6b9','#907d63',1)+P('M-57 -50L-44 -48','none','#bda982',1))+
+ tableDressing('cangkir',[-7,-73,23,-50],R(-7,-73,14,23,white,3)+P('M7 -69Q25 -71 20 -57H7','none',white,4)));
 add('lemari_laci',feet(110,-13)+box(-60,-147,120,134,wood)+[-137,-97,-57].map(function(y){return R(-51,y,102,34,'#d1ad86',3)+R(-15,y+13,30,5,ink,2)}).join(''));
 add('bufet',feet(168,-16)+box(-89,-108,178,92,wood)+R(-81,-100,79,75,'#cba37c',3)+R(4,-100,77,75,'#cba37c',3)+C(-13,-62,3,ink)+C(15,-62,3,ink)+R(-95,-119,190,12,white,3));
 add('rak_dinding',R(-79,-10,158,10,wood,3)+P('M-63 -10V-38M63 -10V-38','none',steel,5)+R(-59,-53,15,43,red,2)+R(-40,-47,14,37,blue,2)+R(-22,-57,15,47,gold,2)+R(31,-38,33,28,green,4)+P('M48 -38V-67','none',green,4)+E(35,-60,14,8,green)+E(58,-75,14,8,green),100);
@@ -14420,11 +14426,22 @@ function renderRoomFurniture(sc){
   var replaced=node.getAttribute('data-solid')===sc.replacedFurniture;
   node.style.display=replaced?'none':'';
  });
- var occupied=new Set(sc.assets.map(function(a){return a.mountKey}).filter(Boolean));
  sc.assets.forEach(function(a){
   if(a.id!=='meja_makan'&&a.id!=='meja_kopi')return;
-  var node=assetNode(a),dressing=node&&node.querySelector('[data-table-dressing]');
-  if(dressing)sa(dressing,{display:occupied.has(a.key)?'none':'inline'});
+  var node=assetNode(a);
+  if(!node)return;
+  // Reserve their resting positions even while props are in a character's hands.
+  var boxes=sc.assets.filter(function(item){return item.mountKey===a.key}).map(function(item){
+   return cameraMappedBox(item.bounds,assetRestMatrix(item),1);
+  }),plane=assetRestMatrix(a);
+  node.querySelectorAll('[data-table-dressing]').forEach(function(dressing){
+   var [x,y,right,bottom]=dressing.getAttribute('data-dressing-box').split(',').map(Number);
+   var box=cameraMappedBox({x:x,y:y,width:right-x,height:bottom-y},plane,1);
+   var blocked=boxes.some(function(b){
+    return b.right>box.left&&b.left<box.right&&b.bottom>box.top&&b.top<box.bottom;
+   });
+   sa(dressing,{display:blocked?'none':'inline'});
+  });
  });
 }
 function sortSceneDepth(sc,t){
