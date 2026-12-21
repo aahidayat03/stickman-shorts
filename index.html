@@ -3655,7 +3655,7 @@ duduk:function(t){return LP(ST,SIT,ex(t,.7))},
 bangun:function(t){var u=ex(t,1.4);return u<.5?LP(LY,SG,u*2):LP(SG,ST,u*2-1)},
 menunjuk:function(t){return LP(ST,M({ua:88,fa:2,ht:-3}),ex(t,.35))},
 melambai:function(t){var u=ex(t,.4),r=LP(ST,M({ua:135,fa:20}),u);r.fa+=22*Math.sin(t*9)*u;return r},
-menoleh:function(t){return LP(ST,M({yaw:1,ht:-4}),ex(t,.45))},
+menoleh:function(t){return LP(ST,M({yaw:1,ht:-4}),ex(t-.075,.42))},
 membungkuk:function(t){return LP(ST,BOW,naturalSwing(t/.73))},
 jatuh:function(t){return LP(ST,LY,ex(t,.5))},
 angkat_tangan:function(t){var r=LP(ST,M({ua:168,fa:6,ub:172,fb:4}),ex(t,.45));r.ua+=3*Math.sin(t*5);return r},
@@ -10245,7 +10245,7 @@ menangis:function(t){var r=LP(F0,MF({s1:40,e1:160,s2:40,e2:160,ht:6}),ex(t,.5));
 tertawa:function(t){var u=ex(t,.3),r=LP(F0,MF({s1:28,e1:70,s2:28,e2:70}),u);r.tl=u*4*Math.sin(t*11);r.ht=u*3*Math.sin(t*11+1);return r},
 mengangguk:function(t){var r=MF();r.fy=4+4*Math.sin(t*6.5);r.ht=2;return r},
 menggeleng:function(t){var r=MF();r.yaw=.6*Math.sin(t*7.5)*ex(t,.35);return r},
-menoleh:function(t){return LP(F0,MF({yaw:1,ht:0,s1:4,e1:7,s2:6,e2:9}),ex(t,.45))},
+menoleh:function(t){return LP(F0,MF({yaw:1,ht:0,s1:4,e1:7,s2:6,e2:9}),ex(t-.075,.42))},
 membaca:function(t){return LP(F0,MF({s1:35,e1:195,s2:35,e2:195,ht:12,fy:3}),ex(t,.5))},
 pegang_hp:function(t){return LP(F0,MF({s1:35,e1:195,s2:35,e2:195,ht:10,fy:3}),ex(t,.5))},
 memeluk:function(t){return LP(F0,MF({s1:60,e1:80,s2:60,e2:80}),ex(t,.6))},
@@ -16120,7 +16120,7 @@ function balanceStance(q,P,t,clock,dir,dialogue){
    P['a'+i+'x']-=shift;P['k'+i+'x']-=shift*.48;
    P['a'+i+'y']-=sink;P['k'+i+'y']-=sink*.4;
   }
-  if(P.root>0)P.root-=sink;
+  if(P.root>0)P.root-=sink;else P.root=122-sink;
  }else{
   var feet=[groundLeg(P,false),groundLeg(P,true)];
   var span=Math.max(Math.abs(feet[0][0]-shift*dir),Math.abs(feet[1][0]-shift*dir));
@@ -16399,11 +16399,13 @@ function actorExpression(sc,q,t,state,e){
 
 /* Presets ease from the actual face at each cue, including closely spaced cues. */
 function faceFieldDuration(key){
- if(key==='lk'||key==='op'||key==='pu')return .24;
+ if(key==='lk'||key==='lookY')return .18;
+ if(key==='op'||key==='pu')return .26;
  if(/^(sq|by|ba|bz|browArch|browBias)$/.test(key))return .31;
  if(key==='smileLead')return .34;
  if(/^speech/.test(key))return .18;
- if(/^(w|c|o|mg|cheek)$/.test(key))return .47;
+ if(key==='cheek'||key==='bl')return .42;
+ if(/^(w|c|o|mg)$/.test(key))return .47;
  return .5;
 }
 function expressionAge(sc,q,t){var s=seg(q,t),age=t+(q.expressionOffset||0)-s[1];if(s[0]||q.expressionOffset)return age;var name=q.e[0],old=q.stage.previous,previous=q.stage.previousScene;while(old&&previous){var before=seg(old,previous.d);if(old.e[before[0]]!==name)break;age+=previous.d+(old.expressionOffset||0)-before[1];if(before[0]||old.expressionOffset)break;previous=old.stage.previousScene;old=old.stage.previous}return age}
@@ -16480,6 +16482,32 @@ function faceAccentPulse(age,duration){
  var u=age/duration;
  return u>0&&u<1?Math.sin(Math.PI*u)**2:0;
 }
+// Short, authored-clock accents leave manual eye directions and task focus alone.
+function faceSubtext(sc,q,t,state,e){
+ if(RM||q.m==='tidur'||q.response==='pasif'||manualGaze(q,t).amount>.001)return;
+ var index=seg(q,t)[0],name=q.e[index],cue=q.faceCues&&q.faceCues[index];
+ var free=!q.p&&!q.stage.activity&&!q.stage.partner&&!state.petFocus;
+ if(free&&q.m==='menoleh'){
+  var start=actionClock(q,t),side=q.v?1:-state.dir;
+  e.lk=mixNumber(e.lk,side*.92,faceAccentPulse(start,.29));
+ }
+ var guarded=name==='gugup'&&cue&&cue.secondary==='nakal';
+ if(!guarded&&!/^(malu|gugup|kesal)$/.test(name))return;
+ var age=expressionAge(sc,q,t),strength=cue?FACE_INTENSITY[cue.level]:1;
+ var flash=faceAccentPulse(age-.12,.42)*strength,hold=faceAccentPulse(age-.29,.77)*strength;
+ var away=state.attention.target?(actorPosition(state.attention.target,t)>state.x?-1:1):-state.dir;
+ if(name==='kesal'){e.sq+=.13*hold;e.by+=.72*flash;e.c-=.55*hold}
+ else{
+  e.bz+=(guarded?1.4:.68)*flash;
+  e.bl+=hold*(name==='malu'?.18:.055);
+  if(free){
+   e.lookY+=hold*(name==='malu'?.65:.17);
+   e.lk+=away*(guarded?.72*flash:name==='malu'?.3*hold:.38*(flash-faceAccentPulse(age-.57,.31)));
+  }
+  if(guarded)e.c+=.83*hold;
+ }
+ e.lk=clamp(e.lk,-1,1);e.lookY=clamp(e.lookY,-1,1);
+}
 function expressionOnset(q,t,e){
  if(RM||q.m==='tidur')return e;
  visitExpressionEvents(q,t,.64,.25,function(event,age,weight){
@@ -16539,6 +16567,7 @@ function expressionFor(sc,q,t,state,baseOnly){
  if(baseOnly)return e;
  expressionOnset(q,t,e);
  applyReactionGaze(q,t,e,state.silentBeat,cue?1-cue.eyes:1);
+ faceSubtext(sc,q,t,state,e);
  e.blink=sceneBlink(sc,q,t,state);e.worldGaze=true;return e;
 }
 function applyReactionGaze(q,t,e,silent,share){
