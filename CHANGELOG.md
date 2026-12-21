@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V568–V585 — Akting, teks objek, kamera, dan ekspor
+
+- **V568–V570** — Seimbangkan tubuh di atas kaki saat diam dan berbicara. Pinggul bergerak ke belakang saat membungkuk. Haluskan perpindahan antara membungkuk dan berdiri.
+- **V571–V573** — Mata mendahului kepala ketika menoleh. Atur tempo perubahan mata, alis, dan pipi. Tambahkan ekspresi singkat untuk gugup, malu, kesal, dan kombinasi `gugup+nakal`.
+- **V574–V576** — Sesuaikan reaksi pendengar dengan isi ucapan, arahkan gestur ke frasa yang ditandai `**`, dan beri jeda saat pembicara berganti. Pertahankan waktu gestur manual dan rekaman suara.
+- **V577–V579** — Tambahkan kolom Teks objek di kartu scene dan opsi `@isi:` pada naskah. Tampilkan pesan HP, nominal transfer, tulisan buku, dan catatan kertas. Perbarui episode Tujuh Belas Ribu Doang.
+- **V580–V582** — Sisakan ruang untuk kepala saat menjangkau meja. Kamera sutradara mengikuti perubahan ekspresi pendengar. Shot makro memprioritaskan bagian objek yang bertulisan dan dapat menyembunyikan tokoh pasif yang menutupinya pada potongan langsung.
+- **V583–V585** — Selaraskan keyframe MP4 dengan pergantian shot dan latar. Pertegas kontur pada MP4 bertahap dengan dua baris piksel sementara dan sesuaikan bitrate dengan sisa anggaran memori. Sinkronkan Panduan AI V564 dan Database Aset V1.
+
+Tambahkan satu `@isi:` per baris, sesudah SFX bila ada dan sebelum `@tema:`. Contoh berikut menampilkan pesan saat efek notifikasi berbunyi.
+
+```text
+3 | kafe | siang | A:tenang:membaca_hp | dekati_objek:A.hp:cut | | Ada pesan baru. | sfx:notifikasi@0.4:27 | @isi: A.hp=Gue di depan | @tema: Siapa yang Nunggu?
+```
+
 ## V567 — Tujuh Belas Ribu Doang dan gerakan melepas benda
 
 - Tambahkan episode 75,3 detik di Contoh & edit scene → Cerita siap putar. Dua teman berselisih soal kopi lewat 26 scene dengan judul pembuka, dialog teks, gestur, dan efek suara.
