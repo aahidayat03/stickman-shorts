@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V562</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V565</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -5521,7 +5521,7 @@ add('meja_kopi',feet(129,-37)+E(0,-49,78,15,wood)+
  tableDressing('serbet',[-62,-58,-37,-45],P('M-62 -48L-55 -58H-37L-42 -45Z','#e1d6b9','#907d63',1)+P('M-57 -50L-44 -48','none','#bda982',1))+
  tableDressing('cangkir',[-13,-73,23,-45],E(0,-50,13,4,'#c2c4ad','#716d5f',1)+
   R(-7,-73,14,23,white,3)+P('M7 -69Q25 -71 20 -57H7','none',white,4)+P('M-12 -50Q0 -44 12 -50','none','#eff0d9',1)+
-  '<g data-dressing-detail="cangkir" stroke="none">'+E(0,-69,4.5,1.3,'#9c7954','none')+
+  '<g data-dressing-detail="cangkir" stroke="none">'+E(0,-69,4.5,1.3,'#9c7954')+
   P('M-3 -65V-55','none','#d3d8d1',1)+'</g>'));
 add('lemari_laci',feet(110,-13)+box(-60,-147,120,134,wood)+[-137,-97,-57].map(function(y){return R(-51,y,102,34,'#d1ad86',3)+R(-15,y+13,30,5,ink,2)}).join(''));
 add('bufet',feet(168,-16)+box(-89,-108,178,92,wood)+R(-81,-100,79,75,'#cba37c',3)+R(4,-100,77,75,'#cba37c',3)+C(-13,-62,3,ink)+C(15,-62,3,ink)+R(-95,-119,190,12,white,3));
@@ -11907,6 +11907,7 @@ function publicAssetProfile(id){var p=assetProfile(id);if(!p&&!isRoadVehicle(id)
  if(id==='lemari_besi')out.interior={contents:['map','tumpukan_dokumen'],detail:'isi'};
  if(id==='meja_kopi'||id==='meja_makan')out.dressing={contents:id==='meja_kopi'?['serbet','cangkir']:['piring_kiri','piring_kanan','gelas'],clearsOverlaps:true};
  if(id==='kopi_besar')out.tableSaucer={tables:['meja_kopi','meja_makan'],staysOnTable:true};
+ if(TABLE_ITEM_POSTURE[id])out.tableFraming={includesSupport:true,includesContactHand:true};
  return out}
 function heldShape(id){if(id&&id.indexOf('@object:')===0){var name=id.slice(8),b=fullObjectBounds(name),k=Math.min(1,18/b.width,26/b.height);return '<g transform="scale('+k+')">'+OD[name].s+'</g>'}return PROP[id]||''}
 function storageFrame(sc,a,q,t){
@@ -18566,7 +18567,17 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:532,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:544,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  closeupContinuity:{version:565,automatic:true,rules:['Pakai daftar objek yang sama saat berpindah dari shot lebar ke close-up, lalu saat objek diambil atau ditaruh. Framing menyesuaikan tangan, objek, dan permukaan tempat objek ditaruh.'],example:[
+   '2 | kantor | siang | '+a+':tenang:diam | luas:cut | meja_belajar:tengah:besar, hp_besar:kiri:kecil:meja',
+   '2 | kantor | siang | '+a+':tenang:diam | makro_objek:hp_besar:cut | meja_belajar:tengah:besar, hp_besar:kiri:kecil:meja',
+   '4 | kantor | malam,lampu_hangat | '+a+':tenang:mengambil:pakai_hp_besar | dekati_objek:hp_besar:halus | meja_belajar:tengah:besar, hp_besar:kiri:kecil:meja',
+   '4 | kantor | malam,lampu_hangat | '+a+':tenang:meletakkan:pakai_hp_besar | dekati_objek:hp_besar:halus | meja_belajar:tengah:besar, hp_besar:kiri:kecil:meja',
+   '2 | kantor | malam,lampu_hangat | '+a+':tenang:diam | luas:cut | meja_belajar:tengah:besar, hp_besar:kiri:kecil:meja'
+  ].join('\n')},
+  supportInCloseups:{version:562,automatic:true,rules:['Close-up properti di meja menyertakan bidang tempat properti bertumpu dan tatakan yang tersedia. Ketika mengambil atau menaruh, kamera mengikuti tangan aktif.']},
+  roomCrop:{version:559,automatic:true,rules:['Kamera mengikuti objek utama dan menyesuaikan batas frame saat potongan tipis furnitur di tepi mengganggu komposisi. Detail cangkir bawaan mengikuti visibilitas cangkir.']},
+  anchoredRoomForeground:{version:556,automatic:true,rules:['Kusen dan ujung rak di kafe, kantor, dan kamar memakai koordinat ruangan yang tetap. Struktur dapat meredup saat menutupi bagian aksi yang terlihat.']},
   dressedTableContinuity:{version:553,automatic:true,rules:['Pertahankan daftar meja dan properti pada baris lebar, dekat, ambil, dan taruh untuk menjaga posisi dekor serta tatakan. Semua penyesuaian visual berjalan otomatis.'],example:[
    '2 | kafe | siang | '+a+':tenang:diam | luas:cut | meja_kopi:tengah:besar, kopi_besar:tengah:kecil:meja',
    '4 | kafe | siang | '+a+':tenang:mengambil:pakai_kopi_besar | dekati_objek:kopi_besar:halus | meja_kopi:tengah:besar, kopi_besar:tengah:kecil:meja',
@@ -18636,7 +18647,7 @@ function scriptGuide(characters){
   windowWeather:{version:388,automatic:true,rules:['Pakai malam,gerimis,lampu_hangat di kafe, kamar, atau kantor. Tetes dan jejak air bergerak di kaca, lampu terpantul di permukaan basah di luar, dan sisa air memudar saat hujan berhenti.','Pakai makro_objek:jendela:cut tanpa menambahkan jendela di kolom objek untuk membingkai jendela bawaan. Gerakan tetes memakai waktu proyek sehingga menyambung saat pindah shot.']},
   roomPerspective:{version:391,automatic:true,rules:['Kafe, kamar, dan kantor memakai garis lantai menuju titik perspektif ruangan. Tambahkan lantai_jauh pada meja atau kursi untuk meletakkannya di bidang lebih jauh, misalnya meja_bulat:kanan:sedang:lantai_jauh.','Benda di meja mengikuti posisinya. Kamera bergerak di atas koordinat ruangan yang sama.']},
   roomParallax:{version:403,automatic:true,rules:['Kafe, kamar, dan kantor memiliki pergeseran berbeda untuk pola dinding dan pemandangan di balik jendela. Kusen, pantulan, dan tetes di kaca tetap satu bidang. Gunakan geser_kiri atau geser_kanan untuk melihatnya.']},
-  roomForeground:{version:406,automatic:true,rules:['Kusen dan ujung rak di kafe, kamar, dan kantor dapat menutup sebagian karakter yang lewat. Pada dialog, aksi tangan, dan detail benda, tepi gambar membuka ruang untuk subjek.']},
+  roomForeground:{version:406,automatic:true,rules:['Kusen dan ujung rak di kafe, kamar, dan kantor dapat menutup sebagian karakter yang lewat. Pada dialog, aksi tangan, dan detail benda, struktur yang menutupi subjek dapat meredup.']},
   depthFocus:{version:409,automatic:true,rules:['Pada dekati_objek, perhatian bergeser dari wajah ke barang saat kamera mendekat. Gunakan reaksi:ID:halus untuk mengembalikan perhatian ke wajah. Kurangi gerakan dan Mode Hemat menyederhanakan efek fokus.','Teks layar berada di lapisan terpisah dan tetap jelas saat fokus berubah.']},
   practicalSceneDetails:{version:412,automatic:true,rules:['Uap muncul dari panci atau kompor saat memasak dan mereda setelah aksi berhenti. Lampu meja dan lampu lantai dapat dinyalakan atau dimatikan dengan menyalakan:pakai_lampu_meja atau mematikan:pakai_lampu_meja sesuai aset yang dipakai.','Cahaya HP mengenai jari yang dekat layar saat memakai HP. Efeknya lebih jelas pada malam hari dan saat tombol disentuh.']},
   interactiveScreens:{version:415,automatic:true,rules:['Isi HP generik merespons membaca_hp, mengetik_hp, dan menggulir_hp. Tampilan mengikuti perangkat yang dibawa dan gerakan jempol.','Aksi mengetik_komputer menambah baris dan menggeser kursor pada laptop_besar atau komputer_desktop yang dipakai.']},
@@ -18809,7 +18820,7 @@ function scriptGuide(characters){
 function guideDocument(guide){return {kind:'stickman-shorts-script-guide',version:1,createdAt:new Date().toISOString(),scriptGuide:guide||scriptGuide(clone(CH))}}
 async function database(){var characters=clone(CH),style=STY,outline=OUT,data={kind:'stickman-shorts-assets',version:1,createdAt:new Date().toISOString(),scriptGuide:scriptGuide(characters),coordinateSystem:{width:360,height:640,angleUnit:'degree'},sharedSvgDefs:sharedDefs,characters:[],characterViews:Object.keys(CHARACTER_VIEWS),characterPresets:clone(CHARACTER_PRESETS),professionPresets:clone(PROFESSION_PRESETS),backgrounds:[],props:[],objects:[],expressions:{defaults:clone(EXD),presets:clone(EX),muscles:clone(FACE_MUSCLES),intensities:clone(FACE_INTENSITY),secondaryWeight:FACE_SECONDARY_WEIGHT},soundEffects:clone(SoundEffects.catalog),objectMotions:clone(OBJECT_MOTIONS),motions:{note:'Sampel pose netral 3 detik pada 15 fps. Mesin gerakan prosedural lengkap tersedia di file HTML.',side:[],front:[]},environment:{times:clone(TM),presets:clone(SZ),particles:clone(PT)},options:{camera:KAM.slice(),directions:ARH.slice(),atmosphere:TAGS.slice(),accessories:ACS.slice(),hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),faceShapes:FACE_SHAPES.slice(),temperaments:clone(TEMPERAMENTS),defaultTemperaments:clone(DEFAULT_TEMPERAMENTS),professionTemperaments:clone(PROFESSION_TEMPERAMENTS)},aliases:{background:clone(BGA),expression:clone(EXA),motion:clone(MVA),object:clone(OBA),prop:clone(PRA)}};
  for(var id of Object.keys(characters)){status.textContent='Menyiapkan karakter '+id+'…';data.characters.push({id:id,name:characterName(id,characters),definition:characters[id],style:style,outline:outline,svgSide:characterSVG(id,false,characters,style,outline),svgFront:characterSVG(id,true,characters,style,outline),svgViews:{}});var entry=data.characters[data.characters.length-1];await yieldUI();for(var angle of data.characterViews){entry.svgViews[angle]=characterSVG(id,true,characters,style,outline,angle);await yieldUI()}}
- for(var id of Object.keys(BG)){var bg=BG[id],furniture=backgroundFurniture(id);data.backgrounds.push({id:id,furniture:clone(furniture),groundY:bg.g,tileWidth:bg.tw,hasSky:!!bg.sk,layout:ROOM_LAYOUTS_V137[id]||null,landmark:clone(WORLD_LANDMARKS_V143[id]||null),midSvg:bg.mid,farSvg:bg.far,nearSvg:bg.near,obstacles:clone(SOLID_LIBRARY[id]||[]),svg:backgroundSVG(bg,id)})}
+ for(var id of Object.keys(BG)){var bg=BG[id],furniture=backgroundFurniture(id);data.backgrounds.push({id:id,furniture:clone(furniture),foreground:roomForegroundBounds(id),groundY:bg.g,tileWidth:bg.tw,hasSky:!!bg.sk,layout:ROOM_LAYOUTS_V137[id]||null,landmark:clone(WORLD_LANDMARKS_V143[id]||null),midSvg:bg.mid,farSvg:bg.far,nearSvg:bg.near,obstacles:clone(SOLID_LIBRARY[id]||[]),svg:backgroundSVG(bg,id)})}
  status.textContent='Menyiapkan properti dan objek SVG…';await yieldUI();Object.keys(PROP).forEach(function(id){data.props.push({id:id,placement:clone(PROP_SIZE_INFO[id]),shapeSvg:PROP[id],svg:shapeSVG(PROP[id])})});Object.keys(OD).forEach(function(id){var o=OD[id];data.objects.push({id:id,interaction:publicAssetProfile(id),animation:AnimalActors.isAnimal(id)?{type:'animal',motions:AnimalActors.motions(id),species:ANIMAL_TYPES[id].species}:clone(OBJECT_MOTIONS[id]||null),placement:{baseScale:objectBaseScale(id),mediumHeight:Math.round(fullObjectBounds(id).height*objectBaseScale(id)*.8*100)/100,calibrated:!!OBJECT_SIZE_PROFILES[id],mediumWidth:Math.round(fullObjectBounds(id).width*objectBaseScale(id)*.8*100)/100,category:OBJECT_SIZE_PROFILES[id][2],surfacePreference:WALL_PLACEMENTS[id]?'indoor-wall':tabletopObject(id)||/^(pickup|computer|pot)$/.test((assetProfile(id)||{}).role)?'tabletop':'floor',wallKind:WALL_PLACEMENTS[id]||null,overrides:['lantai'].concat(WALL_PLACEMENTS[id]?['dinding']:[]).concat(tabletopObject(id)||/^(pickup|computer|pot)$/.test((assetProfile(id)||{}).role)?['meja']:[])},verticalOffset:o.fy,sway:o.sw||0,shapeSvg:o.s,svg:shapeSVG(o.s)})});
  for(var id of Object.keys(MV)){data.motions.side.push(motionSampleAsset(id,false,characters));if(data.motions.side.length%6===0){status.textContent='Menyiapkan data pose gerakan…';await yieldUI()}}
  for(var id of Object.keys(MVF)){data.motions.front.push(motionSampleAsset(id,true,characters));if(data.motions.front.length%6===0)await yieldUI()}

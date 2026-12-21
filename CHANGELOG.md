@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V563–V565 — Kontinuitas saat kamera mendekat dan menjauh
+
+- Sinkronkan Panduan AI V544 dan Database Aset V1 dengan geometri struktur depan dan cakupan titik kontak meja.
+- Tambahkan contoh naskah kantor yang menyorot HP di meja, mengikuti gerak ambil dan taruh, lalu kembali ke shot lebar.
+
 ## V560–V562 — Benda, tangan, dan bidang kontak
 
 - Bingkai tatakan dari geometri yang dipakai untuk menggambarnya. Saat properti diangkat atau ditaruh, kamera menyisakan ruang untuk tangan dan bagian meja tempat properti berpijak.
