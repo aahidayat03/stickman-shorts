@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V550</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V553</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11897,6 +11897,8 @@ Object.assign(FURNITURE_PROFILES.gerbang,{handle:[0,-70]});Object.assign(FURNITU
 function publicAssetProfile(id){var p=assetProfile(id);if(!p&&!isRoadVehicle(id))return null;var out=p?JSON.parse(JSON.stringify(p)):{role:'vehicle'};if(isRoadVehicle(id))out.vehicle=JSON.parse(JSON.stringify(VEHICLE_SPECS[id]));if(p&&p.role==='pickup'||PHYSICS_OBJECTS.indexOf(id)>=0)out.physics={floorActions:OBJECT_PHYSICS_TOKENS.filter(function(token){return token!=='pecah'||FRAGILE_OBJECTS.indexOf(id)>=0})};if(out.props&&out.props.some(function(s){return s.indexOf('@object:')===0})){out.carryObject=id;out.props=[]}
  if(id==='meja_belajar')out.interior={contents:['map','kertas','pensil','penghapus'],detail:'laci'};
  if(id==='lemari_besi')out.interior={contents:['map','tumpukan_dokumen'],detail:'isi'};
+ if(id==='meja_kopi'||id==='meja_makan')out.dressing={contents:id==='meja_kopi'?['serbet','cangkir']:['piring_kiri','piring_kanan','gelas'],clearsOverlaps:true};
+ if(id==='kopi_besar')out.tableSaucer={tables:['meja_kopi','meja_makan'],staysOnTable:true};
  return out}
 function heldShape(id){if(id&&id.indexOf('@object:')===0){var name=id.slice(8),b=fullObjectBounds(name),k=Math.min(1,18/b.width,26/b.height);return '<g transform="scale('+k+')">'+OD[name].s+'</g>'}return PROP[id]||''}
 function storageFrame(sc,a,q,t){
@@ -18476,7 +18478,15 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:520,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:532,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  dressedTableContinuity:{version:553,automatic:true,rules:['Pertahankan daftar meja dan properti pada baris lebar, dekat, ambil, dan taruh untuk menjaga posisi dekor serta tatakan. Semua penyesuaian visual berjalan otomatis.'],example:[
+   '2 | kafe | siang | '+a+':tenang:diam | luas:cut | meja_kopi:tengah:besar, kopi_besar:tengah:kecil:meja',
+   '4 | kafe | siang | '+a+':tenang:mengambil:pakai_kopi_besar | dekati_objek:kopi_besar:halus | meja_kopi:tengah:besar, kopi_besar:tengah:kecil:meja',
+   '4 | kafe | siang | '+a+':tenang:meletakkan:pakai_kopi_besar | dekati_objek:kopi_besar:halus | meja_kopi:tengah:besar, kopi_besar:tengah:kecil:meja'
+  ].join('\n')},
+  fixtureSupportShadows:{version:550,automatic:true,rules:['Cahaya jendela dan lampu mengubah arah serta intensitas bayangan perlengkapan di konter kafe dan baki arsip kantor.']},
+  trayAndSaucerDepth:{version:547,automatic:true,rules:['Tatakan kopi_besar muncul otomatis di meja_kopi atau meja_makan. Tatakan tetap di meja selama kopi dipegang. Bibir baki bawaan tergambar di depan dasar isinya.']},
+  tabletopDressing:{version:544,automatic:true,rules:['Dekor di meja_kopi dan meja_makan disembunyikan per benda berdasarkan posisi istirahat properti naskah. Area yang kosong tetap menampilkan dekor bawaan.']},
   storageCloseups:{version:541,automatic:true,rules:['Untuk detail laci, gunakan makro_objek:meja_belajar:laci:cut. Untuk rak lemari, gunakan makro_objek:lemari_besi:isi:cut. Buat rangkaian membuka, menahan, lalu menutup dengan benda yang sama di setiap baris.']},
   storageLighting:{version:538,automatic:true,rules:['Bayangan di balik panel memudar selama bukaan bertambah. Arah lampu dan jendela memengaruhi sisi bayangan, serta semburat cahaya pada tepi laci.']},
   storageContents:{version:535,automatic:true,rules:['Laci meja belajar berisi dokumen dan alat tulis. Isi bergerak bersama laci dan terlihat di bidang bukaan. Lemari besi berisi map dan tumpukan dokumen. Konter kafe juga memiliki serbet dan toples.']},

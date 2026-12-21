@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V551–V553 — Kontinuitas dekor saat kamera berganti
+
+- Dokumentasikan dekor otomatis, tatakan yang tetap di meja, dan bayangan perlengkapan di Panduan AI V532 dan Database Aset V1.
+- Tambahkan contoh naskah yang mempertahankan meja dan properti di beberapa sudut kamera saat cangkir diambil dan ditaruh kembali.
+
 ## V548–V550 — Bayangan kontak perlengkapan bawaan
 
 - Tambahkan bayangan di bawah tatakan, baki, serbet, dan toples di kafe serta baki arsip di kantor.
