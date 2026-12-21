@@ -3656,7 +3656,7 @@ bangun:function(t){var u=ex(t,1.4);return u<.5?LP(LY,SG,u*2):LP(SG,ST,u*2-1)},
 menunjuk:function(t){return LP(ST,M({ua:88,fa:2,ht:-3}),ex(t,.35))},
 melambai:function(t){var u=ex(t,.4),r=LP(ST,M({ua:135,fa:20}),u);r.fa+=22*Math.sin(t*9)*u;return r},
 menoleh:function(t){return LP(ST,M({yaw:1,ht:-4}),ex(t,.45))},
-membungkuk:function(t){return LP(ST,BOW,ex(t,.7))},
+membungkuk:function(t){return LP(ST,BOW,naturalSwing(t/.73))},
 jatuh:function(t){return LP(ST,LY,ex(t,.5))},
 angkat_tangan:function(t){var r=LP(ST,M({ua:168,fa:6,ub:172,fb:4}),ex(t,.45));r.ua+=3*Math.sin(t*5);return r},
 tutup_wajah:function(t){return LP(ST,M({ua:70,fa:145,ub:62,fb:150,ph:6,ht:6}),ex(t,.5))},
@@ -10466,7 +10466,7 @@ function frontSeat(t,mode){var seated=MF({k1x:-25,k1y:27,a1x:-22,a1y:81,k2x:25,k
 function frontLying(){return MF({s1:0,e1:0,s2:0,e2:0,lie:1,ht:4,k1x:-10,k1y:58,a1x:-12,a1y:116,k2x:10,k2y:58,a2x:12,a2y:116})}
 MVF.jalan=function(t){return frontGait(t,false)};MVF.lari=function(t){return frontGait(t,true)};
 MVF.duduk=function(t){return frontSeat(t)};MVF.duduk_membaca=function(t){return frontSeat(t,'membaca')};MVF.duduk_pegang_hp=function(t){return frontSeat(t,'pegang_hp')};
-MVF.membungkuk=function(t){return LP(MF(),MF({bend:1,ht:14,s1:8,e1:15,s2:8,e2:15,k1x:-24,k1y:58,a1x:-17,a1y:111,k2x:24,k2y:58,a2x:17,a2y:111,root:111}),ex(t,.7))};
+MVF.membungkuk=function(t){return LP(MF(),MF({bend:1,ht:14,s1:8,e1:15,s2:8,e2:15,k1x:-24,k1y:58,a1x:-17,a1y:111,k2x:24,k2y:58,a2x:17,a2y:111,root:111}),naturalSwing(t/.73))};
 MVF.jatuh=function(t){return LP(MF(),frontLying(),ex(t,.65))};MVF.tidur=function(t){return LP(MF(),frontLying(),ex(t,1.1))};
 MVF.bangun=function(t){var u=ex(t,1.5);return u<.55?LP(frontLying(),frontSeat(2),u/.55):LP(frontSeat(2),MF(),(u-.55)/.45)};
 ['membuka_lemari','menutup_lemari','membuka_laci','menutup_laci','menyalakan','mematikan'].forEach(function(id){MVF[id]=function(t){var u=ex(t,.45),reach=Math.sin(Math.PI*clamp(t/1.8,0,1));return LP(MF(),MF({s1:25+reach*50,e1:35,s2:8,e2:15,ht:3}),u)}});
@@ -16095,6 +16095,42 @@ function applySilentBeat(q,P,beat,dir,weight){
  P.shrug+=beat.shoulder*weight;
  P[q.v?'tl':'ph']+=beat.lean*sign*weight;
 }
+// Counterbalance a lean at the hips, keeping both ankle targets in world space.
+function balanceStance(q,P,t,clock,dir,dialogue){
+ var st=q.stage,bow=q.m==='membungkuk';
+ if(RM||(!bow&&!/^(berdiri|diam)$/.test(q.m))||q.p||st.activity||st.turn||st.move||st.ride||
+    st.support||st.partner||st.handover||st.seatRise||st.viewTurn||st.selfTransfer||q.petAnimal||st.preparationOnly)return;
+ var seed=q.id.charCodeAt(0)*.71,age=actionClock(q,t);
+ var sway=Math.sin(clock*1.24+seed)*1.65,accent=dialogue&&dialogue.role==='speaker'?dialogue.weight:0;
+ var amount=bow?naturalSwing(age/.73):0;
+ var shift=bow?-dir*9*amount:sway+dir*accent*2.4;
+ var sink=bow?5*amount:Math.abs(shift)*.15;
+ P.hip+=shift;
+ if(bow){
+  P.ht-=3*motionEasePulse(age/.54);
+  if(!q.v){P.ua-=6*amount;P.ub-=5*amount}
+ }else{
+  P.shrug+=accent*.55;
+  if(q.v)P.tl-=shift*.36;
+  else P.ph-=dir*shift*.34;
+ }
+ if(q.v){
+  // Front legs use the rig's authored shin length and knee projection.
+  for(var i=1;i<=2;i++){
+   P['a'+i+'x']-=shift;P['k'+i+'x']-=shift*.48;
+   P['a'+i+'y']-=sink;P['k'+i+'y']-=sink*.4;
+  }
+  if(P.root>0)P.root-=sink;
+ }else{
+  var feet=[groundLeg(P,false),groundLeg(P,true)];
+  var span=Math.max(Math.abs(feet[0][0]-shift*dir),Math.abs(feet[1][0]-shift*dir));
+  var height=Math.min(Math.sqrt(Math.max(0,119.99*119.99-span*span)),Math.max(feet[0][1],feet[1][1])-sink);
+  feet.forEach(function(foot,i){
+   var angles=solveLimb(foot[0]-shift*dir,height,60,60,true);
+   P[i?'tb':'th']=angles[0];P[i?'sb':'sh']=angles[1];
+  });
+ }
+}
 function actorCore(sc,q,t,globalTime){
  var view=authoredCharacterAngle(q,t);
  var departureDelta=null,st=q.stage,P=actorPose(q,t),scale=depthScale(q,actorGroundDepth(q,t)),prev=st.previous,carryJoin=st.carryPoseJoin,basis=carryJoin?carryJoin.from:prev,basisScene=carryJoin?carryJoin.scene:st.previousScene,join=carryJoin?ex(st.sceneStart+t-carryJoin.start,carryJoin.duration):1,dir=st.dir,x=actorPosition(q,t),support=st.support,seed=q.id.charCodeAt(0)*.71,characterStyle=characterTemperament(q.id),memory=emotionalResidue(sc,q,t),breathTempo=/^(diam|berdiri|duduk)$/.test(q.m)&&!st.activity&&!st.partner&&!st.handover?characterStyle.breath:1;
@@ -16106,6 +16142,7 @@ function actorCore(sc,q,t,globalTime){
  var directed=directedGesturePose(sc,q,t,x,scale,dir);
  if(directed)applyDirectedGesture(q,P,directed);
  applyLivingIdle(q,P,t,globalTime,characterStyle,dialogue,facing);
+ balanceStance(q,P,t,globalTime,dir,dialogue);
  var silent=quiet?silentBeat(sc,q,t,dir):null;
  if(basis&&!carryJoin){
   var duration=poseJoinDuration(q,basis);
@@ -16116,6 +16153,11 @@ function actorCore(sc,q,t,globalTime){
    duration=Math.min(duration,entry);contactDuration=Math.min(contactDuration,entry);
   }
   join=duration?smoothUnit(t/duration):ex(t,contactDuration);
+  if(!st.continueIn&&!st.turn&&!st.move&&!basis.stage.move&&!q.p&&!basis.p&&!st.viewTurn&&
+     /^(diam|berdiri|membungkuk)$/.test(q.m)&&/^(diam|berdiri|membungkuk)$/.test(basis.m)){
+   var bowJoin=q.m==='membungkuk'||basis.m==='membungkuk';
+   join=naturalSwing(t/Math.max(.001,Math.min(st.duration*.78,bowJoin?.54:.38)));
+  }
  }
  var crouch=st.crouchContact;
  if(crouch&&crouch.mode==='down'&&crouch.age>0&&prev&&prev.p===q.p)join=1;
