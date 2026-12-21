@@ -1195,7 +1195,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V559</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V562</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -14138,22 +14138,28 @@ function clipTablePaint(group,table,id){
  }else mk('path',{d:tableTopOutline(table),transform:'translate('+table.x+' '+table.y+') scale('+(table.sx*(table.flipX||1))+' '+table.sy+')'},clip);
  return mk('g',{'clip-path':'url(#'+id+')'},group);
 }
+function coffeeSaucer(a){
+ var rest=a.tableRest;
+ if(a.id!=='kopi_besar'||!rest||!['meja_kopi','meja_makan'].includes(rest.table.id))return null;
+ var table=rest.table,base=restAssetPoint(a,[0,a.bounds.y+a.bounds.height]);
+ var top=TABLE_CAST_TOPS[table.id],surface=placementSurfaceSpan(table).y,width=top[0]*Math.abs(table.sx);
+ var x=base.x,y=base.y,offset=Math.abs(x-table.x);
+ var rx=Math.min(clamp(68*Math.abs(a.sx),6,24),.87*(width-offset));
+ if(rx<1)return null;
+ var ry=clamp(rx*.25,1.65,5.4);
+ // Fit the saucer to the receiving surface in world coordinates for SVG, canvas and framing.
+ if(!top[2]){
+  var reach=(offset+rx)/width,half=top[1]*Math.abs(table.sy)*Math.sqrt(1-reach*reach);
+  ry=Math.min(ry,half*.55);
+  y=clamp(y,surface-half+ry,surface+half-ry);
+ }else if(!table.restDeck)y=surface+ry;
+ return {x:x,y:y,rx:rx,ry:ry};
+}
 function renderCoffeeSaucers(sc,t,entries){
  sc.assets.forEach(function(a,i){
-  var rest=a.tableRest;
-  if(a.id!=='kopi_besar'||!rest||!['meja_kopi','meja_makan'].includes(rest.table.id))return;
-  var table=rest.table,depth=assetDrawDepth(sc,a,t),base=restAssetPoint(a,[0,a.bounds.y+a.bounds.height]);
-  var top=TABLE_CAST_TOPS[table.id],surface=placementSurfaceSpan(table).y,width=top[0]*Math.abs(table.sx);
-  var x=base.x,y=base.y,offset=Math.abs(x-table.x);
-  var rx=Math.min(clamp(68*Math.abs(a.sx),6,24),.87*(width-offset));
-  if(rx<1)return;
-  var ry=clamp(rx*.25,1.65,5.4);
-  // Fit the saucer to the receiving surface in world coordinates for both SVG and canvas.
-  if(!top[2]){
-   var reach=(offset+rx)/width,half=top[1]*Math.abs(table.sy)*Math.sqrt(1-reach*reach);
-   ry=Math.min(ry,half*.55);
-   y=clamp(y,surface-half+ry,surface+half-ry);
-  }else if(!table.restDeck)y=surface+ry;
+  var saucer=coffeeSaucer(a);
+  if(!saucer)return;
+  var {x,y,rx,ry}=saucer,depth=assetDrawDepth(sc,a,t);
   var key='coffee-saucer-'+i;
   var rear=contactLayer(entries,key,depth-.001,{'data-coffee-saucer':a.key,'pointer-events':'none'});
   mk('ellipse',{cx:x,cy:y,rx:rx,ry:ry,fill:'#c0c5b6',stroke:'#757e73','stroke-width':.65},rear);
@@ -17492,12 +17498,31 @@ function keepActionInFrame(camera,box,sc){
  return {z:z,x:clamp(camera.x,box.right-152/z,box.left+152/z),
   y:clamp(camera.y,box.bottom-(band.bottom-320)/z,box.top-(band.top-320)/z)};
 }
+function cameraTargetAsset(sc,target){
+ if(!target||target.type!=='asset'&&target.type!=='object')return null;
+ return sc.assets.find(function(a){
+  return target.type==='asset'?a.key===target.key:a.source==='object'&&a.objectIndex===target.index;
+ });
+}
+function cameraContactSurface(item,table){
+ var b=item.bounds,saucer=coffeeSaucer(item);
+ var base=saucer||restAssetPoint(item,[b.x+b.width*.5,b.y+b.height]);
+ var span=placementSurfaceSpan(table),width=clamp(b.width*Math.abs(item.sx)*.68+12,16,48);
+ var y=base.y,front=clamp(Math.abs(table.sy)*8,5,15);
+ return {left:Math.min(base.x-3,Math.max(span.left,base.x-width)),
+  right:Math.max(base.x+3,Math.min(span.right,base.x+width)),
+  top:y-Math.max(5,saucer?saucer.ry+2:0),bottom:y+front};
+}
+function cameraObjectFraming(sc,target,t){
+ var box=cameraObjectBounds(sc,target,t),item=cameraTargetAsset(sc,target);
+ return box&&item&&item.tableRest?cameraUnion(box,cameraContactSurface(item,item.tableRest.table)):box;
+}
 function cameraTableActor(sc){
  var spec=sc.cameraSpec,target=sc.cameraTarget;
  if(sc.cam==='sutradara')return sc.assetActions.find(function(q){return tableItemAction(q)&&(!spec.actor||q.id===spec.actor)});
  if(!target||!/^(dekati_objek|fokus_objek|makro_objek|cerita_objek)$/.test(sc.cam))return null;
  if(target.type==='held')return sc.assetActions.find(function(q){return tableItemAction(q)&&q.id===target.owner});
- var focused=sc.assets.find(function(a){return target.type==='asset'?a.key===target.key:target.type==='object'&&a.source==='object'&&a.objectIndex===target.index});
+ var focused=cameraTargetAsset(sc,target);
  if(!focused)return null;
  return sc.assetActions.find(function(q){
   if(!tableItemAction(q))return false;
@@ -17516,19 +17541,19 @@ function cameraTableContact(sc,t,camera){
  var weight=cameraRamp((t-st.ready)/span-(taking?.03:.12),.21)*
   (1-cameraRamp(u-(taking?.83:c.release+.04),taking?.24:.20));
  if(weight<=0)return camera;
- var item=st.assetTarget,table=st.tableSupport,surface=placementSurfaceSpan(table),grip=actionAssetGrip(q,item);
+ var item=st.assetTarget,table=st.tableSupport;
  var proof=cameraObjectBounds(sc,sc.cameraTarget,t);
- var box=cameraUnion(proof,cameraRect([[Math.max(surface.left,grip.x-28),surface.y-12],
-  [Math.min(surface.right,grip.x+28),surface.y+17]],4));
+ var surface=cameraContactSurface(item,table),box=cameraUnion(proof,surface);
  [Math.max(0,t-.09),t,Math.min(sc.d,t+.14)].forEach(function(time){
   var state=actorState(sc,q,time,sc.s+time),wrist=cameraWrist(q,state);
   box=cameraUnion(box,cameraRect([wrist],13*state.scale));
-  if(heldAssetOpacity(q,time)>.5)box=cameraUnion(box,cameraHeldBounds(q,state));
+  var opacity=heldAssetOpacity(q,time),held=opacity>0&&cameraHeldBounds(q,state);
+  if(held)box=cameraUnion(box,blendFocusBox(surface,held,smoothUnit(opacity)));
  });
  box=cameraUnion(box,cameraAssetBounds(sc,item,at));
- var limit=sc.cam==='sutradara'?2.35:2.85,framed=cameraFitTarget(box,limit,sc);
+ var limit=sc.cam==='sutradara'?2.35:2.85,framed=cameraRoomCrop(sc,cameraFitTarget(box,limit,sc),box);
  var result=blendDialogueCamera(camera,framed,weight);
- return Object.assign({},camera,result,{tableContact:weight,
+ return Object.assign({},camera,result,{tableContact:weight,tableCover:box,
   shot:sc.cam==='sutradara'&&weight>.5?'Kontak meja':camera.shot,
   focus:sc.cam==='sutradara'&&weight>.5?q.id:camera.focus});
 }
@@ -17774,7 +17799,7 @@ function directorShot(sc,t,wide){
  }
  if(!acting){
   var moving=sc.assets.find(function(a){return a.physicsPlan}),target=moving?{type:'asset',id:moving.id,key:moving.key}:cameraTargetRecords(sc,{})[0];
-  var box=target&&cameraObjectBounds(sc,target,local);
+  var box=target&&cameraObjectFraming(sc,target,local);
   if(box){camera=cameraRoomCrop(sc,cameraFitTarget(box,4.6,sc),box);kind='Detail benda';subject=null}
  }
  if(!camera){
@@ -17817,7 +17842,7 @@ function directedCamera(sc,t){
  var spec=sc.cameraSpec,wide=cameraEstablish(sc);if(sc.cam==='sutradara'){
   var shot=directorShot(sc,t,wide);return Object.assign(shot.camera,{shot:shot.kind,focus:shot.focus,rack:shot.amount,cover:shot.cover,reactionFocus:shot.reactionFocus,reactionMix:shot.reactionMix,pairShot:shot.pairShot});
  }if(sc.cam==='establishing_tinggi')return cameraHighEstablish(sc,t);if(sc.cam==='sejajar_mata')return cameraEyeLevel(sc,t,spec);if(sc.cam==='luas')return wide;if(sc.cam==='reaksi')return cameraReaction(sc,t,spec.actor);
- var box=cameraObjectBounds(sc,sc.cameraTarget,t);if(!box)return wide;var focus=cameraRoomCrop(sc,cameraFitTarget(box,10,sc),box);
+ var box=cameraObjectFraming(sc,sc.cameraTarget,t);if(!box)return wide;var focus=cameraRoomCrop(sc,cameraFitTarget(box,10,sc),box);
  if(sc.cam==='dekati_objek'){
   var duration=sc.sourceDuration||sc.d,clock=t+(sc.segmentOffset||0),progress=RM||spec.cut?1:cameraRamp(clock,Math.min(2.2,duration*.62)),previous=cameraRoot(sc).previousScene,start=previous&&previous.bg===sc.bg?cameraFor(previous,previous.d):wide;
   if(sc.cameraTarget.type==='handover'){
@@ -17825,7 +17850,10 @@ function directedCamera(sc,t){
   }
   return blendDialogueCamera(start,focus,progress);
  }
- if(sc.cam==='makro_objek'){var detail=cameraMacroDetail(sc,sc.cameraTarget,t,spec.detail);return detail?cameraRoomCrop(sc,cameraFitTarget(detail,14,sc),detail):wide}if(sc.cam==='fokus_objek')return focus;
+ if(sc.cam==='makro_objek'){
+  var detail=spec.detail==='utuh'?box:cameraMacroDetail(sc,sc.cameraTarget,t,spec.detail);
+  return detail?cameraRoomCrop(sc,cameraFitTarget(detail,14,sc),detail):wide;
+ }if(sc.cam==='fokus_objek')return focus;
  var clock=cameraShotClock(sc,t);
  if(sc.cam==='cerita_objek'&&sc.cameraTarget.type==='handover'){
   var h=sc.handovers[sc.cameraTarget.index];
@@ -18049,6 +18077,7 @@ function roomParallax(camera,bg){
 function renderRoomForeground(sc,t,camera){
  if(!BG_FRONT.length)return;
  var focus=sc.cameraTarget&&cameraObjectBounds(sc,sc.cameraTarget,t),protect=focus?[focus]:[];
+ if(camera.tableCover)protect.push(camera.tableCover);
  sc.cs.forEach(function(q){
   if(!q.stage.activity&&!q.p&&!q.stage.handover&&!visibleGesture(q)&&!isDialogueSpeaker(q)&&camera.z<1.6)return;
   var rig=RC[q.id+(q.v?'F':'')],state=rig&&rig.renderState;
@@ -18061,12 +18090,19 @@ function renderRoomForeground(sc,t,camera){
    var held=cameraHeldBounds(q,state);if(held)protect.push(held);
   }
  });
+ var z=camera.z,view={left:camera.x-180/z,right:camera.x+180/z,top:camera.y-320/z,bottom:camera.y+320/z};
+ var margin=Math.min(13,18/z);
  BG_FRONT.forEach(function(n){
   var b=n.frontBox||(n.frontBox=n.getAttribute('data-front-box').split(',').map(Number));
   var weight=0;
   protect.forEach(function(box){
-   var x=Math.max(box.left-b[1],b[0]-box.right),y=Math.max(box.top-b[3],b[2]-box.bottom);
-   var blend=smoothUnit(1-Math.max(0,x)/23)*smoothUnit(1-Math.max(0,y)/15);
+   var left=Math.max(box.left,view.left),right=Math.min(box.right,view.right),
+    top=Math.max(box.top,view.top),bottom=Math.min(box.bottom,view.bottom);
+   if(left>=right||top>=bottom)return;
+   var x=Math.max(left-b[1],b[0]-right),y=Math.max(top-b[3],b[2]-bottom);
+   var shown=smoothUnit(Math.min(right-left,bottom-top)*z/14);
+   var blend=smoothUnit(1-Math.max(0,x)/margin)*smoothUnit(1-Math.max(0,y)/margin)*shown;
+   if(box===camera.tableCover)blend*=camera.tableContact;
    weight=Math.max(weight,blend);
   });
   sa(n,{opacity:(1-.91*weight).toFixed(4),'data-front-protection':weight.toFixed(4)});

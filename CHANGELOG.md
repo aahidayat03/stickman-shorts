@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V560–V562 — Benda, tangan, dan bidang kontak
+
+- Bingkai tatakan dari geometri yang dipakai untuk menggambarnya. Saat properti diangkat atau ditaruh, kamera menyisakan ruang untuk tangan dan bagian meja tempat properti berpijak.
+- Redupkan sedikit struktur depan di area yang memang menutupi aksi dalam bingkai. Posisi struktur tetap mengikuti ruangan.
+
 ## V557–V559 — Potongan furnitur di tepi close-up
 
 - Sesuaikan crop saat hanya potongan tipis kusen, rak, konter, atau kaki kursi yang tersisa di tepi frame.
