@@ -1199,7 +1199,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V566</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V567</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -1208,7 +1208,7 @@ self.onmessage=async function(event){
 <textarea id="tx" spellcheck="false" aria-label="Naskah animasi" placeholder="Tempel naskah dari AI di sini…"></textarea><div id="err" role="status"></div>
 <div class="row"><button id="ld" class="p" style="flex:2">Muat naskah</button><button id="pst" style="flex:1">Tempel</button><button id="und" style="display:none">Urungkan</button></div>
 <details id="scriptTools"><summary>Contoh &amp; edit scene</summary>
-<div class="row"><select id="exampleChoice" aria-label="Pilih contoh naskah"><option value="story">Cerita pendek</option><option value="theme">Tema pembuka · Tujuh Belas Ribu Doang</option><optgroup label="Cerita siap putar"><option value="pesan_ibu">Pesan dari Ibu</option><option value="bangku_bertiga">Bangku buat bertiga</option><option value="kotak_p3k_teman">Kotak P3K buat teman</option></optgroup><option value="dialogue">Dialog · lebar &amp; close-up</option><option value="acting">Akting dialog · reaksi pendengar</option><option value="cinematic">Sinematik · kedalaman &amp; kamera otomatis</option><option value="monologue">Monolog &amp; dalam hati</option><option value="motion">Gerakan karakter</option><option value="motionPolish">Gerak berbobot · jalan, putar, duduk</option><option value="contactPolish">Kontak · serahkan gelas, duduk, bangun</option><option value="sequence">Rangkaian aksi</option><option value="objects">Benda bergerak</option><option value="interaction">Interaksi karakter</option><option value="advanced">Tampak depan &amp; benda</option></select><button id="eg">Isi contoh</button></div>
+<div class="row"><select id="exampleChoice" aria-label="Pilih contoh naskah"><option value="story">Cerita pendek</option><option value="theme">Tema pembuka · Tujuh Belas Ribu Doang</option><optgroup label="Cerita siap putar"><option value="kopi_tujuh_belas">Tujuh Belas Ribu Doang · 75 detik</option><option value="pesan_ibu">Pesan dari Ibu</option><option value="bangku_bertiga">Bangku buat bertiga</option><option value="kotak_p3k_teman">Kotak P3K buat teman</option></optgroup><option value="dialogue">Dialog · lebar &amp; close-up</option><option value="acting">Akting dialog · reaksi pendengar</option><option value="cinematic">Sinematik · kedalaman &amp; kamera otomatis</option><option value="monologue">Monolog &amp; dalam hati</option><option value="motion">Gerakan karakter</option><option value="motionPolish">Gerak berbobot · jalan, putar, duduk</option><option value="contactPolish">Kontak · serahkan gelas, duduk, bangun</option><option value="sequence">Rangkaian aksi</option><option value="objects">Benda bergerak</option><option value="interaction">Interaksi karakter</option><option value="advanced">Tampak depan &amp; benda</option></select><button id="eg">Isi contoh</button></div>
 <details id="sceneEditor"><summary>Edit scene per kartu</summary><p class="mut">Isi Tema pembuka di kartu scene untuk menampilkan tulisan di awal scene.</p><div id="cds"></div></details>
 <button id="clr">Hapus naskah</button></details>
 </section>
@@ -9950,20 +9950,27 @@ function renderTabletopGrip(q,R,t){
 }
 function tableItemBeat(q,t){
  var st=q.stage,c=TABLE_CONTACT,taking=q.m==='mengambil',u=activityTime(q,t),
+  retreat=taking?0:placementProgress(q,t),
+  guideWrist=retreat>0&&!q.v&&!st.widePickup&&st.tableReach&&!st.tableReach.forward,
+  blendStart=guideWrist?.76:.20,
   reached=smoothRelease((u-c.reachStart)/(c.reachEnd-c.reachStart)),
   grip=taking?smoothRelease((u-c.reachEnd)/(c.lock-c.reachEnd)):1-smoothRelease((u-c.touchdown)/(c.release-c.touchdown));
  return {u:u,look:ex(t-Math.max(0,st.ready-.22),.13),
   head:ex(t-Math.max(0,st.ready-.085),.20),
-  reach:reached*(taking?1:1-placementRecovery(q,t)),
+  // Keep the wrist on its clearance arc before blending back to the resting pose.
+  retreat:retreat,guideWrist:guideWrist,reach:reached*(1-smoothUnit((retreat-blendStart)/(1-blendStart))),
   prepare:Math.sin(Math.PI*smoothRelease(u/c.reachEnd)),
   curl:grip,release:taking?0:1-grip,
   settle:smoothRelease((u-c.grasp)/(1-c.grasp)),
   lower:smoothRelease((u-c.lowerStart)/(c.touchdown-c.lowerStart))};
 }
+function placementProgress(q,t){
+ var st=q.stage,room=st.duration-st.ready,release=(tableItemAction(q)?TABLE_CONTACT.release:.68)*Math.max(.001,Math.min(1.8,room));
+ return clamp((t-st.ready-release)/Math.max(.001,Math.min(1,room-release)),0,1);
+}
 function placementRecovery(q,t){
  if(floorDeposit(q))return naturalSwing((activityTime(q,t)-FLOOR_DEPOSIT.release)/(1-FLOOR_DEPOSIT.release));
- var st=q.stage,room=st.duration-st.ready,release=(tableItemAction(q)?TABLE_CONTACT.release:.68)*Math.max(.001,Math.min(1.8,room));
- return smoothUnit((t-st.ready-release)/Math.max(.001,Math.min(1,room-release)));
+ return smoothUnit(placementProgress(q,t));
 }
 function objectActionPhases(q,t){
  if(!singleObjectAction(q))return null;
@@ -9982,6 +9989,14 @@ function objectActionPhases(q,t){
   settle:smoothRelease((u-(taking?.48:door?.5:.72))/(taking?.52:door?.3:.28)),release:release};
 }
 function prepareObjectReach(q,P,t){var phase=objectActionPhases(q,t);if(!phase||t<q.stage.ready)return P;
+ if(phase.retreat>0){
+  // The base pose can still be holding a phone with both hands.
+  var rest=smoothUnit(phase.retreat/.6),angles=q.v?[6,10,6,10]:[3,10,-4,10];
+  (q.v?['s1','e1','s2','e2']:['ua','fa','ub','fb']).forEach(function(k,i){
+   P[k]=mixNumber(P[k],angles[i],rest);
+  });
+  return P;
+ }
  var settle=tableItemAction(q)&&q.m==='meletakkan'?0:(1-phase.reach)*ex(t-q.stage.ready,Math.min(.12,Math.max(.001,q.stage.duration-q.stage.ready)*.1));
  if(q.v){P.tl+=q.stage.dir*3*phase.prepare;var sk=workingBack(q)?'s2':'s1',ek=workingBack(q)?'e2':'e1';P[sk]=mixNumber(P[sk],12,settle);P[ek]=mixNumber(P[ek],8,settle)}else{P.ph-=2.5*phase.prepare;var sk=workingBack(q)?'ub':'ua',ek=workingBack(q)?'fb':'fa';P[sk]=mixNumber(P[sk],6,settle);P[ek]=mixNumber(P[ek],10,settle)}return P
 }
@@ -10280,7 +10295,18 @@ function handTargets(sc,q,state,t){
    var clearance=clamp(target.bounds.height*target.sy*.34,7,24);
    if(q.m==='mengambil'){
     top.y-=clearance*naturalSwing((u-TABLE_CONTACT.grasp)/.25)*(1-naturalSwing((u-.76)/.24));
-   }else top={x:point.x,y:point.y-clearance*(1-phases.lower)};
+   }else{
+    var away=smoothUnit(phases.retreat/.42);
+    top={x:point.x+clamp(state.x-point.x,-23*scale,23*scale)*away,
+     y:point.y-clearance*(1-phases.lower)-15*scale*smoothUnit(phases.retreat/.30)};
+   }
+   if(phases.guideWrist){
+    // Guide the wrist in world space. Interpolating elbow angles here swings
+    // the open fingers back across a flat screen on the way down.
+    var back=smoothUnit(phases.retreat/.61),drop=smoothUnit((phases.retreat-.29)/.68);
+    top.x=mixNumber(point.x,state.x+dir*10*scale,back);
+    top.y=mixNumber(top.y,state.y+13*scale,drop);
+   }
    if(target.tableRest&&target.tableRest.kind!=='tegak'){
     var grab=q.heldGrip||pickupAnchor(target),bottom=target.bounds.y+target.bounds.height;
     var extension=Math.max(0,(bottom-grab[1])*(target.sy-assetRestMatrix(target).d));
@@ -13529,7 +13555,9 @@ function planTableReach(sc,q){
    underTable=x+pad>span.left&&x-pad<span.right?Math.max(0,y+pad-span.y):0;
   return underTable+Math.max(0,radius-clearance)*2.7;
  }
- st.tableReach={forward:obstruction(true)+2<obstruction(false)};
+ // In front of the table the elbow can drop on the viewer side of the edge.
+ var solid=sc.solids.find(function(o){return o.assetKey===table.key});
+ st.tableReach={forward:(!solid||depthAt(q,t)<solid.z1)&&obstruction(true)+2<obstruction(false)};
 }
 function delayGroundApproach(sc,q,minimum){
  var m=q.stage.move,start=m.start,slack=sc.d-start-m.duration-minimum-.04;
@@ -14411,13 +14439,31 @@ function renderFurnitureDepth(sc,t,entries){
   splitFurniture.push(node);front.appendChild(clone);
  });
 }
+function tableWristShadow(sc,q,r,beat,entries){
+ var table=q.stage.tableSupport;
+ if(LITE||!TABLE_CAST_TOPS[table.id]||!beat.reach)return;
+ var wrist=viewPoint(viewWorld(r,q.v?r.h1:r.h),[0,0]),surface=placementSurfaceSpan(table).y;
+ var height=surface-wrist[1],near=beat.reach*(1-smoothUnit((Math.abs(height)-5)/26));
+ if(near<.01)return;
+ var group=contactLayer(entries,'wrist-shadow-'+q.id,tableCastDepth(sc,q.stage.assetTarget)-.0015,{'pointer-events':'none'});
+ var paint=clipTablePaint(group,table,'wrist-shadow-top-'+q.id);
+ mk('ellipse',{'data-wrist-shadow':q.id,cx:wrist[0],cy:surface-2,rx:(12+4*(1-near))*r.renderState.scale,
+  ry:2.6+1.5*(1-near),fill:'url(#contact-soft)',opacity:.43*near},paint);
+}
 function renderContactArms(sc,t,entries){
  sc.cs.forEach(function(q){
   var st=q.stage,pickup=/^(mengambil|meletakkan)$/.test(q.m),power=/^(menyalakan|mematikan)$/.test(q.m),u=activityTime(q,t);
   if(!st.activity||!(pickup&&u>.31||power&&u<.95)||t<=Math.max(st.ready+.15,st.viewTurn?st.viewTurn.duration:0))return;
-  var r=RC[q.id+(q.v?'F':'')],z=depthAt(q,t),target=st.assetTarget,table=st.tableSupport,
-   solid=table&&sc.solids.find(function(o){return o.assetKey===table.key}),depth=Math.max(z+.01,assetDrawDepth(sc,target,t)+.02,solid?solid.z1+.025:-Infinity),
-   g=contactLayer(entries,'contact-arm-'+q.id,depth,{'data-contact-arm':q.id,transform:r.g.getAttribute('transform'),opacity:ex(t-st.ready,.5)});
+  var r=RC[q.id+(q.v?'F':'')],z=depthAt(q,t),target=st.assetTarget,table=st.tableSupport,opacity=ex(t-st.ready,.5);
+  if(tableItemAction(q)){
+   var beat=tableItemBeat(q,t);
+   tableWristShadow(sc,q,r,beat,entries);
+   // Only the extra foreground copy fades. The rig retains its natural depth.
+   if(q.m==='meletakkan')opacity*=beat.curl;
+   if(opacity<=.001)return;
+  }
+  var solid=table&&sc.solids.find(function(o){return o.assetKey===table.key}),depth=Math.max(z+.01,assetDrawDepth(sc,target,t)+.02,solid?solid.z1+.025:-Infinity),
+   g=contactLayer(entries,'contact-arm-'+q.id,depth,{'data-contact-arm':q.id,transform:r.g.getAttribute('transform'),opacity:opacity});
   g.style.filter=r.g.style.filter;
   var nodes=workingBack(q)?(q.v?[r.f2.tw,r.f2,r.h2]:[r.bfa.tw,r.bfa,r.bh]):
    pickup?[q.v?r.h1:r.h,r.gp]:(q.v?[r.f1.tw,r.f1,r.h1,r.gp]:[r.fa.tw,r.fa,r.h,r.gp]);
@@ -18277,6 +18323,8 @@ function renderReactionCues(sc,t,camera,A){
 }
 
 var TIMELINE_FPS=30;
+// Count timestamps strictly before the MP4 end, using the same microsecond rounding as the encoder.
+function projectFrameCount(fps){return Math.max(1,Math.ceil((Math.round(TOT*1e6)-.5)*fps/1e6))}
 function projectFrameTime(index,fps){return Math.min(TOT,index/fps)}
 function frame(T){
 $('sl').value=T>=TOT?$('sl').max:Math.max(0,Math.round(T*TIMELINE_FPS));
@@ -18330,7 +18378,7 @@ function tick(ts){if(!play)return;var dt=Math.min(.1,(ts-last)/1000);if(LITE&&dt
 function start(){SpeechTrack.unlock();if(!SC.length&&!load())return;if(T>=TOT)T=0;play=true;last=performance.now();requestAnimationFrame(tick)}
 function load(){SoundEffects.stop();if(window.StickmanRecovery)StickmanRecovery.save();var r=parse($('tx').value);if(r.er.length){$('err').textContent=r.er.slice(0,6).join('\n')+(r.er.length>6?'\n…dan '+(r.er.length-6)+' error lain':'');return false}
 if(!r.S.length){$('err').textContent='Belum ada scene. Tulis minimal satu baris.';return false}
-try{if(!r.planned)planScenes(r.runtime||r.S)}catch(e){if(!e.assetValidation)throw e;$('err').textContent=e.message;return false}$('err').textContent='';SC=r.runtime||r.S;SOURCE_SC=r.S;TOT=r.tot;$('sl').max=Math.ceil(TOT*TIMELINE_FPS);T=0;play=false;OBi=-1;CAi=-1;
+try{if(!r.planned)planScenes(r.runtime||r.S)}catch(e){if(!e.assetValidation)throw e;$('err').textContent=e.message;return false}$('err').textContent='';SC=r.runtime||r.S;SOURCE_SC=r.S;TOT=r.tot;$('sl').max=projectFrameCount(TIMELINE_FPS);T=0;play=false;OBi=-1;CAi=-1;
 $('js').innerHTML=SOURCE_SC.map(function(s,i){return'<option value="'+i+'">Scene '+(i+1)+' ('+s.d+' dtk)</option>'}).join('');updateCaptionStatus();cards();frame(0);return true}
 $('ld').onclick=load;
 
@@ -18348,6 +18396,37 @@ $('stage').onclick=function(){if(document.body.classList.contains('rec')&&armed)
 $('ex').onclick=function(){try{if(WK)WK.release();WK=null}catch(e){}play=false;armed=false;document.body.classList.remove('rec');try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}frame(T)};
 var EG='4 | jalan_kota | senja,gerimis | A:kaget>bingung:berdiri | zoom_wajah\n3.5 | jalan_kota | senja,gerimis | A:panik:lari:masuk_kiri | geser_kanan\n4 | tepi_laut | malam,kabut,vignette | A:sedih:duduk, B:diam:berdiri | zoom_masuk\n3 | hutan | pagi,debu,angin | A:lega:melambai | statis\n4 | ruangan_dalam | malam,hujan,kilat,lampu_hangat | C:curiga>ide:menoleh:hp, B:marah:menunjuk | guncang_halus';
 var FINISHED_STORIES={
+ kopi_tujuh_belas:{
+  title:'Tujuh Belas Ribu Doang',cast:2,note:'Dialog tanpa sulih suara. Ulangi janji teman lewat pencarian chat, tunjukkan nominal yang masuk, lalu tutup dengan keputusan singkat. Pertanyaan kasir datang dari luar layar.',
+  lines:[
+   '3 | kafe | siang,lampu_hangat | {0}:tenang@1.4>curiga~halus:diam, {1}:senang:berdiri:bicara:gestur_ajak:ke_{0} | luas:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Talangin kopi gue ya? | sfx:kafe@0:16, sfx:pop@0.15:23 | @tema: Tujuh Belas Ribu Doang',
+   '2.4 | kafe | siang,lampu_hangat | {0}:curiga:diam, {1}:senang:diam:bicara:ke_{0} | reaksi:{1}:halus | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Nanti gue transfer. | sfx:kafe@0:16',
+   '3 | kafe | siang,lampu_hangat | {0}:tenang:berdiri:bicara:gestur_tanya:ke_{1}, {1}:senang@1.3>bingung:diam | sejajar_mata:{0}:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Sekalian yang kemarin ya. | sfx:kafe@0:16',
+   '2 | kafe | siang,lampu_hangat | {0}:tenang:diam, {1}:bingung:diam:bicara:gestur_tanya:ke_{0} | reaksi:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Kemarin yang mana? | sfx:kafe@0:16',
+   '3.4 | kafe | siang,lampu_hangat | {0}:serius:diam:bicara:ke_{1}, {1}:bingung@1.5>lega:diam | sejajar_mata:{0}:{1}:halus | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Jumat. Lo bilang saldo lo nyangkut. | sfx:kafe@0:16',
+   '3.2 | kafe | siang,lampu_hangat | {0}:tenang@1.3>kesal~halus:diam, {1}:senang:berdiri:bicara:gestur_jelas:ke_{0} | sutradara:{1}:halus | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Yaelah, **tujuh belas ribu** doang. | sfx:kafe@0:16',
+   '2 | kafe | siang,lampu_hangat | {0}:ide:diam:bicara:ke_{1}, {1}:senang:diam | reaksi:{0}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Bentar. | sfx:kafe@0:16',
+   '3.6 | kafe | siang,lampu_hangat | {0}:serius:mengambil:pakai_hp_besar, {1}:heran:diam | dekati_objek:hp_besar:halus | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja |  | sfx:kafe@0:16, sfx:buka_hp@1.85:34',
+   '3.5 | kafe | siang,lampu_hangat | {0}:tenang:menggulir_hp, {1}:heran:diam:bicara:ke_{0} | sejajar_mata:{0}:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Kok buka chat kita? | sfx:kafe@0:16',
+   '3.6 | kafe | siang,lampu_hangat | {0}:tenang:membaca_hp:bicara, {1}:heran:diam | sutradara:{0}:halus | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Cari **“nanti gue transfer”**. | sfx:kafe@0:16, sfx:klik@0.4:25',
+   '3 | kafe | siang,lampu_hangat | {0}:serius:menggulir_hp:bicara, {1}:heran@1.6>gugup:diam | dekati_objek:{0}.hp_besar:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Jumat lalu. Jumat sebelumnya. | sfx:kafe@0:16, sfx:klik@0.4:22, sfx:klik@1.7:22',
+   '2.8 | kafe | siang,lampu_hangat | {0}:serius:pegang_hp:bicara, {1}:gugup:diam | sejajar_mata:{0}:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Nih. **Sembilan kali.** | sfx:kafe@0:16',
+   '2.8 | kafe | siang,lampu_hangat | {0}:tenang:pegang_hp, {1}:gugup:diam:bicara:ke_{0} | reaksi:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Belum gue bayar? | sfx:kafe@0:16',
+   '3.7 | kafe | siang,lampu_hangat | {0}:serius:membaca_hp:bicara, {1}:gugup:diam | sutradara:{0}:halus | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Kalau “udah gue transfer”? | sfx:kafe@0:16',
+   '2.2 | kafe | siang,lampu_hangat | {0}:tenang:pegang_hp:bicara, {1}:malu:diam | reaksi:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | **Nol hasil.** | sfx:kafe@0:16, sfx:gagal_lucu@0.25:24',
+   '3.5 | kafe | siang,lampu_hangat | {0}:tenang:meletakkan:pakai_hp_besar, {1}:malu:diam | fokus_objek:hp_besar:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | 9 × Rp17.000 = **Rp153.000** | sfx:kafe@0:16, sfx:klik@1.22:24',
+   '3 | kafe | siang,lampu_hangat | {0}:serius:diam, {1}:gugup:berdiri:bicara:gestur_tanya:ke_{0} | sejajar_mata:{0}:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Seratus lima puluh tiga ribu?! | sfx:kafe@0:16',
+   '3.2 | kafe | siang,lampu_hangat | {0}:tenang:diam:bicara:gestur_jelas:ke_{1}, {1}:malu:diam | reaksi:{0}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Iya. **Doang.** | sfx:kafe@0:16',
+   '3 | kafe | siang,lampu_hangat | {0}:serius:diam, {1}:malu:diam:bicara:gestur_diri:ke_{0} | sejajar_mata:{0}:{1}:halus | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Oke, oke. Gue bayar sekarang. | sfx:kafe@0:16',
+   '3 | kafe | siang,lampu_hangat | {0}:tenang:diam, {1}:serius:mengetik_hp | sutradara:{1}:halus | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja |  | sfx:kafe@0:16, sfx:ketik@0.2:22, sfx:kirim_pesan@2.4:32',
+   '2.8 | kafe | siang,lampu_hangat | {0}:kaget@1.2>menyipit:diam, {1}:tenang:menurunkan_hp | makro_objek:hp_besar:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Uang masuk **Rp17.000** | sfx:kafe@0:16, sfx:uang_masuk@0.1:42',
+   '2.4 | kafe | siang,lampu_hangat | {0}:curiga:diam:bicara:gestur_tanya:ke_{1}, {1}:gugup:diam | sejajar_mata:{0}:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Yang delapan lagi? | sfx:kafe@0:16',
+   '2.4 | kafe | siang,lampu_hangat | {0}:bosan:diam, {1}:gugup:diam:bicara:ke_{0} | reaksi:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Nanti gue… | sfx:kafe@0:16',
+   '2.8 | kafe | siang,lampu_hangat | {0}:lelah:diam:bicara:ke_{1}, {1}:malu:diam | reaksi:{0}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Gue hafal. | sfx:kafe@0:16',
+   '2.6 | kafe | siang,lampu_hangat | {0}:serius:diam, {1}:malu:diam | luas:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | Kopinya digabung, Kak? | sfx:kafe@0:16, sfx:bel@0.05:22',
+   '2.4 | kafe | siang,lampu_hangat | {0}:tenang:berdiri:bicara:gestur_tegas, {1}:malu:diam | sejajar_mata:{0}:{1}:cut | meja_makan:tengah:sedang, hp_besar:tengah:sedang:meja, kopi_besar:kanan:kecil:meja | **Pisah, Kak.** | sfx:kafe@0:16, sfx:drum_lucu@0.5:28'
+  ]
+ },
  pesan_ibu:{
   title:'Pesan dari Ibu',cast:1,note:'Akting tanpa dialog. Tatapan dan postur menunjukkan perubahan dari heran, ragu, lalu lega.',
   lines:[
@@ -18645,9 +18724,9 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:545,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:546,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   openingTheme:{version:566,syntax:'| @tema: TEKS TEMA',maximumCharacters:SCENE_THEME_LIMIT,seconds:SCENE_THEME_SECONDS,
-   rules:['Tambahkan @tema: di akhir baris scene yang ingin diberi teks pembuka, sesudah SFX jika ada. Untuk judul video, pakai di baris pertama saja.','Tulis frasa yang ingin dibaca penonton setelah @tema:. Teks akan tampil sekitar 2,2 detik atau sampai scene berakhir. Narasi tetap untuk subtitle.','Pilih 3–7 kata yang menyebut detail konkret dari cerita dan menimbulkan rasa penasaran. Simpan jawaban atau kejutan untuk adegannya.'],
+   rules:['Untuk naskah video lengkap, buat satu judul dan salin persis ke @tema: di scene pertama, kecuali diminta tanpa judul. Jangan tulis label Judul di layar.','Tambahkan @tema: di akhir baris scene yang ingin diberi teks pembuka, sesudah SFX jika ada. Untuk judul video, pakai di baris pertama saja.','Tulis frasa yang ingin dibaca penonton setelah @tema:. Teks akan tampil sekitar 2,2 detik atau sampai scene berakhir. Narasi tetap untuk subtitle.','Pilih 3–7 kata yang menyebut detail konkret dari cerita dan menimbulkan rasa penasaran. Simpan jawaban atau kejutan untuk adegannya.'],
    formulas:[
     {formula:'Detail spesifik + frasa kontras',example:'Tujuh Belas Ribu Doang'},
     {formula:'Kejadian sehari-hari + akibat yang bikin penasaran',example:'Titip Kopi, Jadi Utang'},
@@ -18705,7 +18784,7 @@ function scriptGuide(characters){
   roomFurnitureLayout:{version:448,automatic:true,rules:['Meja dan kursi tertentu di kafe, kantor, dan kamar menjaga tinggi permukaan sesuai fungsi. Pilihan besar tetap menambah lebar dan tinggi. Pilihan raksasa memakai ukuran penuh.','Furnitur naskah yang menempati zona furnitur bawaan dengan fungsi sama diprioritaskan. Barang naskah di atas meja menggantikan cangkir atau piring dekoratif bawaan meja.']},
   tableContactFraming:{version:445,automatic:true,rules:['Saat menyentuh meja, karakter memilih sisi tekukan siku yang menjaga area mata tetap terlihat bila memungkinkan. Sutradara dan kamera objek memberi ruang untuk tangan, barang, dan permukaan di sekitar kontak.','Jika pergantian potongan narasi aksi sudah dekat dengan momen angkat atau taruh, subtitle berganti saat kontak. Jika jumlah potongan cocok dengan frasa suara yang terdeteksi, subtitle mengikuti awal frasa.']},
   carryShotContinuity:{version:442,automatic:true,rules:['Cangkir, HP, dan buku yang masih dibawa mempertahankan sudut awal dan genggaman ketika berpindah dari aksi ambil ke aksi pakai. Ketikan dan guliran yang berlanjut pada HP yang sama meneruskan fase jempol dan isi layar saat berganti shot.']},
-  tableActionBeats:{version:439,automatic:true,rules:['Saat mengambil benda kecil dari meja, mata mendahului kepala, lalu tangan menjangkau. Jari menutup lebih dulu sebelum benda terangkat. Saat meletakkan, benda menyentuh meja sebelum genggaman terbuka.']},
+  tableActionBeats:{version:567,automatic:true,rules:['Saat mengambil benda kecil dari meja, mata mendahului kepala, lalu tangan menjangkau. Jari menutup lebih dulu sebelum benda terangkat. Saat meletakkan, benda menyentuh meja sebelum genggaman terbuka.','Beri waktu untuk tangan terangkat dan kembali ke sisi badan. Untuk close-up, coba 3–4 detik untuk meletakkan, lalu makro_objek di scene berikutnya.']},
   locationDecor:{version:436,automatic:true,backgrounds:['warung','kantor','bengkel'],rules:['Isi rak warung, map kantor, dan perkakas bengkel mengikuti susunan tetap per lokasi. Arah kamera, pencahayaan, dan potongan shot mempertahankan posisi dekor.']},
   contactDetails:{version:433,automatic:true,rules:['Sudut tumpukan kertas terangkat singkat bila buku diletakkan cukup dekat pada meja yang sama. Benda ringan di lantai seperti koin, uang atau kertas bergeser setelah tersenggol benda yang sedang didorong.']},
   glassCabinetDepth:{version:430,automatic:true,objects:['etalase_kue','etalase_prasmanan','lemari_kaca'],rules:['Rak punya bidang belakang dan bibir depan. Pantulan berada di dalam kaca, di depan barang pajangan dan di balik bingkai.']},
@@ -19002,7 +19081,7 @@ if(!renderImage)renderImage=new Image();var url=URL.createObjectURL(new Blob([se
 try{await controlled(new Promise(function(resolve,reject){renderImage.onload=resolve;renderImage.onerror=function(){reject(failure('Gagal menggambar scene ke video.','render'))};renderImage.src=url}),10000,'Browser terlalu lama menggambar frame video.');checkCancel();ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(renderImage,0,0,canvas.width,canvas.height)}finally{renderImage.onload=null;renderImage.onerror=null;renderImage.src='';URL.revokeObjectURL(url)}
 }
 async function encodeAttempt(width,fps,number){
-resize(width);var encoder=null,encoderFailure=null,active=true,produced=0,muxer=null,encodedBytes=0,entry={renderer:directCanvas?'canvas':'svg-image',width:width,height:canvas.height,fps:fps,frames:Math.ceil(TOT*fps),submitted:0,produced:0,flushes:0,maxQueue:0};diagnostics.push(entry);
+resize(width);var encoder=null,encoderFailure=null,active=true,produced=0,muxer=null,encodedBytes=0,entry={renderer:directCanvas?'canvas':'svg-image',width:width,height:canvas.height,fps:fps,frames:projectFrameCount(fps),submitted:0,produced:0,flushes:0,maxQueue:0};diagnostics.push(entry);
 function assertEncoder(){checkCancel();if(encoderFailure)throw encoderFailure;if(!encoder||encoder.state!=='configured')throw failure('Encoder video berhenti di browser ini.','encoder')}
 try{
 var level=width>=1080?(fps>30?'2a':'28'):width>=720&&fps>30?'20':'1f',bitrate=videoBitrate(width,fps,!!audioConfig);entry.bitrate=bitrate;entry.kind='encoder';
@@ -19047,7 +19126,7 @@ var result=StickmanSoftwareExport.readAudio(await new Blob(chunks,{type:recorder
 }finally{activeCapture=false;if(capture)capture.stop();if(recorder&&recorder.state!=='inactive')try{recorder.stop()}catch(e){}chunks.length=0}
 }
 async function softwareAttempt(width,fps){
-resize(width);var session=null,muxer=null,encodedBytes=0,entry={kind:'software',renderer:'canvas',width:width,height:canvas.height,fps:fps,frames:Math.ceil(TOT*fps),submitted:0,produced:0,segments:0,maxSegmentBytes:0,maxInFlight:1};diagnostics.push(entry);
+resize(width);var session=null,muxer=null,encodedBytes=0,entry={kind:'software',renderer:'canvas',width:width,height:canvas.height,fps:fps,frames:projectFrameCount(fps),submitted:0,produced:0,segments:0,maxSegmentBytes:0,maxInFlight:1};diagnostics.push(entry);
 try{
 if(!window.StickmanSoftwareExport)throw failure('Pustaka ekspor alternatif belum termuat. Muat ulang saat online.','software');
 if(audioConfig&&!preparedAudio){status.textContent='Menyiapkan suara…';try{preparedAudio=await prepareCodecAudio(audioConfig)}catch(e){checkCancel();if(e.exportCode==='memory')throw e;preparedAudio=await prepareRecordedAudio()}audioConfig=null}

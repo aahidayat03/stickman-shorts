@@ -1,5 +1,13 @@
 # Riwayat perubahan Stickman Shorts
 
+## V567 — Tujuh Belas Ribu Doang dan gerakan melepas benda
+
+- Tambahkan episode 75,3 detik di Contoh & edit scene → Cerita siap putar. Dua teman berselisih soal kopi lewat 26 scene dengan judul pembuka, dialog teks, gestur, dan efek suara.
+- Saat benda sudah menapak di meja, jari membuka, pergelangan terangkat, lalu kedua lengan kembali rileks. Sesuaikan posisi siku dengan sisi meja dan pudarkan lapisan tangan depan setelah benda lepas.
+- Tambahkan bayangan pergelangan di permukaan meja yang memudar saat tangan menjauh.
+- Hitung frame ekspor MP4 sesuai waktu akhir dalam mikrodetik agar penjumlahan durasi desimal tidak menambahkan frame berdurasi nol.
+- Perbarui Panduan AI V546 dan salinannya di Database Aset V1 dengan contoh episode, arahan judul yang sama di `@tema:`, serta panduan durasi meletakkan benda. Naskah lama tetap bisa dipakai tanpa judul.
+
 ## V566 — Tema pembuka
 
 - Tampilkan teks tema di awal scene dari kolom `@tema:` atau kolom Tema pembuka di kartu scene. Teks ikut pada preview, pencarian timeline, dan ekspor video.
