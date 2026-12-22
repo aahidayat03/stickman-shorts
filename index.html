@@ -9998,7 +9998,7 @@ function tableItemBeat(q,t){
   // Keep the wrist on its clearance arc before blending back to the resting pose.
   retreat:retreat,guideWrist:guideWrist,reach:reached*(1-smoothUnit((retreat-blendStart)/(1-blendStart))),
   prepare:Math.sin(Math.PI*smoothRelease(u/c.reachEnd)),
-  curl:grip,release:taking?0:1-grip,
+  curl:naturalSwing(grip),release:taking?0:1-naturalSwing(grip),
   settle:smoothRelease((u-c.grasp)/(1-c.grasp)),
   lower:smoothRelease((u-c.lowerStart)/(c.touchdown-c.lowerStart))};
 }
@@ -10060,6 +10060,7 @@ function gripPalmShape(kind){
  return '<path data-grip-palm="1" d="M-3.6 -4.3Q-.8-6.5 2.6-4.1C4.3-2.7 4.5 2 3.4 4.2Q1 6.7-2.9 5Q-5.5 2-3.6-4.3Z" stroke="none"/>';
 }
 var GRIP_FORMS={
+ bottle:{rows:[-3.25,-1.22,.8,2.8],ends:[3.6,4.25,4.1,3.15],curve:[1.05,1.42,1.28,.9],width:1.54,thumb:[2.9,-3.45]},
  phone:{rows:[.1,1.62,3.09],ends:[3.72,3.2,2.34],curve:[1.0,.75,.47],width:1.25,thumb:[2.84,-2.63]},
  book:{rows:[.5,2.6,4.6],ends:[5.3,4.6,3.1],curve:[-1.9,-1.65,-1.2],width:1.65,thumb:[2.8,-2.6]},
  glass:{rows:[-3.8,-1.45,.95,3.2],ends:[4.2,5,4.55,3.5],curve:[.9,1.4,1.35,1],width:1.65,thumb:[3.2,-3.7]},
@@ -10070,8 +10071,9 @@ function paintArticulatedGrip(node,kind,amount,press,swipe,lift,pinch){
  var form=gripForm(kind),curl=clamp(amount,0,1),fingers=node.querySelector('[data-grip-fingers]'),thumb=node.querySelector('[data-prop-thumb]');
  var x=form.thumb[0]+(kind==='phone'?press*1.7+lift*.55:pinch*.5),y=form.thumb[1]+(kind==='phone'?press*1.4-swipe*4:pinch*1.6);
  var paths=form.rows.map(function(row,i){
-  var joint=row+(i-1)*.42*(1-curl),tip=form.ends[i]*(.75+.25*curl),bend=form.curve[i]*curl;
-  if(pinch){tip+=pinch*[.55,-1.15,-1.62][i];joint+=pinch*(i===0?-.45:-.32*i)}
+  var delay=(kind==='book'?.04:.075)*i,close=smoothUnit((curl-delay)/(1-delay));
+  var joint=row+(i-1)*.42*(1-close),tip=form.ends[i]*(.75+.25*close),bend=form.curve[i]*close;
+  if(pinch){tip+=pinch*[.55,-1.15,-1.62,-1.76][i];joint+=pinch*(i===0?-.45:-.32*i)}
   var arc=curl*(.46+.08*i),knuckle=tip*.58;
   return 'M-2.4 '+joint+'Q'+(knuckle*.24)+' '+(joint-arc)+' '+knuckle+' '+(joint+bend*.18)+'Q'+(tip+.23*curl)+' '+(joint+bend*.54)+' '+tip+' '+(joint+bend);
  });
@@ -14083,8 +14085,8 @@ function handoverClock(sc,h,t){
 function handoverPhases(h,u){
  var take=h.accepted?naturalSwing((u-.49)/.10):0;
  var letGo=h.accepted?naturalSwing((u-.62)/.14):0;
- return {offer:naturalSwing((u-.075)/.32),rest:naturalSwing((u-.745)/.255),
-  retract:h.accepted?naturalSwing((u-.72)/.28):0,
+ return {offer:naturalSwing((u-.075)/.32),rest:naturalSwing((u-.77)/.23),
+  retract:h.accepted?naturalSwing((u-.76)/.24):0,
   reach:h.accepted?naturalSwing((u-(.21+(h.receiver.id.charCodeAt(0)%3)*.01))/.30):0,
   giver:1-letGo,receiver:take,owner:h.accepted&&u>=.62?h.receiver.id:h.giver.id};
 }
@@ -14092,6 +14094,8 @@ function handoverPlan(sc,h,t){var g=positionedCore(sc,h.giver,t,sc.s+t),r=positi
  for(var i=0;i<12;i++)[{center:{x:gs.x-go.x,y:gs.y-go.y},radius:82.5*g.scale},{center:{x:rs.x-ro.x,y:rs.y-ro.y},radius:82.5*r.scale}].forEach(function(circle){var dx=meet.x-circle.center.x,dy=meet.y-circle.center.y,d=Math.hypot(dx,dy);if(d>circle.radius){meet.x=circle.center.x+dx*circle.radius/d;meet.y=circle.center.y+dy*circle.radius/d}});
  matrix.e=mixNumber(gw.x-source.x,meet.x,offer);matrix.f=mixNumber(gw.y-source.y,meet.y,offer);var giverGrip=[mixNumber(item.sourceGrip[0],h.giverGrip[0],offer*(h.accepted?1:1-retreat)),mixNumber(item.sourceGrip[1],h.giverGrip[1],offer*(h.accepted?1:1-retreat))];
  if(h.accepted){matrix.e=mixNumber(matrix.e,rw.x-ro.x,retreat);matrix.f=mixNumber(matrix.f,rw.y-ro.y,retreat)}else{matrix.e=mixNumber(matrix.e,gw.x-source.x,retreat);matrix.f=mixNumber(matrix.f,gw.y-source.y,retreat)}
+ // Lift both anchors together, with zero offset at shared contact and rest.
+ if(!RM)matrix.f-=Math.min(g.scale,r.scale)*(12*offer*(1-offer)+8*retreat*(1-retreat));
  var ga=heldPoint(matrix,giverGrip),ra=heldPoint(matrix,h.receiverGrip);
  return {matrix:matrix,u:u,giverAnchor:giverGrip,
   giver:{x:mixNumber(ga.x,gw.x,phase.retract),y:mixNumber(ga.y,gw.y,phase.retract)},receiver:ra,
@@ -16494,7 +16498,7 @@ function wristFlex(q,profile,phone,t){
  if(RM||q.stage.handover||q.stage.selfTransfer||q.stage.activity)return 0;
  var age=heldMotionAge(q,t),settle=motionEasePulse((age-.14)/.55);
  if(profile.kind==='phone'&&phone){
-  return (1-phone.lower)*(1.9*phone.swipe-1.4*phone.lift+.48*(phone.taps[0]-phone.taps[1]));
+  return (1-phone.lower)*(-.85*settle+1.9*phone.swipe-1.4*phone.lift+.48*(phone.taps[0]-phone.taps[1]));
  }
  if(profile.kind==='book'&&/^(duduk_)?membaca$/.test(q.m)){
   var turn=bookTurnAt(q,t);
