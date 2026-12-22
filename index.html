@@ -1204,7 +1204,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V645</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V648</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -15935,6 +15935,30 @@ function conversationFacing(sc,q,t,attention){
   look:gaze?gaze.head:ex(t-Math.min((attention.delay||.18)+.12,st.duration*.4),Math.min(.42,st.duration*.5))};
 }
 function conversationAim(facing){return .88*clamp(facing.dir*Math.abs(facing.dx)/65,-1,1)}
+// Derive cues from scene time so seeking gives the same response as playback.
+function socialTiming(sc,q,P,t,attention){
+ if(RM||!conversationCanFace(q)||q.stage.move||q.gesture||manualGaze(q,t).amount>.01)return;
+ var delay=.06+.11*hs(q.id.charCodeAt(0)*19),old=q.stage.previous;
+ if(attention.listener&&old&&isDialogueSpeaker(old)&&!isDialogueSpeaker(q)&&!sc.cameraSpec.cut&&
+   /(?:…|\.\.\.|[-—])\s*$/.test(q.stage.previousScene.nar||'')){
+  var catchBreath=motionEasePulse((t-delay)/.46);
+  P.shrug+=2.6*catchBreath;P.ht-=3*catchBreath;
+  if(!q.v)P.ph-=2.3*catchBreath;
+ }
+ if(attention.target||q.b||q.stage.turn||q.stage.viewTurn)return;
+ var x=actorPosition(q,t),gain=0,side=0;
+ sc.cs.forEach(function(peer){
+  if(!peer.stage.move||peer===q||peer.stage.move.virtual)return;
+  var dx=actorPosition(peer,t)-x,dist=Math.abs(dx);
+  var delta=Math.abs(actorPosition(peer,Math.max(0,t-.36))-x)-dist;
+  var notice=smoothUnit((168-dist)/78)*smoothUnit(delta/22)*smoothUnit((t-delay)/.32);
+  if(notice>gain){side=Math.sign(dx);gain=notice}
+ });
+ if(!gain)return;
+ P.ht-=2.5*gain;
+ if(q.v){P.yaw=mixNumber(P.yaw||0,side*.75,gain);P.tl-=side*1.6*gain}
+ else{P.ph-=side*q.stage.dir*2.2*gain;if(side!==q.stage.dir)P.yaw=mixNumber(P.yaw||0,.48,gain)}
+}
 function applyConversationFacing(q,P,facing,prior){
  if(!facing)return;
  if(q.v){
@@ -16642,6 +16666,7 @@ function actorCore(sc,q,t,globalTime){
  if(gazePose&&gaze.changed&&!q.v&&q.m==='duduk'&&gazePose.facing)
   facing.seatFold=mixNumber(gazePose.facing.seatFold,facing.dir===st.dir?0:1,gaze.shoulders);
 
+ socialTiming(sc,q,P,t,attention);
  applyConversationFacing(q,P,facing,gazePose);stabilizeHeadPitch(q,P,t);focusActivityHead(q,P,t,x,scale);focusExchangeHead(q,P,t);focusPhonePartner(sc,q,P,t,attention);settlePhoneHead(q,P,t,previousState);
  if(q.v){var look=poseHeadYaw(true,P),active=!!activityFocus(q),beat=socialBeat(q,t),social=beat&&(!st.handover||st.handover.accepted||!beat.receiver)?(beat.partner.stage.x1>=st.x1?1:-1)*beat.body*.12:0,follow=active||facing?.62:.25,silentYaw=silent?silent.yaw*(STY==='chibi'?.78:1):0;
  P.twist=clamp((look-silentYaw)*follow+social,-.72,.72);P.pelvis=P.twist*(facing?(q.m==='duduk'?.08:.45):active?.55:.2);
@@ -16764,9 +16789,10 @@ function dialogueHandoff(sc,q,t,target,before){
     !(isDialogueSpeaker(q)||isDialogueSpeaker(target))||!(isDialogueSpeaker(old)||isDialogueSpeaker(before.target)))return null;
  var changed=before.target.id!==target.id;
  if(!changed&&before.weight<.35)return null;
- return {from:before.target.id,changed:changed,eyes:naturalSwing((t-.035)/.24),
-  head:naturalSwing((t-(changed?.14:.04))/(changed?.34:.33)),
-  shoulders:naturalSwing((t-(changed?.24:.08))/(changed?.39:.33))};
+ var lag=RM?0:.065*hs(q.id.charCodeAt(0)*23);
+ return {from:before.target.id,changed:changed,eyes:naturalSwing((t-.035-lag)/.24),
+  head:naturalSwing((t-lag-(changed?.14:.04))/(changed?.34:.33)),
+  shoulders:naturalSwing((t-lag-(changed?.24:.08))/(changed?.39:.33))};
 }
 function attentionFor(sc,q,t,skipPrevious){
  var sleep=q.m==='tidur'||q.e[seg(q,t)[0]]==='tidur';if(sleep||q.inner||q.monologue)return {weight:0,target:null,listener:false,delay:0};
@@ -16964,6 +16990,12 @@ function faceSubtext(sc,q,t,state,e){
  if(free&&state.facing&&state.attention.target){
   var eyes=state.facing,lead=motionEasePulse((t-.025)/.32)*(1-eyes.look);
   e.lk=mixNumber(e.lk,eyes.dir*.86,lead*.76);
+  var peer=state.attention.target,align=state.attention.weight*eyes.look;
+  if(peer.stage&&!q.gesture&&Number.isFinite(align)){
+   var dy=(state.scale-peer.stage.scale*(CH[peer.id].tinggi||1))*185+
+    (peer.m==='duduk'?52:0)-(q.m==='duduk'?52:0);
+   e.lookY=mixNumber(e.lookY,clamp(dy/110,-.65,.65),align*.34);
+  }
   var g=state.dialogue,reply=g&&g.role==='listener'&&g.response;
   if(reply&&reply.neutral){
    var warmth=(reply.sourceAffect||{}).happy||0;
@@ -19585,7 +19617,7 @@ function scriptGuide(characters){
  });
  return {
   guideVersion:567,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
-  actingAndFraming:{version:645,automatic:true,rules:[
+  actingAndFraming:{version:648,automatic:true,rules:[
    'Beri ruang di sisi meja untuk gerak membungkuk. Tokoh yang bebas bisa bergeser. Pecah perjalanan, duduk dan kontak benda bila waktunya sempit.',
    'Untuk serah terima, pasangkan memberikan dan menerima pada baris yang sama. Gunakan benda yang sama dan jangan menambah duplikat di meja.',
    'Gunakan tanda baca alami untuk jeda napas, keraguan dan penekanan emosi. Kamera sutradara menyesuaikan tempo dan ruang pandang secara otomatis. Pertahankan urutan tokoh selama dialog.',
