@@ -1,5 +1,14 @@
 # Riwayat perubahan Stickman Shorts
 
+## V677–V688 — Angin dan respons karakter
+
+- **V677–V679** — Di kolom suasana pilih satu tingkat angin dari `angin_sepoi`, `angin_sedang`, `angin_kencang` dan `badai`. Tag lama `angin` setara dengan `angin_sedang`. Badai juga membawa hujan dan kilat.
+- **V680–V682** — Poni, ikal, rambut panjang, bob dan kuncir mengikuti angin dengan kelenturan berbeda. Pangkal rambut tetap mengikuti kepala saat menoleh.
+- **V683–V685** — `angin_kiri` dan `angin_kanan` menentukan arah tujuan di layar. Tambahkan `hembusan_angin` untuk dorongan sesaat atau `angin_mereda` untuk melemah hingga tenang.
+- **V686–V688** — Hijab, ujung pakaian, dasi, pepohonan, partikel dan kemiringan hujan mengikuti arah angin. Perubahan arah pada latar yang sama melambat sebelum berbalik. Gerakan memakai waktu aksi sehingga ikut berhenti saat freeze.
+
+Contoh suasana `mendung,angin_kencang,angin_kiri,hembusan_angin`. Lihat **Contoh & edit scene → Angin · Sebelum Hujan** atau Panduan AI V570 dalam Database Aset.
+
 ## V676 — Rambut saat kepala menoleh
 
 - Poni, ikal dan pantulan mengikuti sudut akhir kepala. Rambut bob dan kuncir bergerak ke belakang kepala saat karakter menoleh. Ayunan tambahan hanya memengaruhi bagian rambut yang bebas.
