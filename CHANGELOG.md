@@ -1,5 +1,16 @@
 # Riwayat perubahan Stickman Shorts
 
+## V658–V675 — Dynamic Pacing
+
+- **V658–V660** — Tambahkan `@tempo: normal`, `lambat` (0,75×), `cepat` (1,5×) atau angka dari 0,25× sampai 3×. Durasi kolom pertama tetap menyatakan waktu aksi dasar. Editor menampilkan durasi hasil.
+- **V661–V663** — Gunakan `@slowmo: 0.5x` untuk memperpanjang aksi dua kali. Semua gerak panggung, kamera, ekspresi, latar dan properti menggunakan waktu aksi yang sama.
+- **V664–V666** — `@ramp: 1x>0.4x>1.6x` membaurkan kecepatan di antara dua hingga delapan titik dengan interval waktu yang sama. Pencarian waktu dan ekspor memakai kurva yang sama.
+- **V667–V669** — `@freeze: 0.5` menambah jeda gambar setengah detik di tengah pemutaran scene. Gunakan maksimal satu jeda per baris, hingga lima detik. Audio tetap berjalan.
+- **V670–V672** — `@tempo: otomatis` menyesuaikan irama menurut gerakan, ekspresi dan narasi. Naskah tanpa arahan tempo juga bisa mendapat variasi otomatis tanpa mengubah panjang scene. Pengurangan gerak mematikan variasi otomatis.
+- **V673–V675** — Subtitle, kamera, penanda kualitas dan SFX mengikuti pemetaan waktu video. Audio unggahan berjalan dengan kecepatan asli. Untuk hasil terbaik hindari freeze di tengah ucapan bersuara. Panduan AI V569 dan Database Aset memuat aturan serta contoh Kejar Bus Terakhir.
+
+Coba di **Contoh & edit scene → Dynamic Pacing · Kejar Bus**. Letakkan arahan setelah narasi dan SFX, sebelum `@isi` dan `@tema`. Pilih satu dari `@tempo`, `@slowmo` dan `@ramp`. Tambahkan `@freeze` di kolom tersendiri bila perlu.
+
 ## V640–V657 — Gerak tubuh, respons dan kesinambungan adegan
 
 - **V640–V642** — Tumpuan saat berdiri berpindah dengan jeda di tiap kaki. Bahu mengikuti jangkauan tangan. Kedua kaki menapak bergantian sebelum pinggul dan lutut selesai menyesuaikan diri saat duduk.
