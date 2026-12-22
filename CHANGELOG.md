@@ -1,5 +1,14 @@
 # Riwayat perubahan Stickman Shorts
 
+## V640–V657 — Gerak tubuh, respons dan kesinambungan adegan
+
+- **V640–V642** — Tumpuan saat berdiri berpindah dengan jeda di tiap kaki. Bahu mengikuti jangkauan tangan. Kedua kaki menapak bergantian sebelum pinggul dan lutut selesai menyesuaikan diri saat duduk.
+- **V643–V645** — Mata mengawali arah pandang. Durasi kedipan, senyum dan perpindahan alis mengikuti emosi. Pendengar dapat membalas senyum tipis.
+- **V646–V648** — Sesuaikan arah tatapan dengan tinggi lawan bicara dan bedakan waktu reaksi tiap tokoh. Tokoh diam dapat merespons orang yang mendekat. Akhiri dialog dengan … atau — untuk menandai ucapan yang terpotong saat berganti pembicara.
+- **V649–V651** — Perhalus bayangan saat karakter terangkat, kontak benda di meja, pantulan meja kaca serta lantai tertentu, dan gerak lapisan di balik jendela. Tambahkan serat pada meja.
+- **V652–V654** — Gerakkan kursi sedikit bersama pinggul. Redam gelombang cairan setelah tegukan dan kurangi uap minuman seiring waktu. Tampilkan respons layar di titik sentuhan jari.
+- **V655–V657** — Kamera sutradara mengikuti penekanan pada pengungkapan dan memberi jeda pada jawaban pendek yang ditandai. Posisi subtitle memperhitungkan pembicara. Cek kualitas menandai lompatan posisi karakter dan benda di meja pada latar yang sama tanpa cut. Panduan AI V568 juga tersedia di Database Aset.
+
 ## V622–V639 — Interaksi, dialog dan pemeriksaan video
 
 - **V622–V624** — Beri ruang saat tokoh membungkuk, menunjuk, memakai HP dan menjangkau meja. Tokoh yang bebas dapat bergeser jika tempatnya cukup.
