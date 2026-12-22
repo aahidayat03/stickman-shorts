@@ -1,5 +1,16 @@
 # Riwayat perubahan Stickman Shorts
 
+## V713–V736 — Gerak karakter natural
+
+- **V713–V715** — Bahu dan pinggang mengimbangi lengan saat melambai, mengangkat tangan atau menunjuk. Tekukan siku bebas dibatasi bertahap agar tidak melipat berlebihan.
+- **V716–V718** — Jari mengikuti perubahan tekanan ibu jari di HP. Ketukan keyboard menyesuaikan ukuran tangan dan bergantian antardigit.
+- **V719–V721** — Ujung sepatu berayun sesuai jarak kaki dari lantai saat jalan dan lari tampak samping di jalur datar. Kaki yang menapak tetap mengikuti permukaan.
+- **V722–V724** — Gerakan alis dan kelopak saat menoleh, variasi kedipan untuk ID bernomor dan persiapan bentuk bibir sebelum perubahan bunyi dalam dialog naskah.
+- **V725–V727** — Posisi bibir untuk minum mengikuti sudut wajah yang digambar. Kemiringan gelas menyesuaikan jangkauan tangan. Tumpuan tangan di kursi atau meja mengikuti proporsi karakter.
+- **V728–V730** — Tatapan sosial mengikuti pasangan atau benda yang diserahkan. Respons penerima mengikuti pembawaan. Bahu dan kepala merespons sentuhan saat bersalaman dan memeluk.
+- **V731–V733** — Momentum rambut bob dan ikal, ayunan kerudung sesuai model, gerak ransel dan tas selempang mengikuti langkah. Detail bagian bawah baju mengikuti kostum adegan.
+- **V734–V736** — Transisi dari lengan terangkat ke diam atau berdiri mengikuti pembawaan. Panduan AI v572 juga disertakan di Database Aset. Pengujian tambahan ada di `tests/natural.cjs`.
+
 ## V689–V712 — Detail dan variasi karakter
 
 - **V689–V691** — Mata, alis, hidung, lebar bibir, rahang, rona pipi dan tanda wajah mengikuti sudut pandang dan ekspresi. Warna kulit memiliki delapan pilihan tambahan.
