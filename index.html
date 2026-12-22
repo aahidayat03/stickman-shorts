@@ -1204,7 +1204,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V688</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V712</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -1265,7 +1265,7 @@ self.onmessage=async function(event){
 <p id="characterPresetDescription" class="mut" role="status"></p>
 <div class="row"><button id="applyCharacterPreset" type="button">Ganti karakter</button><button id="addCharacterPreset" type="button" class="p">+ Tambah baru</button></div>
 <details id="characterAppearance"><summary>Ubah nama &amp; penampilan</summary>
-<label id="characterIdRow" hidden="">ID baru <input type="text" id="kni" maxlength="1" placeholder="A–Z" style="max-width:100px"></label>
+<label id="characterIdRow" hidden="">ID baru <input type="text" id="kni" maxlength="2" placeholder="A atau A1" style="max-width:100px"></label>
 <div class="row"><label><input type="checkbox" id="otl" checked=""> Garis tepi karakter</label></div>
 <label>Nama karakter <input id="characterName" type="text" maxlength="40" placeholder="Nama, misalnya Sari"></label>
 <p id="characterDescription" class="mut" role="status"></p>
@@ -1276,7 +1276,11 @@ self.onmessage=async function(event){
 <label>Pembawaan <select id="kpersona"><option value="otomatis">Bawaan tokoh</option><option value="percaya_diri">Percaya diri</option><option value="santai">Santai</option><option value="temperamental">Temperamental</option><option value="seimbang">Seimbang</option><option value="pemalu">Pemalu</option><option value="ramah">Ramah</option><option value="tegas">Tegas</option><option value="tenang">Tenang</option></select></label>
 <label>Detail profesi <select id="kjob"><option value="">Kasual / tanpa seragam</option></select></label>
 <label>Detail pakaian <select id="kmotif"><option value="otomatis">Karakter bawaan</option><option value="polos">Jahitan &amp; kantong</option><option value="garis">Garis kasual</option><option value="batik">Motif batik</option><option value="sport">Sport</option></select></label>
+<div id="portraitControls" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:8px"></div>
+<p class="mut">Busana siap pakai mengganti warna dan seragam. Pilih bawaan untuk memakai warna sendiri. Kerudung mengikuti centang hijab.</p>
 <div class="row" id="kac"></div>
+<p id="lookWarning" class="mut" role="status"></p>
+<div id="lookPreview" style="display:flex;background:#263541;border-radius:14px;overflow:hidden"></div>
 <div class="row"><label style="flex:1">Tinggi <input type="range" id="kth" min="70" max="112" value="100"></label></div>
 <div class="row"><button id="ksv" class="p">Simpan karakter</button><button id="kdl">Hapus karakter</button></div>
 </details>
@@ -3548,6 +3552,15 @@ var TEMPERAMENTS={
 };
 var DEFAULT_TEMPERAMENTS={A:'seimbang',B:'ramah',C:'pemalu',D:'tegas',E:'ramah',F:'ramah',G:'tegas',H:'ramah',I:'tenang',J:'ramah',K:'pemalu',L:'tegas',M:'tenang',N:'ramah',O:'pemalu'};
 var PROFESSION_TEMPERAMENTS={dokter:'tenang',perawat:'ramah',guru:'tenang',polisi:'tegas',koki:'ramah',petani:'tenang',mekanik:'seimbang',kurir:'ramah',pedagang:'ramah',pekerja_bangunan:'seimbang',satpam:'tegas',pemadam:'tegas'};
+var EXTRA_MOODS={
+ ceria:['ramah',1.09,1.09],waspada:['tegas',.92,1.13],murung:['pemalu',.83,.89],ceria_aktif:['ramah',1.14,1.16],
+ teliti:['tenang',.93,1.05],pemberani:['percaya_diri',1.1,1.04],lembut:['tenang',.92,.94],gelisah:['pemalu',1.15,1.27]
+};
+Object.keys(EXTRA_MOODS).forEach(function(key){
+ var row=EXTRA_MOODS[key],base=TEMPERAMENTS[row[0]];
+ TEMPERAMENTS[key]=Object.assign({},base,{amplitude:base.amplitude*row[1],tempo:base.tempo*row[2],breath:base.breath*row[2],settle:base.settle/row[2]});
+});
+Object.keys(TEMPERAMENTS).forEach(function(key){if(!TEMPERAMENT_LABELS[key])TEMPERAMENT_LABELS[key]=key.replace(/_/g,' ')});
 function characterTemperament(id,characters){var c=(characters||CH)[id]||{},profession=Object.keys(PROFESSION_TEMPERAMENTS).includes(c.profesi)?PROFESSION_TEMPERAMENTS[c.profesi]:null,key=Object.keys(TEMPERAMENTS).includes(c.pembawaan)?c.pembawaan:profession||DEFAULT_TEMPERAMENTS[id]||'seimbang';return Object.assign({key:key},TEMPERAMENTS[key])}
 function emotionImprint(name){if(/^(panik|cemas|gugup|takut|kaget|curiga)$/.test(name))return {tension:1,slump:0};if(/^(sedih|galau|putus_asa|lelah|malu)$/.test(name))return {tension:.12,slump:1};if(/^(marah|kesal)$/.test(name))return {tension:.7,slump:0};return null}
 /* Reconstruct the last release from script cues, including split action scenes. */
@@ -9501,15 +9514,34 @@ var CHARACTER_INK=1;
 /* Character proportions are shared by rendering, contacts, spacing and camera. */
 function isCartoonStyle(){return STY==='kartun'||STY==='chibi'}
 function characterRigScale(){return STY==='chibi'?.72:.92}
-function characterBodyWidth(c){return ({gemuk:1.35,kurus:.75}[c.badan]||1)*(STY==='chibi'?1.45:1)}
+function handScale(c){return c.badan==='kekar'?1.14:c.badan==='anak'?1.09:c.badan==='kurus'?.92:1}
+function characterBodyWidth(c){return ({gemuk:1.35,kurus:.75,atletis:1.1,kekar:1.24,remaja:.9}[c.badan]||1)*(STY==='chibi'?1.45:1)}
 function characterHeadScale(c){return STY==='chibi'?(c.badan==='anak'?2.75:2.6):isCartoonStyle()?(c.badan==='anak'?1.6:1.4):(c.badan==='anak'?1.3:1.12)}
 function characterHeadAnchor(id){var c=CH[id];return 34+(STY==='chibi'?(characterHeadScale(c)-(c.badan==='anak'?1.6:1.4))*24:0)}
 
 var HAIR_STYLES=['pendek','belah_samping','cepak','poni','ikal','keriting','bob','kuncir','botak'],CLOTHING_MOTIFS=['otomatis','polos','garis','batik','sport'];
+// Family controls dynamics, variant defines the cut and silhouette.
+var CUTS={
+ two_block:['poni',3,'M-22 -18Q0 -34 22 -18L16 -11L3 -13L-11 -9L-20 -12Z'],
+ undercut:['cepak',6,'M-18 -16Q-13 -34 20 -27Q17 -14 -18 -16Z'],
+ fade:['cepak',2,'M-20 -18L-13 -24L18 -22L14 -17Z'],
+ comma_hair:['belah_samping',4,'M-22 -16Q-16 -32 8 -27Q18 -16 3 -9Q9 -21 -3 -19L-18 -12Z'],
+ belah_tengah:['belah_samping',2,'M-23 -13Q-18 -33 0 -24Q19 -33 23 -13L14 -10Q3 -13 0 -21Q-3 -13 -14 -10Z'],
+ messy:['ikal',3,'M-22 -17L-17 -29L-14 -23L-8 -34L0 -26L15 -33L21 -18L14 -11L9 -17L2 -9L-6 -15L-15 -10Z'],
+ afro:['keriting',5],panjang:['bob',1,null,55],lob:['bob',0,null,40],
+ kepang:['kuncir',1],sanggul:['kuncir',2],ekor_tinggi:['kuncir',3],
+ pixie:['pendek',0,'M-21 -17Q-2 -32 22 -18L10 -12L13 -19L-6 -10L-4 -16Z'],
+ french_crop:['poni',0,'M-21 -20Q0 -30 21 -20L19 -14H-19Z'],
+ quiff:['pendek',6,'M-18 -18Q-8 -42 21 -32Q17 -18 5 -16Z'],
+ shaggy:['bob',3,'M-22 -18L-12 -28L20 -21L19 -10L11 -17L6 -11L-3 -16L-15 -10Z',46],
+ gelombang:['ikal',6,'M-20 -20Q-9 -32 0 -22T21 -17Q12 -10 0 -16T-20 -13Z']
+};
+HAIR_STYLES.push.apply(HAIR_STYLES,Object.keys(CUTS));
+
 function characterHair(c,id){return HAIR_STYLES.indexOf(c.gaya)>=0?c.gaya:({A:'cepak',B:'belah_samping',C:'ikal',D:'belah_samping',F:'cepak',H:'keriting',L:'cepak',N:'cepak'}[id]||'pendek')}
-function setupBackHair(R,c,hg,hijab,hood,id){R.hairStyle=characterHair(c,id);var covered=professionHasHat(c)||(c.acc||[]).some(function(a){return /^(peci|topi|kopiah|sorban)$/.test(a)});if(hijab||hood||R.hairStyle==='botak')return;if(R.hairStyle==='bob')R.bobBack=mk('path',{d:'M-25 -12Q-33 7-25 28L-13 31L-16 6ZM25 -12Q33 7 25 28L13 31L16 6Z',fill:c.rambut,'data-character-part':'bob-back'},hg);if(R.hairStyle==='kuncir'&&!covered){R.pt=mk('ellipse',{cx:-30,cy:6,rx:8,ry:16,fill:c.rambut,'data-secondary':'ponytail'},hg);R.ponyTie=mk('ellipse',{rx:3,ry:3.5,fill:sh(c.baju,.45),'data-character-part':'hair-tie'},hg)}}
+function setupBackHair(R,c,hg,hijab,hood,id){R.variant=characterHair(c,id);R.cut=CUTS[R.variant]||[];R.hairStyle=R.cut[0]||R.variant;R.scarf=c.kerudung;var covered=professionHasHat(c)||(c.acc||[]).some(function(a){return /^(peci|topi|kopiah|sorban|helm)$/.test(a)});if(hijab||hood||R.hairStyle==='botak')return;if(R.hairStyle==='bob')R.bobBack=mk('path',{d:'M-25 -12Q-33 7-25 28L-13 31L-16 6ZM25 -12Q33 7 25 28L13 31L16 6Z',fill:c.rambut,'data-character-part':'bob-back'},hg);if(R.hairStyle==='kuncir'&&!covered){R.pt=mk('ellipse',{cx:-30,cy:6,rx:8,ry:16,fill:c.rambut,'data-secondary':'ponytail'},hg);R.ponyTie=mk('ellipse',{rx:3,ry:3.5,fill:sh(c.baju,.45),'data-character-part':'hair-tie'},hg)}}
 function setupCharacterHair(R,c,hg,hijab,hood){
- if(hijab||R.hairStyle==='botak')return;var a=c.acc||[],covered=professionHasHat(c)||a.some(function(x){return /^(peci|topi|kopiah|sorban)$/.test(x)}),g=R.hairFrame=mk('g',{'data-character-part':'hair','data-hair-style':R.hairStyle},hg);R.hairColor=c.rambut||'#30251f';R.hairCovered=covered;R.hairHood=hood;
+ if(hijab||R.hairStyle==='botak')return;var a=c.acc||[],covered=professionHasHat(c)||a.some(function(x){return /^(peci|topi|kopiah|sorban|helm)$/.test(x)}),g=R.hairFrame=mk('g',{'data-character-part':'hair','data-hair-style':R.variant},hg);R.hairColor=c.rambut||'#30251f';R.hairCovered=covered;R.hairHood=hood;
  if(covered){var key='hair-window-'+R.rigKey+'-'+(R.F?'front':'side'),clip=mk('clipPath',{id:key},g);mk('rect',{x:-34,y:-17.5,width:70,height:29},clip);R.hairLayer=mk('g',{'clip-path':'url(#'+key+')'},g)}else R.hairLayer=g;if(hood)R.hairLayer.setAttribute('clip-path','url(#'+R.headClipId+')');
  R.hairMass=mk('path',{fill:R.hairColor,stroke:sh(R.hairColor,-.2),'stroke-width':.7,'stroke-linejoin':'round'},R.hairLayer);R.hairFringe=mk('path',{fill:R.hairColor},R.hairLayer);R.hairTexture=mk('path',{fill:'none',stroke:sh(R.hairColor,.3),'stroke-width':1.15,'stroke-linecap':'round',opacity:.65,style:''});
  if(R.hairStyle==='keriting'||R.hairStyle==='ikal'){R.curls=[-20,-11,0,11,20].map(function(x,i){return mk('circle',{cx:x,cy:-24-Math.sin(i/4*Math.PI)*6,r:R.hairStyle==='keriting'?6:4.6,fill:R.hairColor,stroke:sh(R.hairColor,.12),'stroke-width':.7},R.hairLayer)})}
@@ -9524,11 +9556,12 @@ function hairProjection(R,h){
 function renderCharacterHair(R,h){if(!R.hairFrame)return;
  var roots=hairProjection(R,h);
  var u=ease(h.u),sign=h.sign,short=R.hairStyle==='cepak',profile=R.faceIdentity;
- var shape=R.hairCovered||R.hairHood?1:mixNumber(1,profile.crown,.72),lift=R.hairCovered||R.hairHood?0:profile.hairLift;
+ var shape=R.hairCovered||R.hairHood?1:mixNumber(1,profile.crown,.72),lift=R.hairCovered||R.hairHood?0:profile.hairLift+(R.cut[1]||0);
  var top=(short?-27:R.hairStyle==='keriting'?-34:-32)-lift,front=[[-24,-3],[-28,-22],[-17,top],[0,top],[17,top],[28,-22],[24,-3],[19,2],[18,-8],[18,-13],[13,-17],[6,-14],[-6,-14],[-13,-17],[-18,-13],[-18,-8],[-19,2],[-24,-3]],side=[[-23,0],[-28,-20],[-18,top],[-4,top],[10,top],[22,-24],[19,-13],[15,-10],[15,-17],[14,-18],[10,-18],[1,-16],[-4,-17],[-9,-13],[-11,-10],[-11,-2],[-12,4],[-23,0]],d='';
  // Solid scalp and temples remain visible below hats; the face stays unobstructed.
  front.forEach(function(p,i){var x=mixNumber(p[0],side[i][0],u)*sign*shape,y=mixNumber(p[1],side[i][1],u);d+=(i===0?'M':i===7?'L':i===17?'L':i===1||i===4||i===8||i===11||i===14?'C':' ')+x+' '+y});d+='Z';viewAttrs(R,R.hairMass,{d:d});
  var style=R.hairStyle,fringe=style==='belah_samping'?'M-20 -15Q-11 -31 12 -27Q20 -24 22 -16Q9 -23-4 -13L-9 -10Q-7 -17-6 -20Q-14 -15-20 -15Z':style==='poni'?'M-22 -18Q0 -26 22 -18L20 -12L12 -14L7 -11L0 -14L-7 -11L-13 -14L-21 -12Z':style==='ikal'?'M-23 -18Q-14 -29-7 -21Q1 -29 9 -22Q18 -28 23 -16Q16 -10 10 -16Q2 -8-4 -15Q-13 -7-23 -18Z':style==='bob'?'M-23 -17Q-8 -30 14 -25L22 -16L16 -12L7 -17L-1 -12L-10 -16L-20 -10Z':short?'M-22 -18Q0 -25 22 -18L20 -15Q0 -21-20 -15Z':'M-23 -18Q-11 -30 6 -26L21 -20L22 -15L11 -18L4 -14L-4 -17L-13 -12L-20 -10Z',m=new DOMMatrix().translate(roots.front*shape,-lift*.36-1.15*roots.depth).scale(roots.mirror*shape*roots.width,1);
+ if(R.cut[2]&&!R.hairCovered&&!R.hairHood)fringe=R.cut[2];
  R.hairFringeBase=fringe;
  viewAttrs(R,R.hairFringe,{d:fringe,transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'});var fringeTransform=R.hairFringe.getAttribute('transform');
  viewAttrs(R,R.hairTexture,{d:hairStrands(style),transform:fringeTransform});
@@ -9541,13 +9574,13 @@ function renderCharacterHair(R,h){if(!R.hairFrame)return;
   var phase=(i-2)/2,far=phase*roots.turn;
   var x=(phase*20*(1-.31*roots.depth)+roots.turn*4.1)*shape;
   var y=-24-lift-6*Math.cos(phase*Math.PI/2)-far*2;
-  viewAttrs(R,n,{cx:x,cy:y,r:(style==='keriting'?6:4.6)*(1-.19*Math.max(0,far))});
+  viewAttrs(R,n,{cx:x,cy:y,r:(R.variant==='afro'?9:style==='keriting'?6:4.6)*(1-.19*Math.max(0,far))});
  });
  if(R.bobBack){
   var locks=[-1,1].map(function(side){
    var far=Math.max(0,side*roots.turn),near=Math.max(0,-side*roots.turn);
    var x=side*(21-8*far)*shape-roots.turn,tip=x+side*(2-near);
-   var y=29-22*far*far,width=12+7*near-6*far;
+   var y=7+((R.cut[3]||29)-7)*(1-far*far),width=12+7*near-6*far;
    return 'M'+x+' -13Q'+(x+side*8)+' 5 '+tip+' '+y+'Q'+(tip-side*width*.44)+' '+(y+4)+' '+(tip-side*width)+' '+(y+2)+'L'+(x-side*9)+' -12Z';
   });
   viewAttrs(R,R.bobBack,{d:locks.join(''),transform:'matrix(1 0 0 1 0 0)'});
@@ -9581,9 +9614,14 @@ function renderHeadFollowThrough(R,h,motion){
   sa(R.hairFringe,{d:path,'data-fringe-drift':+fringe.toFixed(3)});sa(R.hairMarkFringe,{d:path});
  }
  if(R.pt){
-  var x=roots.back,y=-10+2*roots.depth;
+  var bun=R.variant==='sanggul',braid=R.variant==='kepang';
+  var x=roots.back,y=(bun?-26:R.variant==='ekor_tinggi'?-21:-10)+2*roots.depth;
   sa(R.ponyTie,{cx:x,cy:y});
-  sa(R.pt,{cx:x,cy:y+15,transform:'rotate('+(clamp(angle,-9,9)+23*roots.turn-clamp(localWind*24,-42,42))+' '+x+' '+y+')'});
+  sa(R.pt,{cx:x,cy:y+(bun?-4:15),rx:braid?5:bun?11:8,ry:bun?10:16,transform:'rotate('+(clamp(angle,-9,9)+23*roots.turn-clamp(localWind*24,-42,42))+' '+x+' '+y+')'});
+  if(braid){
+   if(!R.plait)R.plait=Array.from({length:6},function(){var n=mk('ellipse',{rx:4,ry:5,fill:R.hairColor,stroke:sh(R.hairColor,.28),'stroke-width':.7},R.hg);R.hg.insertBefore(n,R.pt.nextSibling);return n});
+   R.plait.forEach(function(n,i){sa(n,{cx:x+(i%2?1:-1),cy:y+6+i*6,transform:R.pt.getAttribute('transform')})});
+  }
  }
  if(R.rp){
   // The far lock recedes into the head as its root turns away from the viewer.
@@ -9597,8 +9635,9 @@ function renderHeadFollowThrough(R,h,motion){
   sa(R.rp,{d:locks.join('')});
  }
  if(R.hj||R.sct){
-  var sway=motion?clamp(motion.cloth*mirror,-8,8)*(1-.26*h.u):0,profile=h.sign*h.sn,middle=profile*3,width=26-4*h.u,hem=middle+sway;
-  if(R.hj)sa(R.hj,{d:'M'+(middle-width)+' 8Q'+(hem-width*.9)+' 39 '+hem+' 42Q'+(hem+width*.9)+' 39 '+(middle+width)+' 8Z'});
+  var sway=motion?clamp(motion.cloth*mirror,-8,8)*(1-.26*h.u):0,profile=h.sign*h.sn,middle=profile*3,width=26-4*h.u,hem=middle+sway,tip=R.scarf==='pashmina'?56:R.scarf==='instan'?34:42;
+  if(R.hj)sa(R.hj,{d:'M'+(middle-width)+' 8Q'+(hem-width*.9)+' '+(tip-4)+' '+hem+' '+tip+'Q'+(hem+width*.9)+' '+(tip-4)+' '+(middle+width)+' 8Z'});
+  if(R.hj&&R.scarf==='segi_empat')sa(R.hj,{d:'M'+(middle-width)+' 8L'+(hem-width)+' 28L'+hem+' 50L'+(hem+width)+' 28L'+(middle+width)+' 8Z'});
   if(R.sct){
    var end=middle-26*mirror+sway,start=middle-23*mirror;
    sa(R.sct,{d:'M'+start+' -10Q'+(end-8*mirror)+' 8 '+end+' 26L'+(end+8*mirror)+' 22Q'+(end+2*mirror)+' 8 '+(start+6*mirror)+' -8Z'});
@@ -9621,6 +9660,10 @@ function professionClothing(c){var job=c.profesi;if(!Object.keys(PROFESSION_PRES
  if(job==='kurir'){art+=rect(-22,20,44,4,'#cde2b1')+rect(5,32,15,17,'#ddc79a')+p('M6 36L13 33L19 36V45L13 48L6 45ZM13 39V47M6 36L13 39L19 36','#6b674d',.8)+rect(-18,33,13,4,paper)}
  if(job==='pedagang'){art+=p('M-11 4L-17 30V77H18V30L11 4M-11 5Q0 16 11 5','#416853',1.4)+p('M-15 28H16V76H-15Z','#4a775e',.8,'#648b68')+p('M-11 46H12V61Q0 67-11 61Z','#3e6450',1.3)+p('M-22 36L-16 43M22 36L17 43',paper,1.5)}
  if(job==='pekerja_bangunan'||job==='pemadam'){var band=job==='pemadam'?'#e7d35c':'#edeee2';art+=rect(-19,1,6,68,band)+rect(13,1,6,68,band)+rect(-23,48,46,7,band)+rect(-23,63,46,6,band)+p('M-16 2V68M16 2V68M-23 51H23','#8c9695',1.5);if(job==='pemadam')art+=rect(-7,30,14,7,'#233843')+p('M-4 32H4M-4 35H2',paper,.8)}
+ if(Object.hasOwn(EXTRA_JOBS,job)){
+  var glyph=['M6 28h8v5H6ZM14 29q5 1 0 3M8 26v-3M11 26v-3','M2 26l8 4 8-4M3 29l7 4 7-4','M10 23v11M5 25h10M5 25l-3 6h6ZM15 25l-3 6h6Z','M4 33l6-10 6 10ZM8 30h4','M5 29a5 5 0 1 0 10 0a5 5 0 1 0-10 0M5 29h10M10 29v5','M3 25h14v9H3ZM7 29a3 3 0 1 0 6 0a3 3 0 1 0-6 0','M5 24l10 10M15 24L5 34M5 34a2 2 0 1 1-1-3','M8 32v-8l7-2v8M5 32h4M12 30h4','M4 22l6 7 6-7M7 31a3 3 0 1 0 6 0a3 3 0 1 0-6 0','M5 24h10v10H5ZM7 27h6M7 30h6','M12 22L6 29h7l-5 6','M2 24l8 2 8-2v8l-8 2-8-2ZM10 26v8','M4 33l2-5 8-6 3 3-8 7Z'][Object.keys(EXTRA_JOBS).indexOf(job)];
+  art+=rect(1,20,18,17,ink)+p(glyph,gold,1.35);
+ }
  return '<g data-profession="'+job+'">'+art+'</g>'}
 function setupProfessionHeadwear(R,c,hg){var job=c.profesi;if(!professionHasHat(c)||(c.acc||[]).some(function(a){return /^(peci|kopiah|sorban|topi|hijab|hoodie)$/.test(a)}))return;var g=mk('g',{'data-profession-hat':job,stroke:OUT?'#34434a':'none','stroke-width':.8,'stroke-linejoin':'round'},hg),art='';
  if(job==='koki')art='<path d="M-20-17V-32Q-30-34-27-43Q-25-50-16-48Q-12-58-3-52Q8-60 15-50Q26-52 28-42Q30-34 21-32V-17Z" fill="#f6f4eb"/><path d="M-20-26H21M-11-43V-29M1-46V-29M13-42V-29" fill="none" stroke="#bfcac7" stroke-width=".8"/>';
@@ -9651,7 +9694,86 @@ function clothingArtwork(c,id){var a=c.acc||[],light=sh(c.baju,.4),dark=sh(c.baj
  else if(dress){art+=path('M-15 -2Q0 11 15 -2M-18 11L-17 73M18 11L17 73',light,1.2);art+=path('M-17 64Q0 72 17 64M-17 68Q0 76 17 68',light,1);[-11,0,11].forEach(function(x){art+=path('M'+x+' 55l2 3-2 3-2-3Z',trim,.8)})}
  else{art+=path('M-13 -5Q0 9 13 -5',dark,2.5);art+=path('M-12 -4Q0 7 12 -4',light,1);if(motif==='polos')art+=path('M7 25H17V37Q12 40 7 37Z',dark,1.2)}
  art+=path('M-18 74Q0 79 18 74',dark,1.55)+path('M-16 72Q0 76 16 72',light,.85);return art+professionClothing(c)}
-function setupClothing(R,c,id){R.longSkirt=(c.acc||[]).indexOf('hijab')>=0&&(c.acc||[]).indexOf('rok')>=0;var key='clothes-'+R.rigKey+'-'+(R.F?'front':'side'),defs=mk('defs',{},R.g),clip=mk('clipPath',{id:key},defs);mk('rect',{x:-23,y:-23,width:46,height:124,rx:23},clip);R.wardrobe=mk('g',{'data-character-part':'clothing-details','clip-path':'url(#'+key+')'},R.g);R.wardrobe.innerHTML='<g data-material-detail="cloth"><rect x="-23" y="-23" width="46" height="124" rx="23" fill="url(#cloth-finish)"/></g>'+clothingArtwork(c,id);R.clothingMarks=Array.from(R.wardrobe.children).filter(function(n){return !n.hasAttribute('data-material-detail')&&n.tagName.toLowerCase()!=='defs'}).map(function(n){return {node:n,opacity:n.hasAttribute('opacity')?Number(n.getAttribute('opacity')):1}});R.g.insertBefore(R.wardrobe,R.nk);R.shoeDetails=mk('g',{'data-character-part':'shoe-details',fill:'none',stroke:sh(c.sepatu||'#26313d',.55),'stroke-width':1.15,'stroke-linecap':'round'},R.g);R.shoeStyle=(c.acc||[]).some(function(a){return /^(rok|gamis)$/.test(a)})?'simple':(c.acc||[]).indexOf('kemeja')>=0?'formal':'casual';R.shoeDetails.setAttribute('data-shoe-style',R.shoeStyle);R.shoeDetails.setAttribute('stroke',sh(c.sepatu||'#26313d',.38));R.soleParts=(R.F?[R.s1,R.s2]:[R.f,R.bf]).map(function(foot){var n=mk('path',{'data-character-part':'shoe-finish',fill:'none',stroke:sh(c.sepatu||'#26313d',.38),'stroke-width':1.15,'stroke-linecap':'round'},R.g);R.g.insertBefore(n,foot.nextSibling);return n});setupSleeveDetails(R,c);setupTrouserDetails(R,c,defs)}
+// Costume overrides are local to the rendered rig. Project identities stay untouched.
+var OUTFITS=Object.create(null),FRAME_OUTFITS=Object.create(null);
+var GARMENTS={oversize:'',polo:'',flanel:'kemeja',hoodie:'hoodie',denim:'jaket',blazer:'jaket kemeja',gamis:'gamis',kebaya:'kemeja rok',cargo:'',seragam:'kemeja dasi',olahraga:'',batik:'kemeja',kaos:'',rompi:'jaket'};
+var PALETTES={laut:['#356686','#253649','#e1e5e4'],bata:['#ab5043','#493732','#422f2e'],lumut:['#527867','#373f3b','#ccad79'],pasir:['#daba85','#554a52','#593d35']};
+Object.keys(GARMENTS).forEach(function(type){
+ Object.keys(PALETTES).forEach(function(tone){
+  var colors=PALETTES[tone];
+  OUTFITS[type+'_'+tone]={type:type,baju:colors[0],celana:colors[1],sepatu:colors[2],motif:type==='batik'||type==='kebaya'?'batik':type==='olahraga'?'sport':'polos'};
+ });
+});
+var FEATURES={
+ kerudung:['standar','pashmina','segi_empat','instan'],mata:['alami','lebar','sipit','bulat'],alis:['alami','tebal','tipis','panjang'],
+ hidung:['alami','mungil','tegas'],bibir:['alami','kecil','lebar'],
+ rahang:['alami','kotak','tirus','pipi_penuh'],ciri:['polos','tahi_lalat','bintik','lesung','kerut','rona']
+};
+FEATURES.busana=['bawaan'].concat(Object.keys(OUTFITS));
+FEATURES.alas=['otomatis','sneaker','pantofel','bot'];
+function dressed(id,key){
+ var base=CH[id],choice=key&&key.startsWith('asset-')?base.busana:FRAME_OUTFITS[id]||base.busana;
+ var o=OUTFITS[choice];
+ if(!o)return Object.hasOwn(EXTRA_JOBS,base.profesi)?Object.assign({},base,{type:OUTFITS[EXTRA_JOBS[base.profesi][1]].type,jaket:base.baju}):base;
+ var acc=base.acc.filter(function(v){return !/^(kemeja|dasi|hoodie|jaket|gamis|sarung|rok)$/.test(v)});
+ var extra=GARMENTS[o.type].split(' ').filter(Boolean);
+ if(acc.some(function(k){return /^(hijab|topi|peci|kopiah|sorban|helm|bandana)$/.test(k)})&&o.type==='hoodie')extra=[];
+ return Object.assign({},base,o,{busana:choice,jaket:o.baju,acc:acc.concat(extra),profesi:''});
+}
+function dressDetails(R,c){
+ var a=c.acc,g=R.wardrobe,t=c.type;
+ function line(d,color,w){return mk('path',{d:d,fill:'none',stroke:color,'stroke-width':w,'stroke-linejoin':'round'},g)}
+ var light=sh(c.baju,.53),ink=sh(c.baju,-.38);
+ if(t==='flanel')for(var i=-20;i<=76;i+=14){
+  line('M-23 '+i+'h46M'+i+' -10v92',ink,4).setAttribute('opacity',.48);
+  line('M-23 '+(i+4)+'h46M'+(i+4)+' -10v92',light,.9);
+ }
+ if(t==='polo')line('M-18 -5L-10 13L0 4L10 13L18 -5M0 4V24',light,3);
+ if(t==='denim'||t==='rompi'||t==='cargo')line('M-20 25h15v14l-7 4-8-4ZM-20 28h15M5 25h15v14l-7 4-8-4ZM5 28h15',light,1.5);
+ if(t==='blazer')line('M-13 -4L-19 14L-12 17L-16 21L0 46L16 21L12 17L19 14L13 -4',ink,3);
+ if(t==='kebaya')line('M-14 0Q0 37 14 0M0 19V72','#f6cd7b',2);
+ if(t==='oversize')line('M-22 60Q0 69 22 60M-22 65Q0 74 22 65',light,2);
+ if(a.includes('kalung'))line('M-14 0Q0 41 14 0M0 20l3 4-3 4-3-4Z','#f9d581',1.8);
+ if(a.includes('tas')){
+  line('M20 -6L-18 66','#523e35',5);
+  mk('rect',{x:-22,y:48,width:28,height:23,rx:5,fill:'#986140',stroke:'#533528'},g);
+  line('M-21 53q12 12 26 0','#e2b97f',2);
+ }
+ if(a.includes('ransel')){
+  line('M-18 -8Q-9 30-18 55M18 -8Q9 30 18 55','#283348',6);
+  R.pack=mk('rect',{x:-38,y:0,width:34,height:73,rx:12,fill:'#425575',stroke:'#222f48','stroke-width':2},R.g);
+  R.g.insertBefore(R.pack,R.to);
+ }
+ if(a.includes('helm')&&!professionHasHat(c))mk('path',{d:'M-29 4Q-34 -36 0 -36T29 4L22 7L19 -14Q0 -21 -19 -14L-22 7Z',fill:'#364659',stroke:'#192536','stroke-width':2},R.hg);
+ if(a.includes('bandana'))mk('path',{d:'M-25 -12Q0 -20 25 -12L24 -21Q0 -27 -24 -21ZM-23 -17L-35 -7L-31 -22Z',fill:'#b94743'},R.hg);
+ if(a.includes('headset'))mk('path',{d:'M-27 0Q-32 -36 0 -36T27 0',stroke:'#242836','stroke-width':4,fill:'none'},R.hg);
+ if(a.some(function(v){return /^(anting|headset|earphone)$/.test(v)})){
+  R.earGear=[-1,1].map(function(){
+   var holder=mk('g',{},R.hg);
+   if(a.includes('anting'))mk('circle',{cy:8,r:3,stroke:'#996531',fill:'#ffe194'},holder);
+   if(a.includes('headset'))mk('rect',{x:-6,y:-10,width:12,height:20,rx:5,fill:'#344764',stroke:'#8ab6ca','stroke-width':2},holder);
+   if(a.includes('earphone'))mk('path',{d:'M0 0v10',stroke:'#f6f4ea','stroke-width':4,'stroke-linecap':'round'},holder);
+   return holder;
+  });
+ }
+ if(a.some(function(v){return /^(jam|gelang|cincin)$/.test(v)})){
+  var w=R.jewelry=mk('g',{'data-character-part':'wrist'},R.g);
+  if(a.includes('gelang'))mk('path',{d:'M-7 -7Q0 -4 7 -7',stroke:'#d2a759','stroke-width':3,fill:'none'},w);
+  if(a.includes('jam')){
+   mk('rect',{x:-8,y:-5,width:16,height:6,rx:2,fill:'#332c32'},w);
+   mk('circle',{cy:-2,r:4,fill:'#cee9ee',stroke:'#5b6975','stroke-width':1.6},w);
+   mk('path',{d:'M0 -5v3h2',stroke:'#283038',fill:'none'},w);
+  }
+  if(a.includes('cincin'))mk('path',{d:'M-4 5q2 2 4 0',stroke:'#dbab46','stroke-width':2,fill:'none'},w);
+ }
+}
+function placeJewelry(R){
+ if(!R.jewelry)return;
+ var arm=R.F?R.f1:R.fa,x=+arm.getAttribute('x2'),y=+arm.getAttribute('y2');
+ var m=new DOMMatrix().translate(x,y).rotate(Math.atan2(+arm.getAttribute('x1')-x,y-Number(arm.getAttribute('y1')))*180/Math.PI);
+ var tr=arm.transform.baseVal.consolidate();viewMatrix(R.jewelry,tr?tr.matrix.multiply(m):m);
+}
+function setupClothing(R,c,id){R.look=c;R.longSkirt=(c.acc||[]).indexOf('hijab')>=0&&(c.acc||[]).indexOf('rok')>=0;var key='clothes-'+R.rigKey+'-'+(R.F?'front':'side'),defs=mk('defs',{},R.g),clip=mk('clipPath',{id:key},defs);mk('rect',{x:-23,y:-23,width:46,height:124,rx:23},clip);R.wardrobe=mk('g',{'data-character-part':'clothing-details','clip-path':'url(#'+key+')'},R.g);R.wardrobe.innerHTML='<g data-material-detail="cloth"><rect x="-23" y="-23" width="46" height="124" rx="23" fill="url(#cloth-finish)"/></g>'+clothingArtwork(c,id);dressDetails(R,c);R.clothingMarks=Array.from(R.wardrobe.children).filter(function(n){return !n.hasAttribute('data-material-detail')&&n.tagName.toLowerCase()!=='defs'}).map(function(n){return {node:n,opacity:n.hasAttribute('opacity')?Number(n.getAttribute('opacity')):1}});R.g.insertBefore(R.wardrobe,R.nk);R.shoeDetails=mk('g',{'data-character-part':'shoe-details',fill:'none',stroke:sh(c.sepatu||'#26313d',.55),'stroke-width':1.15,'stroke-linecap':'round'},R.g);R.shoeStyle=(c.acc||[]).some(function(a){return /^(rok|gamis)$/.test(a)})?'simple':(c.acc||[]).indexOf('kemeja')>=0?'formal':'casual';if(c.alas&&c.alas!=='otomatis')R.shoeStyle=c.alas==='pantofel'?'formal':c.alas==='bot'?'boot':'casual';R.shoeDetails.setAttribute('data-shoe-style',R.shoeStyle);R.shoeDetails.setAttribute('stroke',sh(c.sepatu||'#26313d',.38));R.soleParts=(R.F?[R.s1,R.s2]:[R.f,R.bf]).map(function(foot){var n=mk('path',{'data-character-part':'shoe-finish',fill:'none',stroke:sh(c.sepatu||'#26313d',.38),'stroke-width':1.15,'stroke-linecap':'round'},R.g);R.g.insertBefore(n,foot.nextSibling);return n});setupSleeveDetails(R,c);setupTrouserDetails(R,c,defs)}
 function renderRearClothing(R){
  var back=R.angleView?R.angleView.back*R.angleView.mix:0;
  if(!back&&!R.backSeam)return;
@@ -9664,7 +9786,7 @@ function renderRearClothing(R){
  (R.clothingMarks||[]).forEach(function(mark){mark.node.style.opacity=back?String(mark.opacity*(1-back)):''});
  [R.kj,R.di].forEach(function(node){if(node)viewAttrs(R,node,{opacity:1-back})});
 }
-function renderClothing(R){if(!R.wardrobe)return;renderRearClothing(R);var x1=+R.to.getAttribute('x1'),y1=+R.to.getAttribute('y1'),x2=+R.to.getAttribute('x2'),y2=+R.to.getAttribute('y2'),dx=x1-x2,dy=y1-y2,len=Math.hypot(dx,dy)||1,half=Number(R.to.getAttribute('stroke-width'))/2,m=new DOMMatrix([dy/len*half/23,-dx/len*half/23,dx/78,dy/78,x2,y2]);viewMatrix(R.wardrobe,m);renderSleeveDetails(R);renderTrouserDetails(R)}
+function renderClothing(R){if(!R.wardrobe)return;renderRearClothing(R);var x1=+R.to.getAttribute('x1'),y1=+R.to.getAttribute('y1'),x2=+R.to.getAttribute('x2'),y2=+R.to.getAttribute('y2'),dx=x1-x2,dy=y1-y2,len=Math.hypot(dx,dy)||1,half=Number(R.to.getAttribute('stroke-width'))/2,m=new DOMMatrix([dy/len*half/23,-dx/len*half/23,dx/78,dy/78,x2,y2]);viewMatrix(R.wardrobe,m);if(R.pack){viewMatrix(R.pack,m);sa(R.pack,{opacity:R.F?0:1})}placeJewelry(R);renderSleeveDetails(R);renderTrouserDetails(R)}
 /* Trim only the proximal thigh cap; keep the knee cap, skeleton and foot anchors intact. */
 function setupTrouserDetails(R,c,defs){if(!R.F){var key='trouser-waist-'+R.rigKey,clip=mk('clipPath',{id:key,clipPathUnits:'userSpaceOnUse'},defs);R.waistCut=mk('path',{},clip);[R.t,R.t.tw].forEach(function(n){if(n)sa(n,{'clip-path':'url(#'+key+')'})})}var a=c.acc||[],color=a.indexOf('gamis')>=0?c.baju:c.celana,keys=R.F?['l1','l2']:['t','bt'];R.pantsFolds=keys.map(function(key,i){var node=mk('path',{'data-character-part':'trouser-fold','data-leg':i,fill:'none',stroke:sh(color,.25),'stroke-width':.9,'stroke-linecap':'round',opacity:0},R.g);R.g.insertBefore(node,R[key].nextSibling);return {node:node,upper:R[key],lowerKey:R.F?(i?'sh2':'sh1'):(i?'bs':'s')}})}
 function renderTrouserDetails(R){if(!R.pantsFolds)return;if(R.waistCut){var thigh=R.t,ax=+thigh.getAttribute('x1'),ay=+thigh.getAttribute('y1'),dx=+thigh.getAttribute('x2')-ax,dy=+thigh.getAttribute('y2')-ay,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,pad=Math.max(60,+thigh.getAttribute('stroke-width')*3),end=len+pad;sa(R.waistCut,{d:'M'+(ax-uy*pad)+' '+(ay+ux*pad)+'L'+(ax+uy*pad)+' '+(ay-ux*pad)+'L'+(ax+ux*end+uy*pad)+' '+(ay+uy*end-ux*pad)+'L'+(ax+ux*end-uy*pad)+' '+(ay+uy*end+ux*pad)+'Z'})}
@@ -9722,7 +9844,7 @@ function renderSleeveDetails(R,finish){
  });
 }
 function sleeveCuff(R,key){var c=(R.sleeveCuffs||[]).find(function(c){return c.key===key});return c?c.node:null}
-function renderShoeDetails(R){if(!R.shoeDetails)return;(R.F?[R.s1,R.s2]:[R.f,R.bf]).forEach(function(n,i){var e=R.F,cx=e?+n.getAttribute('cx'):(+n.getAttribute('x1')+ +n.getAttribute('x2'))/2,cy=e?+n.getAttribute('cy'):(+n.getAttribute('y1')+ +n.getAttribute('y2'))/2,half=e?+n.getAttribute('rx')*.78:Math.hypot(+n.getAttribute('x2')- +n.getAttribute('x1'),+n.getAttribute('y2')- +n.getAttribute('y1'))/2,r=e?+n.getAttribute('ry'):+n.getAttribute('stroke-width')/2,axis=e?0:Math.atan2(+n.getAttribute('y2')- +n.getAttribute('y1'),+n.getAttribute('x2')- +n.getAttribute('x1'))*180/Math.PI,h=half+(e?0:r*.25),d='M'+(-h)+' '+(r*.4)+'Q0 '+(r*.63)+' '+h+' '+(r*.4);if(R.shoeStyle==='casual')d+='M-3 -2H2M-3 .4H2M'+(h*.64)+' '+(-r*.35)+'Q'+(h*.4)+' 0 '+(h*.64)+' '+(r*.27);else if(R.shoeStyle==='formal')d+='M'+(-h*.44)+' '+(-r*.4)+'Q0 '+(r*.2)+' '+(h*.44)+' '+(-r*.4);else d+='M'+(-h*.65)+' '+(-r*.38)+'Q0 '+(-r*.72)+' '+(h*.65)+' '+(-r*.38);var m=n.transform.baseVal.consolidate(),matrix=(m?m.matrix:new DOMMatrix()).translate(cx,cy).rotate(axis);viewMatrix(R.soleParts[i],matrix);sa(R.soleParts[i],{d:d,'data-shoe-detail':R.shoeStyle});if(n.nextSibling!==R.soleParts[i])n.parentNode.insertBefore(R.soleParts[i],n.nextSibling)})}
+function renderShoeDetails(R){if(!R.shoeDetails)return;(R.F?[R.s1,R.s2]:[R.f,R.bf]).forEach(function(n,i){var e=R.F,cx=e?+n.getAttribute('cx'):(+n.getAttribute('x1')+ +n.getAttribute('x2'))/2,cy=e?+n.getAttribute('cy'):(+n.getAttribute('y1')+ +n.getAttribute('y2'))/2,half=e?+n.getAttribute('rx')*.78:Math.hypot(+n.getAttribute('x2')- +n.getAttribute('x1'),+n.getAttribute('y2')- +n.getAttribute('y1'))/2,r=e?+n.getAttribute('ry'):+n.getAttribute('stroke-width')/2,axis=e?0:Math.atan2(+n.getAttribute('y2')- +n.getAttribute('y1'),+n.getAttribute('x2')- +n.getAttribute('x1'))*180/Math.PI,h=half+(e?0:r*.25),d='M'+(-h)+' '+(r*.4)+'Q0 '+(r*.63)+' '+h+' '+(r*.4);if(R.shoeStyle==='boot')d+='M-6 -5H5M-6 -2H5M-6 1H5M-9 5H9';else if(R.shoeStyle==='casual')d+='M-3 -2H2M-3 .4H2M'+(h*.64)+' '+(-r*.35)+'Q'+(h*.4)+' 0 '+(h*.64)+' '+(r*.27);else if(R.shoeStyle==='formal')d+='M'+(-h*.44)+' '+(-r*.4)+'Q0 '+(r*.2)+' '+(h*.44)+' '+(-r*.4);else d+='M'+(-h*.65)+' '+(-r*.38)+'Q0 '+(-r*.72)+' '+(h*.65)+' '+(-r*.38);var m=n.transform.baseVal.consolidate(),matrix=(m?m.matrix:new DOMMatrix()).translate(cx,cy).rotate(axis);viewMatrix(R.soleParts[i],matrix);sa(R.soleParts[i],{d:d,'data-shoe-detail':R.shoeStyle});if(n.nextSibling!==R.soleParts[i])n.parentNode.insertBefore(R.soleParts[i],n.nextSibling)})}
 
 /* Identity changes facial proportions; expression controls keep a common coordinate frame. */
 var FACE_SHAPES=['otomatis','oval','bulat','tegas','ramping','lembut'];
@@ -9735,7 +9857,82 @@ var FACE_PROFILES={
  anak:{crown:1.095,cheeks:1.055,baseArch:.78,hairLift:1.1,width:1.025,jaw:.92,chin:.97,eyeRX:5.05,eyeRY:4.8,eyeY:-2.4,gap:9.3,brow:1.9,span:4.4,nose:.83,mouth:.88},
  lansia:{crown:.96,cheeks:.95,baseArch:.31,hairLift:-.65,width:.99,jaw:.93,chin:1.02,eyeRX:4.2,eyeRY:3.65,eyeY:-3,gap:8.7,brow:2.5,span:5.1,nose:1.08,mouth:.86}
 };
-function characterFace(c,id){var key=FACE_SHAPES.indexOf(c.wajah)>0?c.wajah:c.badan==='anak'?'anak':c.badan==='tua'?'lansia':c.badan==='gemuk'?'bulat':c.badan==='kurus'?'ramping':({A:'oval',B:'bulat',C:'tegas',D:'ramping',E:'lembut',F:'tegas',G:'oval',H:'tegas',I:'lembut',N:'bulat',O:'ramping'}[id]||'oval');var p=Object.assign({key:key},FACE_PROFILES[key]);if(STY==='chibi'){p.width=1+(p.width-1)*.6;p.jaw=1+(p.jaw-1)*.45;p.chin=1+(p.chin-1)*.45;p.crown=1+(p.crown-1)*.6;p.cheeks=1+(p.cheeks-1)*.7;p.hairLift*=.64;p.eyeRX*=1.08;p.eyeRY*=1.16;p.nose*=.75}return p}
+FEATURES.postur=['normal','tegak','rileks','bungkuk'];
+FEATURES.kebiasaan='tanpa garuk terbuka melirik kacamata senyum topi silang lincah terukur aktif jemari pelan hati_hati ekspresif rambut'.split(' ');
+var SKIN_PALETTE=['#cc936a','#ae734e','#865538','#f1c49f','#6f412f','#dfab7e','#975c3d','#bc805e'];
+function identityDefaults(i){
+ return {mata:FEATURES.mata[i%4],alis:FEATURES.alis[Math.floor(i/3)%4],hidung:FEATURES.hidung[(i+1)%3],
+  bibir:FEATURES.bibir[Math.floor(i/2)%3],rahang:FEATURES.rahang[(i+1)%4],ciri:FEATURES.ciri[(i+2)%6],
+  postur:FEATURES.postur[i%3],kulit:SKIN_PALETTE[i%8],kebiasaan:FEATURES.kebiasaan[i%15+1]};
+}
+Object.keys(CH).forEach(function(id,i){
+ var c=Object.assign(identityDefaults(i),CH[id]);
+ if(id==='L'||id==='M'){c.ciri='kerut';c.postur='bungkuk'}
+ if(id==='E'||id==='I'||id==='M')c.kerudung=({E:'segi_empat',I:'pashmina',M:'instan'})[id];
+ if(id==='D')c.acc=c.acc.concat('jam');
+ if(id==='G')c.acc=c.acc.concat('anting');
+ if(id==='O')c.ciri='bintik';
+ CH[id]=c;
+ if(CHARACTER_PRESETS[id])CHARACTER_LIBRARY[id]=CHARACTER_PRESETS[id]=JSON.parse(JSON.stringify(c));
+});
+// Merge only missing fields for original cast members in older browser saves.
+var STOCK_LOOKS=JSON.parse(JSON.stringify(CH));
+function restoreLook(id,c){
+ var stock=STOCK_LOOKS[id];
+ return stock&&stock.nama===c.nama?Object.assign({},featureValues(stock),c):c;
+}
+var EXTRA_JOBS={
+ barista:['Galih','polo_lumut','two_block','jam'],pilot:['Rani','seragam_laut','sanggul','anting'],
+ pengacara:['Farhan','blazer_laut','comma_hair','tas'],arsitek:['Laras','flanel_bata','panjang','kacamata'],
+ sopir:['Dadang','polo_pasir','fade','kumis'],fotografer:['Yoga','cargo_lumut','messy','ransel'],
+ penjahit:['Yuni','kebaya_bata','kepang','gelang'],musisi:['Reza','denim_laut','afro','headset'],
+ atlet:['Ayu','olahraga_bata','ekor_tinggi','jam'],jurnalis:['Tika','blazer_pasir','lob','tas'],
+ teknisi:['Agus','rompi_lumut','undercut','helm'],pustakawan:['Mira','batik_lumut','pixie','kacamata'],
+ desainer:['Nadia','oversize_pasir','gelombang','kalung']
+};
+Object.keys(EXTRA_JOBS).forEach(function(job,i){
+ var row=EXTRA_JOBS[job],o=OUTFITS[row[1]],label=job[0].toUpperCase()+job.slice(1);
+ PROFESSION_LABELS[job]=label;
+ PROFESSION_PRESETS[job]=CHARACTER_LIBRARY[job]=Object.assign(identityDefaults(i+15),{
+  nama:row[0],peran:label+' dengan '+o.type+'.',profesi:job,baju:o.baju,celana:o.celana,sepatu:o.sepatu,
+  rambut:['#292127','#492e23','#191722'][i%3],gaya:row[2],badan:i===8?'atletis':i===10?'kekar':i===4?'gemuk':'normal',
+  tinggi:.93+(i%6)*.03,acc:GARMENTS[o.type].split(' ').filter(Boolean).concat(row[3]),motif:o.motif,
+  pembawaan:Object.keys(TEMPERAMENTS)[i+3],kebiasaan:'tanpa'
+ });
+});
+Object.keys(PROFESSION_PRESETS).forEach(function(job,i){
+ var id=String.fromCharCode(80+Math.floor(i/9))+(1+i%9);
+ var c=Object.assign(identityDefaults(i+15),{kebiasaan:'tanpa'},PROFESSION_PRESETS[job]);
+ CHARACTER_PRESETS[id]=CHARACTER_LIBRARY[id]=c;CH[id]=JSON.parse(JSON.stringify(c));
+});
+function portrait(p,c){
+ if(c.mata==='lebar')p.eyeRX*=1.17;
+ if(c.mata==='sipit')p.eyeRY*=.72;
+ if(c.mata==='bulat')p.eyeRY*=1.18;
+ p.brow*=c.alis==='tebal'?1.39:c.alis==='tipis'?.72:1;
+ if(c.alis==='panjang')p.span+=1.3;
+ p.nose*=c.hidung==='tegas'?1.36:c.hidung==='mungil'?.68:1;
+ p.mouth*=c.bibir==='lebar'?1.17:c.bibir==='kecil'?.82:1;
+ p.jaw*=c.rahang==='kotak'?1.09:c.rahang==='tirus'?.88:1;
+ if(c.rahang==='pipi_penuh')p.cheeks*=1.09;
+ p.mark=c.ciri;return p;
+}
+function cheekMarks(R,eyes){
+ var d={tahi_lalat:'M3 8h.3',bintik:'M-3 8h.1M0 6.8h.1M3 8.6h.1M.6 9h.1',
+  lesung:'M3 11q2 1 0 3',kerut:'M4 5l4 1M4 7l3 2M-3 6q2 2 5 1',rona:'M-2 8h5'}[R.faceIdentity.mark];
+ if(!d)return;
+ var mark=R.faceIdentity.mark;
+ if(!R.marks)R.marks=eyes.map(function(){
+  return mk('path',{d:d,fill:'none',stroke:mark==='rona'?'#e05049':sh(R.skinBase,-.62),
+   'stroke-width':mark==='rona'?4:mark==='tahi_lalat'?2:1.2,'stroke-linecap':'round'},R.ff);
+ });
+ eyes.forEach(function(eye,i){
+  var m=eye.matrix.translate(eye.nativeX,0).scale(i?1:-1,1);
+  viewMatrix(R.marks[i],m);
+  sa(R.marks[i],{opacity:eye.alpha*(mark==='tahi_lalat'?(i?.92:0):mark==='rona'?.39:.58)});
+ });
+}
+function characterFace(c,id){var key=FACE_SHAPES.indexOf(c.wajah)>0?c.wajah:c.badan==='anak'?'anak':c.badan==='tua'?'lansia':c.badan==='gemuk'?'bulat':c.badan==='kurus'?'ramping':({A:'oval',B:'bulat',C:'tegas',D:'ramping',E:'lembut',F:'tegas',G:'oval',H:'tegas',I:'lembut',N:'bulat',O:'ramping'}[id]||'oval');var p=Object.assign({key:key},FACE_PROFILES[key]);if(STY==='chibi'){p.width=1+(p.width-1)*.6;p.jaw=1+(p.jaw-1)*.45;p.chin=1+(p.chin-1)*.45;p.crown=1+(p.crown-1)*.6;p.cheeks=1+(p.cheeks-1)*.7;p.hairLift*=.64;p.eyeRX*=1.08;p.eyeRY*=1.16;p.nose*=.75}return portrait(p,c)}
 /* Keep gaze inside each eye, including large pupils, squints and blink transitions. */
 function eyePupilGeometry(profile,height,pupil,lookX,lookY){var rx=Math.min(profile.eyeRX*(STY==='chibi'?.72:.59),(STY==='chibi'?3.2:2.2)*pupil),ry=Math.min((STY==='chibi'?3.5:2.4)*pupil,height*.78),dx=clamp(lookX||0,-1,1)*1.65,dy=clamp(lookY||0,-1,1)*Math.min(1.4,height*.34),budget=Math.max(0,1-Math.max(rx/profile.eyeRX,ry/height)-.025),distance=Math.hypot(dx/profile.eyeRX,dy/height),weight=distance>budget?budget/distance:1;return {rx:rx,ry:ry,dx:dx*weight,dy:dy*weight}}
 function setupEyeDetails(R){
@@ -9951,7 +10148,7 @@ function renderHeadFacing(R,yaw,fx,fy){
   viewAttrs(R,R.glassesBridge,{d:'M'+lx+' '+left.y+'Q'+((lx+rx)*.5)+' '+((left.y+right.y)*.5-.9)+' '+rx+' '+right.y,
    opacity:Math.min(left.alpha,right.alpha)*smoothUnit((rx-lx)*scale/2)});
  }
- renderGlassesTemples(R,h,eyes);
+ cheekMarks(R,eyes);renderGlassesTemples(R,h,eyes);
  if(front)R.fl.forEach(function(node,i){viewAttrs(R,node,{opacity:eyes[i].alpha})});
  if(R.nose){
   var center=h.sign*h.sn*(15.4+p.nose*1.05)+fx,shift=h.sign*h.sn;
@@ -9967,6 +10164,10 @@ function renderHeadFacing(R,yaw,fx,fy){
  R.headArt.forEach(function(part){var m=new DOMMatrix().translate(h.sign*2*h.sn,0).scale((front?1:h.sign)*(1-.12*h.u),1).multiply(part.base);viewAttrs(R,part.node,{transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'})});
  if(R.cap){var half=18-5*h.u,shift=h.sign*3*h.sn,tilt=h.sign*2.5*h.sn;viewAttrs(R,R.cap,{d:'M'+(shift-half)+' '+(-18+tilt)+'L'+(shift-half+2)+' '+(-39+tilt)+'L'+(shift+half-2)+' '+(-39-tilt)+'L'+(shift+half)+' '+(-18-tilt)+'Z'});if(R.capBand)viewAttrs(R,R.capBand,{d:'M'+(shift-half+1)+' '+(-24+tilt)+'L'+(shift+half-1)+' '+(-24-tilt)+'L'+(shift+half-.6)+' '+(-21-tilt)+'L'+(shift-half+.6)+' '+(-21+tilt)+'Z'});if(R.capPattern)viewAttrs(R,R.capPattern,{transform:'translate('+shift+' 0) scale('+(half/18)+' 1)'})}
  if(R.hatBrim){var halfWidth=26-17*h.u,center=h.sign*20*h.sn;viewAttrs(R,R.hatBrim,{x:center-halfWidth,width:halfWidth*2,stroke:OUT?R.hatInk:'none'});if(R.hatCrown)viewAttrs(R,R.hatCrown,{stroke:OUT?R.hatInk:'none'});if(R.hatBrimSeam)viewAttrs(R,R.hatBrimSeam,{x1:center-halfWidth+1,x2:center+halfWidth-1})}
+ if(R.earGear)R.earGear.forEach(function(n,i){
+  var side=i?1:-1;
+  sa(n,{opacity:1-ex(Math.max(0,yaw*side),.65),transform:'translate('+mixNumber(side*24,-h.sign*10,h.u)+' 3)'});
+ });
  if(R.headHood)viewAttrs(R,R.headHood,{cx:-4*h.sign*h.sn});
  renderCharacterHair(R,h);
  if(!R.renderSpec)renderHeadFollowThrough(R,h);
@@ -9974,13 +10175,13 @@ function renderHeadFacing(R,yaw,fx,fy){
 }
 function torsoWidth(R,factor){if(!R.torsoWidth)R.torsoWidth=Number(R.to.getAttribute('stroke-width'));var width=R.torsoWidth*factor;viewAttrs(R,R.to,{'stroke-width':width});if(R.to.tw)viewAttrs(R,R.to.tw,{'stroke-width':width+2*CHARACTER_INK})}
 
-function build(id,rigKey){var c={},c0=CH[id];for(var q in c0)c[q]=c0[q];if(c.badan=='tua')c.rambut='#c9ced6';var a=c.acc,g=mk('g',{},$('chars')),R={g:g,rigKey:rigKey||id,characterId:id},K=isCartoonStyle(),SK=(c.kulit&&c.kulit!='#8c93a0')?c.kulit:(K?'#f0b88e':HEAD),BW=characterBodyWidth(c),AW=BW>1?1.2:BW<1?.85:1,jk=a.indexOf('jaket')>=0,gm=a.indexOf('gamis')>=0,sg=a.indexOf('sarung')>=0,rk=a.indexOf('rok')>=0,tc=jk?(c.jaket||'#46526b'):c.baju,lc=gm?c.baju:rk?SK:c.celana,bc=sh(tc,-.28),pc=sh(lc,-.28),lw=(gm?22:sg?21:15)*(K?1.3:1)*BW,sw2=(gm?20:sg?19:13)*(K?1.3:1)*BW,fc=K&&!jk&&!gm&&a.indexOf('kemeja')<0&&a.indexOf('hoodie')<0&&a.indexOf('hijab')<0?SK:tc;
+function build(id,rigKey){var c={},c0=dressed(id,rigKey);for(var q in c0)c[q]=c0[q];if(c.badan=='tua')c.rambut='#c9ced6';var a=c.acc,g=mk('g',{},$('chars')),R={g:g,rigKey:rigKey||id,characterId:id},K=isCartoonStyle(),SK=(c.kulit&&c.kulit!='#8c93a0')?c.kulit:(K?'#f0b88e':HEAD),BW=characterBodyWidth(c),AW=c.badan==='kekar'?1.4:c.badan==='atletis'?1.16:BW>1?1.2:BW<1?.85:1,jk=a.indexOf('jaket')>=0,gm=a.indexOf('gamis')>=0,sg=a.indexOf('sarung')>=0,rk=a.indexOf('rok')>=0,tc=jk?(c.jaket||'#46526b'):c.baju,lc=gm?c.baju:rk?SK:c.celana,bc=sh(tc,-.28),pc=sh(lc,-.28),lw=(gm?22:sg?21:15)*(K?1.3:1)*BW,sw2=(gm?20:sg?19:13)*(K?1.3:1)*BW,fc=K&&!jk&&!gm&&a.indexOf('kemeja')<0&&a.indexOf('hoodie')<0&&a.indexOf('hijab')<0?SK:tc;
 R.K=K;
 function L(col,w,p){var e=mk('line',{stroke:col,'stroke-width':w,'stroke-linecap':'round'},p||g);if(!p&&w>=8&&OUT)e.tw=mk('line',{stroke:'#101018','stroke-width':w+2*CHARACTER_INK,'stroke-linecap':'round'},R.og);return e}
 R.stool=mk('g',{},g);mk('rect',{x:-30,y:-52,width:6,height:64,rx:2,fill:'#7a5a38'},R.stool);mk('rect',{x:-22,y:9,width:52,height:7,rx:2,fill:'#8a6a45'},R.stool);R.sl1=L('#6e5236',5,R.stool);R.sl2=L('#6e5236',5,R.stool);R.sl3=L('#6e5236',5,R.stool);
 R.og=mk('g',{},g);R.bt=L(pc,lw);R.bs=L(pc,sw2);R.bf=L(sh(c.sepatu,-.2),K?13:9);R.bu=L(bc,(K?17:12)*AW);R.bfa=L(K&&fc==SK?sh(SK,-.18):bc,(K?14:10)*AW);R.bh=mk('g',{fill:sh(SK,-.18),stroke:sh(SK,-.18)},g);
-R.to=L(tc,(K?46:30)*BW);R.nk=L(SK,K?16:0);R.fd=L(sh(tc,-.28),1.8);R.fe=L(sh(tc,-.28),1.8);R.ft=L(pc.replace('rgb','rgb'),0);g.removeChild(R.ft);if(a.indexOf('kemeja')>=0||jk)R.kj=L(sh(tc,.55),2.2);if(a.indexOf('dasi')>=0)R.di=L('#b3262b',5);
-R.t=L(lc,lw);R.s=L(lc,sw2);R.f=L(c.sepatu,K?13:9);if(rk)R.sk=mk('path',{fill:c.celana,'data-secondary':'hem'},g);R.u=L(tc,(K?17:12)*AW);R.fa=L(fc,(K?14:10)*AW);R.h=mk('g',{fill:SK,stroke:SK},g);R.hsc=characterHeadScale(c);R.fl=K?22:16;R.fw=K?6.5:4.5;R.h.sc=R.bh.sc=K?1.3:1;R.pr=mk('g',{},g);R.gp=mk('g',{fill:SK,stroke:SK},g);
+R.to=L(tc,(K?46:30)*BW*(c.type==='oversize'?1.14:1));R.nk=L(SK,K?16:0);R.fd=L(sh(tc,-.28),1.8);R.fe=L(sh(tc,-.28),1.8);R.ft=L(pc.replace('rgb','rgb'),0);g.removeChild(R.ft);if(a.indexOf('kemeja')>=0||jk)R.kj=L(sh(tc,.55),2.2);if(a.indexOf('dasi')>=0)R.di=L('#b3262b',5);
+R.t=L(lc,lw);R.s=L(lc,sw2);R.f=L(c.sepatu,K?13:9);if(rk)R.sk=mk('path',{fill:c.celana,'data-secondary':'hem'},g);R.u=L(tc,(K?17:12)*AW);R.fa=L(fc,(K?14:10)*AW);R.h=mk('g',{fill:SK,stroke:SK},g);R.hsc=characterHeadScale(c);R.fl=(K?22:16)*handScale(c);R.fw=K?6.5:4.5;R.h.sc=R.bh.sc=(K?1.3:1)*handScale(c);R.pr=mk('g',{},g);R.gp=mk('g',{fill:SK,stroke:SK},g);
 var hg=R.hg=mk('g',{},g),hj=a.indexOf('hijab')>=0,hd=a.indexOf('hoodie')>=0||hj,hc=hj?(c.hijab||'#8a5aa0'):c.baju;
 setupBackHair(R,c,hg,hj,hd,id);if(!hj&&R.hairStyle!=='bob'&&R.hairStyle!=='botak'&&a.indexOf('rambut_panjang')>=0)R.rp=mk('path',{fill:c.rambut,'data-secondary':'hair'},hg);if(hd)R.headHood=mk('circle',{cx:-4,cy:0,r:29,fill:hc},hg);if(hj)R.hj=mk('path',{fill:hc,'data-secondary':'scarf'},hg);
 headEars(R,SK,hg,hd);R.headSkin=createHeadSkin(R,SK,hg);if(K)R.headShade=mk('path',{d:'M15 -18.7A24 24 0 0 1 15 18.7Q23 0 15 -18.7Z',fill:'#000',opacity:.1},hg);if(a.indexOf('jenggot')>=0)mk('path',{d:'M-14 18Q-6 38 8 38Q20 34 20 18Q8 26 -4 24Z',fill:c.rambut},hg);
@@ -10639,20 +10840,20 @@ var oldWrist=wristPoint;wristPoint=function(q,state){if(!q.v)return oldWrist(q,s
 })();
 
 function posef(m,t){return MVF[m]?MVF[m](t):MF()}
-function buildF(id,rigKey){var c={},c0=CH[id],q;for(q in c0)c[q]=c0[q];if(c.badan=='tua')c.rambut='#c9ced6';
-var a=c.acc,g=mk('g',{},$('chars')),R={g:g,F:1,rigKey:rigKey||id,characterId:id},K=isCartoonStyle(),SK=(c.kulit&&c.kulit!='#8c93a0')?c.kulit:(K?'#f0b88e':HEAD),BW=characterBodyWidth(c),AW=BW>1?1.2:BW<1?.85:1,jk=a.indexOf('jaket')>=0,gm=a.indexOf('gamis')>=0,sg=a.indexOf('sarung')>=0,rk=a.indexOf('rok')>=0,hj=a.indexOf('hijab')>=0,hd=a.indexOf('hoodie')>=0||hj,hc=hj?(c.hijab||'#8a5aa0'):c.baju,tc=jk?(c.jaket||'#46526b'):c.baju,lc=gm?c.baju:rk?SK:c.celana,lw=(gm?24:sg?23:17)*(K?1.3:1)*BW,fc=K&&!jk&&!gm&&a.indexOf('kemeja')<0&&a.indexOf('hoodie')<0&&a.indexOf('hijab')<0?SK:tc,cl=c.rambut;
+function buildF(id,rigKey){var c={},c0=dressed(id,rigKey),q;for(q in c0)c[q]=c0[q];if(c.badan=='tua')c.rambut='#c9ced6';
+var a=c.acc,g=mk('g',{},$('chars')),R={g:g,F:1,rigKey:rigKey||id,characterId:id},K=isCartoonStyle(),SK=(c.kulit&&c.kulit!='#8c93a0')?c.kulit:(K?'#f0b88e':HEAD),BW=characterBodyWidth(c),AW=c.badan==='kekar'?1.4:c.badan==='atletis'?1.16:BW>1?1.2:BW<1?.85:1,jk=a.indexOf('jaket')>=0,gm=a.indexOf('gamis')>=0,sg=a.indexOf('sarung')>=0,rk=a.indexOf('rok')>=0,hj=a.indexOf('hijab')>=0,hd=a.indexOf('hoodie')>=0||hj,hc=hj?(c.hijab||'#8a5aa0'):c.baju,tc=jk?(c.jaket||'#46526b'):c.baju,lc=gm?c.baju:rk?SK:c.celana,lw=(gm?24:sg?23:17)*(K?1.3:1)*BW,fc=K&&!jk&&!gm&&a.indexOf('kemeja')<0&&a.indexOf('hoodie')<0&&a.indexOf('hijab')<0?SK:tc,cl=c.rambut;
 R.stool=mk('g',{'data-fallback-seat':'front'},g);mk('rect',{x:-44,y:18,width:88,height:7,rx:3,fill:'#8a6a45'},R.stool);R.stoolLegs=[-40,40].map(function(x){return mk('line',{x1:x,y1:25,x2:x,y2:89,stroke:'#6e5236','stroke-width':5,'stroke-linecap':'round'},R.stool)});
 R.og=mk('g',{},g);
 function L(col,w){var e=mk('line',{stroke:col,'stroke-width':w,'stroke-linecap':'round'},g);if(w>=8&&OUT)e.tw=mk('line',{stroke:'#101018','stroke-width':w+2*CHARACTER_INK,'stroke-linecap':'round'},R.og);return e}
 R.hw=(K?46:30)*BW/2;R.hsc=characterHeadScale(c);R.K=K;R.sa=K?8:6;
 R.l1=L(lc,lw);R.l2=L(lc,lw);
-R.s1=mk('ellipse',{rx:K?15:12,ry:R.sa,fill:c.sepatu,stroke:'#101018','stroke-width':CHARACTER_INK},g);R.s2=mk('ellipse',{rx:K?15:12,ry:R.sa,fill:c.sepatu,stroke:'#101018','stroke-width':CHARACTER_INK},g);
+R.s1=mk('ellipse',{rx:(K?15:12)*handScale(c),ry:R.sa,fill:c.sepatu,stroke:'#101018','stroke-width':CHARACTER_INK},g);R.s2=mk('ellipse',{rx:(K?15:12)*handScale(c),ry:R.sa,fill:c.sepatu,stroke:'#101018','stroke-width':CHARACTER_INK},g);
 if(rk)R.sk=mk('path',{d:'M-20 -6L20 -6L34 72L-34 72Z',fill:c.celana,'data-secondary':'hem'},g);
-R.to=L(tc,(K?46:30)*BW);R.nk=L(SK,K?16:0);
+R.to=L(tc,(K?46:30)*BW*(c.type==='oversize'?1.14:1));R.nk=L(SK,K?16:0);
 if(a.indexOf('kemeja')>=0||jk)R.kj=L(sh(tc,.55),2.2);
 if(a.indexOf('dasi')>=0)R.di=L('#b3262b',6);
 R.u1=L(tc,(K?17:12)*AW);R.f1=L(fc,(K?14:10)*AW);R.u2=L(tc,(K?17:12)*AW);R.f2=L(fc,(K?14:10)*AW);
-R.h1=mk('g',{fill:SK,stroke:SK},g);R.h2=mk('g',{fill:SK,stroke:SK},g);R.h1.sc=R.h2.sc=K?1.3:1;
+R.h1=mk('g',{fill:SK,stroke:SK},g);R.h2=mk('g',{fill:SK,stroke:SK},g);R.h1.sc=R.h2.sc=(K?1.3:1)*handScale(c);
 R.pr=mk('g',{},g);R.gp=mk('g',{fill:SK,stroke:SK},g);
 var hg=R.hg=mk('g',{},g);
 setupBackHair(R,c,hg,hj,hd,id);if(!hj&&R.hairStyle!=='bob'&&R.hairStyle!=='botak'&&a.indexOf('rambut_panjang')>=0)R.rp=mk('path',{d:'M-27-8Q-32 36-18 56L-6 56Q-10 24-22 0ZM27-8Q32 36 18 56L6 56Q10 24 22 0Z',fill:cl,'data-secondary':'hair'},hg);
@@ -11774,7 +11975,11 @@ if(tg.includes('angin_kiri')&&tg.includes('angin_kanan')){er.push(n+'pilih satu 
 tg.forEach(function(g){if(TAGS.indexOf(g)<0){er.push(n+'suasana "'+g+'" tidak dikenal. Pilihan: '+TAGS.join(', '));bad=1}});
 var cs=[],seen={};p[3].split(',').forEach(function(q){q=q.trim();if(!q)return;var z=q.split(':').map(function(s){return s.trim()});
 if(z.length<3){er.push(n+'karakter "'+q+'" harus format id:ekspresi:gerakan, boleh ditambah arah dan properti');bad=1;return}
-var id=characterId(z[0]),e=[],et=[],faceCues=[],m=MA(nm(z[2])),ar='',pr='',bc=0,inner=false,monologue=false,fv=0,angleView='',response='otomatis',target='',use='',clearProp=false,gesture='',gestureAt=null,petAnimal='',petMode='',rider='';z[1].split('>').forEach(function(x){var y=x.split('@'),cue=parseFaceCue(y[0]);if(!cue){er.push(n+'ekspresi "'+y[0]+'" tidak valid. Gunakan ID ekspresi, maksimal dua ID berbeda dengan +, dan ~halus, ~normal, atau ~kuat. tidur dipakai sendiri.');bad=1}faceCues.push(cue);e.push(cue?cue.primary:'netral');et.push(y[1]!==undefined?parseFloat(y[1].replace(',','.')):null)});z.slice(3).forEach(function(w){w=nm(w);if(/^naik_/.test(w)){if(rider){bad=1;er.push(n+'pilih satu kendaraan.')}else rider=OBA[w.slice(5)]||w.slice(5);return}if(/^(amati_hewan_|panggil_hewan_|elus_hewan_)/.test(w)){var pet=w.match(/^(amati|panggil|elus)_hewan_(.+)$/),name=OBA[pet[2]]||pet[2];if(petAnimal||!ANIMAL_TYPES[name]){er.push(n+'pilih satu ID hewan yang dikenal untuk diamati/dipanggil.');bad=1}else{petAnimal=name;petMode=pet[1]}return}if(w.indexOf('gestur_')===0){var match=w.match(/^gestur_([a-z_]+)(?:@([0-9]+(?:\.[0-9]+)?))?$/);if(gesture||!match||DIALOGUE_GESTURES.indexOf(match[1])<0){er.push(n+'gestur tidak valid atau ganda. Pilih gestur_'+DIALOGUE_GESTURES.join(', gestur_')+'.');bad=1;return}gesture=match[1];gestureAt=match[2]===undefined?null:Number(match[2]);if(gestureAt!==null&&!(gestureAt>=0&&gestureAt<d)){er.push(n+'waktu gestur harus >= 0 dan sebelum akhir scene.');bad=1}return}if(w.indexOf('pakai_')===0){use=OBA[w.slice(6)]||w.slice(6);return}if(w==='tanpa_properti'){clearProp=true;return}w=PRA[w]||w;if(ARH.indexOf(w)>=0)ar=w;else if(PROP[w])pr=w;else if(w=='bicara')bc=1;else if(w==='monolog'||w==='bicara_sendiri'){bc=1;monologue=true}else if(w==='dalam_hati')inner=true;else if(w==='depan'||hasCharacterView(w)){if(angleView&&angleView!==w){er.push(n+'pilih satu sudut pandang per karakter.');bad=1}angleView=w;fv=1}else if(w==='tolak'||w==='pasif'||w==='terima')response=w;else if(/^ke_.+/.test(w))target=characterId(w.slice(3));else{er.push(n+'"'+w+'" bukan arah atau properti. Arah: '+ARH.join(', ')+'. Properti: '+Object.keys(PROP).join(', '));bad=1}});
+var outfit='',id=characterId(z[0]),e=[],et=[],faceCues=[],m=MA(nm(z[2])),ar='',pr='',bc=0,inner=false,monologue=false,fv=0,angleView='',response='otomatis',target='',use='',clearProp=false,gesture='',gestureAt=null,petAnimal='',petMode='',rider='';z[1].split('>').forEach(function(x){var y=x.split('@'),cue=parseFaceCue(y[0]);if(!cue){er.push(n+'ekspresi "'+y[0]+'" tidak valid. Gunakan ID ekspresi, maksimal dua ID berbeda dengan +, dan ~halus, ~normal, atau ~kuat. tidur dipakai sendiri.');bad=1}faceCues.push(cue);e.push(cue?cue.primary:'netral');et.push(y[1]!==undefined?parseFloat(y[1].replace(',','.')):null)});z.slice(3).forEach(function(w){w=nm(w);if(/^busana_/.test(w)){
+ if(outfit||!OUTFITS[w.slice(7)]){er.push(n+'Busana tidak dikenal atau ganda. Contoh busana_denim_laut.');bad=1}
+ else outfit=w.slice(7);
+ return;
+}if(/^naik_/.test(w)){if(rider){bad=1;er.push(n+'pilih satu kendaraan.')}else rider=OBA[w.slice(5)]||w.slice(5);return}if(/^(amati_hewan_|panggil_hewan_|elus_hewan_)/.test(w)){var pet=w.match(/^(amati|panggil|elus)_hewan_(.+)$/),name=OBA[pet[2]]||pet[2];if(petAnimal||!ANIMAL_TYPES[name]){er.push(n+'pilih satu ID hewan yang dikenal untuk diamati/dipanggil.');bad=1}else{petAnimal=name;petMode=pet[1]}return}if(w.indexOf('gestur_')===0){var match=w.match(/^gestur_([a-z_]+)(?:@([0-9]+(?:\.[0-9]+)?))?$/);if(gesture||!match||DIALOGUE_GESTURES.indexOf(match[1])<0){er.push(n+'gestur tidak valid atau ganda. Pilih gestur_'+DIALOGUE_GESTURES.join(', gestur_')+'.');bad=1;return}gesture=match[1];gestureAt=match[2]===undefined?null:Number(match[2]);if(gestureAt!==null&&!(gestureAt>=0&&gestureAt<d)){er.push(n+'waktu gestur harus >= 0 dan sebelum akhir scene.');bad=1}return}if(w.indexOf('pakai_')===0){use=OBA[w.slice(6)]||w.slice(6);return}if(w==='tanpa_properti'){clearProp=true;return}w=PRA[w]||w;if(ARH.indexOf(w)>=0)ar=w;else if(PROP[w])pr=w;else if(w=='bicara')bc=1;else if(w==='monolog'||w==='bicara_sendiri'){bc=1;monologue=true}else if(w==='dalam_hati')inner=true;else if(w==='depan'||hasCharacterView(w)){if(angleView&&angleView!==w){er.push(n+'pilih satu sudut pandang per karakter.');bad=1}angleView=w;fv=1}else if(w==='tolak'||w==='pasif'||w==='terima')response=w;else if(/^ke_.+/.test(w))target=characterId(w.slice(3));else{er.push(n+'"'+w+'" bukan arah atau properti. Arah: '+ARH.join(', ')+'. Properti: '+Object.keys(PROP).join(', '));bad=1}});
 var useError=usageError(m,pr);if(useError){er.push(n+useError);bad=1}
 if(inner&&bc){er.push(n+'dalam_hati tidak boleh digabung bicara/monolog.');bad=1}if((inner||monologue)&&(!/^(diam|berdiri|duduk)$/.test(m)||ar||target||response!=='otomatis')){er.push(n+'monolog/dalam_hati untuk diam/berdiri/duduk tanpa arah, ke_, atau respons.');bad=1}
 if(gesture&&(!(bc||inner)||!/^(diam|berdiri|duduk)$/.test(m)||pr||ar||use||response==='pasif')){er.push(n+'gestur_ untuk diam/berdiri/duduk:bicara/monolog/dalam_hati tanpa arah, properti, pakai_, atau pasif.');bad=1}
@@ -11789,7 +11994,7 @@ if(!MV[m]){er.push(n+'gerakan "'+z[2]+'" tidak ada. Pilihan: '+Object.keys(MV).j
 if(ar&&/^(hadap_kiri|hadap_kanan|berbalik)$/.test(ar)&&!/^(diam|berdiri|jongkok)$/.test(m)){er.push(n+'hadap_kiri, hadap_kanan, dan berbalik tersedia untuk diam, berdiri, atau jongkok');bad=1}if(PRECISE_MOTIONS.test(m)&&ar&&!/^(kiri|kanan)$/.test(ar)){er.push(n+'langkah_kecil, jalan_mundur, dan langkah_samping memakai arah kiri/kanan atau tanpa arah.');bad=1}
 if(depthDirection(ar)&&(!PERSPECTIVE_STAGE[bg]||!/^(jalan|lari)$/.test(m)||fv)){er.push(n+'menjauh/mendekat untuk jalan atau lari tampak samping pada '+Object.keys(PERSPECTIVE_STAGE).join(', ')+'.');bad=1}
 if(ar&&!/^(hadap_kiri|hadap_kanan|berbalik)$/.test(ar)&&m!='jalan'&&m!='lari'&&!PRECISE_MOTIONS.test(m)){er.push(n+'arah hanya untuk gerakan jalan atau lari');bad=1}if(ar&&fv&&!/^(langkah_kecil|langkah_samping)$/.test(m)){er.push(n+'arah hanya untuk tampak samping, kecuali langkah_kecil/langkah_samping');bad=1}if(fv&&!MVF[m]){er.push(n+'gerakan "'+z[2]+'" belum ada di tampak depan. Pilihan: '+Object.keys(MVF).join(', '));bad=1}if(seen[id]){er.push(n+'karakter '+id+' dipakai dua kali');bad=1}seen[id]=1;var bb=[],pv=0;for(var u=0;u<e.length-1;u++){var tv=et[u];if(tv===null||isNaN(tv))tv=pv+(d-pv)/(e.length-u);else if(!(tv>pv&&tv<d)){er.push(n+'waktu @'+tv+' harus antara '+pv+' dan '+d+' detik');bad=1;tv=pv+(d-pv)/(e.length-u)}bb.push(tv);pv=tv}bb.push(d);
-cs.push({id:id,e:e,tb:bb,faceCues:faceCues,m:m,a:ar,explicitProp:!!pr,p:pr||(TOOL_USE.test(m)?TOOL_DEFAULTS[m]:m==='memasak'?'spatula':m==='menyapu'?'sapu':m=='lihat_hp'?'hp':m=='minum'?'gelas':HAND_SWAP_MOTIONS.test(m)?'hp_pegang':PHONE_ACTION.test(m)?'hp_pegang':/membaca/.test(m)?'buku_baca':/pegang_hp/.test(m)?'hp_pegang':''),b:bc,inner:inner,monologue:monologue,v:fv,angleView:angleView,response:response,target:target,use:use,clearProp:clearProp,gesture:gesture,gestureAt:gestureAt,petAnimal:petAnimal,petMode:petMode,rider:rider})});
+cs.push({id:id,busana:outfit,e:e,tb:bb,faceCues:faceCues,m:m,a:ar,explicitProp:!!pr,p:pr||(TOOL_USE.test(m)?TOOL_DEFAULTS[m]:m==='memasak'?'spatula':m==='menyapu'?'sapu':m=='lihat_hp'?'hp':m=='minum'?'gelas':HAND_SWAP_MOTIONS.test(m)?'hp_pegang':PHONE_ACTION.test(m)?'hp_pegang':/membaca/.test(m)?'buku_baca':/pegang_hp/.test(m)?'hp_pegang':''),b:bc,inner:inner,monologue:monologue,v:fv,angleView:angleView,response:response,target:target,use:use,clearProp:clearProp,gesture:gesture,gestureAt:gestureAt,petAnimal:petAnimal,petMode:petMode,rider:rider})});
 cs.forEach(function(q){if(q.target&&!cs.some(function(p){return p.id===q.target&&p!==q})){er.push(n+'target interaksi '+q.target+' tidak ada di scene');bad=1}});
 if(!cs.length){er.push(n+'minimal satu karakter');bad=1}
 var cameraSpec;try{cameraSpec=parseCameraDirection(p[4]||'statis')}catch(e){er.push(n+e.message);bad=1}var km=cameraSpec?cameraSpec.mode:'statis';
@@ -12030,7 +12235,7 @@ var SpeechTrack=(function(){
  function stop(){if(source){try{source.stop()}catch(e){}source.disconnect();source=null}if(previewGain){previewGain.disconnect();previewGain=null}}
  function options(){return {offset:Math.max(0,Math.min(7200,Number($('audioOffset').value)||0)),speaker:$('audioSpeaker').value,enabled:$('audioEnabled').checked,volume:clamp(Number($('audioVolume').value)/100,0,1)}}
  function refresh(){var value=$('audioSpeaker').value;$('audioSpeaker').replaceChildren();var o=document.createElement('option');o.value='';o.textContent='Karakter bertoken bicara';$('audioSpeaker').appendChild(o);Object.keys(CH).forEach(function(id){var n=document.createElement('option');n.value=id;n.textContent=characterName(id)+' ('+id+')';$('audioSpeaker').appendChild(n)});if(CH[value])$('audioSpeaker').value=value}
- function validate(v){if(v===undefined||v===null)return null;if(!v||typeof v!=='object'||typeof v.data!=='string'||v.data.length>maxBytes*1.4+200||!/^data:audio\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+$/i.test(v.data))throw Error('Audio proyek tidak valid atau terlalu besar.');return {name:typeof v.name==='string'?v.name.slice(0,120):'audio',data:v.data,offset:clamp(Number(v.offset)||0,0,7200),speaker:typeof v.speaker==='string'&&/^[A-Z]$/.test(v.speaker)?v.speaker:'',enabled:v.enabled!==false,volume:clamp(v.volume===undefined?1:Number(v.volume)||0,0,1)}}
+ function validate(v){if(v===undefined||v===null)return null;if(!v||typeof v!=='object'||typeof v.data!=='string'||v.data.length>maxBytes*1.4+200||!/^data:audio\/[a-z0-9.+-]+;base64,[a-z0-9+/=]+$/i.test(v.data))throw Error('Audio proyek tidak valid atau terlalu besar.');return {name:typeof v.name==='string'?v.name.slice(0,120):'audio',data:v.data,offset:clamp(Number(v.offset)||0,0,7200),speaker:typeof v.speaker==='string'&&/^[A-Z][1-9]?$/.test(v.speaker)?v.speaker:'',enabled:v.enabled!==false,volume:clamp(v.volume===undefined?1:Number(v.volume)||0,0,1)}}
  function portable(){return track?Object.assign({name:track.name,data:track.data},options()):null}
  function db(){return new Promise(function(resolve,reject){if(!window.indexedDB){reject(Error('storage'));return}var request=indexedDB.open('stickman-audio-v1',1);request.onupgradeneeded=function(){request.result.createObjectStore('tracks')};request.onsuccess=function(){resolve(request.result)};request.onerror=function(){reject(request.error)}})}
  async function persist(){try{var d=await db();await new Promise(function(resolve,reject){var tx=d.transaction('tracks','readwrite'),store=tx.objectStore('tracks'),value=portable();if(value)store.put(value,key);else store.delete(key);tx.oncomplete=resolve;tx.onerror=function(){reject(tx.error)}});d.close()}catch(e){if(track)$('audioStatus').textContent+=' Simpan HTML/proyek untuk menyimpan audio di luar browser.'}}
@@ -15365,7 +15570,7 @@ function emotionalSeat(q,P,t){
 }
 function gaitProfile(q){
  var c=CH[q.id]||{},h=clamp(c.tinggi||1,.5,1.3),child=c.badan==='anak',elder=c.badan==='tua',heavy=c.badan==='gemuk',run=q.m==='lari';
- var carried=carryLoad(q),load=carried?carried.load:0,mood=MOTION_MOODS[stepMoodKey(q)];return {speedFactor:h*(child?1.18:elder?.78:heavy?.88:1)*(1-.25*load)*mood.speed*(STY==='chibi'?.72:1),cycle:(run?50:36)*h*(STY==='chibi'?.72:1)*(child?.9:elder?.82:heavy?.94:1)*(1-.2*load)*mood.cycle,arm:(child?1.12:elder?.65:heavy?.82:1)*(1-.25*load)*mood.arm,lift:(child?1.05:elder?.65:heavy?.85:1)*(1-.18*load)*mood.lift,stance:(run?(elder?.4:.38):(child?.6:elder?.68:.62))+.04*load+mood.stance,bounce:(child?1.1:elder?.55:.9)*(1-.35*load)*mood.bounce};
+ var carried=carryLoad(q),load=carried?carried.load:0,mood=MOTION_MOODS[stepMoodKey(q)];return {speedFactor:h*(child?1.18:elder?.78:heavy?.88:1)*(1-.25*load)*mood.speed*(c.kebiasaan==='pelan'?.91:c.kebiasaan==='lincah'?1.06:1)*(STY==='chibi'?.72:1),cycle:(run?50:36)*h*(STY==='chibi'?.72:1)*(child?.9:elder?.82:heavy?.94:1)*(1-.2*load)*mood.cycle,arm:(child?1.12:elder?.65:heavy?.82:1)*(1-.25*load)*mood.arm,lift:(child?1.05:elder?.65:heavy?.85:1)*(1-.18*load)*mood.lift*(c.kebiasaan==='lincah'?1.16:c.kebiasaan==='aktif'?1.12:1),stance:(run?(elder?.4:.38):(child?.6:elder?.68:.62))+.04*load+mood.stance,bounce:(child?1.1:elder?.55:.9)*(1-.35*load)*mood.bounce};
 }
 /* Give brief standalone gestures enough time to reach their readable pose. */
 var SHORT_GESTURE_SPANS={melambai:.8,menunjuk:.54,angkat_tangan:.65,mengangguk:.57,menggeleng:.65};
@@ -16732,11 +16937,50 @@ var ACTING_HABITS={
  ramah:[1.2,-.6,.3,4,3],tenang:[-.6,.5,-.8,-1,2],
  tegas:[.5,-1.4,-.4,3,-3],seimbang:[0,0,0,0,0]
 };
+// Use local scene time so scrubbing and export give the same pose.
+function signaturePose(q,P,t,g){
+ var c=CH[q.id],habit=c.kebiasaan;
+ if(q.m==='berdiri'||q.m==='diam'){
+  var posture=c.postur==='bungkuk'?4:c.postur==='tegak'?-1.6:c.postur==='rileks'?2:0;
+  if(!q.v)P.ph+=posture;
+  P.ht+=posture*.45;
+ }
+ if(!habit||habit==='tanpa'||g&&g.role==='speaker'||q.stage.selfTransfer||q.stage.support||q.stage.seatExit||q.target||q.use||q.bc||q.m==='duduk')return;
+ var local=t-q.stage.ready,phase=(local-.62)%6.7;
+ if(phase<0||phase>1.85)return;
+ var w=smoothUnit(phase/.54)*smoothUnit((1.85-phase)/.52)*smoothUnit((q.stage.duration-t)/.48);
+ var flutter=Math.sin(phase*13);
+ function reach(back,x,y,out){
+  var a=q.v?(back?'s2':'s1'):(back?'ub':'ua'),b=q.v?(back?'e2':'e1'):(back?'fb':'fa');
+  var angles=solveLimb(x,y,44,40,out);
+  P[a]=mixNumber(P[a],angles[0],w);P[b]=mixNumber(P[b],angles[1],w);
+ }
+ var size=characterHeadScale(c),shoulder=q.v?(isCartoonStyle()?23:15)*characterBodyWidth(c)-3:0;
+ var edge=24*size-shoulder,center=-8-characterHeadAnchor(q.id);
+ // Keep a small elbow bend for oversized chibi heads.
+ function touch(x,y){reach(false,Math.max(2,x),Math.max(-77,center+y),false)}
+ if(habit==='garuk')touch(edge,-10*size+flutter*3);
+ if(habit==='kacamata'&&c.acc.includes('kacamata'))touch((q.v?16:21)*size-shoulder,-3*size+2*flutter);
+ if(habit==='topi'&&c.acc.includes('topi'))touch(edge,-17*size+flutter*2);
+ if(habit==='rambut'&&!c.acc.includes('hijab'))touch(edge,7+phase*9);
+ if(habit==='silang'||habit==='jemari'){
+  var folded=habit==='silang',y=folded?25:52;
+  reach(false,q.v?(folded?-37:-16):11,y+(folded?0:flutter*2),q.v);
+  reach(true,q.v?(folded?-36:-16):14,y+(folded?9:2),q.v);
+ }
+ if(habit==='terbuka'||habit==='ekspresif'){
+  reach(false,47,16+flutter*3,false);
+  if(habit==='ekspresif')reach(true,q.v?44:32,26,false);
+ }
+ if(habit==='aktif')P.shrug+=2*w*flutter;
+ if(habit==='hati_hati'||habit==='terukur'||habit==='pelan')P.ht+=w*(habit==='hati_hati'?4:2);
+}
 function actingHabit(q,P,g,t,clock,style){
  var st=q.stage;
  if(RM||q.gesture||q.inner||q.petAnimal||q.p||q.response==='pasif'||! /^(diam|berdiri|duduk)$/.test(q.m)||
     st.turn||st.move||st.viewTurn||st.activity||st.partner||st.handover||st.seatRise||st.ride)return;
- var id=q.id.charCodeAt(0),h=ACTING_HABITS[style.key],seated=q.m==='duduk';
+ signaturePose(q,P,t,g);
+ var id=q.id.charCodeAt(0),h=ACTING_HABITS[(EXTRA_MOODS[style.key]||[])[0]||style.key],seated=q.m==='duduk';
  var ready=seated?smoothUnit((restProgress(q,t)-.7)/.3):smoothUnit((actionClock(q,t)+.04)/.45);
  var base=ready*(.76+.19*Math.sin(clock*1.12*style.tempo+id*1.43));
  var automatic=g&&g.role==='speaker'&&g.timing.scored&&!g.self;
@@ -17245,6 +17489,11 @@ function faceSubtext(sc,q,t,state,e){
  phraseExpression(q,t,state,e);
  var index=seg(q,t)[0],name=q.e[index],cue=q.faceCues&&q.faceCues[index];
  var free=!q.p&&!q.stage.activity&&!q.stage.partner&&!state.petFocus;
+ if(free&&!state.attention.target&&/^(diam|berdiri)$/.test(q.m)&&/^(netral|tenang|senang|malu)$/.test(name)){
+  var tick=motionEasePulse(((t+.3)%4.5)/1.65);
+  if(CH[q.id].kebiasaan==='melirik')e.lk+=.52*tick;
+  if(CH[q.id].kebiasaan==='senyum')e.c+=1.3*tick;
+ }
  if(free&&state.facing&&state.attention.target){
   var eyes=state.facing,lead=motionEasePulse((t-.025)/.32)*(1-eyes.look);
   e.lk=mixNumber(e.lk,eyes.dir*.86,lead*.76);
@@ -18297,7 +18546,7 @@ function finishTieDrape(R,force){
 }
 function finishActorVisuals(q,R,sc,t,state,zoom,headMotion,A){
  var art=STAGE_ART[sc.bg],stageCast=actorHasStageShadow(q,art);
- [R,RC[q.id+'V'],RC[q.id+'T'],RC[q.id+'VF']].forEach(function(r){if(!r||r.g.style.display==='none')return;renderTabletopGrip(q,r,t);finishWardrobeLighting(r);var st=r.renderState||state,readable=subjectFill(A,st.scale,zoom,viewWorld(r,r.hg));resetGroundReachArt(r);finishSmallDetails(r,st,zoom);finishSkinVolume(r,readable);finishNeckVolume(r,readable);if(r.hairFringe||r.rp||r.pt||r.hj||r.sct)renderHeadFollowThrough(r,headFeatures(r.headFacing.yaw),headMotion);finishTieDrape(r,headMotion.tie);finishHeadMaterials(r,st,zoom);finishSipElbow(q,r,t);finishFaceGesture(q,r,t);finishReadableHands(r,A,st,zoom,true,t);frontFaceLayers(r);carryArmLayers(r);finishArmVolume(r,st,zoom);renderSleeveDetails(r,true);finishGroundReachHand(r);finishCarrySupportGrip(r);finishGripContact(r);finishFootwear(r,st,zoom);finishCharacterInk(r,st,zoom);if(r.sd)sa(r.sd,{fill:'url(#contact-soft)','fill-opacity':.78*(1-(r.supportWeight||0))});
+ [R,RC[q.id+'V'],RC[q.id+'T'],RC[q.id+'VF']].forEach(function(r){if(!r||r.g.style.display==='none')return;renderTabletopGrip(q,r,t);finishWardrobeLighting(r);var st=r.renderState||state,readable=subjectFill(A,st.scale,zoom,viewWorld(r,r.hg));resetGroundReachArt(r);finishSmallDetails(r,st,zoom);finishSkinVolume(r,readable);finishNeckVolume(r,readable);if(r.hairFringe||r.rp||r.pt||r.hj||r.sct)renderHeadFollowThrough(r,headFeatures(r.headFacing.yaw),headMotion);finishTieDrape(r,headMotion.tie);finishHeadMaterials(r,st,zoom);finishSipElbow(q,r,t);finishFaceGesture(q,r,t);finishReadableHands(r,A,st,zoom,true,t);frontFaceLayers(r);carryArmLayers(r);finishArmVolume(r,st,zoom);renderSleeveDetails(r,true);finishGroundReachHand(r);finishCarrySupportGrip(r);finishGripContact(r);placeJewelry(r);finishFootwear(r,st,zoom);finishCharacterInk(r,st,zoom);if(r.sd)sa(r.sd,{fill:'url(#contact-soft)','fill-opacity':.78*(1-(r.supportWeight||0))});
   if(r.sd&&stageCast)r.sd.setAttribute('fill-opacity',0);
   if(!r.contactShadows){r.contactShadows=mk('g',{'data-character-part':'foot-contact-shadows'},r.g);r.g.insertBefore(r.contactShadows,r.sd?r.sd.nextSibling:r.g.firstChild);r.footContacts=[0,1].map(function(){return mk('ellipse',{fill:'url(#contact-soft)',rx:13,ry:2.4},r.contactShadows)})}
   var matrix=r.g.transform.baseVal.consolidate();if(!matrix)return;matrix=matrix.matrix;var hidden=isFloorAction(q)||q.m==='tidur'||Math.abs(matrix.b)+Math.abs(matrix.c)>.001||Math.abs(matrix.d)<.01;r.contactShadows.style.display=hidden?'none':'';if(hidden)return;
@@ -19408,6 +19657,10 @@ var indoor=!BG[curBG].sk,roomAlpha=roomExposure(A,indoor);sa($('ov'),{fill:rgb(A
 var actorFilter=A.sil>.02?'brightness('+(1-A.sil)+')':'';$('chars').style.filter='';
 var dc=RM?.25:1;
 /* karakter */
+if(sc)sc.cs.forEach(function(q){
+ var costume=q.busana||'';
+ if((FRAME_OUTFITS[q.id]||'')!==costume){krm(q.id);FRAME_OUTFITS[q.id]=costume}
+});
 var mainRigs=sc?new Set(sc.cs.map(function(q){return q.id+(q.v?'F':'')})):null;
 for(var id in RC){var group=RC[id].g;if((!mainRigs||!mainRigs.has(id))&&group.style.display!=='none')group.style.display='none'}
 if(sc){var n=sc.cs.length,sit=sc.cs.some(function(q){return /duduk/.test(q.m)}),xs=n==1?[180]:n==2?(sit?[95,265]:[115,245]):(sit?[62,180,298]:[70,180,290]);
@@ -19752,25 +20005,60 @@ $('rn').onclick=function(){var o=$('pj').value,k=$('pn').value.trim();if(!o||!k)
 $('dl').onclick=function(){var o=$('pj').value;if(!o)return;if(!confirm('Hapus proyek "'+o+'"?'))return;delete PR[o];if(psv())prf()};
 function cpy(txt,box){var done=false;try{box.value=txt;box.focus();box.select();done=document.execCommand('copy')}catch(e){}$('ok').textContent=done?'Tersalin. Tempel di Catatan atau WhatsApp.':'Teks sudah di kotak. Tahan lalu salin manual.'}
 $('cb').onclick=function(){cpy(JSON.stringify({proyek:PR,karakter:CH}),$('bk'))};
-$('cr').onclick=function(){var o,n=0,m=0,pj,cj;try{var rw=$('bk').value.replace(/[\u201C\u201D]/g,'"'),i1=rw.indexOf('{'),i2=rw.lastIndexOf('}');o=JSON.parse(i1>=0&&i2>i1?rw.slice(i1,i2+1):rw);if(!o||typeof o!='object')throw 0}catch(e){$('ok').textContent='Cadangan tidak valid. Tempel ulang teks cadangannya.';return}pj=(o.proyek||o.karakter)?(o.proyek||{}):o;cj=upgradeCasualCharacters(o.karakter||{});for(var k in pj)if(typeof pj[k]=='string'){PR[k]=pj[k];n++}for(var q in cj)if(/^[A-Z]$/.test(q)&&cj[q]&&typeof cj[q].baju=='string'&&cj[q].acc instanceof Array){CH[q]=cj[q];krm(q);m++}if(m){kper();kfill()}if(psv()){prf();$('ok').textContent=n+' proyek dan '+m+' karakter dipulihkan.';if(SC.length)frame(T)}};
-var KK='stk_ch',ACS=['peci','kopiah','sorban','hoodie','topi','kacamata','hijab','jenggot','rambut_panjang','kemeja','jaket','dasi','gamis','sarung','rok','kumis'];
-function kld(){try{var o=upgradeCasualCharacters(JSON.parse(localStorage.getItem(KK)||'{}'));for(var k in o)if(/^[A-Z]$/.test(k)&&o[k]&&typeof o[k]=='object'&&o[k].acc instanceof Array)CH[k]=o[k];var hidden=JSON.parse(localStorage.getItem(KK+'_hidden')||'[]');if(Array.isArray(hidden))hidden.forEach(function(id){if(CHARACTER_PRESETS[id])delete CH[id]})}catch(e){}}
+$('cr').onclick=function(){var o,n=0,m=0,pj,cj;try{var rw=$('bk').value.replace(/[\u201C\u201D]/g,'"'),i1=rw.indexOf('{'),i2=rw.lastIndexOf('}');o=JSON.parse(i1>=0&&i2>i1?rw.slice(i1,i2+1):rw);if(!o||typeof o!='object')throw 0}catch(e){$('ok').textContent='Cadangan tidak valid. Tempel ulang teks cadangannya.';return}pj=(o.proyek||o.karakter)?(o.proyek||{}):o;cj=upgradeCasualCharacters(o.karakter||{});for(var k in pj)if(typeof pj[k]=='string'){PR[k]=pj[k];n++}for(var q in cj)if(/^[A-Z][1-9]?$/.test(q)&&cj[q]&&typeof cj[q].baju=='string'&&cj[q].acc instanceof Array){CH[q]=cj[q];krm(q);m++}if(m){kper();kfill()}if(psv()){prf();$('ok').textContent=n+' proyek dan '+m+' karakter dipulihkan.';if(SC.length)frame(T)}};
+var KK='stk_ch',ACS=['peci','kopiah','sorban','hoodie','topi','kacamata','hijab','jenggot','rambut_panjang','kemeja','jaket','dasi','gamis','sarung','rok','kumis','jam','gelang','anting','kalung','cincin','headset','earphone','tas','ransel','helm','bandana'];
+function kld(){try{var o=upgradeCasualCharacters(JSON.parse(localStorage.getItem(KK)||'{}'));for(var k in o)if(/^[A-Z][1-9]?$/.test(k)&&o[k]&&typeof o[k]=='object'&&o[k].acc instanceof Array)CH[k]=restoreLook(k,o[k]);var hidden=JSON.parse(localStorage.getItem(KK+'_hidden')||'[]');if(Array.isArray(hidden))hidden.forEach(function(id){if(CHARACTER_PRESETS[id])delete CH[id]})}catch(e){}}
 function kper(){try{localStorage.setItem(KK,JSON.stringify(CH));localStorage.setItem(KK+'_hidden',JSON.stringify(hiddenCharacterIds()));if(window.StickmanRecovery)StickmanRecovery.save();return true}catch(e){$('err').textContent='Gagal menyimpan karakter.';return false}}
-function kshow(){var id=$('kid').value;$('characterIdRow').hidden=id!=='+';if(id==='+')$('characterAppearance').open=true;var c=CH[id]||{baju:'#3f6fb0',celana:'#2b3646',rambut:'#14120f',hijab:'#8a5aa0',acc:[],tinggi:1};$('characterName').value=c.nama||'';$('characterDescription').textContent=c.peran||'';$('kc1').value=c.baju;$('kc2').value=c.celana;$('kc3').value=c.rambut||'#14120f';$('kc4').value=c.hijab||'#8a5aa0';$('kth').value=Math.round((c.tinggi||1)*100);$('kks').querySelectorAll('[data-custom-skin]').forEach(function(n){n.remove()});var skin=c.kulit||'#8c93a0';if(!Array.from($('kks').options).some(function(o){return o.value===skin})){var option=document.createElement('option');option.value=skin;option.textContent='Kulit: warna karakter';option.setAttribute('data-custom-skin','1');$('kks').appendChild(option)}$('kks').value=skin;$('kbd').value=c.badan||'normal';$('kgy').value=characterHair(c,id);$('kmotif').value=c.motif||'otomatis';$('kjob').value=Object.keys(PROFESSION_PRESETS).includes(c.profesi)?c.profesi:'';$('kwajah').value=c.wajah||'otomatis';$('kpersona').value=Object.keys(TEMPERAMENTS).includes(c.pembawaan)?c.pembawaan:'otomatis';$('kpersona').options[0].textContent='Bawaan tokoh · '+TEMPERAMENT_LABELS[characterTemperament(id).key];Array.prototype.forEach.call($('kac').querySelectorAll('input'),function(x){x.checked=c.acc.indexOf(x.value)>=0})}
+function featureValues(c){
+ var obj={};
+ Object.keys(FEATURES).forEach(function(k){obj[k]=FEATURES[k].includes(c[k])?c[k]:FEATURES[k][0]});
+ return obj;
+}
+function lookFields(){
+ var obj={};Object.keys(FEATURES).forEach(function(k){obj[k]=$('look-'+k).value});return obj;
+}
+function populateLook(){
+ function options(el,values){
+  values.forEach(function(k){if(!Array.from(el.options).some(function(o){return o.value===k}))el.add(new Option(k.replace(/_/g,' '),k))});
+ }
+ options($('kbd'),['atletis','kekar','remaja']);options($('kgy'),HAIR_STYLES);
+ options($('kpersona'),Object.keys(TEMPERAMENTS));
+ SKIN_PALETTE.forEach(function(hex,i){
+  if(!Array.from($('kks').options).some(function(item){return item.value===hex}))$('kks').add(new Option('Nuansa '+(i+1)+' · '+hex,hex));
+ });
+ var labels={kerudung:'Model hijab',alas:'Alas kaki',ciri:'Ciri wajah',busana:'Busana'};
+ $('portraitControls').replaceChildren();
+ Object.keys(FEATURES).forEach(function(k){
+  var label=document.createElement('label'),select=document.createElement('select');
+  label.textContent=labels[k]||k[0].toUpperCase()+k.slice(1);select.id='look-'+k;
+  select.style.cssText='width:100%;min-width:0;text-transform:capitalize';label.style.minWidth='0';options(select,FEATURES[k]);
+  label.appendChild(select);$('portraitControls').appendChild(label);
+ });
+}
+populateLook();
+function lookConflict(a){
+ return [['peci','kopiah','sorban','hoodie','topi','hijab','helm','bandana'],['headset','earphone'],['tas','ransel'],['rok','gamis','sarung']]
+ .map(function(group){return group.filter(function(x){return a.includes(x)})}).filter(function(items){return items.length>1})
+ .map(function(items){return 'Pilih satu dari '+items.join(', ')+'.'}).join(' ');
+}
+function kshow(){var id=$('kid').value;$('characterIdRow').hidden=id!=='+';if(id==='+')$('characterAppearance').open=true;var c=CH[id]||{baju:'#3f6fb0',celana:'#2b3646',rambut:'#14120f',hijab:'#8a5aa0',acc:[],tinggi:1};$('characterName').value=c.nama||'';$('characterDescription').textContent=c.peran||'';$('kc1').value=c.baju;$('kc2').value=c.celana;$('kc3').value=c.rambut||'#14120f';$('kc4').value=c.hijab||'#8a5aa0';$('kth').value=Math.round((c.tinggi||1)*100);$('kks').querySelectorAll('[data-custom-skin]').forEach(function(n){n.remove()});var skin=c.kulit||'#8c93a0';if(!Array.from($('kks').options).some(function(o){return o.value===skin})){var option=document.createElement('option');option.value=skin;option.textContent='Kulit: warna karakter';option.setAttribute('data-custom-skin','1');$('kks').appendChild(option)}$('kks').value=skin;$('kbd').value=c.badan||'normal';$('kgy').value=characterHair(c,id);$('kmotif').value=c.motif||'otomatis';$('kjob').value=Object.keys(PROFESSION_PRESETS).includes(c.profesi)?c.profesi:'';$('kwajah').value=c.wajah||'otomatis';$('kpersona').value=Object.keys(TEMPERAMENTS).includes(c.pembawaan)?c.pembawaan:'otomatis';$('kpersona').options[0].textContent='Bawaan tokoh · '+TEMPERAMENT_LABELS[characterTemperament(id).key];Array.prototype.forEach.call($('kac').querySelectorAll('input'),function(x){x.checked=c.acc.indexOf(x.value)>=0});
+ var fields=featureValues(c);Object.keys(fields).forEach(function(k){$('look-'+k).value=fields[k]});
+ if(window.previewLook)window.previewLook();
+}
 function kfill(sel){$('kid').innerHTML=Object.keys(CH).map(function(k){return'<option value="'+k+'">'+esc(characterName(k))+' ('+k+')</option>'}).join('')+'<option value="+">+ Karakter baru</option>';if(sel)$('kid').value=sel;kshow();SpeechTrack.refresh()}
 function refreshCharacterAnimation(){if(!SC.length)return;var time=T;if(load()){T=clamp(time,0,TOT);play=false;frame(T)}}
 function krm(id){if(RC[id+'VF']){RC[id+'VF'].g.remove();delete RC[id+'VF']}if(RC[id+'V']){RC[id+'V'].g.remove();delete RC[id+'V']}if(RC[id+'T']){RC[id+'T'].g.remove();delete RC[id+'T']}if(RC[id]){RC[id].g.parentNode.removeChild(RC[id].g);delete RC[id]}if(RC[id+'F']){RC[id+'F'].g.parentNode.removeChild(RC[id+'F'].g);delete RC[id+'F']}}
 $('characterPreset').innerHTML='<optgroup label="Penampilan">'+Object.keys(CHARACTER_PRESETS).map(function(id){return '<option value="'+id+'">'+esc(CHARACTER_PRESETS[id].nama)+'</option>'}).join('')+'</optgroup><optgroup label="Profesi">'+Object.keys(PROFESSION_PRESETS).map(function(id){return '<option value="'+id+'">'+esc(PROFESSION_LABELS[id]+' — '+PROFESSION_PRESETS[id].nama)+'</option>'}).join('')+'</optgroup>';
 $('kjob').innerHTML+='<optgroup label="Seragam profesi">'+Object.keys(PROFESSION_LABELS).map(function(id){return '<option value="'+id+'">'+esc(PROFESSION_LABELS[id])+'</option>'}).join('')+'</optgroup>';
 $('characterPreset').onchange=function(){$('characterPresetDescription').textContent=CHARACTER_LIBRARY[this.value].peran};$('characterPreset').onchange();
-function useCharacterPreset(id){if(!/^[A-Z]$/.test(id)){$('err').textContent='Isi satu huruf A–Z untuk karakter baru.';return}var preset=JSON.parse(JSON.stringify(CHARACTER_LIBRARY[$('characterPreset').value])),base=preset.nama,number=2;while(characterNameTaken(preset.nama,id))preset.nama=base+' '+number++;preset.aliases=(CH[id]&&Array.isArray(CH[id].aliases)?CH[id].aliases:[]).concat(CH[id]&&typeof CH[id].nama==='string'?[CH[id].nama]:[]).slice(-8);CH[id]=preset;krm(id);kper();kfill(id);$('kni').value='';$('err').textContent='';refreshCharacterAnimation()}
+function useCharacterPreset(id){if(!/^[A-Z][1-9]?$/.test(id)){$('err').textContent='Gunakan satu huruf A–Z, boleh diikuti angka 1–9.';return}var preset=JSON.parse(JSON.stringify(CHARACTER_LIBRARY[$('characterPreset').value])),base=preset.nama,number=2;while(characterNameTaken(preset.nama,id))preset.nama=base+' '+number++;preset.aliases=(CH[id]&&Array.isArray(CH[id].aliases)?CH[id].aliases:[]).concat(CH[id]&&typeof CH[id].nama==='string'?[CH[id].nama]:[]).slice(-8);CH[id]=preset;krm(id);kper();kfill(id);$('kni').value='';$('err').textContent='';refreshCharacterAnimation()}
 $('applyCharacterPreset').onclick=function(){useCharacterPreset($('kid').value==='+'?$('kni').value.trim().toUpperCase():$('kid').value)};
-$('addCharacterPreset').onclick=function(){for(var i=65;i<=90;i++){var id=String.fromCharCode(i);if(!CH[id]){useCharacterPreset(id);$('characterPresetDescription').textContent=characterName(id)+' ditambahkan sebagai '+id+'. Panggil nama atau ID ini di naskah.';return}}$('err').textContent='Semua ID A–Z sudah terpakai. Terapkan variasi ke karakter dipilih atau hapus karakter yang tidak dipakai.'};
+$('addCharacterPreset').onclick=function(){for(var j=0;j<=9;j++)for(var i=65;i<=90;i++){var id=String.fromCharCode(i)+(j||"");if(!CH[id]){useCharacterPreset(id);$('characterPresetDescription').textContent=characterName(id)+' ditambahkan sebagai '+id+'. Panggil nama atau ID ini di naskah.';return}}$('err').textContent='Semua ID sudah terpakai. Terapkan variasi ke karakter dipilih atau hapus karakter yang tidak dipakai.'};
 
 
 $('kac').innerHTML=ACS.map(function(a){return'<label><input type="checkbox" value="'+a+'">'+a.replace('_',' ')+'</label>'}).join('');
 $('kid').onchange=kshow;
-$('ksv').onclick=function(){var id=$('kid').value;if(id=='+'){id=$('kni').value.trim().toUpperCase();if(!/^[A-Z]$/.test(id)){$('err').textContent='Isi satu huruf A–Z untuk karakter baru.';return}}var name=$('characterName').value.trim();if(!name||!/[a-zA-Z]/.test(name)||/[|,:>@+\n\r]/.test(name)){$('err').textContent='Isi nama dengan huruf, angka, atau spasi; tanpa pemisah naskah.';return}if(CH[name.toUpperCase()]&&name.toUpperCase()!==id){$('err').textContent='Nama itu bentrok dengan ID karakter lain.';return}if(Object.keys(CH).some(function(k){return k!==id&&typeof CH[k].nama==='string'&&nm(CH[k].nama)===nm(name)})){$('err').textContent='Nama itu sudah dipakai karakter lain.';return}var owner=characterAliases(CH)[nm(name)];if(owner&&owner!==id){$('err').textContent='Nama itu masih menjadi nama panggilan karakter lain.';return}var old=CH[id]||{},acc=[];Array.prototype.forEach.call($('kac').querySelectorAll('input'),function(x){if(x.checked)acc.push(x.value)});CH[id]={nama:name,aliases:(Array.isArray(old.aliases)?old.aliases:[]).concat(typeof old.nama==='string'&&old.nama!==name?[old.nama]:[]).slice(-8),peran:$('kjob').value&&old.profesi!==$('kjob').value?PROFESSION_PRESETS[$('kjob').value].peran:old.profesi&&!$('kjob').value?'Karakter kasual.':old.peran||'Karakter buatan sendiri.',profesi:$('kjob').value,pembawaan:$('kpersona').value,baju:$('kc1').value,celana:$('kc2').value,sepatu:old.sepatu||'#1f1f1f',rambut:$('kc3').value,hijab:$('kc4').value,acc:acc,kulit:$('kks').value,badan:$('kbd').value,gaya:$('kgy').value,motif:$('kmotif').value,wajah:$('kwajah').value,tinggi:$('kbd').value=='anak'?Math.min($('kth').value/100,.78):$('kth').value/100};krm(id);if(kper()){$('err').textContent='';kfill(id);$('kni').value='';refreshCharacterAnimation()}};
+$('ksv').onclick=function(){var id=$('kid').value;if(id=='+'){id=$('kni').value.trim().toUpperCase();if(!/^[A-Z][1-9]?$/.test(id)){$('err').textContent='Gunakan satu huruf A–Z, boleh diikuti angka 1–9.';return}}var name=$('characterName').value.trim();if(!name||!/[a-zA-Z]/.test(name)||/[|,:>@+\n\r]/.test(name)){$('err').textContent='Isi nama dengan huruf, angka, atau spasi; tanpa pemisah naskah.';return}if(CH[name.toUpperCase()]&&name.toUpperCase()!==id){$('err').textContent='Nama itu bentrok dengan ID karakter lain.';return}if(Object.keys(CH).some(function(k){return k!==id&&typeof CH[k].nama==='string'&&nm(CH[k].nama)===nm(name)})){$('err').textContent='Nama itu sudah dipakai karakter lain.';return}var owner=characterAliases(CH)[nm(name)];if(owner&&owner!==id){$('err').textContent='Nama itu masih menjadi nama panggilan karakter lain.';return}var old=CH[id]||{},acc=[];Array.prototype.forEach.call($('kac').querySelectorAll('input'),function(x){if(x.checked)acc.push(x.value)});if(lookConflict(acc)){$('err').textContent=lookConflict(acc);return}CH[id]={nama:name,aliases:(Array.isArray(old.aliases)?old.aliases:[]).concat(typeof old.nama==='string'&&old.nama!==name?[old.nama]:[]).slice(-8),peran:$('kjob').value&&old.profesi!==$('kjob').value?PROFESSION_PRESETS[$('kjob').value].peran:old.profesi&&!$('kjob').value?'Karakter kasual.':old.peran||'Karakter buatan sendiri.',profesi:$('kjob').value,pembawaan:$('kpersona').value,baju:$('kc1').value,celana:$('kc2').value,sepatu:old.sepatu||'#1f1f1f',rambut:$('kc3').value,hijab:$('kc4').value,acc:acc,kulit:$('kks').value,badan:$('kbd').value,gaya:$('kgy').value,motif:$('kmotif').value,wajah:$('kwajah').value,tinggi:$('kbd').value=='anak'?Math.min($('kth').value/100,.78):$('kth').value/100};Object.assign(CH[id],lookFields());krm(id);if(kper()){$('err').textContent='';kfill(id);$('kni').value='';refreshCharacterAnimation()}};
 $('kdl').onclick=function(){var id=$('kid').value;if(id=='+'||'ABC'.indexOf(id)>=0){$('err').textContent='Karakter A, B, C bawaan tidak bisa dihapus.';return}delete CH[id];krm(id);kper();kfill();SC=[];TOT=0;play=false;load()};
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 var CAMERA_LABELS={dekati_objek:'Mendekati barang · ikuti genggaman',establishing_tinggi:'Pembuka tinggi · komposisi 2D',sejajar_mata:'Sejajar mata · dialog',makro_objek:'Makro · detail objek',luas:'Tempat · establishing',fokus_objek:'Fokus objek · otomatis',cerita_objek:'Cerita · tempat → objek → reaksi',reaksi:'Close-up · reaksi karakter',statis:'Lebar · semua karakter',dialog_sinematik:'Dialog sinematik',zoom_masuk:'Zoom masuk',zoom_keluar:'Zoom keluar',zoom_wajah:'Close-up · wajah',geser_kiri:'Geser kiri',geser_kanan:'Geser kanan',guncang_halus:'Guncangan halus'};
@@ -19833,7 +20121,7 @@ $('sceneEditor').addEventListener('toggle',function(){cards()});
 $('cds').onclick=function(e){var b=e.target.closest('button[data-a]');if(b)edl(+b.getAttribute('data-k'),b.getAttribute('data-a'))};
 $('cds').onchange=function(e){var t=e.target;if(t.classList.contains('dd'))edl(+t.getAttribute('data-k'),'du',t.value.replace(',','.'));else if(t.classList.contains('ss'))edl(+t.getAttribute('data-k'),t.getAttribute('data-f'),t.value)};
 kld();kfill();
-$('hp').innerHTML='<p><b>Angin</b> · Di kolom suasana pilih angin_sepoi, angin_sedang, angin_kencang atau badai. Arah gerak di layar mengikuti angin_kiri atau angin_kanan. Tambahkan hembusan_angin atau angin_mereda bila perlu.</p><pre>mendung,angin_kencang,angin_kiri,hembusan_angin</pre><p><b>Dynamic Pacing</b> · Durasi pertama adalah waktu dasar. Tambahkan satu kolom setelah narasi dan efek suara, sebelum @isi dan @tema.</p><pre>@tempo: otomatis\n@tempo: normal\n@tempo: lambat\n@tempo: cepat\n@tempo: 1.25x\n@slowmo: 0.5x\n@ramp: 1x&gt;0.5x&gt;2x</pre><p>Gunakan 0,25× sampai 3×. Lambat berarti 0,75× dan cepat 1,5×. Tambahkan | @freeze: 0.5 untuk menahan gambar setengah detik di tengah. Waktu aksi dan SFX mengikuti detik dasar. Audio unggahan tetap berjalan. Tanpa tag, tempo otomatis mempertahankan durasi.</p><p>Satu baris per scene, pisahkan kolom dengan |.</p><pre>durasi | latar | suasana | karakter:ekspresi:gerakan | kamera | objek | narasi</pre><pre>3 | taman | siang | A:senang:melambai | statis | | Halo!</pre><pre>3 | taman | siang | A:senang:melambai | statis | | Halo! | sfx:pop@0:50</pre><p>Tanpa tambahan, akhiri setelah narasi tanpa tanda | penutup. Kolom kosong di ujung tidak perlu ditulis. Jika memakai SFX, tambahkan kolom kedelapan seperti contoh. Untuk tulisan di objek, tambahkan <b>| @isi: A.hp=Sudah sampai?</b> setelah narasi atau SFX. Pilih satu target per scene, maksimal 48 karakter. Gunakan A.hp, A.buku, A.kertas untuk properti karakter atau hp_besar, buku_terbuka, tumpukan_kertas untuk objek di scene. Sesuaikan A dengan ID tokoh. Ketika ada SFX notifikasi atau uang_masuk, teks HP muncul saat efek berbunyi.</p><pre>3 | kafe | siang | A:tenang:membaca_hp | dekati_objek:A.hp:cut | | Pesan masuk. | sfx:notifikasi@0.3:28 | @isi: A.hp=Gue di depan</pre><p>Tambahkan <b>| @tema: Teks tema</b> di akhir baris untuk tulisan pembuka scene. Bacaan yang muncul hanya teks setelah @tema:. Objek yang tidak dipakai tetap kosong sebelum narasi. Untuk interaksi pilih ke_B; untuk memakai benda pilih pakai_ID_OBJEK.</p><p>Kamera: <b>statis</b> untuk obrolan dan interaksi agar kedua karakter terlihat; <b>dialog_sinematik</b> untuk penekanan emosi; <b>zoom_wajah</b> untuk merenung sendiri. Tulis kedua karakter di naskah bila keduanya harus terlihat. Jangan close-up setiap baris.</p><p><b>luas</b> mengenalkan tempat; <b>fokus_objek:kalender</b> menyorot objek; <b>reaksi:A</b> menyorot ekspresi A. <b>cerita_objek:kalender:A</b> menyusun tempat → objek → reaksi. Tambahkan <b>:halus</b> untuk pan halus atau <b>:cut</b> untuk potongan langsung. Objek penting harus ada di kolom objek atau sedang dipegang, bukan sekadar disebut di narasi.</p><p><b>dekati_objek:A.hp</b>: kamera mendekati HP yang dipegang A. Gunakan <b>dekati_objek:A.gelas</b>, <b>dekati_objek:A.buku_baca</b>, atau ID barang yang sedang dibawa. Tanpa target, barang genggam didahulukan. <b>:cut</b> langsung dekat; <b>:halus</b> mendekat lembut. Barang tetap pada ukuran dan titik genggam semula.</p><p><b>establishing_tinggi</b>: pembuka dari area atas ke lokasi (komposisi 2D). <b>sejajar_mata:A:B</b>: dialog A dan B bersama; satu ID untuk portrait. <b>makro_objek:jam_besar:jarum</b>: detail jarum; <b>makro_objek:bunga_besar:bunga</b>: kuntum bunga. Untuk semua benda gunakan <b>makro_objek:ID:utuh</b>. Bagian detail harus terdaftar; kamera tidak membuat sudut 3D atau animasi mekar baru.</p><p>Sudut karakter: <code>depan</code>, <code>tiga_perempat_kiri</code>, <code>tiga_perempat_kanan</code>, <code>belakang</code>, serta <code>menoleh_bahu_kiri</code> dan <code>menoleh_bahu_kanan</code>. Contoh <code>A:netral:berdiri:belakang</code>.</p><p>Ekspresi: <code>senang~halus</code> melembutkan ekspresi, <code>kaget~kuat</code> mempertegasnya, dan <code>senang+cemas</code> memberi nuansa cemas pada wajah senang. Contoh urutan <code>kaget~kuat@1.5&gt;bingung+cemas~halus@3&gt;lega</code>.</p><p>Aturan lengkap, contoh, dan semua nama aset ada di Unduh panduan AI pada menu Simpan, buka &amp; panduan AI.</p>';
+$('hp').innerHTML='<p><b>Busana per adegan</b> · Contoh A:senang:diam:busana_denim_laut. Ulangi kode untuk mempertahankan kostum di adegan berikutnya. Daftar ada di panduan AI bagian casting.</p><p><b>Angin</b> · Di kolom suasana pilih angin_sepoi, angin_sedang, angin_kencang atau badai. Arah gerak di layar mengikuti angin_kiri atau angin_kanan. Tambahkan hembusan_angin atau angin_mereda bila perlu.</p><pre>mendung,angin_kencang,angin_kiri,hembusan_angin</pre><p><b>Dynamic Pacing</b> · Durasi pertama adalah waktu dasar. Tambahkan satu kolom setelah narasi dan efek suara, sebelum @isi dan @tema.</p><pre>@tempo: otomatis\n@tempo: normal\n@tempo: lambat\n@tempo: cepat\n@tempo: 1.25x\n@slowmo: 0.5x\n@ramp: 1x&gt;0.5x&gt;2x</pre><p>Gunakan 0,25× sampai 3×. Lambat berarti 0,75× dan cepat 1,5×. Tambahkan | @freeze: 0.5 untuk menahan gambar setengah detik di tengah. Waktu aksi dan SFX mengikuti detik dasar. Audio unggahan tetap berjalan. Tanpa tag, tempo otomatis mempertahankan durasi.</p><p>Satu baris per scene, pisahkan kolom dengan |.</p><pre>durasi | latar | suasana | karakter:ekspresi:gerakan | kamera | objek | narasi</pre><pre>3 | taman | siang | A:senang:melambai | statis | | Halo!</pre><pre>3 | taman | siang | A:senang:melambai | statis | | Halo! | sfx:pop@0:50</pre><p>Tanpa tambahan, akhiri setelah narasi tanpa tanda | penutup. Kolom kosong di ujung tidak perlu ditulis. Jika memakai SFX, tambahkan kolom kedelapan seperti contoh. Untuk tulisan di objek, tambahkan <b>| @isi: A.hp=Sudah sampai?</b> setelah narasi atau SFX. Pilih satu target per scene, maksimal 48 karakter. Gunakan A.hp, A.buku, A.kertas untuk properti karakter atau hp_besar, buku_terbuka, tumpukan_kertas untuk objek di scene. Sesuaikan A dengan ID tokoh. Ketika ada SFX notifikasi atau uang_masuk, teks HP muncul saat efek berbunyi.</p><pre>3 | kafe | siang | A:tenang:membaca_hp | dekati_objek:A.hp:cut | | Pesan masuk. | sfx:notifikasi@0.3:28 | @isi: A.hp=Gue di depan</pre><p>Tambahkan <b>| @tema: Teks tema</b> di akhir baris untuk tulisan pembuka scene. Bacaan yang muncul hanya teks setelah @tema:. Objek yang tidak dipakai tetap kosong sebelum narasi. Untuk interaksi pilih ke_B; untuk memakai benda pilih pakai_ID_OBJEK.</p><p>Kamera: <b>statis</b> untuk obrolan dan interaksi agar kedua karakter terlihat; <b>dialog_sinematik</b> untuk penekanan emosi; <b>zoom_wajah</b> untuk merenung sendiri. Tulis kedua karakter di naskah bila keduanya harus terlihat. Jangan close-up setiap baris.</p><p><b>luas</b> mengenalkan tempat; <b>fokus_objek:kalender</b> menyorot objek; <b>reaksi:A</b> menyorot ekspresi A. <b>cerita_objek:kalender:A</b> menyusun tempat → objek → reaksi. Tambahkan <b>:halus</b> untuk pan halus atau <b>:cut</b> untuk potongan langsung. Objek penting harus ada di kolom objek atau sedang dipegang, bukan sekadar disebut di narasi.</p><p><b>dekati_objek:A.hp</b>: kamera mendekati HP yang dipegang A. Gunakan <b>dekati_objek:A.gelas</b>, <b>dekati_objek:A.buku_baca</b>, atau ID barang yang sedang dibawa. Tanpa target, barang genggam didahulukan. <b>:cut</b> langsung dekat; <b>:halus</b> mendekat lembut. Barang tetap pada ukuran dan titik genggam semula.</p><p><b>establishing_tinggi</b>: pembuka dari area atas ke lokasi (komposisi 2D). <b>sejajar_mata:A:B</b>: dialog A dan B bersama; satu ID untuk portrait. <b>makro_objek:jam_besar:jarum</b>: detail jarum; <b>makro_objek:bunga_besar:bunga</b>: kuntum bunga. Untuk semua benda gunakan <b>makro_objek:ID:utuh</b>. Bagian detail harus terdaftar; kamera tidak membuat sudut 3D atau animasi mekar baru.</p><p>Sudut karakter: <code>depan</code>, <code>tiga_perempat_kiri</code>, <code>tiga_perempat_kanan</code>, <code>belakang</code>, serta <code>menoleh_bahu_kiri</code> dan <code>menoleh_bahu_kanan</code>. Contoh <code>A:netral:berdiri:belakang</code>.</p><p>Ekspresi: <code>senang~halus</code> melembutkan ekspresi, <code>kaget~kuat</code> mempertegasnya, dan <code>senang+cemas</code> memberi nuansa cemas pada wajah senang. Contoh urutan <code>kaget~kuat@1.5&gt;bingung+cemas~halus@3&gt;lega</code>.</p><p>Aturan lengkap, contoh, dan semua nama aset ada di Unduh panduan AI pada menu Simpan, buka &amp; panduan AI.</p>';
 /* Drafts and export-interruption markers stay in this browser; no project is uploaded. */
 (function(){
 var embeddedNode=$('stickman-embedded-project'),embeddedProject=null,documentId=embeddedNode&&embeddedNode.getAttribute('data-document-id')||'',suffix=(/^[a-z0-9_-]{1,100}$/i.test(documentId)?':'+documentId:'')+(STICKMAN_SAFE_MODE?':safe':'');
@@ -19847,8 +20135,8 @@ function settings(){return {cpn:$('cpn').checked,cpp:$('cpp').value,cps:$('cps')
 function snapshot(){return {kind:'stickman-shorts-project',version:1,script:$('tx').value,karakter:CH,hiddenCharacters:hiddenCharacterIds(),characterPriority:CHARACTER_PRIORITY.slice(),settings:settings(),name:$('pn').value,savedAt:Date.now()}}
 function save(){if(booting)return false;try{localStorage.setItem(DRAFT,JSON.stringify(snapshot()));storageOK=true;return true}catch(e){storageOK=false;return false}}
 function queueSave(){if(booting)return;clearTimeout(timer);timer=setTimeout(save,180)}
-function cleanCharacters(raw){var chars={};if(!raw||typeof raw!=='object')return chars;Object.keys(raw).forEach(function(id){var c=raw[id];if(!/^[A-Z]$/.test(id)||!c||typeof c!=='object')return;var base=CH[id]||CH.A,out={};if(typeof c.nama==='string')out.nama=c.nama.trim().slice(0,40);if(typeof c.peran==='string')out.peran=c.peran.slice(0,120);out.aliases=Array.isArray(c.aliases)?c.aliases.filter(function(n){return typeof n==='string'&&n.length<=40&&!/[|,:>@+\n\r]/.test(n)}).slice(-8):[];['baju','celana','sepatu','rambut','hijab','kulit','jaket','sorban'].forEach(function(key){if(typeof c[key]==='string'&&/^#[0-9a-f]{6}$/i.test(c[key]))out[key]=c[key];else if(base[key])out[key]=base[key]});out.acc=Array.isArray(c.acc)?c.acc.filter(function(a){return typeof a==='string'&&ACS.indexOf(a)>=0}):[];out.tinggi=typeof c.tinggi==='number'?clamp(c.tinggi,.5,1.3):1;out.badan=['normal','gemuk','kurus','anak','tua'].includes(c.badan)?c.badan:'normal';out.gaya=HAIR_STYLES.includes(c.gaya)?c.gaya:characterHair(base,id);out.motif=CLOTHING_MOTIFS.includes(c.motif)?c.motif:'otomatis';out.wajah=FACE_SHAPES.includes(c.wajah)?c.wajah:'otomatis';out.profesi=Object.keys(PROFESSION_PRESETS).includes(c.profesi)?c.profesi:'';out.pembawaan=Object.keys(TEMPERAMENTS).includes(c.pembawaan)?c.pembawaan:'otomatis';chars[id]=out});return chars}
-function validate(value){if(!value||value.kind!=='stickman-shorts-project'||value.version!==1||typeof value.script!=='string'||value.script.length>1000000)throw Error('File ini bukan proyek Stickman yang didukung. Untuk cadangan lama, gunakan kotak Pulihkan.');return {kind:value.kind,version:1,script:value.script,karakter:cleanCharacters(value.karakter),characterPriority:Array.isArray(value.characterPriority)?value.characterPriority.filter(function(id){return typeof id==='string'&&/^[A-Z]$/.test(id)}):[],hiddenCharacters:Array.isArray(value.hiddenCharacters)?value.hiddenCharacters.filter(function(id){return !!CHARACTER_PRESETS[id]}):[],settings:value.settings&&typeof value.settings==='object'?value.settings:{},name:typeof value.name==='string'?value.name.slice(0,40):'',audio:SpeechTrack.validate(value.audio)}}
+function cleanCharacters(raw){var chars={};if(!raw||typeof raw!=='object')return chars;Object.keys(raw).forEach(function(id){var c=raw[id];if(!/^[A-Z][1-9]?$/.test(id)||!c||typeof c!=='object')return;var base=CH[id]||CH.A,out={};if(typeof c.nama==='string')out.nama=c.nama.trim().slice(0,40);if(typeof c.peran==='string')out.peran=c.peran.slice(0,120);out.aliases=Array.isArray(c.aliases)?c.aliases.filter(function(n){return typeof n==='string'&&n.length<=40&&!/[|,:>@+\n\r]/.test(n)}).slice(-8):[];['baju','celana','sepatu','rambut','hijab','kulit','jaket','sorban'].forEach(function(key){if(typeof c[key]==='string'&&/^#[0-9a-f]{6}$/i.test(c[key]))out[key]=c[key];else if(base[key])out[key]=base[key]});out.acc=Array.isArray(c.acc)?c.acc.filter(function(a){return typeof a==='string'&&ACS.indexOf(a)>=0}):[];out.tinggi=typeof c.tinggi==='number'?clamp(c.tinggi,.5,1.3):1;out.badan=['normal','gemuk','kurus','anak','tua','atletis','kekar','remaja'].includes(c.badan)?c.badan:'normal';out.gaya=HAIR_STYLES.includes(c.gaya)?c.gaya:characterHair(base,id);out.motif=CLOTHING_MOTIFS.includes(c.motif)?c.motif:'otomatis';out.wajah=FACE_SHAPES.includes(c.wajah)?c.wajah:'otomatis';out.profesi=Object.keys(PROFESSION_PRESETS).includes(c.profesi)?c.profesi:'';out.pembawaan=Object.keys(TEMPERAMENTS).includes(c.pembawaan)?c.pembawaan:'otomatis';Object.assign(out,featureValues(restoreLook(id,c)));chars[id]=out});return chars}
+function validate(value){if(!value||value.kind!=='stickman-shorts-project'||value.version!==1||typeof value.script!=='string'||value.script.length>1000000)throw Error('File ini bukan proyek Stickman yang didukung. Untuk cadangan lama, gunakan kotak Pulihkan.');return {kind:value.kind,version:1,script:value.script,karakter:cleanCharacters(value.karakter),characterPriority:Array.isArray(value.characterPriority)?value.characterPriority.filter(function(id){return typeof id==='string'&&/^[A-Z][1-9]?$/.test(id)}):[],hiddenCharacters:Array.isArray(value.hiddenCharacters)?value.hiddenCharacters.filter(function(id){return !!CHARACTER_PRESETS[id]}):[],settings:value.settings&&typeof value.settings==='object'?value.settings:{},name:typeof value.name==='string'?value.name.slice(0,40):'',audio:SpeechTrack.validate(value.audio)}}
 function setOption(id,value){var input=$(id);if(Array.from(input.options).some(function(o){return o.value===value}))input.value=value}
 function apply(value){$('tx').value=value.script;$('pn').value=value.name;Object.assign(CH,upgradeCasualCharacters(value.karakter));CHARACTER_PRIORITY=value.characterPriority&&value.characterPriority.length?value.characterPriority.slice():Object.keys(value.karakter);(value.hiddenCharacters||[]).forEach(function(id){delete CH[id]});Object.values(RC).forEach(function(r){r.g.remove()});RC={};kfill();var s=value.settings;$('cpn').checked=s.cpn!==false;['otl','lt','sfxEnabled'].forEach(function(id){if(typeof s[id]==='boolean')$(id).checked=s[id]});['cpp','cps','sty','tr'].forEach(function(id){if(typeof s[id]==='string')setOption(id,s[id])});STY=$('sty').value;OUT=$('otl').checked;LITE=$('lt').checked;if(typeof s.width==='string')setOption('exportSize',s.width);if(typeof s.fps==='string')setOption('exportFps',s.fps)}
 function deviceNote(){var messages=[];if(interrupted)messages.push('Ekspor sebelumnya tidak selesai. Naskah terakhir dipulihkan bila tersedia; mulai lagi dengan kualitas ringan.');if(!storageOK)messages.push('Cadangan otomatis tidak tersedia di browser ini. Unduh proyek sebelum ekspor.');var node=$('exportDeviceNote');node.textContent=messages.join(' ');node.hidden=!messages.length}
@@ -19920,6 +20208,40 @@ function svgRoot(body,defs,box){return '<svg xmlns="http://www.w3.org/2000/svg" 
 function shapeSVG(shape){var g=mk('g',{visibility:'hidden','font-family':'system-ui,sans-serif'},$('sv'));g.innerHTML=shape;var b=g.getBBox(),pad=16,box=[b.x-pad,b.y-pad,Math.max(1,b.width+pad*2),Math.max(1,b.height+pad*2)].map(function(n){return Math.round(n*1000)/1000}).join(' ');g.remove();return svgRoot(shape,sharedDefs,box)}
 function backgroundSVG(bg,id){id=id||Object.keys(BG).find(function(k){return BG[k]===bg})||'background';var paint=backgroundFinish(id,bg),doc=new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg"><defs>'+sharedDefs+paint.defs+'</defs></svg>','image/svg+xml'),defs=doc.querySelector('defs'),pattern=doc.querySelector('#pf');pattern.setAttribute('width',paint.farWidth);pattern.innerHTML=paint.far;return svgRoot('<rect width="360" height="640" fill="url(#sk)"/>'+(bg.sk?backgroundCloudSVG():'')+'<g>'+paint.mid+'</g><rect x="-120" width="720" height="620" fill="url(#pf)" opacity="'+paint.farOpacity+'"/><g>'+paint.near+'</g><g>'+paint.front+'</g>',defs.innerHTML,'0 0 360 640')}
 function characterSVG(id,front,characters,style,outline,angle){var previousCH=CH,previousStyle=STY,previousOutline=OUT,previousLite=LITE,previousLights=LOCAL_LIGHT_FIELD,r=null;try{LOCAL_LIGHT_FIELD=[];CH=characters;STY=style;OUT=outline;LITE=false;r=(front?buildF:build)(id,'asset-'+id+(angle?'-'+angle:''));var previewPose=front?MF():M();if(angle){var spec=CHARACTER_VIEWS[angle];r.angleView=characterAnglePose(spec.angle,spec.head,spec.head===null?0:1);previewPose.twist=r.angleView.twist;previewPose.pelvis=r.angleView.twist*.42}r.rootY=540-(front?122+r.sa:bodyGeometry({id:id,v:false},M(),characterRigScale()*(CH[id].tinggi||1),'jalan_kota').bottom)*characterRigScale()*(CH[id].tinggi||1);r.groundY=540;r.hf=3;r.hb=3;r.two=0;r.pk='';r.gs='';(front?drawF:drawC)(id,r,180,1,characterRigScale(),previewPose,exv('netral'),0,0,false);var finishState={scale:characterRigScale()*(CH[id].tinggi||1)};finishSmallDetails(r,finishState,1);finishWardrobeLighting(r);finishSkinVolume(r);finishNeckVolume(r);finishHeadMaterials(r,finishState,1);finishArmVolume(r,finishState,1);finishFootwear(r,finishState,1);finishCharacterInk(r,finishState,1);return svgRoot(r.g.outerHTML,sharedDefs,'0 0 360 640')}finally{if(r)r.g.remove();CH=previousCH;STY=previousStyle;OUT=previousOutline;LITE=previousLite;LOCAL_LIGHT_FIELD=previousLights}}
+var previewTimer;
+window.previewLook=function(){
+ clearTimeout(previewTimer);
+ if(!$('characterAppearance').open||!$('characterPanel').open){$('lookPreview').replaceChildren();return}
+ previewTimer=setTimeout(function(){
+  var id=$('kid').value==='+'?'Z9':$('kid').value,acc=Array.from($('kac').querySelectorAll('input:checked'),function(n){return n.value});
+  var c=Object.assign({},CH[$('kid').value]||{sepatu:'#28303c'},lookFields(),{
+   acc:acc,baju:$('kc1').value,celana:$('kc2').value,rambut:$('kc3').value,hijab:$('kc4').value,
+   kulit:$('kks').value,badan:$('kbd').value,gaya:$('kgy').value,wajah:$('kwajah').value,
+   tinggi:$('kth').value/100,motif:$('kmotif').value,profesi:$('kjob').value
+  });
+  if(c.badan==='anak')c.tinggi=Math.min(.78,c.tinggi);
+  var conflict=lookConflict(acc);
+  function silhouette(who,key){
+   var outfit=OUTFITS[who.busana],hat=who.acc.find(function(a){return /^(peci|kopiah|sorban|topi|hijab|helm|hoodie)$/.test(a)});
+   return [hat||characterHair(who,key),who.badan||'normal',outfit?outfit.baju:who.baju,hat==='hijab'?who.hijab:''].join('|');
+  }
+  var similar=Object.keys(CH).find(function(key){return key!==id&&silhouette(c,id)===silhouette(CH[key],key)});
+  $('lookWarning').textContent=conflict||(similar?'Warna dan siluet mirip '+characterName(similar)+'. ':'')+'Depan · Tiga perempat · Samping';
+  var box=$('lookPreview');box.replaceChildren();
+  if(conflict)return;
+  [null,'tiga_perempat_kanan',false].forEach(function(angle,i){
+   var svg=characterSVG(id,angle!==false,{[id]:c},STY,OUT,angle||null);
+   var img=document.createElement('img');img.alt=['Depan','Tiga perempat','Samping'][i];img.style.width='33.33%';
+   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('viewBox="0 0 360 640"','viewBox="76 155 208 415"'));
+   box.appendChild(img);
+  });
+ },90);
+};
+$('sty').addEventListener('change',window.previewLook);
+$('characterAppearance').addEventListener('toggle',window.previewLook);
+$('characterPanel').addEventListener('toggle',window.previewLook);
+$('characterAppearance').addEventListener('input',window.previewLook);
+window.previewLook();
 function motionSampleAsset(id,front,characters){var previous=CH;try{CH=characters;var pair=HANDOVER_MOTIONS.test(id);if(pair){CH=Object.assign({},characters);if(!CH.A)CH.A=Object.assign({},characters[Object.keys(characters)[0]]);if(!CH.B)CH.B=Object.assign({},CH.A)}var source=pair?'3 | jalan_kota | siang | '+(id==='memberikan'?'A:netral:memberikan:hp, B:netral:menerima':'B:netral:memberikan:hp, A:netral:menerima'):'3 | jalan_kota | siang | A:netral:'+id;if(front)source=source.replace(/A:netral:[^,|]+/,function(s){return s+':depan'}).replace(/B:netral:[^,|]+/,function(s){return s+':depan'});var sample=parse(source+' | statis'+(id==='memukul_palu'?' | meja_belajar:kanan:sedang':''));if(sample.er.length)throw Error(sample.er[0]);if(!sample.planned)planScenes(sample.S);var q=sample.S[0].cs.find(function(q){return q.id==='A'}),frames=[],fullPose=pair||livingIdleEligible(q)||HAND_SWAP_MOTIONS.test(id)||TOOL_USE.test(id)||PERSONAL_USE.test(id);for(var i=0;i<=45;i++){var pose=fullPose?actorState(sample.S[0],q,i/15,i/15).P:actorPose(q,i/15),rounded={};Object.keys(pose).forEach(function(k){rounded[k]=Math.round(pose[k]*10000)/10000});frames.push({time:Math.round(i/15*10000)/10000,pose:rounded})}return {id:id,durationSeconds:3,sampleRate:15,samples:frames}}finally{CH=previous}}
 function scriptGuide(characters){
  var ids=Object.keys(characters),a=ids.indexOf('A')>=0?'A':ids[0],b=ids.filter(function(id){return id!==a})[0],examples=[];
@@ -19977,7 +20299,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:570,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:571,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -19997,7 +20319,7 @@ function scriptGuide(characters){
     'Tempo otomatis menjaga durasi dasar. Mesin membaca petunjuk narasi, emosi dan aksi. Mode pengurangan gerak menonaktifkan variasi otomatis.',
     'Hitung target panjang video dari durasi hasil. Sisakan waktu membaca subtitle. Waktu aksi, ekspresi dan SFX ditulis dalam detik dasar. Audio unggahan berjalan pada waktu video dengan nada asli.'
    ]},
-  actingAndFraming:{version:688,automatic:true,rules:[
+  actingAndFraming:{version:712,automatic:true,rules:[
    'Untuk dialog yang terpotong, akhiri ucapan pertama dengan … atau — lalu pindah pembicara pada baris berikut di tempat yang sama. Biarkan pendengar diam atau duduk agar reaksinya terlihat.',
    'Gunakan ** pada satu frasa kunci saat pengungkapan. Untuk punchline pendek setelah pertanyaan, bungkus seluruh jawaban dengan ** dan beri waktu minimal 1,65 detik pada kamera sutradara.',
    'Pertahankan posisi dan ukuran meja, kursi, serta benda antarscene. Cek kualitas menandai perpindahan mendadak yang perlu ditinjau. Gunakan cut untuk perpindahan yang disengaja.',
@@ -20219,7 +20541,12 @@ function scriptGuide(characters){
    targets:Object.keys(FURNITURE_PROFILES).map(function(id){return Object.assign({id:id},publicAssetProfile(id))}),
    rules:['Target tersedia di latar/kolom objek. Untuk ID ganda, pilih yang kompatibel, terdekat dan belum dipakai.', 'Kursi/kasur di lantai; ukuran/posisi menentukan pose.', 'Tanpa pakai_: target kompatibel terdekat, atau pose bebas jika tidak ada.', 'Mengambil/meletakkan hanya role pickup. carryObject menjadi properti mini otomatis; jangan tulis ID properti buatan. Barang dibawa ke scene berikutnya; tanpa_properti melepasnya.', 'meletakkan perlu barang cocok, hasil mengambil atau properti eksplisit.', 'Status benda/pintu berlanjut pada latar sama. Pertahankan ID, posisi, ukuran dan urutan duplikat.', 'Lemari: storage doors; laci: storage drawer. Furnitur terbuka tetap menjadi penghalang.', 'menyalakan/mematikan perlu power:true. Status dan gerak komponen mesin berlanjut sesuai waktu.', 'Tombol/pintu memakai tangan kosong saat membawa HP/gelas/tas ringan. Barang besar/lebar diletakkan dulu; tanpa_properti melepas properti virtual.', 'Menyapu memakai sapu prosedural yang mengikuti tangan dan lantai; tidak perlu target.', 'Semua gerakan punya versi depan; depan mendukung pakai_ untuk furnitur/aktivitas. Arah jalan/lari hanya untuk samping.']},
   soundEffects:{template:'sfx:ID@detik[:volume]',source:'sintesis bawaan',volumeGuide:{"range":[0,100],"parserDefaultWhenOmitted":70,"aiMustWriteExplicitVolume":true,"defaultWorkflow":"tanpa_voice_over","defaultVolumeProfile":"withoutSpeech","speechTokenPolicy":"bicara, monolog, dalam_hati dan narasi teks tidak memicu penurunan volume. Gunakan profil rendah hanya jika ada audio unggahan aktif.","whenUploadedVoiceExists":{"music":[12,20],"ambience":[8,15],"softActions":[15,30],"normalAccents":[30,45],"dramaticAccents":[45,60]},"withoutSpeech":{"music":[22,35],"ambience":[15,25],"softActions":[25,40],"normalAccents":[40,55],"dramaticAccents":[50,65]},"overlap":"Untuk 3+ suara bersamaan, turunkan latar 20–30% dari angka yang dipilih; utamakan satu musik. Persen bersifat relatif, bukan penjumlahan/dB.","selection":"Tentukan dari kebutuhan adegan: suara jauh lebih pelan; kejadian dekat lebih jelas; aksen besar tetap singkat. Utamakan campuran musik/ambience/SFX untuk video tanpa voice-over.","uiSuggestions":"Panel menyarankan volume berdasarkan jenis suara, lapisan latar dan audio unggahan yang benar-benar aktif; token ucapan saja tidak memengaruhi volume. Nilai manual dan volume di naskah tetap dihormati.","automation":"Belum ada ducking otomatis mengikuti loudness voice. Angka adalah gain cue konstan; perubahan per scene ditulis ulang."},catalog:SoundEffects.catalog.map(function(c){var entry={id:c.id,name:c.name,category:c.category,loop:c.loop};if(c.music){entry.music=true;entry.tempo=c.tempo}return entry}),musicMoodGuide:[{"mood":"Takut","useWhen":"Ketakutan pribadi, ragu bergerak, merasa diikuti."},{"mood":"Cemas","useWhen":"Menunggu kabar, pikiran berputar, khawatir tanpa ancaman nyata."},{"mood":"Ancaman","useWhen":"Bahaya mendekat, antagonis hadir, tekanan tersembunyi."},{"mood":"Pengejaran","useWhen":"Lari, kabur, memburu atau berusaha mencapai tempat aman."},{"mood":"Genting","useWhen":"Batas waktu, keadaan darurat, pertolongan yang harus segera datang."},{"mood":"Investigasi","useWhen":"Mencari petunjuk, menyusun dugaan, membaca tanda yang aneh."},{"mood":"Duka","useWhen":"Kehilangan, penyesalan, perpisahan berat; musik renggang."},{"mood":"Kesepian","useWhen":"Sendiri, terasing, malam sepi, merenung tanpa ucapan."},{"mood":"Konflik","useWhen":"Perdebatan, kemarahan tertahan, pengkhianatan, ketegangan antartokoh."},{"mood":"Terungkap","useWhen":"Rahasia terbuka atau fakta mengejutkan; latar penemuan, bukan dentuman jumpscare."},{"mood":"Harapan","useWhen":"Muncul jalan keluar, dukungan datang, sembuh atau damai setelah masalah."},{"mood":"Kemenangan","useWhen":"Berhasil, selamat, kerja keras terbayar; akhir cerita yang tuntas."},{"mood":"Petualangan","useWhen":"Perjalanan, tempat baru, menjelajah, bertemu hal di luar kebiasaan."},{"mood":"Fantasi","useWhen":"Keajaiban, mimpi, tempat magis; lembut dan berkilau."},{"mood":"Hangat","useWhen":"Keluarga, persahabatan, perhatian sehari-hari dan kebersamaan."},{"mood":"Nostalgia","useWhen":"Kenangan masa kecil, kampung halaman, benda atau cerita dari masa lalu."},{"mood":"Damai","useWhen":"Jeda cerita, suasana aman, istirahat, tidur dan lega sesudah ketegangan."},{"mood":"Jenaka","useWhen":"Kelakuan lucu, salah tingkah, rencana iseng dan kesalahpahaman ringan."},{"mood":"Rindu","useWhen":"Rindu seseorang, sayang yang belum disampaikan, dekat atau menunggu pertemuan."},{"mood":"Takjub","useWhen":"Melihat sesuatu yang besar, indah, luar biasa atau akhirnya memahami dunia baru."}],rules:["Pilih SFX sesuai lokasi, cuaca, aksi, dan emosi tiap scene; boleh tanpa SFX bila tidak perlu.","Utamakan 1 latar dan 1–2 aksen; jangan menumpuk semua efek atau mengulang aksen tanpa kejadian.","ID musik_* adalah musik latar cerita. Pilih satu menurut emosi tokoh dan momen: takut/cemas/ancaman/pengejaran/genting berbeda kebutuhan; lihat musicMoodGuide dan category. Alur utama tanpa voice-over: musik 22–35 dan ambience 15–25 sebagai awal. Dialog teks serta token bicara/monolog/dalam_hati tidak menurunkan musik; sesuaikan suasana dan lapisan suara, hindari dua musik sekaligus. Jangan memilih musik happy ketika tokoh takut hanya karena lokasi cerah.","Kolom 8 setelah narasi; kolom sebelumnya tetap ditulis meski kosong. Pisahkan beberapa efek dengan koma.","Waktu sejak awal scene, >=0 dan <durasi. Latar mulai @0; aksen tepat saat aksi/kejadian, bukan selalu @0.","Tulis volume eksplisit pada setiap cue: sfx:ID@detik:volume. Parser tetap default 70 bila volume dihilangkan; jangan mengandalkan default itu untuk musik/ambience. Gunakan volumeGuide menurut dialog, jenis suara dan kebutuhan momen; angka bukan dB atau target loudness.","loop:true otomatis berulang sampai akhir scene asal, tanpa token loop. Untuk meneruskan latar, tulis ulang cue di scene berikutnya.","Efek lain sekali putar, boleh melintasi scene berikutnya, dipotong di akhir proyek. Ulang benturan/petir hanya saat kejadian berulang.","Pilih ambience sesuai lokasi: hutan_pagi, kantor_sibuk, dalam_bus, dll. Hujan di kamar: hujan_jendela pelan. Tag visual tidak otomatis bersuara.","Saat 3 suara atau lebih bertumpuk, turunkan musik/ambience sekitar 20–30% dari pilihan awal. Musik menegangkan tidak harus keras; pertahankan dialog jelas. Aksen pendek boleh lebih kuat bila sesuai kejadian, hindari semuanya maksimum.","Jaga musik tetap sesuai suasana ketika ada dialog teks atau gerak mulut; jangan membuat pola turun-naik karena token ucapan pada video tanpa voice-over. Perubahan volume antarscene memakai cue eksplisit. Profil rendah whenUploadedVoiceExists hanya bila benar-benar memakai audio unggahan.","Maksimal 16 efek per scene, 256 per proyek. Efek emosi fade otomatis; jangan menambah token fade.","Sintetis/offline; bercampur audio saat putar/ekspor, tidak memicu lipsync. Keramaian berupa gumaman tanpa kata."]},
-  characterCustomization:{temperament:{values:Object.keys(TEMPERAMENTS),note:'Pilih Pembawaan di pengaturan karakter lalu simpan. Jangan masukkan nilainya sebagai token naskah.'},professions:{presets:Object.keys(PROFESSION_PRESETS),note:'Karakter > Variasi siap pakai > Profesi > Tambah/ganti ID. Unduh panduan setelah mengubah karakter; bukan token naskah.'},styles:['kartun','stick','chibi'],styleNote:'Karakter > Gaya karakter: chibi berkepala besar, badan pendek. Gaya global tersimpan di proyek/HTML/SVG; bukan token naskah.',faceShapes:FACE_SHAPES.slice(),faceNote:'Karakter: wajah/mata/rahang/usia; ciri mengikuti ekspresi/menoleh.',hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),rules:['Karakter > Ubah nama & penampilan > rambut/motif/warna/garis > Simpan karakter.','Rambut mengikuti kepala; hijab menutupnya. Peci/topi/botak tersedia.','Pakaian: kerah/kantong/kancing/resleting, motif batik/garis/sport.','Tampilan di panel Karakter, disimpan di proyek/HTML/database. Naskah memakai nama/ID.']},
+  casting:{version:712,rules:[
+ 'Pilih ID yang sudah ada di characterCatalog berdasarkan profesi, usia, ciri dan pembawaan. Periksa deskripsi sebelum memilih. Pakai ID yang sama sampai akhir.',
+ 'Untuk ganti kostum satu adegan tambahkan :busana_NAMA di kolom tokoh. Ulang di setiap adegan yang memakai kostum ini. Tanpa token, pakaian tersimpan kembali. Kostum menyembunyikan seragam profesi sementara.',
+ 'Jangan ubah ciri fisik atau memasukkan profesi, aksesori dan kebiasaan sebagai token. Hindari dua tokoh dengan siluet dan warna sama dalam satu adegan.'
+ ],outfits:clone(OUTFITS),example:'4 | kafe | siang | A:senang:diam:depan:busana_denim_laut | statis'},
+  characterCustomization:{details:clone(FEATURES),accessories:ACS.slice(),temperament:{values:Object.keys(TEMPERAMENTS),note:'Pilih Pembawaan di pengaturan karakter lalu simpan. Jangan masukkan nilainya sebagai token naskah.'},professions:{presets:Object.keys(PROFESSION_PRESETS),note:'Karakter > Variasi siap pakai > Profesi > Tambah/ganti ID. Unduh panduan setelah mengubah karakter; bukan token naskah.'},styles:['kartun','stick','chibi'],styleNote:'Karakter > Gaya karakter: chibi berkepala besar, badan pendek. Gaya global tersimpan di proyek/HTML/SVG; bukan token naskah.',faceShapes:FACE_SHAPES.slice(),faceNote:'Karakter: wajah/mata/rahang/usia; ciri mengikuti ekspresi/menoleh.',hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),rules:['Karakter > Ubah nama & penampilan > rambut/motif/warna/garis > Simpan karakter.','Rambut mengikuti kepala; hijab menutupnya. Peci/topi/botak tersedia.','Pakaian: kerah/kantong/kancing/resleting, motif batik/garis/sport.','Tampilan di panel Karakter, disimpan di proyek/HTML/database. Naskah memakai nama/ID.']},
   subtitles:{enabledIn:'Pengaturan tampilan > Tampilkan subtitle',defaultEnabled:true,export:'Narasi yang tampil ikut tertanam pada video ekspor.',styleSetting:'Gaya subtitle',styles:{shorts:'Potongan singkat hingga lima kata, maksimal dua baris; teks putih dengan garis luar gelap, kata penting kuning, pop singkat.',kotak:'Kotak gelap klasik dengan teks utuh bergantian, maksimal dua baris.'},emphasis:'Tandai **kata penting** di kolom narasi. Penanda tidak tampil. Jika potongan tidak memiliki penanda, satu kata dipilih otomatis dari kata isi/angka.',timing:'Waktu mengikuti bobot baca dan tanda baca selama scene asli. Rangkaian aksi tidak mengulang halaman. Bukan sinkron kata terhadap voice-over. Potongan tidak diselingi layar kosong.',authoring:'Gunakan kalimat ringkas dan durasi cukup. Panel memberi tahu jika rata-rata potongan terlalu singkat; semua kata tetap dipertahankan.',position:'Atas/tengah/bawah adalah preferensi; posisi menyesuaikan agar mengurangi tertutupnya wajah/kaki dan menjaga area aman.',motion:'Pop memakai waktu proyek yang sama untuk preview/ekspor; Kurangi gerakan atau mode hemat menampilkan teks stabil.',persistence:'Pilihan gaya/posisi disimpan dalam proyek dan HTML portabel.'},
   naturalLocomotion:{version:175,automatic:true,motions:['jalan','lari','langkah_kecil','jalan_mundur','langkah_samping'],rules:['Ayun kaki berbasis jarak dengan awal/akhir halus; langkah pendek/mundur/samping mempertahankan titik tujuan.','Jalan tampak samping: pinggul merendah ringan saat menerima berat; lengan/siku mengikuti fase dengan sedikit keterlambatan, kepala mengimbangi. Rute kedalaman tetap memakai solver sebelumnya.','Tempo, ekspresi, beban, jalur dan format naskah lama dipertahankan. Tidak ada ID atau token baru.','Preview, seek dan ekspor memakai waktu deterministik yang sama.']},
   reactionDirection:{version:226,automatic:true,rules:['Saat karakter bereaksi tanpa dialog, pupil bergerak dulu. Kepala dan bahu mengikuti arah yang sama.','melirik_kiri dan melirik_kanan menetapkan arah di layar. Dialog, gerak tangan, dan fokus pada benda tetap mengikuti aksi naskah.']},
@@ -20287,7 +20614,7 @@ function scriptGuide(characters){
   advancedFacialAnimation:{version:179,intensities:clone(FACE_INTENSITY),secondaryWeight:FACE_SECONDARY_WEIGHT,example:'kaget~kuat@1.5>bingung+cemas~halus@3>lega',rules:['Tambahkan ~halus, ~normal, atau ~kuat pada akhir tiap cue. Tanpa akhiran memakai normal.','Gabungkan dua ID berbeda dengan +. ID pertama memimpin ekspresi, simbol, dan perilaku karakter; ID kedua menambah nuansa wajah. Gunakan tidur sendiri.','Mata bergerak lebih dulu, lalu alis dan mulut. Aksen singkat memakai waktu naskah serta mengikuti pilihan Kurangi gerakan.']},
   objectUse:{actionAttention:'Antisipasi/pose mengikuti durasi aksi; tangan menyeimbang, telapak mengikuti lantai. Mata mengikuti barang/pintu/laci lalu netral; kepala/bahu menyusul. melirik_* utama.',itemTransitions:'Sudut barang mereda antar-scene; serah-terima/pakai lagi menyambung sudut terkini. Taruh–ambil HP/gelas/buku menjaga gambar, ukuran, grip dan isi/halaman.',useAttention:'Mata mengikuti halaman/fret, kepala menyusul. Bukan analisis teks/audio. melirik_*/tidur utama; Kurangi gerakan mematikan tambahan.',guitarPerformance:'bermain_gitar:gitar/ukulele: petikan/senar/fret/aksen badan. Aksi/barang/latar sama meneruskan frasa; hemat: sedikit getaran. SFX terpisah.',personalContents:{drink:'Gelas/botol: isi tetap datar terhadap gravitasi dan berkurang saat menyeruput. Cangkir buram: permukaan di mulut cangkir. Botol biru bergaya transparan. Habis: berhenti menyeruput.',book:'membaca/duduk_membaca membalik halaman setelah jeda. Buku depan berpenutup: tepi halaman; buku terbuka: lembaran.',persistence:'Isi/halaman mengikuti barang saat dibawa, dipindah tangan, diberikan, serta kopi_besar/buku_terbuka saat ditaruh lalu diambil. Ganti barang/tanpa_properti untuk mulai baru.'},responses:{memukul_palu:'Paku masuk 4 tahap, lalu palu berhenti. Kayu tetap di meja.',menggunting:'Empat guntingan memotong sudut kertas; potongan jatuh ke lantai.',continuity:'Aksi sama, barang/latar sama (palu: meja sama) meneruskan hasil. Aksi/target baru mulai benda kerja baru. Hasil prosedural selama aksi; bukan objek inventaris.'},motions:{memukul_palu:['palu'],menggunting:['gunting'],bermain_gitar:['gitar','ukulele']},rules:['Palu: pakai_ID_MEJA + objek meja. Gunting: kertas di tangan kedua. Gitar/ukulele: tangan di leher dan memetik.','minum: gelas/kopi/teh_cangkir/botol/botol_air/es_teh atau kopi_besar yang diambil. Buku/HP sesuai aksi.','memasak: spatula; menyapu: sapu; mengetik_komputer: tangan kosong. Barang salah ditolak, termasuk bawaan. Ganti eksplisit atau tanpa_properti.','Tidak semua properti punya gerak penggunaan khusus. Aksi visual tidak otomatis memutar SFX.']},
   cameraDirection:clone(CAMERA_DIRECTION),
-  characterCatalog:ids.map(function(id){var c=characters[id];return {id:id,name:characterName(id,characters),description:c.peran||'',profession:c.profesi||undefined,temperament:characterTemperament(id,characters).key,body:c.badan||'normal',hair:characterHair(c,id),clothingMotif:c.motif||'otomatis',face:characterFace(c,id).key,accessories:c.acc,height:c.tinggi||1}}),characterNames:characterAliases(characters),characterNaming:'Karakter/ke_NAMA: ID atau nama unik (Pak_Joko). Nama lama alias, nama proyek utama; nama ganda pakai ID.',
+  characterCatalog:ids.map(function(id){var c=characters[id];return {id:id,name:characterName(id,characters),description:c.peran||'',profession:c.profesi||undefined,features:featureValues(c),skin:c.kulit,shirt:c.baju,temperament:characterTemperament(id,characters).key,body:c.badan||'normal',hair:characterHair(c,id),clothingMotif:c.motif||'otomatis',face:characterFace(c,id).key,accessories:c.acc,height:c.tinggi||1}}),characterNames:characterAliases(characters),characterNaming:'Karakter/ke_NAMA: ID atau nama unik (Pak_Joko). Nama lama alias, nama proyek utama; nama ganda pakai ID.',
   newObjectGroups:{note:'100 objek V138; ID di kolom objek, ukuran kecil/sedang/besar/raksasa. Kelompok bukan token; aksi mengikuti profil interaksi.',groups:clone(OBJECT_GROUPS_V138)},
   worldLandmarks:{note:'100 landmark negara; ID latar kolom 2. Ilustrasi kartun, bukan denah berskala.',cameraAdvice:'statis/zoom_keluar untuk lokasi, zoom_wajah/dialog_sinematik untuk ekspresi; landmark boleh terpotong.',interactionScope:'Latar dekoratif; karakter di jalur depan, tanpa masuk bangunan/memanjat monumen.',audioAdvice:'Musik/ambience sesuai momen; cuaca tidak otomatis bersuara. Tanpa voice-over.',locations:Object.keys(WORLD_LANDMARKS_V143).map(function(id){var m=WORLD_LANDMARKS_V143[id];return {id:id,country:m.country,place:m.place,region:m.region}})},
   roomLayoutSelection:{note:'Pilih ID denah: meja tengah untuk diskusi, lorong untuk bergerak, dua zona untuk tugas berbeda. Furnitur tersedia; tangga/mezanin visual, karakter di lantai utama.',families:Object.keys(ROOM_LAYOUTS_V137).reduce(function(out,id){var m=ROOM_LAYOUTS_V137[id];if(!out[m.family])out[m.family]={name:m.label,backgrounds:[]};out[m.family].backgrounds.push(id);return out},{})},
@@ -20300,7 +20627,7 @@ function scriptGuide(characters){
 }
 
 function guideDocument(guide){return {kind:'stickman-shorts-script-guide',version:1,createdAt:new Date().toISOString(),scriptGuide:guide||scriptGuide(clone(CH))}}
-async function database(){var characters=clone(CH),style=STY,outline=OUT,data={kind:'stickman-shorts-assets',version:1,createdAt:new Date().toISOString(),scriptGuide:scriptGuide(characters),coordinateSystem:{width:360,height:640,angleUnit:'degree'},sharedSvgDefs:sharedDefs,characters:[],characterViews:Object.keys(CHARACTER_VIEWS),characterPresets:clone(CHARACTER_PRESETS),professionPresets:clone(PROFESSION_PRESETS),backgrounds:[],props:[],objects:[],expressions:{defaults:clone(EXD),presets:clone(EX),muscles:clone(FACE_MUSCLES),intensities:clone(FACE_INTENSITY),secondaryWeight:FACE_SECONDARY_WEIGHT},soundEffects:clone(SoundEffects.catalog),objectMotions:clone(OBJECT_MOTIONS),motions:{note:'Sampel pose netral 3 detik pada 15 fps. Mesin gerakan prosedural lengkap tersedia di file HTML.',side:[],front:[]},environment:{times:clone(TM),presets:clone(SZ),particles:clone(PT)},options:{camera:KAM.slice(),directions:ARH.slice(),atmosphere:TAGS.slice(),accessories:ACS.slice(),hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),faceShapes:FACE_SHAPES.slice(),temperaments:clone(TEMPERAMENTS),defaultTemperaments:clone(DEFAULT_TEMPERAMENTS),professionTemperaments:clone(PROFESSION_TEMPERAMENTS)},aliases:{background:clone(BGA),expression:clone(EXA),motion:clone(MVA),object:clone(OBA),prop:clone(PRA)}};
+async function database(){var characters=clone(CH),style=STY,outline=OUT,data={kind:'stickman-shorts-assets',version:1,createdAt:new Date().toISOString(),scriptGuide:scriptGuide(characters),coordinateSystem:{width:360,height:640,angleUnit:'degree'},sharedSvgDefs:sharedDefs,characters:[],characterViews:Object.keys(CHARACTER_VIEWS),characterPresets:clone(CHARACTER_PRESETS),professionPresets:clone(PROFESSION_PRESETS),outfits:clone(OUTFITS),backgrounds:[],props:[],objects:[],expressions:{defaults:clone(EXD),presets:clone(EX),muscles:clone(FACE_MUSCLES),intensities:clone(FACE_INTENSITY),secondaryWeight:FACE_SECONDARY_WEIGHT},soundEffects:clone(SoundEffects.catalog),objectMotions:clone(OBJECT_MOTIONS),motions:{note:'Sampel pose netral 3 detik pada 15 fps. Mesin gerakan prosedural lengkap tersedia di file HTML.',side:[],front:[]},environment:{times:clone(TM),presets:clone(SZ),particles:clone(PT)},options:{camera:KAM.slice(),directions:ARH.slice(),atmosphere:TAGS.slice(),accessories:ACS.slice(),hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),faceShapes:FACE_SHAPES.slice(),temperaments:clone(TEMPERAMENTS),defaultTemperaments:clone(DEFAULT_TEMPERAMENTS),professionTemperaments:clone(PROFESSION_TEMPERAMENTS)},aliases:{background:clone(BGA),expression:clone(EXA),motion:clone(MVA),object:clone(OBA),prop:clone(PRA)}};
  for(var id of Object.keys(characters)){status.textContent='Menyiapkan karakter '+id+'…';data.characters.push({id:id,name:characterName(id,characters),definition:characters[id],style:style,outline:outline,svgSide:characterSVG(id,false,characters,style,outline),svgFront:characterSVG(id,true,characters,style,outline),svgViews:{}});var entry=data.characters[data.characters.length-1];await yieldUI();for(var angle of data.characterViews){entry.svgViews[angle]=characterSVG(id,true,characters,style,outline,angle);await yieldUI()}}
  for(var id of Object.keys(BG)){var bg=BG[id],furniture=backgroundFurniture(id);data.backgrounds.push({id:id,furniture:clone(furniture),foreground:roomForegroundBounds(id),groundY:bg.g,tileWidth:bg.tw,hasSky:!!bg.sk,layout:ROOM_LAYOUTS_V137[id]||null,landmark:clone(WORLD_LANDMARKS_V143[id]||null),midSvg:bg.mid,farSvg:bg.far,nearSvg:bg.near,obstacles:clone(SOLID_LIBRARY[id]||[]),svg:backgroundSVG(bg,id)})}
  status.textContent='Menyiapkan properti dan objek SVG…';await yieldUI();Object.keys(PROP).forEach(function(id){data.props.push({id:id,placement:clone(PROP_SIZE_INFO[id]),shapeSvg:PROP[id],svg:shapeSVG(PROP[id])})});Object.keys(OD).forEach(function(id){var o=OD[id];data.objects.push({id:id,interaction:publicAssetProfile(id),animation:AnimalActors.isAnimal(id)?{type:'animal',motions:AnimalActors.motions(id),species:ANIMAL_TYPES[id].species}:clone(OBJECT_MOTIONS[id]||null),placement:{baseScale:objectBaseScale(id),mediumHeight:Math.round(fullObjectBounds(id).height*objectBaseScale(id)*.8*100)/100,calibrated:!!OBJECT_SIZE_PROFILES[id],mediumWidth:Math.round(fullObjectBounds(id).width*objectBaseScale(id)*.8*100)/100,category:OBJECT_SIZE_PROFILES[id][2],surfacePreference:WALL_PLACEMENTS[id]?'indoor-wall':tabletopObject(id)||/^(pickup|computer|pot)$/.test((assetProfile(id)||{}).role)?'tabletop':'floor',wallKind:WALL_PLACEMENTS[id]||null,overrides:['lantai'].concat(WALL_PLACEMENTS[id]?['dinding']:[]).concat(tabletopObject(id)||/^(pickup|computer|pot)$/.test((assetProfile(id)||{}).role)?['meja']:[])},verticalOffset:o.fy,sway:o.sw||0,shapeSvg:o.s,svg:shapeSVG(o.s)})});

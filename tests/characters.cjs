@@ -1,0 +1,74 @@
+// Run with node tests/characters.cjs after installing Playwright and Chromium.
+const {chromium, devices} = require('playwright');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+(async()=>{
+  const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  try{
+    const page=await b.newPage({...devices['iPhone 13'],acceptDownloads:true});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message))
+    await page.route('http://localhost:3000/**',r=>r.fulfill({path:path.join(__dirname,'..','index.html'),contentType:'text/html; charset=utf-8'}));
+    await page.goto('http://localhost:3000/');
+    const report=await page.evaluate(async()=>{
+      const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+      const play=script=>{
+        $('tx').value=script;
+        check(load(),$('err').textContent);
+      };
+      const ids=Object.keys(CH);
+      check(ids.length>=40&&Object.keys(PROFESSION_PRESETS).length>=25,'missing cast');
+      check(Object.keys(TEMPERAMENTS).length>=16,'temperaments');
+      for(const id of ids)check(characterId(CH[id].nama)===id,'name collision '+id);
+      for(const front of [false,true]){
+        play('4 | kafe | siang | A:tenang:diam'+(front?':depan':''));
+        const q=SC[0].cs[0];
+        const pose=t=>actorState(SC[0],q,t,t).P[front?'s1':'ua'];
+        const idle=pose(.2),touch=pose(1.5);
+        check(Math.abs(touch-idle)>35,'habit '+[front,idle,touch]);
+        check(pose(1.5)===touch,'habit seek');
+      }
+      const original=JSON.stringify(CH.P1);
+      play('3 | kafe | siang | P1:senang:diam:depan:busana_denim_laut | sutradara:P1:halus\n3 | kafe | siang | P1:tenang:diam:depan | statis');
+      for(const t of [1,4,1]){
+        frame(t);
+        check((RC.P1F.look.busana||'')===(t===1?'denim_laut':''),'outfit seek');
+        check(JSON.stringify(CH.P1)===original,'identity mutated');
+      }
+      for(const token of ['busana_tidak_ada','busana_polo_laut:busana_denim_laut']){
+        check(parse('2 | kafe | siang | A:tenang:diam:'+token).er.length,'validation '+token);
+      }
+      const outfits=Object.keys(OUTFITS);
+      check(outfits.length>=50,'wardrobe');
+      for(const item of outfits){
+        play('3 | taman | siang | B:tenang:diam:busana_'+item);
+        frame(1.4);
+        check(RC.B.look.busana===item&&!/NaN|Infinity/.test(RC.B.g.outerHTML),item);
+      }
+      $('characterPanel').open=true;
+      $('characterAppearance').open=true;
+      kfill('P1');
+      $('look-mata').value='sipit';
+      $('look-busana').value='blazer_pasir';
+      window.previewLook();
+      await new Promise(r=>setTimeout(r,350));
+      const imgs=[...$('lookPreview').children];
+      check(imgs.length===3,'views');
+      await Promise.all(imgs.map(i=>i.decode()));
+      check(document.documentElement.scrollWidth<=innerWidth,'mobile overflow');
+      $('ksv').click();
+      check(CH.P1.mata==='sipit'&&CH.P1.busana==='blazer_pasir','save');
+      check(StickmanRecovery.snapshot().karakter.P1.busana==='blazer_pasir','project');
+      check(lookConflict(['helm','topi'])&&!lookConflict(['jam','kacamata']),'conflicts');
+      const file=new File([JSON.stringify(StickmanRecovery.snapshot())],'project.json',{type:'application/json'});
+      CH.P1.mata='lebar';
+      const transfer=new DataTransfer();
+      transfer.items.add(file);
+      $('openProject').files=transfer.files;
+      await $('openProject').onchange();
+      check(CH.P1.mata==='sipit'&&CH.P1.busana==='blazer_pasir',$('projectTransferStatus').textContent);
+      return {cast:ids.length,outfits:outfits.length,views:imgs.length};
+    });
+    assert.deepEqual(errors,[]);
+    console.log(report);
+  }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

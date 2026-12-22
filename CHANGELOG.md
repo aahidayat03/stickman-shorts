@@ -1,5 +1,16 @@
 # Riwayat perubahan Stickman Shorts
 
+## V689–V712 — Detail dan variasi karakter
+
+- **V689–V691** — Mata, alis, hidung, lebar bibir, rahang, rona pipi dan tanda wajah mengikuti sudut pandang dan ekspresi. Warna kulit memiliki delapan pilihan tambahan.
+- **V692–V694** — 26 pilihan rambut termasuk botak, belah tengah, two block, kepang, sanggul dan afro. Model kerudung standar, pashmina, segi empat dan instan mengikuti gerak kepala dan kain.
+- **V695–V697** — Badan atletis, kekar dan remaja, pilihan postur, serta ukuran tangan dan kaki sesuai proporsi. Panjang tulang dasar dipertahankan untuk kontak dengan objek.
+- **V698–V700** — 14 model busana dengan empat palet. Gunakan `4 | kafe | siang | A:senang:diam:depan:busana_denim_laut | statis`. Kostum naskah berlaku satu adegan dan menyembunyikan seragam profesi sementara. Ulangi token untuk adegan berikutnya atau pilih busana di editor sebagai bawaan.
+- **V701–V703** — Jam, gelang, anting, kalung, cincin, headset, earphone, tas, ransel, helm dan bandana. Editor mendeteksi pilihan aksesori yang bertabrakan.
+- **V704–V706** — 16 pembawaan dan kebiasaan yang bisa diganti. Gerakan tangan spontan mengutamakan waktu senggang. Pilih kebiasaan tanpa untuk menonaktifkannya.
+- **V707–V709** — 40 karakter dan 25 profesi. ID baru P1–P9, Q1–Q9 dan R1–R7 mempertahankan slot huruf tunggal. ID buatan sendiri dapat berupa huruf diikuti satu angka 1–9.
+- **V710–V712** — Pratinjau depan, tiga perempat dan samping serta peringatan kemiripan siluet di Karakter → Ubah nama & penampilan. Panduan AI v571 dan Database Aset menyertakan katalog dan aturan pemilihan pemeran. Unduh ulang setelah menyunting tokoh.
+
 ## V677–V688 — Angin dan respons karakter
 
 - **V677–V679** — Di kolom suasana pilih satu tingkat angin dari `angin_sepoi`, `angin_sedang`, `angin_kencang` dan `badai`. Tag lama `angin` setara dengan `angin_sedang`. Badai juga membawa hujan dan kilat.
