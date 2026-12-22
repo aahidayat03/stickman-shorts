@@ -9493,9 +9493,9 @@ function renderCharacterHair(R,h){if(!R.hairFrame)return;
 function renderHeadFollowThrough(R,h,motion){
  var mirror=R.headMirror||1,drift=motion?motion.hair*mirror:0,angle=motion?motion.angle*mirror:0;
  if(R.hairFringeBase&&R.hairFringe&&!R.hairCovered){
-  var fringe=motion?clamp(motion.fringe*mirror,-3.6,3.6):0;
+  var limit=3.15-1.35*h.u,fringe=motion?clamp(motion.fringe*mirror,-limit,limit):0;
   var path=Math.abs(fringe)<.002?R.hairFringeBase:R.hairFringeBase.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g,function(pair,x,y){
-   var tip=smoothUnit((+y+22)/12);
+   var tip=smoothUnit((+y+22)/12)*(1-.42*smoothUnit((Math.abs(+x)-16)/7));
    return ' '+(+((+x+fringe*tip).toFixed(3)))+' '+(+((+y-Math.abs(fringe)*tip*.12).toFixed(3)));
   });
   sa(R.hairFringe,{d:path,'data-fringe-drift':+fringe.toFixed(3)});sa(R.hairMarkFringe,{d:path});
@@ -9517,7 +9517,7 @@ function renderHeadFollowThrough(R,h,motion){
   sa(R.rp,{d:locks.join('')});
  }
  if(R.hj||R.sct){
-  var sway=motion?motion.cloth*mirror:0,profile=h.sign*h.sn,middle=profile*3,width=26-4*h.u,hem=middle+sway;
+  var sway=motion?clamp(motion.cloth*mirror,-3,3)*(1-.26*h.u):0,profile=h.sign*h.sn,middle=profile*3,width=26-4*h.u,hem=middle+sway;
   if(R.hj)sa(R.hj,{d:'M'+(middle-width)+' 8Q'+(hem-width*.9)+' 39 '+hem+' 42Q'+(hem+width*.9)+' 39 '+(middle+width)+' 8Z'});
   if(R.sct){
    var end=middle-26*mirror+sway,start=middle-23*mirror;
@@ -17119,6 +17119,15 @@ function secondaryMotionFor(sc,q,t,T,current){
  var mass=PROP_LOADS[q.p]?PROP_LOADS[q.p][1]:0,cue=secondaryTurnCue(q,clock,current);
  var hairTurn=delayedTurn(cue,.035,6.2,14)*side,clothTurn=delayedTurn(cue,.085,5.1,11)*side,bagTurn=delayedTurn(cue,.14,4.1,9)*side,
   wind=sc.A?Number(sc.A.wind)||0:0,breeze=wind*(Math.sin(clock*1.3+seed)*.75+Math.sin(clock*2.17+seed*.43)*.25)*side;
+ // A nod or a bow changes the free ends only. Roots stay in the skull transform.
+ var age=actionClock(q,t),pitch=0;
+ if(q.m==='membungkuk')pitch=motionEasePulse(age/.76)-.45*motionEasePulse((age-.47)/.53);
+ if(q.m==='menoleh')pitch=side*(motionEasePulse((age-.08)/.48)-.46*motionEasePulse((age-.42)/.42));
+ if(q.b&&!q.gesture&&!SpeechTrack.has()){
+  var beat=scoredDialogueTiming(sc,q,t);
+  if(beat)pitch+=.42*(motionEasePulse((beat.u-.23)/.56)-.52*motionEasePulse((beat.u-.64)/.39));
+ }
+ hairTurn+=pitch*.62;clothTurn+=pitch*.44;
  var strength=LITE?.5:1,hair=-flow*2.2-hairForce*2.2+rebound(.045,4.6,12)*2.1+hairTurn*3.1+breeze*2;
  return {hair:clamp(hair,-6.8,6.8)*strength,angle:clamp(hair*1.27,-8,8)*strength,
   fringe:clamp(hair*.45+hairTurn*1.1,-3.6,3.6)*strength,
@@ -17490,9 +17499,16 @@ function finishWardrobeLighting(R){
   var overlay=mk('rect',{x:-23,y:-23,width:46,height:124,rx:23,fill:'url(#'+gradient.id+')','data-cloth-light':''},detail);
   var shoulders=mk('path',{d:'M-22 7C-20-3 -15-6 -7-9Q0-11 7-9C15-6 20-3 22 7L20 10Q12-3 0-3Q-12-3-20 10Z','data-shoulder-volume':''},detail);
   var collar=mk('path',{d:'M-10 -9Q0-5 10-9Q8 1 0 3Q-8 1-10-9Z','data-collar-shadow':''},detail);
-  R.clothLight={gradient:gradient,overlay:overlay,shoulders:shoulders,collar:collar};
+  var pleats=mk('path',{'data-pose-folds':'',fill:'none','stroke-linecap':'round','stroke-width':1.35},detail);
+  R.clothLight={gradient:gradient,overlay:overlay,shoulders:shoulders,collar:collar,pleats:pleats};
  }
  var part=R.clothLight,color=R.to.getAttribute('stroke');
+ var state=R.renderState,P=state&&state.P||{},pose=R.renderSpec;
+ var raise=clamp((Math.max(Math.abs(P.ua||P.s1||0),Math.abs(P.ub||P.s2||0))-14)/75,0,1);
+ var fold=clamp(Math.abs(P.ph||0)/38+Math.abs(P.bend||0)+(pose&&pose.m==='duduk'?.54:0),0,1);
+ var y=55-7*fold;
+ sa(part.pleats,{d:'M-18 '+y+'Q-9 '+(y+6*fold)+' 6 '+(y-2)+'M-16 '+(y+6)+'q6 2 14 0M18 12Q9 '+(15+raise*8)+' 0 '+(16+raise*12),
+  stroke:viewColor(color,'#241c2b',.52),opacity:LITE?0:.06+.33*Math.max(fold,raise)});
  part.overlay.setAttribute('opacity',LITE?0:.26);
  sa(part.shoulders,{fill:viewColor(color,'#fff1d9',.27),opacity:LITE?0:.32});
  sa(part.collar,{fill:viewColor(color,'#221b29',.55),opacity:LITE?0:.4});
