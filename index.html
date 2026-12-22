@@ -1204,7 +1204,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V621</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V639</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -1223,6 +1223,11 @@ self.onmessage=async function(event){
 <details id="exportFileOptions"><summary>Resolusi &amp; format</summary><a id="exportDesktopLink" href="#downloadProject" class="mut" hidden="">Ekspor 1080p di komputer: unduh proyek</a><div class="row"><select id="exportSize" aria-label="Resolusi video"><option value="360">360 × 640 (ringan)</option><option value="720" selected="">720 × 1280 (HD)</option><option value="1080">1080 × 1920 (Full HD)</option></select><select id="exportFormat" aria-label="Format video"></select><select id="exportFps" aria-label="Frame rate video"><option value="30">30 fps (lebih stabil)</option><option value="60">60 fps (lebih berat)</option></select></div>
 </details>
 <p id="exportCaptionStatus" class="mut" role="status" hidden=""><span id="exportCaptionMessage"></span> <a id="exportCaptionSettings" href="#settingsPanel" hidden="">Pengaturan subtitle</a></p>
+<div style="margin:12px 0">
+<button type="button" id="qualityCheck">Cek kualitas</button>
+<p class="mut" role="status" id="qualityStatus">Otomatis sebelum ekspor. Cek juga kapan saja tanpa membuat video.</p>
+<div id="qualityIssues" style="display:grid;gap:6px;max-height:230px;overflow:auto"></div>
+</div>
 <div class="row"><button id="exportStart" class="p">Ekspor video</button><button id="exportCancel" hidden="">Batalkan</button><button id="exportCompat" hidden="">Coba mode kompatibel</button></div>
 <progress id="exportProgress" value="0" max="100" style="width:100%" hidden=""></progress>
 <p id="exportStatus" class="mut" role="status" aria-live="polite">Waktu ekspor mengikuti kemampuan perangkat. Audio dan efek suara ikut bila aktif.</p>
@@ -3794,6 +3799,7 @@ function captionPlacement(sc,position,style,pages,title){
  var segments=sc.sourceIndex===undefined?[sc]:SC.filter(function(s){return s.sourceIndex===sc.sourceIndex});
  segments.forEach(function(s){
   var times=[0,.2,.55,1,s.d*.25,s.d*.5,s.d*.75,s.d];
+  times.push.apply(times,qualityTimes(s));
   s.cs.forEach(function(q){if(q.stage.activity||q.stage.handover)times.push(Math.max(q.stage.ready,0)+.45)});
   Array.from(new Set(times.map(function(t){return clamp(t,0,s.d)}))).forEach(function(t){
    if(title&&t+(s.segmentOffset||0)>=SCENE_THEME_SECONDS)return;
@@ -3829,7 +3835,7 @@ function captionPlacement(sc,position,style,pages,title){
    var overlap=0;areas.forEach(function(a){overlap+=a.weight*Math.max(0,Math.min(y+padding,a.y+a.h)-Math.max(y-padding,a.y))/a.h});
    peak=Math.max(peak,overlap);total+=overlap;
   });
-  var cost=Math.abs(y-preferred)*.004+peak*.58+total/Math.max(1,samples.length);
+  var cost=Math.abs(y-preferred)*.004+peak*.82+total/Math.max(1,samples.length);
   if(cost<min){min=cost;best=y}
  });
  return best;
@@ -18403,7 +18409,7 @@ function nearShoulder(sc,t,camera){
 }
 function directorPortrait(sc,q,t,peer){
  var state=actorState(sc,q,t,sc.s+t),look=cameraPortraitLook(q,state,t,peer);
- var side=dialogueAxis(sc,q,peer),variant=(sc.sourceIndex||0)%3;
+ var side=dialogueAxis(sc,q,peer),variant=(sc.sourceIndex===undefined?Math.max(0,SC.indexOf(sc)):sc.sourceIndex)%3;
  var limit=side?[2.95,2.57,3.12][variant]:2.95,lead=side?side*(variant===1?13:23):look*20;
  var box=cameraPortraitBounds(q,state,95),shot=cameraPortraitFit(box,sc,limit,state.head[1],lead*state.scale);
  return directorPair(sc,peer,t,box,shot,false);
@@ -18514,7 +18520,7 @@ function storyCamera(sc,t,q,peer,wide,clock,duration,blend){
  var w=blend?cameraRamp(clock-when,blend):Number(clock>=when);
  var kind=beat==='offscreen'?'Suara luar layar':beat==='answer'?'Jawaban':beat==='reveal'?'Pengungkapan':'Konflik';
  return {camera:blendDialogueCamera(start.camera,shot.camera,w),cover:w===1?shot.cover:w===0?start.cover:null,
-  kind:w>.72&&focus!==q?'Reaksi pendengar':kind,focus:w>.5?focus.id:q.id,amount:w*.76};
+  kind:w>.72&&focus!==q?'Reaksi pendengar':kind,focus:w>.33?focus.id:q.id,amount:w*.76};
 }
 function directorShot(sc,t,wide){
  var spec=sc.cameraSpec,clock=clamp(t+(sc.segmentOffset||0),0,sc.sourceDuration||sc.d),duration=sc.sourceDuration||sc.d;
@@ -18807,6 +18813,15 @@ function cameraFor(sc,t){
  }
   cameraExitFrame(sc,t,result);
   if(result.cover)Object.assign(result,keepActionInFrame(result,result.cover,sc));
+  // During an intentional pan either speaker may leave the frame. Protect settled shots.
+  if(sc.cam==='sutradara'&&result.focus&&result.cover&&!sc.cameraFrame.fixed&&/^(Pembicara|Tokoh|Reaksi|Jawaban|Konflik|Pengungkapan)/.test(result.shot)){
+   var speaker=sc.cs.find(function(a){return a.id===result.focus});
+   if(speaker&&!speaker.stage.move&&!speaker.stage.activity){
+    var state=actorState(sc,speaker,t,sc.s+t),r=headEnvelope(speaker,state.scale);
+    var face=cameraRect([state.head],r);
+    Object.assign(result,keepActionInFrame(result,cameraUnion(result.cover,face),sc));
+   }
+  }
   return cameraTableContact(sc,t,result);
  }
  var bounds=sc.cam==='zoom_wajah'?faceCameraBounds(sc,t):sc.cameraFrame||framingBounds(sc,t),heads=bounds.heads||[],box=sc.cameraFrame||bounds;
@@ -19057,10 +19072,114 @@ if(sc){var ifs=T.toFixed(1)+'|'+ix+'|'+editScenes().length+'|'+TOT;if(ifs!==IFS)
 var placementInfo=$('placementInfo');if(placementInfo){var placementText=sc?(sc.placementNotes||[]).join(' '):'';placementInfo.hidden=!placementText;if(placementInfo.textContent!==placementText)placementInfo.textContent=placementText}var shotInfo=$('shotInfo');if(shotInfo){var shotText=cameraReadout(sc,t,camera);shotInfo.hidden=!shotText;if(shotInfo.textContent!==shotText)shotInfo.textContent=shotText}SpeechTrack.sync(T,play,spd);SoundEffects.sync(T,play,spd);var pt=play?'Jeda':'Putar';if($('pp').textContent!==pt)$('pp').textContent=pt}
 function tick(ts){if(!play)return;var dt=Math.min(.1,(ts-last)/1000);if(LITE&&dt<.03){requestAnimationFrame(tick);return}if(!LITE){if(dt>.03)SLOW++;else if(SLOW>0)SLOW--;if(SLOW>45){LITE=true;$('lt').checked=true;$('err').textContent='HP terasa berat, Mode hemat dinyalakan otomatis.'}}last=ts;T=Math.min(TOT,T+dt*spd);if(T>=TOT)play=false;frame(T);if(play)requestAnimationFrame(tick)}
 function start(){SpeechTrack.unlock();if(!SC.length&&!load())return;if(T>=TOT)T=0;play=true;last=performance.now();requestAnimationFrame(tick)}
+function qualityTimes(sc){
+ var times=[0,sc.d*.25,sc.d*.5,sc.d*.75,sc.d];
+ sc.cs.forEach(function(q){
+  var st=q.stage;
+  if(st.handover&&!st.handover.deferred){
+   var timing=handoverTiming(sc,st.handover);
+   times.push(timing.ready+timing.span*.6,timing.ready+timing.span*.76);
+  }
+  if(st.activity||st.move)times.push(st.ready,st.ready+.4,st.ready+1.2);
+ });
+ return [...new Set(times.filter(Number.isFinite).map(function(t){return clamp(t,0,sc.d)}))];
+}
+function resetQuality(){
+ $('qualityIssues').replaceChildren();
+ $('qualityStatus').textContent='Otomatis sebelum ekspor. Cek juga kapan saja tanpa membuat video.';
+}
+function inspectScene(sc,report){
+ var index=sc.sourceIndex===undefined?SC.indexOf(sc):sc.sourceIndex,root=cameraRoot(sc),duration=sc.sourceDuration||sc.d;
+ function flag(t,msg){
+  var key=index+' '+msg;
+  if(!report.issues.has(key))report.issues.set(key,{index:index,time:sc.s+t,message:msg});
+ }
+ var layout=captionEnabled(sc)&&captionLayout(sc,captionStyle()),y;
+ if(layout){
+  if(!report.captions.has(root)){
+   y=captionPlacement(sc,$('cpp').value||'bawah',layout.style,layout.pages);
+   report.captions.set(root,y);
+   var starts=captionStartTimes(sc,layout.pages);
+   var voice=sc.cs.find(function(q){return !q.inner&&SpeechTrack.isSpeaker(q)});
+   if(voice&&SpeechTrack.has()){
+    var phrases=SpeechTrack.phraseStarts(voice,root.s,root.s+duration);
+    if(phrases.length&&starts.length&&Math.abs(phrases[0]-root.s-starts[0])>.55)flag(starts[0],'Cek awal suara dan subtitle');
+   }
+   starts.forEach(function(start,i){
+    if((i+1<starts.length?starts[i+1]:duration)-start<.65)flag(start,'Subtitle terlalu cepat');
+   });
+  }else y=report.captions.get(root);
+ }
+ sc.assets.forEach(function(a){
+  if(!a.mountKey||a.physicsPlan||(sc.assetInitial&&sc.assetInitial[a.key]||{}).hidden)return;
+  var table=sc.assets.find(function(b){return b.key===a.mountKey});
+  if(table&&a.y<assetRestY(a,placementSurfaceSpan(table).y)-5)flag(0,'Cek tumpuan '+a.id);
+ });
+ sc.cs.forEach(function(q){
+  if(layout&&tableItemAction(q)){
+   var contact=tableContactTime(q,q.m==='mengambil'?'grasp':'touchdown');
+   if(contact>sc.d+.01)flag(sc.d-.01,'Kontak benda melewati akhir aksi '+q.id);
+  }
+  if(q.stage.reachYield)report.yields.add(index);
+  if(q.stage.preparationOnly||q.stage.activity&&q.stage.ready>=sc.d-.05)flag(0,'Waktu aksi '+q.id+' sempit');
+ });
+ qualityTimes(sc).forEach(function(t){
+  report.samples++;
+  var cam=cameraFor(sc,t),states=sc.cs.map(function(q){return actorState(sc,q,t,sc.s+t)});
+  states.forEach(function(a,i){
+   var q=sc.cs[i],r=headEnvelope(q,a.scale)*.83,x=180+(a.head[0]-cam.x)*cam.z,h=320+(a.head[1]-cam.y)*cam.z,R=r*cam.z;
+   var visible=x+R>0&&x-R<360&&h+R>0&&h-R<640;
+   if(layout&&visible&&x+R>18&&x-R<312&&Math.abs(h-y)<R+layout.halfHeight)flag(t,'Subtitle dekat wajah '+q.id);
+   if(!sc.cameraFrame.fixed&&(sc.cam!=='sutradara'||cam.cover)&&!/^(masuk|keluar)_/.test(q.a)&&!/(objek|geser|zoom_masuk)/.test(sc.cam)&&
+     (cam.focus===q.id||/^(luas|statis)$/.test(sc.cam))&&(x-R< -2||x+R>362||h-R< -2||h+R>642))flag(t,'Wajah '+q.id+' keluar bingkai');
+   var plan=a.heldPlan;
+   if(a.handoverPlan){
+    var transfer=a.handoverPlan,giving=q.stage.handover.giver===q;
+    var grip=giving?transfer.giverGrip:transfer.receiverGrip;
+    var contact=giving?transfer.giver:transfer.receiver,hand=cameraWrist(q,a);
+    if(grip>.95&&Math.hypot(hand[0]-contact.x,hand[1]-contact.y)>12*a.scale)flag(t,'Cek serah terima '+q.id);
+   }
+   if(plan&&plan.a&&!q.stage.handover&&!q.stage.selfTransfer&&!q.stage.activity){
+    var w=cameraWrist(q,a),p=heldWorld(q,a,plan.a);
+    if(Math.hypot(w[0]-p.x,w[1]-p.y)>12*a.scale)flag(t,'Cek genggaman '+q.id);
+   }
+   for(var j=0;j<i;j++){
+    var b=states[j],other=sc.cs[j],pair=other.id+' dan '+q.id;
+    if(q.stage.partner===other||other.stage.partner===q)continue;
+    if(Math.hypot(a.head[0]-b.head[0],a.head[1]-b.head[1])<r+headEnvelope(other,b.scale)*.83)flag(t,'Kepala bertumpuk · '+pair);
+    if(Math.abs(a.x-b.x)<14*(a.scale+b.scale)&&Math.abs(a.y-b.y)<35&&Math.abs(actorGroundDepth(q,t)-actorGroundDepth(other,t))<20)flag(t,'Badan bertumpuk · '+pair);
+   }
+   sc.cs.forEach(function(owner,k){
+    if(!owner.p||!states[k].heldPlan||owner===q&&owner.m==='minum')return;
+    var box=carriedDialogueBox(owner,states[k]);
+    if(a.head[0]>box.x0-r*.42&&a.head[0]<box.x1+r*.42&&a.head[1]>box.y0-r*.42&&a.head[1]<box.y1+r*.42)flag(t,'Benda dekat wajah '+q.id);
+   });
+  });
+ });
+}
+function checkQuality(){
+ var result={issues:new Map(),captions:new Map(),yields:new Set(),samples:0},list=$('qualityIssues');
+ list.replaceChildren();
+ SC.forEach(function(sc){inspectScene(sc,result)});
+ result.issues.forEach(function(issue){
+  var button=document.createElement('button');button.type='button';
+  button.textContent='Scene '+(issue.index+1)+' · '+issue.time.toFixed(2)+' dtk · '+issue.message;
+  button.onclick=function(){if($('qualityCheck').disabled)return;play=false;T=clamp(issue.time,0,TOT-.001);frame(T);$('sv').scrollIntoView({block:'center'})};
+  list.appendChild(button);
+ });
+ $('qualityStatus').textContent=result.samples+' sampel · '+(result.issues.size?result.issues.size+' catatan. Ketuk untuk meninjau.':'Tidak ada masalah terdeteksi pada sampel.')+(result.yields.size?' Jarak tokoh disesuaikan di '+result.yields.size+' scene.':'');
+ return result;
+}
+$('tx').addEventListener('input',resetQuality);
+$('qualityCheck').onclick=function(){
+ var saved=T;play=false;resetQuality();
+ if(!load()||!SC.length){$('qualityStatus').textContent='Periksa naskah dulu.';return}
+ try{checkQuality()}finally{T=clamp(saved,0,TOT);frame(T)}
+};
 function load(){SoundEffects.stop();if(window.StickmanRecovery)StickmanRecovery.save();var r=parse($('tx').value);if(r.er.length){$('err').textContent=r.er.slice(0,6).join('\n')+(r.er.length>6?'\n…dan '+(r.er.length-6)+' error lain':'');return false}
 if(!r.S.length){$('err').textContent='Belum ada scene. Tulis minimal satu baris.';return false}
 try{if(!r.planned)planScenes(r.runtime||r.S)}catch(e){if(!e.assetValidation)throw e;$('err').textContent=e.message;return false}$('err').textContent='';SC=r.runtime||r.S;SOURCE_SC=r.S;TOT=r.tot;$('sl').max=projectFrameCount(TIMELINE_FPS);T=0;play=false;OBi=-1;CAi=-1;
-$('js').innerHTML=SOURCE_SC.map(function(s,i){return'<option value="'+i+'">Scene '+(i+1)+' ('+s.d+' dtk)</option>'}).join('');updateCaptionStatus();cards();frame(0);return true}
+$('js').innerHTML=SOURCE_SC.map(function(s,i){return'<option value="'+i+'">Scene '+(i+1)+' ('+s.d+' dtk)</option>'}).join('');updateCaptionStatus();cards();frame(0);resetQuality();return true}
 $('ld').onclick=load;
 
 
@@ -19427,8 +19546,13 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:566,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
-  actingAndFraming:{version:621,automatic:true,rules:[
+  guideVersion:567,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  actingAndFraming:{version:639,automatic:true,rules:[
+   'Beri ruang di sisi meja untuk gerak membungkuk. Tokoh yang bebas bisa bergeser. Pecah perjalanan, duduk dan kontak benda bila waktunya sempit.',
+   'Untuk serah terima, pasangkan memberikan dan menerima pada baris yang sama. Gunakan benda yang sama dan jangan menambah duplikat di meja.',
+   'Gunakan tanda baca alami untuk jeda napas, keraguan dan penekanan emosi. Kamera sutradara menyesuaikan tempo dan ruang pandang secara otomatis. Pertahankan urutan tokoh selama dialog.',
+   'Sebelum ekspor gunakan Cek kualitas di Ekspor video. Tinjau waktu yang ditandai, tambah durasi bila teks padat, atau pilih luas bila wajah terpotong. Pemeriksaan menggunakan sampel.',
+
    'Gerakan rambut dan hijab mengikuti momentum kepala. Lipatan pakaian, telapak dan sendi mengikuti pose. Pertahankan ID tokoh yang sama saat berganti sudut.',
    'Coba kafe, kamar dan kantor untuk detail cahaya dan jendela. Pada kamar bertirai, angin dan kipas yang menyala memengaruhi kain. Detail bergerak berkurang dalam mode ringan atau gerak terbatas.',
    'Untuk suasana kafe, letakkan kopi_besar di meja. Gunakan aksen lampu_hangat dan gerimis sesuai cerita. Hindari menumpuk dekor di depan wajah atau teks.',
@@ -20025,6 +20149,9 @@ throw last||failure('Mode rekam belum didukung browser ini.','recorder')}
 try{
 if(!ctx)throw failure('Canvas tidak tersedia.','render');if(document.hidden)throw failure('Buka tab ini sebelum ekspor.','cancel');
 try{if(navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}
+$('qualityCheck').disabled=true;status.textContent='Memeriksa kualitas adegan…';
+await new Promise(function(resolve){setTimeout(resolve,0)});checkCancel();
+checkQuality();checkCancel();
 var requestedWidth=+$('exportSize').value,requestedFps=+$('exportFps').value,useSoftware=select.value==='software-mp4';
 if(SpeechTrack.has()||SoundEffects.has()){
  audioConfig=/^(offline|software)-mp4$/.test(select.value)?await SpeechTrack.encodingConfig(useSoftware):null;
@@ -20056,7 +20183,7 @@ else{status.textContent=StickmanRecovery.appleTouch?'Ekspor browser belum berhas
 }finally{
 var log=diagnostics.map(function(d){return d.width+' × '+d.height+' · '+d.fps+' fps · '+(d.kind==='recorder'?'mode rekam '+d.duration+' detik':(d.kind==='software'?'MP4 bertahap · ':'')+d.produced+'/'+d.frames+' frame')+': '+(d.success?'selesai':d.error?d.error.name+': '+d.error.message:'dibatalkan')});if(lastFailure)log.push((lastFailure.name||'Error')+': '+(lastFailure.message||String(lastFailure)));log.unshift(APP_VERSION+' · '+(StickmanRecovery.appleTouch?'iPhone/iPad':'browser')+' · '+TOT+' detik');$('exportLog').textContent=log.join('\n');$('exportDetails').hidden=cancelled||!(diagnostics.length>1||lastFailure);if(lastFailure&&!cancelled)$('exportDetails').open=true;
 if(renderImage){renderImage.onload=null;renderImage.onerror=null;renderImage.src='';renderImage=null}canvas.width=canvas.height=1;
-canvas.remove();preparedAudio=null;if(wake)try{await wake.release()}catch(e){}locked.forEach(function(pair){pair[0].inert=pair[1]});running=false;play=false;T=savedT;frame(T);exportLabel();$('exportStart').disabled=false;$('exportSize').disabled=false;select.disabled=false;$('exportFps').disabled=!/^(offline|software)-mp4$/.test(select.value);$('exportCancel').hidden=true;StickmanRecovery.finish();
+canvas.remove();preparedAudio=null;if(wake)try{await wake.release()}catch(e){}locked.forEach(function(pair){pair[0].inert=pair[1]});running=false;play=false;$('qualityCheck').disabled=false;T=savedT;frame(T);exportLabel();$('exportStart').disabled=false;$('exportSize').disabled=false;select.disabled=false;$('exportFps').disabled=!/^(offline|software)-mp4$/.test(select.value);$('exportCancel').hidden=true;StickmanRecovery.finish();
 }
 };
 })();

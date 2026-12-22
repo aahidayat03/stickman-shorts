@@ -1,5 +1,14 @@
 # Riwayat perubahan Stickman Shorts
 
+## V622–V639 — Interaksi, dialog dan pemeriksaan video
+
+- **V622–V624** — Beri ruang saat tokoh membungkuk, menunjuk, memakai HP dan menjangkau meja. Tokoh yang bebas dapat bergeser jika tempatnya cukup.
+- **V625–V627** — Sesuaikan tinggi pinggul dengan pijakan kaki, pindahkan berat tubuh di belokan dan redam ayunan lengan jelang berhenti. Tambah jarak aman saat berpapasan dan melewati perabot.
+- **V628–V630** — Tekuk jari bertahap sesuai bentuk benda. Haluskan sudut HP dan gerak mengambil atau menaruh benda. Tangan pemberi menunggu genggaman penerima sebelum mundur.
+- **V631–V633** — Tambah tarikan napas untuk frasa panjang, gerakan menelan saat ragu, tatapan yang beralih dan ekspresi menahan marah. Redakan sisa ketegangan saat berganti adegan.
+- **V634–V636** — Kamera sutradara memeriksa arah lawan bicara, memvariasikan jarak potret dan menampilkan bahu di tepi jika ada ruang. Tempo mengikuti petunjuk dalam narasi dan ekspresi.
+- **V637–V639** — Di Ekspor video, pilih Cek kualitas untuk memeriksa naskah tanpa merender. Ketuk catatan untuk meninjau waktunya. Pemeriksaan sampel juga berjalan otomatis sebelum ekspor dan mencakup ruang tubuh, posisi benda, genggaman, wajah, bingkai dan waktu subtitle. Catatan tidak menghentikan ekspor. Posisi subtitle dan bingkai dialog disesuaikan otomatis. Panduan AI V567 dan panduan dalam Database Aset diperbarui tanpa mengubah format naskah.
+
 ## V604–V621 — Detail karakter, suasana ruang dan kamera
 
 - **V604–V606** — Perhalus sambungan leher dan bahu saat kepala menoleh. Arah tekukan memengaruhi kontur siku dan lipatan lutut. Lengkung jari menyesuaikan genggaman tanpa memindahkan titik kontak benda.
