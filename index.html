@@ -1204,7 +1204,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V651</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V654</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -10452,6 +10452,12 @@ function renderActivityVisual(sc,q,R,state,t){
  var P=state.P,shaft=targets.b,end=targets.broom,convert=function(p){return {x:(p.x-state.x)/((q.v?1:state.dir)*state.scale),y:(p.y-state.y)/state.scale}},a=convert(shaft),b=convert(end);[R.broomOutline,R.broomShaft].forEach(function(n){sa(n,{x1:a.x,y1:a.y-14,x2:b.x,y2:b.y-9})});sa(R.broomBrush,{d:'M'+(b.x-9)+' '+(b.y-12)+'L'+(b.x+9)+' '+(b.y-12)+'L'+(b.x+16)+' '+b.y+'H'+(b.x-16)+'Z'});
 }
 function wristPoint(q,state){var P=state.P,r=Math.PI/180,sx=Math.sin(P.ph*r)*70,sy=-Math.cos(P.ph*r)*70-(P.shrug||0),ex0=sx+Math.sin(P.ua*r)*44,ey=sy+Math.cos(P.ua*r)*44;return {x:state.x+state.dir*(ex0+Math.sin((P.ua+P.fa)*r)*40)*state.scale,y:state.y+(ey+Math.cos((P.ua+P.fa)*r)*40)*state.scale}}
+function chairGive(q,t){
+ var st=q.stage,s=st.support;
+ if(RM||q.m!=='duduk'||!s||!s.asset||!/^kursi_/.test(s.asset.id)||st.seatShift||st.activity||st.ride||st.previous&&st.previous.m==='duduk')return 0;
+ var u=restProgress(q,t),travel=s.asset.id==='kursi_kantor'?2.6:1.55;
+ return -st.dir*travel*motionEasePulse((u-.53)/.46);
+}
 function renderAssetState(sc,t){
  sc.assets.forEach(function(a){if(a.legacy)return;var node=a.source==='object'?OBL[a.objectIndex]:$('cam').querySelector('[data-instance="'+a.key+'"]');if(!node)return;var sprite=a.propVisual;if(sprite&&node.placedPropId!==sprite.id){node.innerHTML='<g stroke="#101018" stroke-width="1.2" stroke-linejoin="round">'+heldShape(sprite.id)+'</g>';node.placedPropId=sprite.id}else if(!sprite&&node.placedPropId){node.innerHTML=closeupObjectShape(a.id,OD[a.id].s);delete node.placedPropId}var memory=sc.assetInitial[a.key]||{},q=sc.assetActions.find(function(q){return q.stage.assetTarget.key===a.key}),u=q?activityTime(q,t):0,
    rest=assetRestMatrix(a),x=rest.e,y=rest.f,sx=rest.a,sy=rest.d,rotationB=rest.b,rotationC=rest.c,opacity=memory.hidden?0:1;
@@ -10464,6 +10470,10 @@ function renderAssetState(sc,t){
   }
   var physics=a.physicsPlan?sampleObjectPhysics(a.physicsPlan,sc.s+t):null;
   if(physics){x=physics.x;y-=physics.lift}
+  if(/^kursi_/.test(a.id)){
+   var sitter=sc.cs.find(function(person){return person.stage.support&&person.stage.support.assetKey===a.key});
+   if(sitter)x+=chairGive(sitter,t);
+  }
   if(a.lightContact)x=lightContactPosition(a.lightContact,sc.s+t);
   renderPhysicsState(a,node,physics);renderRoadVehicle(a,node,physics);
   node.style.opacity=String(opacity);var matrix=new DOMMatrix([sx,rotationB,rotationC,sy,x,y]),parent=node.parentNode;if(parent!==$('chars')&&parent!==$('near')&&parent!==OBB&&parent!==OBF){var m=$('cam').getCTM().inverse().multiply(parent.getCTM());matrix=m.inverse().multiply(matrix)}sa(node,{transform:'matrix('+[matrix.a,matrix.b,matrix.c,matrix.d,matrix.e,matrix.f].join(' ')+')'});
@@ -10984,7 +10994,14 @@ function surfaceRipple(sc,a,t){
  return clamp(wave,-.45,.45);
 }
 function cupSurfaceResponse(q,t){
- if(RM||!q||!tableItemAction(q))return 0;
+ if(RM||!q)return 0;
+ if(q.m==='minum'){
+  var sip=drinkUsageCycle(q,t),phase=drinkClock(q,t)%4;
+  var wake=Math.max(0,phase-2.12);
+  return (1-sip.consumed)*(.23*Math.sin(phase*5.8)*sip.sip+
+   .42*Math.sin(wake*10)*Math.exp(-wake*2.7)*(1-smoothUnit((phase-3.5)/.5)));
+ }
+ if(!tableItemAction(q))return 0;
  var st=q.stage,taking=q.m==='mengambil',span=Math.min(1.8,st.duration-st.ready);
  var elapsed=t-st.ready-span*(taking?TABLE_CONTACT.grasp:TABLE_CONTACT.touchdown);
  if(elapsed<=0||elapsed>=1.2)return 0;
@@ -11146,7 +11163,7 @@ function renderPhoneTouchShadows(R){
  var screen=R.pr.querySelector('[data-screen-ui="phone"]');
  if(!screen)return;
  var cache=screen.touchShadows,screenMatrix=screen.getCTM();
- if(cache)cache.forEach(function(mark){sa(mark,{opacity:0})});
+ if(cache)cache.forEach(function(mark){sa(mark,{opacity:0});if(mark.ring)sa(mark.ring,{opacity:0})});
  if(!screenMatrix||LITE||!R.renderState.heldPlan||!R.renderState.heldPlan.phone||Number(R.pr.style.opacity)<.02)return;
  [R.gp,R.gp2].forEach(function(grip,i){
   var thumb=grip&&grip.style.display!=='none'&&grip.querySelector('[data-screen-contact]'),matrix=thumb&&grip.getCTM();
@@ -11160,6 +11177,11 @@ function renderPhoneTouchShadows(R){
    cache=screen.touchShadows=[0,1].map(function(){return mk('ellipse',{'data-screen-touch-shadow':'',fill:'url(#contact-soft)',rx:.155,ry:.072,opacity:0},layer)});
   }
   var pressure=Number(thumb.getAttribute('data-screen-contact'));
+  if(!RM&&pressure>.01){
+   var mark=cache[i];
+   if(!mark.ring)mark.ring=mk('ellipse',{'data-touch-ring':'',fill:'none',stroke:'#287599','stroke-width':.011},mark.parentNode);
+   sa(mark.ring,{cx:point[0],cy:point[1],rx:.12+.05*pressure,ry:.06+.025*pressure,opacity:pressure*.57});
+  }
   sa(cache[i],{cx:point[0]+.018,cy:point[1]+.031,opacity:(pressure*.34).toFixed(4)});
  });
 }
@@ -13493,12 +13515,16 @@ function roomAir(sc,T,A,camera){
   var node=assetNode(a),cache=node&&node._personalMaterial;
   if(!cache||!node.contains(cache.root))return;
   if(!cache.vapor)cache.vapor=mk('path',{'data-warm-vapor':'',fill:'none',stroke:'#fff8e9','stroke-width':.42,'stroke-linecap':'round'},cache.root);
+  var origin=sc;
+  while(origin.previousScene&&origin.previousScene.bg===sc.bg&&T-origin.s<100&&
+    origin.previousScene.assets.some(function(item){return item.key===a.key&&item.id===a.id}))origin=origin.previousScene;
+  var heat=1-.87*smoothUnit((T-origin.s)/93);
   var d='',size=a.id==='kopi_besar'?6:1;
   for(var i=0;i<2;i++){
    var x=i?2:-2,wave=Math.sin(T*2+i*2)*2+breeze;
    d+='M'+x+' -1q'+wave+' -3 0 -6t'+wave+' -6';
   }
-  sa(cache.vapor,{d:d,transform:'translate(0 '+(a.id==='kopi_besar'?-120:a.id==='kopi'?-18:-14)+') scale('+size+')',opacity:detail*.49});
+  sa(cache.vapor,{d:d,transform:'translate(0 '+(a.id==='kopi_besar'?-120:a.id==='kopi'?-18:-14)+') scale('+size+')',opacity:detail*.49*heat,'data-heat':heat.toFixed(3)});
  });
 }
 function updateRoomGlazing(A,T,sc,t){
@@ -16662,7 +16688,7 @@ function actorCore(sc,q,t,globalTime){
  if(directed&&st.gestureSignal===basis.stage.gestureSignal&&q.v===basis.v&&!st.turn&&!st.viewTurn){
   departureKeys.concat(['yaw','ht']).forEach(function(k){P[k]=targetPose[k]});
  }else if(!directed)smoothFreeAction(q,P,targetPose,previousState,t,.45);
- if(departureBefore)departureDelta=departureKeys.map(function(k,i){return P[k]-departureBefore[i]})}x=actorPosition(q,t)+(P.hip||0)*scale;
+ if(departureBefore)departureDelta=departureKeys.map(function(k,i){return P[k]-departureBefore[i]})}x=actorPosition(q,t)+(P.hip||0)*scale+chairGive(q,t);
 
  applySilentBeat(q,P,silent,dir,1);
  travelFollowThrough(q,P,t);
@@ -19632,7 +19658,7 @@ function scriptGuide(characters){
  });
  return {
   guideVersion:567,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
-  actingAndFraming:{version:651,automatic:true,rules:[
+  actingAndFraming:{version:654,automatic:true,rules:[
    'Beri ruang di sisi meja untuk gerak membungkuk. Tokoh yang bebas bisa bergeser. Pecah perjalanan, duduk dan kontak benda bila waktunya sempit.',
    'Untuk serah terima, pasangkan memberikan dan menerima pada baris yang sama. Gunakan benda yang sama dan jangan menambah duplikat di meja.',
    'Gunakan tanda baca alami untuk jeda napas, keraguan dan penekanan emosi. Kamera sutradara menyesuaikan tempo dan ruang pandang secara otomatis. Pertahankan urutan tokoh selama dialog.',
