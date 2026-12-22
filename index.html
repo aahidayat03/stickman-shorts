@@ -3551,7 +3551,7 @@ function applyEmotionalResidue(q,P,memory,quiet){
  if(quiet&&silentReactionProfile(memory.from))return;
  var release=quiet?naturalSwing(memory.age/.26):1,
   tension=memory.tension*release,slump=memory.slump*release;
- P.shrug=(P.shrug||0)+2.6*tension-1.2*slump;P.ht+=2*tension+4.5*slump;
+ P.shrug=(P.shrug||0)+2.6*tension-1.2*slump;P.ht+=2*tension+4.5*slump-(RM?0:motionEasePulse(memory.age/.64)*(1.35*tension+.75*slump));
  if(q.v)P.tl+=(q.id.charCodeAt(0)%2?1:-1)*.7*slump;else P.ph+=.8*tension+2.2*slump;
 }
 
@@ -16095,7 +16095,9 @@ function dialogueScore(sc,q){
   var variation=((Math.floor(root.s*10)+seed+i*2)%3+3)%3-1;
   var aside=/\b(wkwk\w*|haha\w*|hehe\w*|lucu|ngakak|tahan tawa)\b/i.test(clause)?'laugh':
    /\b(aduh|anu|eh|ups|malu|ketahuan|ketauan|maaf)\b/i.test(clause)||reflect?'awkward':'';
-  return {aside:aside,at:at,duration:span,end:at+span,variation:variation,emphasis:emphasis,reaction:reaction,kind:kind,energy:energy,reflect:reflect,emphatic:emphatic,mouth:clauseMouthShapes(clause,span)};
+  var restraint=/^(marah|kesal|geram)$/.test(expression)&&!emphatic;
+  var hesitation=reflect||aside==='awkward'||/^(gugup|takut|cemas)$/.test(expression);
+  return {long:weights[i]>=7||(!i&&total>=10),restraint:restraint,hesitation:hesitation,aside:aside,at:at,duration:span,end:at+span,variation:variation,emphasis:emphasis,reaction:reaction,kind:kind,energy:energy,reflect:reflect,emphatic:emphatic,mouth:clauseMouthShapes(clause,span)};
  });
  beats.forEach(function(beat,i){beat.articulation=clauseArticulation(clauses[i],beat.kind,source.e[seg(source,beat.at)[0]])});
  return cache[q.id]={key:key,beats:beats};
@@ -16118,7 +16120,9 @@ function scoredDialogueTiming(sc,q,t){
   if(heard.duration>=.28&&clock>=responseStart)break;
   responseIndex--;
  }
- return {scored:true,aside:beat.aside,variation:beat.variation,weight:weight,stroke:stroke,pause:pause,cycle:index,key:index,phase:age,period:beat.duration,u:u,audio:false,
+ var next=age<0?beat:beats[index+1],gap=next?next.at-(age<0?0:beat.end):0;
+ var breath=next&&next.long&&gap>.1?motionEasePulse(1+(clock-next.at)/Math.min(.36,gap)):0;
+ return {scored:true,breath:breath,hesitation:beat.hesitation,restraint:beat.restraint,aside:beat.aside,variation:beat.variation,weight:weight,stroke:stroke,pause:pause,cycle:index,key:index,phase:age,period:beat.duration,u:u,audio:false,
   intent:beat.kind,articulation:beat.articulation,responseAge:responseIndex>=0?clock-responseStart:-Infinity,
   reaction:responseIndex>=0?beats[responseIndex].reaction:null,responseIndex:responseIndex,responseIntent:responseIndex>=0?beats[responseIndex].kind:null};
 }
@@ -16463,6 +16467,13 @@ function upperFollow(q,P,t,g){
  var lift=0,release=0,side=q.v?(P.handDir<0?-1:1):1;
  if(g&&g.role==='speaker'&&g.timing.scored&&!q.gesture&&!g.self&&!q.p){
   var u=g.timing.u,gate=smoothUnit((t-st.ready+.001)/.24);
+  if(!SpeechTrack.has()&&!q.inner){
+   var inhale=g.timing.breath||0,swallow=g.timing.hesitation?motionEasePulse((u-.62)/.36):0;
+   var hold=g.timing.restraint?motionEasePulse((u-.06)/.89):0;
+   P.shrug+=2.3*inhale+1.1*hold+.78*swallow;
+   P.ht+=2.4*hold-1.6*inhale-2.8*swallow+1.3*motionEasePulse((u-.82)/.18)*swallow;
+   if(!q.v)P.ph+=1.7*hold-.94*inhale;
+  }
   var lead=motionEasePulse((u+.04)/.7)*gate;
   release=motionEasePulse((u-.68)/.42)*gate;
   var back=g.swap,elbow=q.v?(back?'e2':'e1'):(back?'fb':'fa');
@@ -16904,6 +16915,10 @@ function phraseExpression(q,t,state,e){
  var lead=motionEasePulse((u+.04)/.55)*amount,tail=motionEasePulse((u-.39)/.66)*amount;
  e.by-=(g.kind==='tanya'?.95:.42)*lead;
  e.sq+=.042*tail;
+ if(timing.restraint){e.sq+=.10*lead;e.by+=.8*tail;e.c-=.75*tail}
+ if(timing.hesitation&&timing.aside!=='awkward'){
+  e.lk*=1-clamp(.65*tail,0,1);e.lookY+=.32*tail;e.bl+=.10*tail;
+ }
  if(timing.aside==='laugh'&&!/^(sedih|marah|menangis|takut)$/.test(g.expression)){
   e.c+=1.45*tail;e.sq+=.16*tail;e.bl+=.09*tail;
  }else if(timing.aside==='awkward'||/^(malu|gugup)$/.test(g.expression)){
