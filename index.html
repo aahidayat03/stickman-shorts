@@ -1204,7 +1204,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V642</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V645</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -12443,7 +12443,7 @@ function expressionBlend(q,t,read,duration,weight){
   var start=q.tb[i-1];
   if(at<start)break;
   var target=read(q.e[i],cues&&cues[i]),end=i<q.e.length-1?Math.min(at,q.tb[i]):at;
-  for(var key in e)e[key]=mixNumber(e[key],target[key],weight(end-start,duration(key)));
+  for(var key in e)e[key]=mixNumber(e[key],target[key],weight(end-start,duration(key,q.e[i])));
  }
  return e;
 }
@@ -16840,7 +16840,13 @@ function actorExpression(sc,q,t,state,e){
 }
 
 /* Presets ease from the actual face at each cue, including closely spaced cues. */
-function faceFieldDuration(key){
+function faceFieldDuration(key,name){
+ if(!RM&&/^(senang|lega|malu|bangga)$/.test(name)){
+  if(key==='smileLead')return .27;
+  if(key==='c'||key==='w')return .56;
+  if(key==='cheek'||key==='bl')return .64;
+ }
+ if(!RM&&/^(sedih|cemas|lelah)$/.test(name)&&/^(by|ba|bz|c)$/.test(key))return .54;
  if(key==='lk'||key==='lookY')return .18;
  if(key==='op'||key==='pu')return .26;
  if(/^(sq|by|ba|bz|browArch|browBias)$/.test(key))return .31;
@@ -16869,7 +16875,12 @@ function contextualBlink(sc,q,t,state){
  var eventTime=start-sc.s,cue=seg(q,eventTime),eventName=q.e[cue[0]],initial=Object.assign({},q,{e:[q.e[0]],tb:[]});
  var age=cue[0]?eventTime+(q.expressionOffset||0)-cue[1]:expressionAge(sc,initial,eventTime);
  var focus=!!(state.heldPlan||st.activity||st.handover||/^(serius|menyipit|curiga)$/.test(eventName));
- var duration=idle?.135+.07*variety:.19,blink=focus&&(k+seed)%3!==0?0:sceneBlinkPulse(clock,start,duration,sc);
+ var duration=idle?.135+.07*variety:.19;
+ if(!RM){
+  if(/^(lelah|sedih|ngantuk)$/.test(eventName))duration*=1.32;
+  if(/^(panik|gugup|takut)$/.test(eventName))duration*=.79;
+ }
+ var blink=focus&&(k+seed)%3!==0?0:sceneBlinkPulse(clock,start,duration,sc);
  if(idle&&!focus&&variety<.19)blink=Math.max(blink,.86*sceneBlinkPulse(clock,start+duration+.055,.14,sc));
  if(/^(kaget|takjub|heran)$/.test(eventName)&&age<.5)blink=0;
  q.e.forEach(function(n,i){
@@ -16950,6 +16961,17 @@ function faceSubtext(sc,q,t,state,e){
  phraseExpression(q,t,state,e);
  var index=seg(q,t)[0],name=q.e[index],cue=q.faceCues&&q.faceCues[index];
  var free=!q.p&&!q.stage.activity&&!q.stage.partner&&!state.petFocus;
+ if(free&&state.facing&&state.attention.target){
+  var eyes=state.facing,lead=motionEasePulse((t-.025)/.32)*(1-eyes.look);
+  e.lk=mixNumber(e.lk,eyes.dir*.86,lead*.76);
+  var g=state.dialogue,reply=g&&g.role==='listener'&&g.response;
+  if(reply&&reply.neutral){
+   var warmth=(reply.sourceAffect||{}).happy||0;
+   var echo=reply.neutral*reply.faceWeight;
+   e.c+=1.54*echo*warmth;e.sq+=.075*echo*warmth;
+   e.by-=.48*echo*(1-warmth);
+  }
+ }
  if(free&&q.m==='menoleh'){
   var start=actionClock(q,t),side=q.v?1:-state.dir;
   e.lk=mixNumber(e.lk,side*.92,faceAccentPulse(start,.29));
@@ -19563,7 +19585,7 @@ function scriptGuide(characters){
  });
  return {
   guideVersion:567,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
-  actingAndFraming:{version:642,automatic:true,rules:[
+  actingAndFraming:{version:645,automatic:true,rules:[
    'Beri ruang di sisi meja untuk gerak membungkuk. Tokoh yang bebas bisa bergeser. Pecah perjalanan, duduk dan kontak benda bila waktunya sempit.',
    'Untuk serah terima, pasangkan memberikan dan menerima pada baris yang sama. Gunakan benda yang sama dan jangan menambah duplikat di meja.',
    'Gunakan tanda baca alami untuk jeda napas, keraguan dan penekanan emosi. Kamera sutradara menyesuaikan tempo dan ruang pandang secara otomatis. Pertahankan urutan tokoh selama dialog.',
