@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V676 — Rambut saat kepala menoleh
+
+- Poni, ikal dan pantulan mengikuti sudut akhir kepala. Rambut bob dan kuncir bergerak ke belakang kepala saat karakter menoleh. Ayunan tambahan hanya memengaruhi bagian rambut yang bebas.
+- Uji sembilan gaya rambut dari depan dan samping dengan pemutaran maju dan mundur. Naskah lama tetap berlaku.
+
 ## V658–V675 — Dynamic Pacing
 
 - **V658–V660** — Tambahkan `@tempo: normal`, `lambat` (0,75×), `cepat` (1,5×) atau angka dari 0,25× sampai 3×. Durasi kolom pertama tetap menyatakan waktu aksi dasar. Editor menampilkan durasi hasil.

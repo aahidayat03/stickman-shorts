@@ -1204,7 +1204,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V675</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V676</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -9504,13 +9504,20 @@ function setupCharacterHair(R,c,hg,hijab,hood){
  if(R.hairStyle==='keriting'||R.hairStyle==='ikal'){R.curls=[-20,-11,0,11,20].map(function(x,i){return mk('circle',{cx:x,cy:-24-Math.sin(i/4*Math.PI)*6,r:R.hairStyle==='keriting'?6:4.6,fill:R.hairColor,stroke:sh(R.hairColor,.12),'stroke-width':.7},R.hairLayer)})}
  var marksKey='hair-marks-'+R.rigKey+'-'+(R.F?'front':'side'),clip=mk('clipPath',{id:marksKey,clipPathUnits:'userSpaceOnUse'},R.hairLayer);R.hairMarkMass=mk('path',{d:''},clip);R.hairMarkFringe=mk('path',{d:'',transform:'matrix(1 0 0 1 0 0)'},clip);R.hairMarkCurls=(R.curls||[]).map(function(){return mk('circle',{cx:0,cy:0,r:0},clip)});R.hairMarks=mk('g',{'data-character-part':'hair-strands','clip-path':'url(#'+marksKey+')'},R.hairLayer);R.hairShine=mk('path',{'data-hair-sheen':'1',fill:'none','stroke-linecap':'round'},R.hairMarks);R.hairMarks.appendChild(R.hairTexture);
 }
+// Project all hair roots in the final head frame, including mirrored view transitions.
+function hairProjection(R,h){
+ var turn=h.sign*h.sn,depth=h.sn*h.sn;
+ return {turn:turn,depth:depth,front:turn*(10.6-1.8*depth),width:.96-.19*Math.abs(turn)-.34*depth,
+  back:-turn*25,mirror:R.headMirror||1};
+}
 function renderCharacterHair(R,h){if(!R.hairFrame)return;
+ var roots=hairProjection(R,h);
  var u=ease(h.u),sign=h.sign,short=R.hairStyle==='cepak',profile=R.faceIdentity;
  var shape=R.hairCovered||R.hairHood?1:mixNumber(1,profile.crown,.72),lift=R.hairCovered||R.hairHood?0:profile.hairLift;
- var top=(short?-27:R.hairStyle==='keriting'?-34:-32)-lift,front=[[-24,-3],[-28,-22],[-17,top],[0,top],[17,top],[28,-22],[24,-3],[19,2],[18,-8],[18,-13],[13,-17],[6,-14],[-6,-14],[-13,-17],[-18,-13],[-18,-8],[-19,2],[-24,-3]],side=[[-23,0],[-28,-20],[-18,top],[-4,top],[10,top],[22,-24],[19,-13],[15,-10],[15,-17],[14,-18],[10,-18],[1,-16],[-4,-17],[-10,-13],[-13,-10],[-14,-2],[-16,5],[-23,0]],d='';
+ var top=(short?-27:R.hairStyle==='keriting'?-34:-32)-lift,front=[[-24,-3],[-28,-22],[-17,top],[0,top],[17,top],[28,-22],[24,-3],[19,2],[18,-8],[18,-13],[13,-17],[6,-14],[-6,-14],[-13,-17],[-18,-13],[-18,-8],[-19,2],[-24,-3]],side=[[-23,0],[-28,-20],[-18,top],[-4,top],[10,top],[22,-24],[19,-13],[15,-10],[15,-17],[14,-18],[10,-18],[1,-16],[-4,-17],[-9,-13],[-11,-10],[-11,-2],[-12,4],[-23,0]],d='';
  // Solid scalp and temples remain visible below hats; the face stays unobstructed.
  front.forEach(function(p,i){var x=mixNumber(p[0],side[i][0],u)*sign*shape,y=mixNumber(p[1],side[i][1],u);d+=(i===0?'M':i===7?'L':i===17?'L':i===1||i===4||i===8||i===11||i===14?'C':' ')+x+' '+y});d+='Z';viewAttrs(R,R.hairMass,{d:d});
- var style=R.hairStyle,fringe=style==='belah_samping'?'M-20 -15Q-11 -31 12 -27Q20 -24 22 -16Q9 -23-4 -13L-9 -10Q-7 -17-6 -20Q-14 -15-20 -15Z':style==='poni'?'M-22 -18Q0 -26 22 -18L20 -12L12 -14L7 -11L0 -14L-7 -11L-13 -14L-21 -12Z':style==='ikal'?'M-23 -18Q-14 -29-7 -21Q1 -29 9 -22Q18 -28 23 -16Q16 -10 10 -16Q2 -8-4 -15Q-13 -7-23 -18Z':style==='bob'?'M-23 -17Q-8 -30 14 -25L22 -16L16 -12L7 -17L-1 -12L-10 -16L-20 -10Z':short?'M-22 -18Q0 -25 22 -18L20 -15Q0 -21-20 -15Z':'M-23 -18Q-11 -30 6 -26L21 -20L22 -15L11 -18L4 -14L-4 -17L-13 -12L-20 -10Z',m=new DOMMatrix().translate(h.sign*2*h.sn,-lift*.36).scale((R.headMirror||1)*shape*(1-.4*h.u),1);
+ var style=R.hairStyle,fringe=style==='belah_samping'?'M-20 -15Q-11 -31 12 -27Q20 -24 22 -16Q9 -23-4 -13L-9 -10Q-7 -17-6 -20Q-14 -15-20 -15Z':style==='poni'?'M-22 -18Q0 -26 22 -18L20 -12L12 -14L7 -11L0 -14L-7 -11L-13 -14L-21 -12Z':style==='ikal'?'M-23 -18Q-14 -29-7 -21Q1 -29 9 -22Q18 -28 23 -16Q16 -10 10 -16Q2 -8-4 -15Q-13 -7-23 -18Z':style==='bob'?'M-23 -17Q-8 -30 14 -25L22 -16L16 -12L7 -17L-1 -12L-10 -16L-20 -10Z':short?'M-22 -18Q0 -25 22 -18L20 -15Q0 -21-20 -15Z':'M-23 -18Q-11 -30 6 -26L21 -20L22 -15L11 -18L4 -14L-4 -17L-13 -12L-20 -10Z',m=new DOMMatrix().translate(roots.front*shape,-lift*.36-1.15*roots.depth).scale(roots.mirror*shape*roots.width,1);
  R.hairFringeBase=fringe;
  viewAttrs(R,R.hairFringe,{d:fringe,transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'});var fringeTransform=R.hairFringe.getAttribute('transform');
  viewAttrs(R,R.hairTexture,{d:hairStrands(style),transform:fringeTransform});
@@ -9519,27 +9526,42 @@ function renderCharacterHair(R,h){if(!R.hairFrame)return;
   /^(ikal|keriting)$/.test(style)?'M-19 -22q3 -4 7 -2M-7 -25q4 -4 8 -2M6 -26q4 -3 9 0':
   'M-18 -21Q-10 -28-1 -27M4 -27Q12 -26 18 -21';
  viewAttrs(R,R.hairShine,{d:sheen,transform:fringeTransform});
- (R.curls||[]).forEach(function(n,i){var x=(-20+i*10)*(1-.3*h.u)*shape-3*h.sign*h.sn,y=-24-lift-Math.sin(i/4*Math.PI)*6;viewAttrs(R,n,{cx:x,cy:y})});if(R.bobBack)viewAttrs(R,R.bobBack,{transform:'translate('+(-3*h.sign*h.sn)+' 0) scale('+(1-.2*h.u)+' 1)'});sa(R.hairMarkMass,{d:d});sa(R.hairMarkFringe,{d:fringe,transform:R.hairFringe.getAttribute('transform')});R.hairMarkCurls.forEach(function(copy,i){var curl=R.curls[i];sa(copy,{cx:curl.getAttribute('cx'),cy:curl.getAttribute('cy'),r:curl.getAttribute('r')})})}
+ (R.curls||[]).forEach(function(n,i){
+  var phase=(i-2)/2,far=phase*roots.turn;
+  var x=(phase*20*(1-.31*roots.depth)+roots.turn*4.1)*shape;
+  var y=-24-lift-6*Math.cos(phase*Math.PI/2)-far*2;
+  viewAttrs(R,n,{cx:x,cy:y,r:(style==='keriting'?6:4.6)*(1-.19*Math.max(0,far))});
+ });
+ if(R.bobBack){
+  var locks=[-1,1].map(function(side){
+   var far=Math.max(0,side*roots.turn),near=Math.max(0,-side*roots.turn);
+   var x=side*(21-8*far)*shape-roots.turn,tip=x+side*(2-near);
+   var y=29-22*far*far,width=12+7*near-6*far;
+   return 'M'+x+' -13Q'+(x+side*8)+' 5 '+tip+' '+y+'Q'+(tip-side*width*.44)+' '+(y+4)+' '+(tip-side*width)+' '+(y+2)+'L'+(x-side*9)+' -12Z';
+  });
+  viewAttrs(R,R.bobBack,{d:locks.join(''),transform:'matrix(1 0 0 1 0 0)'});
+ }
+ sa(R.hairMarkMass,{d:d});sa(R.hairMarkFringe,{d:fringe,transform:R.hairFringe.getAttribute('transform')});R.hairMarkCurls.forEach(function(copy,i){var curl=R.curls[i];sa(copy,{cx:curl.getAttribute('cx'),cy:curl.getAttribute('cy'),r:curl.getAttribute('r')})})}
 /* Resolve loose hair in the final head coordinates, after any body projection. */
 function renderHeadFollowThrough(R,h,motion){
- var mirror=R.headMirror||1,drift=motion?motion.hair*mirror:0,angle=motion?motion.angle*mirror:0;
+ var roots=hairProjection(R,h),mirror=roots.mirror,drift=motion?motion.hair*mirror:0,angle=motion?motion.angle*mirror:0;
  if(R.hairFringeBase&&R.hairFringe&&!R.hairCovered){
-  var limit=3.15-1.35*h.u,fringe=motion?clamp(motion.fringe*mirror,-limit,limit):0;
-  var path=Math.abs(fringe)<.002?R.hairFringeBase:R.hairFringeBase.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g,function(pair,x,y){
+  var limit=1.18-.6*roots.depth,fringe=motion?clamp(motion.fringe*.42,-limit,limit):0;
+  var path=Math.abs(fringe)<.002?R.hairFringeBase:R.hairFringeBase.replace(/(-?\d+(?:\.\d+)?)(?:\s+|(?=-))(-?\d+(?:\.\d+)?)/g,function(pair,x,y){
    var tip=smoothUnit((+y+22)/12)*(1-.42*smoothUnit((Math.abs(+x)-16)/7));
    return ' '+(+((+x+fringe*tip).toFixed(3)))+' '+(+((+y-Math.abs(fringe)*tip*.12).toFixed(3)));
   });
   sa(R.hairFringe,{d:path,'data-fringe-drift':+fringe.toFixed(3)});sa(R.hairMarkFringe,{d:path});
  }
  if(R.pt){
-  var x=-23*((1-h.u)*mirror+h.sign*h.sn*h.u),y=-8;
+  var x=roots.back,y=-10+2*roots.depth;
   sa(R.ponyTie,{cx:x,cy:y});
-  sa(R.pt,{cx:x,cy:y+13,transform:'rotate('+(angle+25*h.sign*h.sn)+' '+x+' '+y+')'});
+  sa(R.pt,{cx:x,cy:y+15,transform:'rotate('+(clamp(angle,-9,9)+23*roots.turn)+' '+x+' '+y+')'});
  }
  if(R.rp){
   // The far lock recedes into the head as its root turns away from the viewer.
   var locks=[-1,1].map(function(side){
-   var show=side===h.sign?1-smoothUnit(h.u):1,
+   var show=1-smoothUnit(Math.max(0,side*roots.turn)),
     x=side*(17+6*show)-h.sign*1.5*h.sn,y=-8;
    return 'M'+x+' '+y+'Q'+(x+(side*9+drift*.35)*show)+' '+(y+44*show)+' '+
     (x+(-side*6+drift)*show)+' '+(y+64*show)+'L'+(x+(-side*18+drift*.8)*show)+' '+(y+64*show)+
@@ -19884,7 +19906,7 @@ function scriptGuide(characters){
     'Tempo otomatis menjaga durasi dasar. Mesin membaca petunjuk narasi, emosi dan aksi. Mode pengurangan gerak menonaktifkan variasi otomatis.',
     'Hitung target panjang video dari durasi hasil. Sisakan waktu membaca subtitle. Waktu aksi, ekspresi dan SFX ditulis dalam detik dasar. Audio unggahan berjalan pada waktu video dengan nada asli.'
    ]},
-  actingAndFraming:{version:675,automatic:true,rules:[
+  actingAndFraming:{version:676,automatic:true,rules:[
    'Untuk dialog yang terpotong, akhiri ucapan pertama dengan … atau — lalu pindah pembicara pada baris berikut di tempat yang sama. Biarkan pendengar diam atau duduk agar reaksinya terlihat.',
    'Gunakan ** pada satu frasa kunci saat pengungkapan. Untuk punchline pendek setelah pertanyaan, bungkus seluruh jawaban dengan ** dan beri waktu minimal 1,65 detik pada kamera sutradara.',
    'Pertahankan posisi dan ukuran meja, kursi, serta benda antarscene. Cek kualitas menandai perpindahan mendadak yang perlu ditinjau. Gunakan cut untuk perpindahan yang disengaja.',
