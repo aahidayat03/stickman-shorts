@@ -9588,7 +9588,8 @@ function renderClothing(R){if(!R.wardrobe)return;renderRearClothing(R);var x1=+R
 /* Trim only the proximal thigh cap; keep the knee cap, skeleton and foot anchors intact. */
 function setupTrouserDetails(R,c,defs){if(!R.F){var key='trouser-waist-'+R.rigKey,clip=mk('clipPath',{id:key,clipPathUnits:'userSpaceOnUse'},defs);R.waistCut=mk('path',{},clip);[R.t,R.t.tw].forEach(function(n){if(n)sa(n,{'clip-path':'url(#'+key+')'})})}var a=c.acc||[],color=a.indexOf('gamis')>=0?c.baju:c.celana,keys=R.F?['l1','l2']:['t','bt'];R.pantsFolds=keys.map(function(key,i){var node=mk('path',{'data-character-part':'trouser-fold','data-leg':i,fill:'none',stroke:sh(color,.25),'stroke-width':.9,'stroke-linecap':'round',opacity:0},R.g);R.g.insertBefore(node,R[key].nextSibling);return {node:node,upper:R[key],lowerKey:R.F?(i?'sh2':'sh1'):(i?'bs':'s')}})}
 function renderTrouserDetails(R){if(!R.pantsFolds)return;if(R.waistCut){var thigh=R.t,ax=+thigh.getAttribute('x1'),ay=+thigh.getAttribute('y1'),dx=+thigh.getAttribute('x2')-ax,dy=+thigh.getAttribute('y2')-ay,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,pad=Math.max(60,+thigh.getAttribute('stroke-width')*3),end=len+pad;sa(R.waistCut,{d:'M'+(ax-uy*pad)+' '+(ay+ux*pad)+'L'+(ax+uy*pad)+' '+(ay-ux*pad)+'L'+(ax+ux*end+uy*pad)+' '+(ay+uy*end-ux*pad)+'L'+(ax+ux*end-uy*pad)+' '+(ay+uy*end+ux*pad)+'Z'})}
- R.pantsFolds.forEach(function(fold){var upper=fold.upper,lower=R[fold.lowerKey];if(!lower)return;var x=+upper.getAttribute('x2'),y=+upper.getAttribute('y2'),dx=x- +upper.getAttribute('x1'),dy=y- +upper.getAttribute('y1'),len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,lx=+lower.getAttribute('x2')- +lower.getAttribute('x1'),ly=+lower.getAttribute('y2')- +lower.getAttribute('y1'),ll=Math.hypot(lx,ly)||1,bend=Math.acos(clamp((ux*lx+uy*ly)/ll,-1,1)),weight=smoothUnit((bend-.18)/1),half=+upper.getAttribute('stroke-width')/2;viewMatrix(fold.node,new DOMMatrix([uy,-ux,ux,uy,x,y]));sa(fold.node,{d:'M'+(-half*.55)+' -7Q0 -3 '+(half*.55)+' -7M'+(-half*.32)+' -3Q0 -1 '+(half*.26)+' -3',opacity:weight*(LITE?.18:.42),'data-knee-bend':bend.toFixed(4)});if(upper.nextSibling!==fold.node)upper.parentNode.insertBefore(fold.node,upper.nextSibling)})}
+ R.pantsFolds.forEach(function(fold){var upper=fold.upper,lower=R[fold.lowerKey];if(!lower)return;var x=+upper.getAttribute('x2'),y=+upper.getAttribute('y2'),dx=x- +upper.getAttribute('x1'),dy=y- +upper.getAttribute('y1'),len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,lx=+lower.getAttribute('x2')- +lower.getAttribute('x1'),ly=+lower.getAttribute('y2')- +lower.getAttribute('y1'),ll=Math.hypot(lx,ly)||1,bend=Math.acos(clamp((ux*lx+uy*ly)/ll,-1,1)),weight=smoothUnit((bend-.18)/1),half=+upper.getAttribute('stroke-width')/2;viewMatrix(fold.node,new DOMMatrix([uy,-ux,ux,uy,x,y]));var inner=clamp((uy*lx-ux*ly)/ll,-1,1)*half*.34;
+ sa(fold.node,{d:'M'+(-half*.63)+' -7Q'+inner+' '+(-5+3*weight)+' '+(half*.63)+' -7M'+(inner-half*.34)+' -3Q'+inner+' '+(-2+weight)+' '+(inner+half*.34)+' -3',opacity:weight*(LITE?.18:.38),'data-knee-bend':bend.toFixed(4)});if(upper.nextSibling!==fold.node)upper.parentNode.insertBefore(fold.node,upper.nextSibling)})}
 /* Cuffs reuse the rendered sleeve endpoints, including projected turns and social layers. */
 function setupSleeveDetails(R,c){
  var accessories=c.acc||[],garment=accessories.find(function(v){return /^(jaket|gamis|kemeja|hoodie|hijab)$/.test(v)});
@@ -10045,7 +10046,7 @@ function relaxFreeHand(q,state,w){var P=state.P,height=(BG[q.stage.bg].g+state.g
 function gripPalmShape(kind){
  if(kind==='phone')return '<path data-grip-wrist="" d="M-3.2 -2.3Q-1 -3.2 1.8 -2L2 2.65Q-.6 4-3.2 2.4Z" stroke="none"/>'+
   '<path data-grip-palm="1" d="M-2.9 -2.1Q-.25-4.1 2.8-2.5L3.25 2.35Q1.9 4.85-.7 4.95Q-2.7 4.6-3.25 2Z" stroke="none"/>';
- return '<path data-grip-palm="1" d="M-4 -5Q0-7 4-3L4 4Q0 8-4 5Q-6 1-4-5Z" stroke="none"/>';
+ return '<path data-grip-palm="1" d="M-3.6 -4.3Q-.8-6.5 2.6-4.1C4.3-2.7 4.5 2 3.4 4.2Q1 6.7-2.9 5Q-5.5 2-3.6-4.3Z" stroke="none"/>';
 }
 var GRIP_FORMS={
  phone:{rows:[.1,1.62,3.09],ends:[3.72,3.2,2.34],curve:[1.0,.75,.47],width:1.25,thumb:[2.84,-2.63]},
@@ -10060,7 +10061,8 @@ function paintArticulatedGrip(node,kind,amount,press,swipe,lift,pinch){
  var paths=form.rows.map(function(row,i){
   var joint=row+(i-1)*.42*(1-curl),tip=form.ends[i]*(.75+.25*curl),bend=form.curve[i]*curl;
   if(pinch){tip+=pinch*[.55,-1.15,-1.62][i];joint+=pinch*(i===0?-.45:-.32*i)}
-  return 'M-2.4 '+joint+'Q'+(tip*.49)+' '+(joint-.85*curl)+' '+(tip*.78)+' '+(joint+bend*.46)+'T'+tip+' '+(joint+bend);
+  var arc=curl*(.46+.08*i),knuckle=tip*.58;
+  return 'M-2.4 '+joint+'Q'+(knuckle*.24)+' '+(joint-arc)+' '+knuckle+' '+(joint+bend*.18)+'Q'+(tip+.23*curl)+' '+(joint+bend*.54)+' '+tip+' '+(joint+bend);
  });
  sa(fingers,{d:paths.join(' '),'stroke-width':form.width});
  var skin=node.getAttribute('fill')||'#f0b88e';
@@ -17486,7 +17488,7 @@ function finishWardrobeLighting(R){
  if(!R.clothLight){
   var gradient=finishGradient(R,'cloth-light');
   var overlay=mk('rect',{x:-23,y:-23,width:46,height:124,rx:23,fill:'url(#'+gradient.id+')','data-cloth-light':''},detail);
-  var shoulders=mk('path',{d:'M-23 5C-20-5 -12-11 0-12C12-11 20-5 23 5L21 10C16 1 9-3 0-3C-9-3 -16 1 -21 10Z','data-shoulder-volume':''},detail);
+  var shoulders=mk('path',{d:'M-22 7C-20-3 -15-6 -7-9Q0-11 7-9C15-6 20-3 22 7L20 10Q12-3 0-3Q-12-3-20 10Z','data-shoulder-volume':''},detail);
   var collar=mk('path',{d:'M-10 -9Q0-5 10-9Q8 1 0 3Q-8 1-10-9Z','data-collar-shadow':''},detail);
   R.clothLight={gradient:gradient,overlay:overlay,shoulders:shoulders,collar:collar};
  }
@@ -17514,7 +17516,7 @@ function finishNeckVolume(R,light){
  if(light&&light.amount>0)color=viewColor(color,light.color,light.amount);
  viewMatrix(part.skin,m);
  lightGradient(part.gradient,viewWorld(R).multiply(m),0,length*.5,half*1.3,color);
- var base=half*.86,top=half*.69;
+ var turn=Math.abs(R.headFacing&&R.headFacing.yaw||0),base=half*.97,top=half*(.81-.08*clamp(turn,0,1));
  sa(part.skin,{d:'M'+(-base)+' 0Q'+(-base)+' '+(-half*.65)+' 0 '+(-half*.65)+'Q'+base+' '+(-half*.65)+' '+base+' 0L'+top+' '+length+'Q0 '+(length+half*.65)+' '+(-top)+' '+length+'Z'});
 }
 function subjectFill(A,scale,zoom,point){
@@ -17633,9 +17635,9 @@ function paintArmOverlap(R){
  sa(far.contact,{cx:0,cy:at,rx:far.half*.54,ry:close.half*.79,opacity:cover*(.055+.11*R.armDepth.weight)});
 }
 function armContour(half,length,fore,longSleeve,bend){
- var start=half*(fore?1-.11*bend:1.015),middle=half*(fore?.86:.96);
+ var start=half*(fore?.96+.055*bend:1.035),middle=half*(fore?.89-.045*bend:.96);
  var end=half*(fore?(longSleeve?.67:.57):.83);
- var cap=start*(fore?.7:.85),tip=end*(fore?.44:.75),midY=length*.38;
+ var cap=start*(fore?.8+.16*bend:.91),tip=end*(fore?.55:.9),midY=length*.38;
  return 'M'+(-start)+' 0Q'+(-start)+' '+(-cap)+' 0 '+(-cap)+'Q'+start+' '+(-cap)+' '+start+' 0'+
   'Q'+half+' '+(length*.17)+' '+middle+' '+midY+'Q'+(end+half*.15)+' '+(length*.76)+' '+end+' '+length+
   'Q'+end+' '+(length+tip)+' 0 '+(length+tip)+'Q'+(-end)+' '+(length+tip)+' '+(-end)+' '+length+
