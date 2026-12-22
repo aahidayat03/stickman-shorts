@@ -1200,7 +1200,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V603</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V621</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -3779,19 +3779,20 @@ function captionLayout(sc,style){
  var pages=captionPages(sc.nar,style),height=captionHalfHeight(pages.some(function(page){return page.lines.length>1})?2:1);
  return root.subtitleLayout={style:style,text:sc.nar,pages:pages,halfHeight:height};
 }
-function captionPlacement(sc,position,style,pages){
- var preferred=captionAnchor(position,style);
- if(DIRECTED_CAMERAS.indexOf(sc.cam)>=0)return preferred;
+function captionPlacement(sc,position,style,pages,title){
+ var preferred=title?title.y:captionAnchor(position,style);
  var spec=CAPTION_STYLES[style],measure=captionMeasure(style);
  var width=style==='kotak'?294:Math.min(294,Math.max(50,...pages.flatMap(function(p){
   return p.lines.map(function(line){return measure.measureText(line).width+spec.stroke+16});
  })));
- var padding=pages.some(function(p){return p.lines.length>1})?37:25, samples=[];
+ var padding=title?title.height/2+9:pages.some(function(p){return p.lines.length>1})?37:25, samples=[];
+ if(title)width=title.width;
  var segments=sc.sourceIndex===undefined?[sc]:SC.filter(function(s){return s.sourceIndex===sc.sourceIndex});
  segments.forEach(function(s){
   var times=[0,.2,.55,1,s.d*.25,s.d*.5,s.d*.75,s.d];
   s.cs.forEach(function(q){if(q.stage.activity||q.stage.handover)times.push(Math.max(q.stage.ready,0)+.45)});
   Array.from(new Set(times.map(function(t){return clamp(t,0,s.d)}))).forEach(function(t){
+   if(title&&t+(s.segmentOffset||0)>=SCENE_THEME_SECONDS)return;
    var camera=cameraFor(s,t),areas=[];
    function protect(b,weight){
     var x=180+(b.left-camera.x)*camera.z,y=320+(b.top-camera.y)*camera.z;
@@ -3809,11 +3810,16 @@ function captionPlacement(sc,position,style,pages){
      protect({left:x-r,right:x+r,top:y-r,bottom:y+r},.63);
     });
    });
+   if(s.cameraTarget){
+    var focus=cameraObjectBounds(s,s.cameraTarget,t);
+    if(focus)protect(focus,s.itemText?6:3);
+   }
    samples.push(areas);
   });
  });
  var best=preferred,min=Infinity;
  [preferred,90,132,174,216,258,300,342,366,384,426,450,468,510,528].forEach(function(y){
+  if(title&&(y-padding<40||y+padding>550||Math.abs(y-title.caption)<padding+45))return;
   var total=0,peak=0;
   samples.forEach(function(areas){
    var overlap=0;areas.forEach(function(a){overlap+=a.weight*Math.max(0,Math.min(y+padding,a.y+a.h)-Math.max(y-padding,a.y))/a.h});
@@ -3905,7 +3911,12 @@ function renderSceneTheme(sc,sceneTime){
   sa(label,{'font-size':SCENE_THEME_PLAN.fontSize});
   sa(layer,{'aria-label':text});
  }
- var plan=SCENE_THEME_PLAN,y=captionEnabled(sc)&&CAPTION_PLAN&&CAPTION_PLAN.y<245?415:158;
+ var plan=SCENE_THEME_PLAN,cap=captionEnabled(sc)&&CAPTION_PLAN?CAPTION_PLAN.y:-500,root=cameraRoot(sc);
+ if(plan.root!==root||plan.caption!==cap){
+  plan.root=root;plan.caption=cap;
+  plan.y=captionPlacement(root,'atas','kotak',[],{y:cap<245&&cap>0?415:158,width:plan.width,height:plan.height,caption:cap});
+ }
+ var y=plan.y;
  var fade=Math.min(.24,duration*.27),alpha=RM?1:smoothUnit((duration-sceneTime)/fade);
  sa(layer,{display:'inline',opacity:alpha.toFixed(4)});
  sa(plate,{x:165-plan.width/2,y:y-plan.height/2,width:plan.width,height:plan.height});
@@ -13319,7 +13330,7 @@ function paintOpticalDetails(camera){
      var m=world.multiply(ctm),target=+node.getAttribute('data-optical-detail');
      var size=Math.max(bounds.width*Math.hypot(m.a,m.b),bounds.height*Math.hypot(m.c,m.d))*camera.z;
      alpha=node.hasAttribute('data-fixture-fine')?
-      smoothUnit((size-target*.61)/(target*.84)):smoothUnit((size-target*.72)/(target*.56));
+      smoothUnit((size-target*.61)/(target*.84)):smoothUnit((size-target*.61)/(target*.78));
     }
    }
   }
@@ -13329,8 +13340,8 @@ function paintOpticalDetails(camera){
  strokes.forEach(function(node){
   var ctm=node.getCTM(),width=Number(node.getAttribute('stroke-width')||1);
   var coverage=ctm?strokeCoverage(world.multiply(ctm),width,camera.z):0;
-  var role=node.getAttribute('data-fixture-ink'),alpha=smoothUnit((coverage-.6)/1.10);
-  if(role==='fine')alpha=smoothUnit((coverage-.87)/1.55);
+  var role=node.getAttribute('data-fixture-ink'),alpha=smoothUnit((coverage-.52)/1.34);
+  if(role==='fine')alpha=smoothUnit((coverage-.74)/1.84);
   else if(role)alpha=Math.max(alpha,.42*smoothUnit(coverage/1.13));
   if(LITE)alpha*=.72;
   var authored=Number(node.getAttribute('stroke-opacity')||1),opacity=String(+(alpha*authored).toFixed(3));
@@ -18808,7 +18819,7 @@ function camS(sc,t){t+=sc.segmentOffset||0;var duration=sc.sourceDuration||sc.d,
 /* Render transitions follow authored scenes, not individual action-program segments. */
 var ATMOSPHERE_SCENES=null,ATMOSPHERE_ENTRIES=[];
 function atmosphereEntry(index){if(ATMOSPHERE_SCENES!==SC){ATMOSPHERE_SCENES=SC;ATMOSPHERE_ENTRIES=[];var last=null,lastKey='',entry=null;SC.forEach(function(scene,i){var key=scene.sourceIndex===undefined?'row-'+i:'source-'+scene.sourceIndex;if(key!==lastKey)entry={previous:last};ATMOSPHERE_ENTRIES.push(entry);last=scene;lastKey=key})}return ATMOSPHERE_ENTRIES[index]}
-function sceneAtmosphere(scene,index,time){var entry=atmosphereEntry(index),previous=entry&&entry.previous;if(!previous||previous.bg!==scene.bg)return scene.A;var clock=Math.max(0,time+(scene.segmentOffset||0)),duration=Math.min(.8,(scene.sourceDuration||scene.d)*.45);return clock>=duration?scene.A:lA(previous.A,scene.A,ex(clock,duration))}
+function sceneAtmosphere(scene,index,time){var entry=atmosphereEntry(index),previous=entry&&entry.previous;if(!previous||previous.bg!==scene.bg)return scene.A;var clock=Math.max(0,time+(scene.segmentOffset||0)),duration=Math.min(.8,(scene.sourceDuration||scene.d)*.45);return clock>=duration?scene.A:lA(previous.A,scene.A,cameraEase(clock/duration))}
 function sceneFade(scene,index,time){if(scene.cameraSpec&&scene.cameraSpec.cut)return 0;var entry=atmosphereEntry(index),previous=entry&&entry.previous,mode=$('tr').value;if(!previous||mode==='0'||mode==='2'&&previous.bg===scene.bg)return 0;var clock=Math.max(0,time+(scene.segmentOffset||0)),duration=Math.min(.25,(scene.sourceDuration||scene.d)*.4);return 1-ex(clock,duration)}
 /* Render reactions after projecting the rigs. Authored cues supply the clock and intensity. */
 function reactionAt(sc,q,t,explicit){
@@ -19327,8 +19338,12 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:565,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
-  actingAndFraming:{version:603,automatic:true,rules:[
+  guideVersion:566,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  actingAndFraming:{version:621,automatic:true,rules:[
+   'Gerakan rambut dan hijab mengikuti momentum kepala. Lipatan pakaian, telapak dan sendi mengikuti pose. Pertahankan ID tokoh yang sama saat berganti sudut.',
+   'Coba kafe, kamar dan kantor untuk detail cahaya dan jendela. Pada kamar bertirai, angin dan kipas yang menyala memengaruhi kain. Detail bergerak berkurang dalam mode ringan atau gerak terbatas.',
+   'Untuk suasana kafe, letakkan kopi_besar di meja. Gunakan aksen lampu_hangat dan gerimis sesuai cerita. Hindari menumpuk dekor di depan wajah atau teks.',
+   'Gunakan halus untuk perpindahan fokus antara wajah dan benda. Pakai judul singkat dan subtitle ringkas agar tersedia ruang untuk gerak dan objek penting.',
    'Di Karakter, pilih Pembawaan bila perlu. Gerak bahu, dada, siku dan tatapan menyesuaikan aksi serta pembawaan. Hindari mengulang gestur manual di setiap kalimat.',
    'Untuk dialog tanpa rekaman, tulis nominal seperti Rp17.000, persentase seperti 25% dan singkatan umum seperti HP, ATM, QRIS atau KTP. Gerak mulut mengikuti perkiraan pelafalan Indonesia. Subtitle tetap memakai teks asli. Fitur ini tidak membuat suara.',
    'Gunakan kata spontan seperti aduh, eh atau hehe bila sesuai suasana. Jika memakai sulih suara, ikuti waktu rekaman. Tatapan dan gestur eksplisit tetap diprioritaskan.',
@@ -19730,6 +19745,8 @@ function segmentCost(first,end,fps){
 function segmentRate(entry,remaining,first,end,units,left){
  // Reserve space for container overhead and codec overshoot. Do not spend savings on the last few frames.
  var frames=end-first,rate=remaining*8*.87*entry.fps*units/(Math.max(left,units)*frames);
+ // Long Full HD projects spend less on repeated keyframes and reserve extra space for fast cuts.
+ if(entry.width>=1080&&entry.bitrate<=3500000)rate*=.91;
  var limit=Math.min(videoRateCeiling(entry.width,entry.fps),entry.bitrate*1.75);
  return Math.max(64000,Math.floor(Math.min(limit,rate)));
 }
@@ -19791,7 +19808,7 @@ function resize(width){
 }
 async function draw(t){
 checkCancel();T=t;try{frame(t)}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}var svg=$('sv').cloneNode(true);svg.querySelectorAll('[style*="display: none"]').forEach(function(n){n.remove()});svg.setAttribute('xmlns',NS);svg.setAttribute('width',canvas.width);svg.setAttribute('height',canvas.height);
-if(directCanvas){if(canvas.width>=1080)exportFocusGradients(svg);if(!window.StickmanCanvasRenderer)throw failure('Pustaka ekspor HP belum termuat. Muat ulang saat online.','render');try{await StickmanCanvasRenderer.render(ctx,svg)}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}checkCancel();return}
+if(directCanvas){if(canvas.width>=720)exportFocusGradients(svg);if(!window.StickmanCanvasRenderer)throw failure('Pustaka ekspor HP belum termuat. Muat ulang saat online.','render');try{await StickmanCanvasRenderer.render(ctx,svg)}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}checkCancel();return}
 if(!renderImage)renderImage=new Image();var url=URL.createObjectURL(new Blob([serializer.serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}));
 try{await controlled(new Promise(function(resolve,reject){renderImage.onload=resolve;renderImage.onerror=function(){reject(failure('Gagal menggambar scene ke video.','render'))};renderImage.src=url}),10000,'Browser terlalu lama menggambar frame video.');checkCancel();ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(renderImage,0,0,canvas.width,canvas.height)}finally{renderImage.onload=null;renderImage.onerror=null;renderImage.src='';URL.revokeObjectURL(url)}
 }
@@ -19848,7 +19865,7 @@ if(!window.StickmanSoftwareExport)throw failure('Pustaka ekspor alternatif belum
 if(audioConfig&&!preparedAudio){status.textContent='Menyiapkan suara…';try{preparedAudio=await prepareCodecAudio(audioConfig)}catch(e){checkCancel();if(e.exportCode==='memory')throw e;preparedAudio=await prepareRecordedAudio()}audioConfig=null}
 entry.bitrate=videoBitrate(width,fps,!!preparedAudio);entry.audioSource=preparedAudio?preparedAudio.source:'none';
 muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:canvas.width,height:canvas.height},audio:preparedAudio?{codec:preparedAudio.codec,numberOfChannels:preparedAudio.numberOfChannels,sampleRate:preparedAudio.sampleRate}:audioConfig?{codec:audioConfig.codec==='opus'?'opus':'aac',numberOfChannels:1,sampleRate:24000}:undefined,firstTimestampBehavior:'offset',fastStart:'in-memory'});
-var totalUs=Math.round(TOT*1000000),segmentFrames=StickmanRecovery.appleTouch&&width>=1080?fps:Math.min(60,fps*2),count=entry.frames;
+var totalUs=Math.round(TOT*1000000),segmentFrames=StickmanRecovery.appleTouch&&width>=1080&&entry.bitrate>3500000?fps:Math.min(60,fps*2),count=entry.frames;
 var unitsLeft=segmentCost(0,count,fps),cuts=exportCuts(fps,count),cut=0,rows=[new Uint8Array(width*4),new Uint8Array(width*4)];
 var audioBytes=preparedAudio?preparedAudio.chunks.reduce(function(sum,c){return sum+c.data.byteLength},0):0;
 for(var first=0;first<count;first=end){

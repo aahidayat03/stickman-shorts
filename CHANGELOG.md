@@ -1,5 +1,21 @@
 # Riwayat perubahan Stickman Shorts
 
+## V604–V621 — Detail karakter, suasana ruang dan kamera
+
+- **V604–V606** — Perhalus sambungan leher dan bahu saat kepala menoleh. Arah tekukan memengaruhi kontur siku dan lipatan lutut. Lengkung jari menyesuaikan genggaman tanpa memindahkan titik kontak benda.
+- **V607–V609** — Tambahkan gerak lanjutan pada rambut dan hijab saat membungkuk, menoleh dan berbicara. Batasi gerak poni saat tampak samping. Lipatan baju mengikuti lengan, kemiringan badan dan posisi duduk.
+- **V610–V612** — Warnai tepi karakter menurut sumber cahaya ruang. Arah kepala menggeser bayangan wajah. Pantulan biru pada kulit dan baju berkurang saat HP diturunkan.
+- **V613–V615** — Tambahkan uap pada kopi dan teh di meja, titik cahaya dan embun di jendela, serta siluet kendaraan dan pejalan kaki di luar kafe dan kantor. Tirai kamar merespons angin dan kipas. Mode ringan dan pengurangan gerak mematikan efek tambahan ini.
+- **V616–V618** — Bedakan pergeseran vertikal lapisan jendela dan pergeseran tepi depan ruang. Sesuaikan perspektif sisi belakang meja, bayangan duduk, dan transisi fokus wajah serta benda.
+- **V619–V621** — Haluskan kemunculan garis tipis dan transisi warna. Periksa ruang wajah, gestur dan objek penting ketika menempatkan judul dan subtitle, termasuk pada kamera sutradara. Terapkan penghematan kanvas cahaya mulai 720p dan kurangi keyframe berulang pada MP4 bertahap 1080p berbitrate rendah. Batas memori dan pemulihan otomatis tetap berlaku.
+
+Panduan AI V566 dan Database Aset V1 disinkronkan. Semua penyesuaian visual memakai sintaks yang sudah ada. Contoh singkat untuk melihat detail ruang dan karakter berikut dapat ditempel ke editor.
+
+```text
+4 | kafe | malam,gerimis,lampu_hangat | E:tenang:menoleh, B:curiga:diam:bicara:ke_E | sutradara:B:halus | meja_makan:tengah:sedang, kopi_besar:kanan:kecil:meja | Kok belum pulang? | @tema: Pesan Terakhir
+4 | kafe | malam,gerimis,lampu_hangat | E:gugup:membaca_hp, B:heran:diam | dekati_objek:E.hp:halus | meja_makan:tengah:sedang, kopi_besar:kanan:kecil:meja | | sfx:notifikasi@0.6:25 | @isi: E.hp=Tunggu sebentar
+```
+
 ## V586–V603 — Pembawaan, dialog, interaksi dan ekspor
 
 - **V586–V588** — Bahu dan dada mengikuti gerak bicara, lambaian dan pemakaian benda. Sudut buku dan HP berubah bersama titik genggaman. Siku ikut mereda setelah gestur.
