@@ -1204,7 +1204,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V648</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V651</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -14447,6 +14447,7 @@ function renderMountedContacts(sc,t,entries){
   if(weight<=.001)return;
   var group=contactLayer(entries,'mounted-contact-'+a.key,tableCastDepth(sc,a)-.001,{'pointer-events':'none','data-table-lane':rest?rest.lane:''});
   var paint=rest?clipTablePaint(group,rest.table,'table-contact-top-'+i):group;
+  if(!LITE)mk('ellipse',{'data-contact-core':a.key,cx:cx,cy:cy-.45,rx:width*.39,ry:1.45,fill:'url(#contact-soft)',opacity:.54*weight*weight},paint);
   mk('ellipse',{'data-table-contact':a.key,cx:cx,cy:cy-planeHeight*.39,rx:width*((flat?.65:.53)+.14*(1-weight)),
    ry:2.2+planeHeight*.42+1.3*(1-weight),fill:'url(#contact-soft)',opacity:.72*weight},paint);
  });
@@ -14734,7 +14735,7 @@ function renderContactArms(sc,t,entries){
  });
 }
 var MIRROR_SURFACES={cermin_besar:'ellipse',cermin_rias:'rect'};
-var POLISHED_ROOMS={kantor:.17,dapur:.13};
+var POLISHED_ROOMS={kantor:.17,dapur:.13,kafe:.09,kamar_mandi:.18,lobi:.14};
 var reflectionSerial=0;
 function reflectionLayer(host,anchor,marker,shape){
  var group=host.querySelector('['+marker+']');
@@ -14784,24 +14785,24 @@ function mirrorProjection(sc,a,host,world,camera){
  });
 }
 function surfaceReflection(layer,source,item,world,receiver,base,opacity,zoom){
- var scale=receiver?.38:.27;
+ var scale=receiver?.34+.065*smoothUnit(zoom/3):.24+.06*smoothUnit(opacity/.19);
  var projection=new DOMMatrix([1,0,0,-scale,0,base*(1+scale)+1.2]);
  var local=receiver?world.multiply(receiver.getCTM()).inverse().multiply(projection):projection;
  var height=item.bounds.height*Math.abs(item.sy)*scale,coverage=height*zoom*OPTICAL_PIXELS_PER_UNIT;
  var edge=smoothUnit((coverage-.95)/4.6);
  drawReflection(layer,source,item.key,local,world,opacity*Number(source.style.opacity||1)*edge);
 }
-function paintedFloor(sc,t,items,world,zoom){
+function paintedFloor(sc,t,items,world,zoom,reflectance){
  var host=$('floor-reflections');
  host.replaceChildren();
- if(!POLISHED_ROOMS[sc.bg]||LITE||!items.length)return;
+ if(!reflectance||LITE||!items.length)return;
  var back=BG[sc.bg].g+(ROOM_PROJECTION[sc.bg]?ROOM_REAR_FLOOR-14:0);
  var shape=mk('rect',{x:-600,y:back,width:1400,height:550});
  var group=reflectionLayer(host,null,'data-floor-reflection',shape),layer=group.querySelector('[data-reflection-clipped]');
  items.filter(function(a){return a.grounded&&!a.mountKey}).slice(0,8).forEach(function(a){
   var node=assetNode(a);if(!node||Number(node.style.opacity||1)<.02)return;
   var lift=a.physicsPlan?sampleObjectPhysics(a.physicsPlan,sc.s+t).lift:0;
-  surfaceReflection(layer,node,a,world,null,a.groundY+1,POLISHED_ROOMS[sc.bg]*(1-smoothUnit(lift/85)),zoom);
+  surfaceReflection(layer,node,a,world,null,a.groundY+1,reflectance*(1-smoothUnit(lift/85)),zoom);
  });
 }
 function paintGlassTable(table,items,world,zoom){
@@ -14812,23 +14813,25 @@ function paintGlassTable(table,items,world,zoom){
   var source=assetNode(a);if(source)surfaceReflection(layer,source,a,world,node,table.y+top*table.sy,.29,zoom);
  });
 }
-function renderSceneReflections(sc,t,camera){
+function renderSceneReflections(sc,t,camera,wetness){
  var host=$('floor-reflections');
  if(!sc||LITE){host.replaceChildren();$('cam').querySelectorAll('[data-mirror-reflection],[data-table-reflection]').forEach(function(n){n.remove()});return;}
  var mirrors=sc.assets.filter(function(a){return !!MIRROR_SURFACES[a.id]}),tables=sc.assets.filter(function(a){return a.id==='meja_seni_kaca'});
- if(!mirrors.length&&!tables.length&&!POLISHED_ROOMS[sc.bg]){if(host.firstChild)host.replaceChildren();return;}
+ var rain=/jalan|trotoar|parkir|halte|terminal|kota/.test(sc.bg)?smoothUnit(wetness||0)*.19:0;
+ var gloss=Math.max(POLISHED_ROOMS[sc.bg]||0,rain);
+ if(!mirrors.length&&!tables.length&&!gloss){if(host.firstChild)host.replaceChildren();return;}
  var m=$('cam').getCTM().inverse(),world=new DOMMatrix([m.a,m.b,m.c,m.d,m.e,m.f]);
  var items=sc.assets.filter(function(a){return a.profile.role==='pickup'||a.id==='bunga_besar'||a.id==='lampu_meja'});
  mirrors.slice(0,4).forEach(function(a){var node=assetNode(a);if(node)mirrorProjection(sc,a,node,world,camera)});
  tables.slice(0,4).forEach(function(a){paintGlassTable(a,items,world,camera.z)});
- paintedFloor(sc,t,items,world,camera.z);
+ paintedFloor(sc,t,items,world,camera.z,gloss);
 }
 function renderTablePlanes(sc,camera){
  sc.assets.forEach(function(table){
   if(!TABLE_CAST_TOPS[table.id])return;
   var node=assetNode(table);if(!node)return;
   var deck=node.tableDeck,show=table.restDeck;
-  if(!show){if(deck)sa(deck,{display:'none'});return}
+  if(!show){if(deck)sa(deck,{display:'none'});if(node.grain)sa(node.grain,{display:'none'});return}
   if(!deck||!node.contains(deck)){
    deck=node.tableDeck=mk('path',{'data-table-plane':table.id,d:tableTopOutline(table),
     fill:TABLE_CAST_TOPS[table.id][3],stroke:'#655344','stroke-width':1.25,'pointer-events':'none'});
@@ -14839,6 +14842,16 @@ function renderTablePlanes(sc,camera){
   var shift=RM||LITE?0:clamp((camera.x-table.x)/220,-1,1)*w*.04;
   var depth=top[1]*(1+(RM||LITE?0:clamp((320-camera.y)/900,-.1,.12)));
   var path=top[2]?'M'+(-w)+' '+(y+2)+'L'+(-w*.91+shift)+' '+(y-depth)+'H'+(w*.91+shift)+'L'+w+' '+(y+2)+'Z':tableTopOutline(table);
+  if(!node.grain||!node.contains(node.grain)){
+   node.grain=mk('path',{'data-grain':table.id,fill:'none',stroke:'#533424','stroke-width':.64,'stroke-linecap':'round','pointer-events':'none'});
+   node.insertBefore(node.grain,deck.nextSibling);
+  }
+  var grain='';
+  if(!LITE)for(var k=0;k<4;k++){
+   var row=y-depth*(.14+.19*k),sx=shift*(.14+.19*k),half=w*(.68+.17*hs(k+12));
+   grain+='M'+(sx-half)+' '+row+'q'+half*.36+' -1.6 '+half+' 0t'+half*.86+' 0';
+  }
+  sa(node.grain,{display:LITE?'none':'inline',d:grain,opacity:.11+.08*smoothUnit((camera.z-1)/2)});
   sa(deck,{display:'inline',d:path});
  });
 }
@@ -17608,12 +17621,13 @@ function paintGroundShadow(shadow,x,y,width,height,opacity,rise,art){
  var light=localLightAt(x,y-Math.min(90,height*.45));
  if(art&&STAGE_PALETTES[CUR]&&!LITE){
   var direct=castLightAt(x,y-height*.58),length=Math.min(62,height*.42)*smoothUnit(direct.amount/.29);
+  length*=1+.32*smoothUnit((rise||0)/55);
   var dx=direct.dx*length,dy=direct.dy*length*.22,cx=x+dx*.48,cy=y+dy*.48;
   var angle=Math.atan2(dy,Math.abs(dx))*180/Math.PI*(dx<0?-1:1);
   sa(shadow,{fill:'url(#stage-cast-soft)',cx:cx,cy:cy,
    rx:width*.47+Math.abs(dx)*.62,ry:clamp(width*.043,2,8)+dy*.38+(rise||0)*.045,
    transform:length>.02?'rotate('+clamp(angle,-21,21)+' '+cx+' '+cy+')':'',
-   opacity:opacity*(.69+Math.min(.27,direct.amount*.52))});
+   opacity:opacity*(.69+Math.min(.27,direct.amount*.52))*(1-.34*smoothUnit((rise||0)/60))});
   return;
  }
  var cast=light?Math.min(art?48:34,height*(art ? .27 : .19))*light.amount*light.direction*(1+(rise||0)/70):0;
@@ -18938,6 +18952,7 @@ function roomParallax(camera,bg){
   var near=w.windowStreet||(w.windowStreet=w.view.querySelector('[data-window-distance="street"]'));
   var width=w.box[2],sky=clamp(dx*.27/width,-.25,.25),street=clamp(dx*.14/width,-.15,.15);
   var dy=RM||LITE?0:clamp((camera.y-320)/850,-.06,.06);
+  sky*=1-.21*smoothUnit((camera.z-1)/2);street*=1-.08*smoothUnit((camera.z-1)/2);
   sa(far,{transform:'translate('+(sky-.27).toFixed(4)+' '+(dy-.065)+' ) scale(1.54 1.13)'});
   sa(near,{transform:'translate('+(street-.17).toFixed(4)+' '+(dy*.51-.034)+' ) scale(1.34 1.068)'});
  });
@@ -19117,7 +19132,7 @@ renderActor(q,R,state,E,T,j==0);finishReadableHands(R,A,state,visualZoom,false);
  });
 var objectScene=sc.sourceIndex===undefined?ix:sc.sourceIndex;if(OBi!==objectScene){OBL.forEach(function(n){n.remove()});OBi=objectScene;OBB.innerHTML='';OBF.innerHTML='';OBL=sc.ob.map(function(o){var g=mk('g',{},o.solidId?$('chars'):o.f?OBF:OBB);g.innerHTML='<g stroke="#101018" stroke-width="3" stroke-linejoin="round">'+OD[o.n].s+'</g>';return g})}
 var gy0=BG[sc.bg].g;sc.ob.forEach(function(o,j){var g=OBL[j],parent=o.solidId?$('chars'):o.f?OBF:OBB;if(g.parentNode!==parent)parent.appendChild(g);var d=OD[o.n],kk=o.cameraFocusReveal?1:ex(Math.max(0,t)+(sc.segmentOffset||0),.4),z=Math.max(.001,o.s*kk*(1+.08*Math.sin(kk*Math.PI))),by=d.fy?Math.sin(T*2+j)*3:0,fl=d.fy>0,up=o.up||(!o.px&&fl),ox=up?xs.reduce(function(a,b){return a+b},0)/xs.length:(!o.px&&!fl?290:o.x),oy=up?gy0-290+by:gy0-d.fy+by;if(!o.solidId&&screenSizedObject(o.n))z*=1/Math.pow(camS(sc,t),up?1.2:.6);if(!up&&d.fy===0)oy=objectRestY(o.n,gy0,z);sa(g,{transform:'translate('+ox+','+oy+') rotate('+(d.sw?Math.sin(T*1.6)*d.sw:0)+') scale('+Math.max(.001,z)+')'})});
-renderAssetState(sc,tt);renderTablePlanes(sc,camera);renderRoomFurniture(sc);renderExtendedAssets(sc,tt,A);AnimalActors.render(sc,tt);animateSceneObjects(sc,T);finishSceneVisuals(sc,tt);renderSceneReflections(sc,tt,camera);sortSceneDepth(sc,tt);
+renderAssetState(sc,tt);renderTablePlanes(sc,camera);renderRoomFurniture(sc);renderExtendedAssets(sc,tt,A);AnimalActors.render(sc,tt);animateSceneObjects(sc,T);finishSceneVisuals(sc,tt);renderSceneReflections(sc,tt,camera,wetness);sortSceneDepth(sc,tt);
 /* kamera */
 var cs=camera.z,cx=camera.x,cy=camera.y;
 sa($('cam'),{transform:'translate(180 320) scale('+cs+') translate('+(-cx)+' '+(-cy)+')'});
@@ -19617,7 +19632,7 @@ function scriptGuide(characters){
  });
  return {
   guideVersion:567,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
-  actingAndFraming:{version:648,automatic:true,rules:[
+  actingAndFraming:{version:651,automatic:true,rules:[
    'Beri ruang di sisi meja untuk gerak membungkuk. Tokoh yang bebas bisa bergeser. Pecah perjalanan, duduk dan kontak benda bila waktunya sempit.',
    'Untuk serah terima, pasangkan memberikan dan menerima pada baris yang sama. Gunakan benda yang sama dan jangan menambah duplikat di meja.',
    'Gunakan tanda baca alami untuk jeda napas, keraguan dan penekanan emosi. Kamera sutradara menyesuaikan tempo dan ruang pandang secara otomatis. Pertahankan urutan tokoh selama dialog.',
