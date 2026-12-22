@@ -1204,7 +1204,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V639</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V642</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -16502,7 +16502,13 @@ function upperFollow(q,P,t,g){
   lift=smoothUnit(z/.42)*(.47+(f?.swipe||0)*.32)*(1-(f?.lower||0));
   release=f?motionEasePulse((f.lower-.6)/.4)*.72:motionEasePulse((z-.33)/.41)*.48;
  }else return;
- var drive=lift-.46*release;
+ var prep=motionEasePulse(actionClock(q,t)/.25);
+ var drive=lift-.46*release-.42*prep;
+ if(!q.v&&!q.p){
+  var reach=Math.sin((side<0?P.ub:P.ua)*Math.PI/180);
+  P.shrug+=.87*Math.abs(reach)*lift;
+  P.ph+=.92*reach*lift;
+ }
  P.shrug+=1.42*drive;
  if(q.v){P.tl+=side*drive*.92;P.bend+=lift*.021}
  else P.ph+=drive*1.66;
@@ -16532,10 +16538,12 @@ function balanceStance(q,P,t,clock,dir,dialogue){
  if(RM||(!bow&&!/^(berdiri|diam)$/.test(q.m))||q.p||st.activity||st.turn||st.move||st.ride||
     st.support||st.partner||st.handover||st.seatRise||st.viewTurn||st.selfTransfer||q.petAnimal||st.preparationOnly)return;
  var seed=q.id.charCodeAt(0)*.71,age=actionClock(q,t);
- var sway=Math.sin(clock*1.24+seed)*1.65,accent=dialogue&&dialogue.role==='speaker'?dialogue.weight:0;
+ // Longer holds on each leg, with a short crossing through centre.
+ var transfer=Math.sin(clock*(.89+.18*hs(seed))+seed);
+ var sway=2.1*transfer*(1.5-.5*transfer*transfer)+.38*Math.sin(clock*1.94+seed),accent=dialogue&&dialogue.role==='speaker'?dialogue.weight:0;
  var amount=bow?naturalSwing(age/.73):0;
  var shift=bow?-dir*9*amount:sway+dir*accent*2.4;
- var sink=bow?5*amount:Math.abs(shift)*.15;
+ var sink=bow?5*amount:.32*(1-transfer*transfer)+Math.abs(shift)*.12;
  P.hip+=shift;
  if(bow){
   P.ht-=3*motionEasePulse(age/.54);
@@ -17121,6 +17129,9 @@ function applySeatWeightShift(q,P,t){
  var st=q.stage,rise=st.seatRise,seat=rise?rise.support:seatModel(q);
  if(RM||!seat||st.ride||st.activity||st.seatShift)return;
  var u=rise?t/rise.duration:restProgress(q,t),weight=smoothUnit(u/.14)*(1-smoothUnit((u-.16)/(rise?.45:.41)));
+ var settle=rise?0:motionEasePulse((u-.52)/.46);
+ P.shrug-=1.65*settle;P.ht+=1.24*settle;
+ if(q.v)P.bend+=.042*settle;else P.ph+=2.2*settle;
  if(q.v){P.bend+=weight*(rise?.095:.11);P.shrug-=weight*2}
  else{P.ph+=weight*(rise?5:7);P.ht-=weight*2.5}
 }
@@ -17175,7 +17186,12 @@ var baseSeatContacts=restContacts;restContacts=function(q,state,t){var s=seatMod
   seatLeg(q,state,i,reachableFoot(q,state,i,point,upper,lower),1,upper,lower);
  });
 
- }else if(s){var w=ex(restProgress(q,t)-.18,.54);seatFootGoals(q,state,s).forEach(function(p,i){seatLeg(q,state,i,p,w)})}else return;
+ }else if(s){var progress=restProgress(q,t);
+  seatFootGoals(q,state,s).forEach(function(p,i){
+   var delay=RM?0:(i===0?.04:0);
+   var w=RM?ex(progress-.18,.54):naturalSwing((progress-.12-delay)/.48);
+   seatLeg(q,state,i,p,w);
+  })}else return;
  var weight=seatBracePhase(q,t),idleTable=s&&s.table&&!rise&&!q.b&&!q.gesture&&!q.stage.partner?ex(restProgress(q,t)-.65,.3)*(1-smoothUnit((state.dialogue?state.dialogue.weight:0)/.32)):0,oldBrace=rise&&before&&before.seatBrace&&s.table?before.seatBrace:null;if(!q.p&&!q.stage.activity&&(weight>0||idleTable>0||oldBrace)){var armKeys=q.v?['s1','e1','s2','e2']:['ua','fa','ub','fb'],baseArms={};armKeys.forEach(function(k){baseArms[k]=P[k]});var targets=seatBraceTargets(q,state,s),phases=targets.map(function(p,i){return Math.max(weight,idleTable&&p.surfaceY===s.table.y+s.table.profile.surfaceY*s.table.sy?idleTable:0,oldBrace?oldBrace.weights[i]*(1-ex(t/rise.duration-.45,.3)):0)}),weights=targets.map(function(p,i){return seatHand(q,state,p,!!i,phases[i])});state.seatBrace={targets:targets,weights:weights,baseArms:baseArms,phases:phases}}
 };
 function finishSeatBraces(q,state){var b=state.seatBrace;if(!b)return;Object.keys(b.baseArms).forEach(function(k){state.P[k]=b.baseArms[k]});b.weights=b.targets.map(function(p,i){return seatHand(q,state,p,!!i,b.phases[i])})}
@@ -19547,7 +19563,7 @@ function scriptGuide(characters){
  });
  return {
   guideVersion:567,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
-  actingAndFraming:{version:639,automatic:true,rules:[
+  actingAndFraming:{version:642,automatic:true,rules:[
    'Beri ruang di sisi meja untuk gerak membungkuk. Tokoh yang bebas bisa bergeser. Pecah perjalanan, duduk dan kontak benda bila waktunya sempit.',
    'Untuk serah terima, pasangkan memberikan dan menerima pada baris yang sama. Gunakan benda yang sama dan jangan menambah duplikat di meja.',
    'Gunakan tanda baca alami untuk jeda napas, keraguan dan penekanan emosi. Kamera sutradara menyesuaikan tempo dan ruang pandang secara otomatis. Pertahankan urutan tokoh selama dialog.',
