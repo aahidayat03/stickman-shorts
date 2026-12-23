@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V776–V785 — Gerak jalan dan lari, batch 1–10
+
+- **V776** — Peralihan beban pinggul mengikuti tumpuan kaki kiri dan kanan pada tampak depan.
+- **V777** — Posisi lutut depan dihitung dari proyeksi panjang paha dan tulang kering ke titik pergelangan kaki.
+- **V778** — Batas kemiringan ujung sepatu dan tumit mengikuti jarak kaki dari lantai saat diayun.
+- **V779** — Bahu dan panggul berputar berlawanan saat lengan bebas mengayun.
+- **V780** — Siku menyusul ayunan bahu. Pada lari tampak depan, lengan bawah menekuk ke dalam.
+- **V781** — Fase melayang saat berlari memakai kurva parabola dengan durasi berdasarkan ritme langkah.
+- **V782** — Pinggul merendah sesaat setelah pendaratan. Tinggi dasar lari samping dinaikkan agar kaki tumpuan lebih tegak.
+- **V783** — Kaki mendorong tubuh naik menjelang akhir tumpuan.
+- **V784** — Kemiringan badan pada tampak samping mengikuti perubahan kecepatan di jalur.
+- **V785** — Kepala kembali stabil secara bertahap setelah perubahan kecepatan. Panduan AI v575 dan Database Aset menjelaskan gerak otomatis tanpa perubahan format naskah.
+
 ## V761–V775 — Karakter, gerak, latar dan ekspor
 
 - **V761–V763** — Detail telinga, hidung dan bibir, serat poni yang mengikuti putaran kepala, lipatan pakaian sesuai pose serta detail kerah, saku dan sepatu.

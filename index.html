@@ -1206,7 +1206,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V775</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V785</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -15901,6 +15901,38 @@ function landingLoad(progress,touchdown){
  return motionEasePulse((progress-touchdown)/(.98-touchdown));
 }
 /* Keep foot targets in the screen plane while the hips follow the weighted leg. */
+// Weight moves across the pelvis during double support and coasts through flight.
+function pelvicSupport(left,right){
+ var force=right.load-left.load,total=left.load+right.load;
+ return force/Math.sqrt(total*total+.09);
+}
+// Parabolic flight between toe-off and the next contact. The cadence comes
+// from distance, so seeking and changing the playback FPS give identical poses.
+function strideFlight(phase,stance,profile,sample,run,effort,feet){
+ var span=.5-stance,u=(((phase% .5)+.5)% .5-stance)/span;
+ if(span<=0||run<=0||sample.speed<=0)return 0;
+ if(feet&&feet[0].swing!==undefined){
+  var a=feet[0].swing,b=feet[1].swing,left=Math.min(a,b),right=1-Math.max(a,b);
+  if(left<=0||right<=0)return 0;
+  u=left/(left+right);
+ }
+ if(!(u>0&&u<1))return 0;
+ var cadence=sample.speed/profile.cycle,duration=Math.min(.105,span/cadence),
+  gravity=1180,peak=.125*gravity*duration*duration*smoothUnit(cadence/1.45);
+ return peak*4*u*(1-u)*profile.bounce*effort*run;
+}
+// Short compression just after contact, then a slower recovery under load.
+function strideCompression(phase,profile,sample,run){
+ var u=(((phase%.5)+.5)%.5)/.31;
+ if(u>=1||run<=0)return 0;
+ var impulse=u<.32?smoothUnit(u/.32):1-smoothUnit((u-.32)/.68);
+ return impulse*run*profile.bounce*mixNumber(2,5,smoothUnit(sample.speed/profile.cycle/2));
+}
+// Extend during late stance. Side poses are subsequently capped by route reach.
+function stridePush(phase,stance,run){
+ var u=((phase%.5)+.5)%.5;
+ return motionEasePulse((u-stance+.19)/.19)*run*2.4;
+}
 function frontStepFrame(q,t,sample){
  var st=q.stage,m=st.move,gait=gaitStyle(q,sample.distance),profile=gait||gaitProfile(q),run=gait?gait.run:Number(q.m==='lari'),
   phase=gait?gait.phase:sample.distance/profile.cycle+st.stepOffset,angle=phase*Math.PI*2,stance=profile.stance,
@@ -15914,11 +15946,11 @@ function frontStepFrame(q,t,sample){
   return {x:i?12:-12,raise:raise,lift:raise*mixNumber(14,27,run)*profile.lift*energy,load:load,swing:swing,
    shoe:(i?1:-1)*raise*mixNumber(4,8,run)*energy};
  });
- var left=feet[0],right=feet[1],support=(right.load-left.load)/Math.max(.66,left.load+right.load),
-  flight=smoothUnit(Math.min(left.swing,right.swing)/.16)*smoothUnit((1-Math.max(left.swing,right.swing))/.20)*run*4.6*profile.bounce*energy,
+ var left=feet[0],right=feet[1],support=pelvicSupport(left,right),
+  flight=strideFlight(phase,stance,profile,sample,run,energy,feet),
   arrival=(motionEasePulse(((phase%1+1)%1)/.24)+motionEasePulse((((phase+.5)%1+1)%1)/.24))*1.35*profile.bounce*energy,
   hip=support*mixNumber(5.1,6.7,run)*profile.bounce*energy-3.65*prep*(1-energy),
-  height=122-mixNumber(3.5,13,run)*energy-arrival-prep*(1-energy)*2.7+flight;
+  height=122-mixNumber(3.5,13,run)*energy-arrival+(stridePush(phase,stance,run)-strideCompression(phase,profile,sample,run))*energy-prep*(1-energy)*2.7+flight;
  feet.forEach(function(foot,i){foot.x+=(i?1:-1)*foot.lift*.10;foot.lift+=flight});
  var landing=st.frontLanding;
  if(landing&&t>=landing.start){
@@ -15933,10 +15965,19 @@ function frontStepFrame(q,t,sample){
  return {feet:feet,hip:hip,height:height,run:run,arm:profile.arm,energy:energy,angle:angle};
 }
 function frontGroundLeg(P,i,x,y,lift){
- var side=i?1:-1,n=i+1,centre=P.hip||0;
+ var side=i?1:-1,n=i+1;
  P['a'+n+'x']=x;P['a'+n+'y']=y;
- P['k'+n+'x']=side*10+(x+centre-side*12)*.53-centre*.49+side*lift*.045;
- P['k'+n+'y']=60+(y-122)*.49-lift*.11;
+ // Project a 60:62 thigh/shin chain. Most of the knee bend is into depth.
+ var hip=side*9*Math.cos(clamp(P.pelvis||0,-.7,.7)*Math.PI/2),
+  dx=x-hip,d=Math.max(.01,Math.hypot(dx,y)),along=clamp((d*d+60*60-62*62)/(2*d),0,d),
+  bend=Math.sqrt(Math.max(0,3600-along*along)),out=side*bend*(.045+.06*smoothUnit(lift/28));
+ P['k'+n+'x']=side*9+(along*dx+out*y)/d;
+ P['k'+n+'y']=(along*y-out*dx)/d;
+}
+// Forearms follow upper arms with a small phase lag and never bend backwards.
+function strideElbow(rest,angle,lag,energy){
+ var flex=angle-lag*energy;
+ return mixNumber(rest,clamp(flex,4,138),energy);
 }
 function frontGroundPose(q,t,sample){
  var frame=frontStepFrame(q,t,sample),p=MF(),run=frame.run,energy=frame.energy,
@@ -15946,7 +15987,18 @@ function frontGroundPose(q,t,sample){
  p.hip=frame.hip;p.root=frame.height;
  p.tl=-frame.hip*.44;p.ht=-p.tl*.76;
  p.s1=F0.s1+contra*swing;p.s2=F0.s2-contra*swing;
- p.e1=F0.e1+flex+contra*swing*.68;p.e2=F0.e2+flex-contra*swing*.68;
+ var lag=Math.sin(frame.angle-.28)*mixNumber(3,7,run);
+ p.e1=strideElbow(F0.e1,F0.e1+flex+contra*swing*.68,lag,energy);
+ p.e2=strideElbow(F0.e2,F0.e2+flex-contra*swing*.68,-lag,energy);
+ // From the front, the near forearm crosses inward toward the sternum.
+ // The sign changes with projection, while the elbow stays outside the ribs.
+ if(run>0&&!q.p&&!q.use){
+  var blend=run*energy;
+  p.s1=mixNumber(p.s1,22-5*contra,blend);
+  p.s2=mixNumber(p.s2,22+5*contra,blend);
+  p.e1=mixNumber(p.e1,-strideElbow(8,61+24*contra,lag,1),blend);
+  p.e2=mixNumber(p.e2,-strideElbow(8,61-24*contra,-lag,1),blend);
+ }
  frame.feet.forEach(function(foot,i){
   // The balance pass owns the lateral translation of the pelvis.
   frontGroundLeg(p,i,foot.x,frame.height-foot.lift,foot.lift);
@@ -16427,15 +16479,18 @@ function swingPitch(q,p,stance,lift,foot,effort){
  var clearance=foot?Math.max(0,-foot.offset):lift*naturalLift(u);
  var cap=Math.atan2(clearance*.76,(isCartoonStyle()?22:16)*handScale(CH[q.id]))*180/Math.PI;
  var roll=17*motionEasePulse(u/.59)-10*motionEasePulse((u-.49)/.51);
- return Math.min(cap,roll)*effort;
+ // A negative pitch lowers the heel. Limit both ends after scaling the stride.
+ var heelCap=Math.atan2(clearance*.76,(isCartoonStyle()?10:8)*handScale(CH[q.id]))*180/Math.PI;
+ return clamp(roll*effort,-heelCap,cap);
 }
 function stridePose(q,t,sample){
  if(q.stage.move.precision)return precisionStride(q,t,sample);
  var st=q.stage,m=st.move,run=isLocomotion(q)&&q.m==='lari',gait=gaitStyle(q,sample.distance),
   profile=gait||gaitProfile(q),cycle=profile.cycle,scale=depthScale(q,actorGroundDepth(q,t)),
   phase=(((gait?gait.phase:sample.distance/cycle+st.stepOffset)%1)+1)%1,stance=profile.stance,
-  effort=gait?gait.effort:st.travelEffort||st.depthStepScale||1,runMix=gait?gait.run:Number(run),height=mixNumber(116,94,runMix*effort),
+  effort=gait?gait.effort:st.travelEffort||st.depthStepScale||1,runMix=gait?gait.run:Number(run),height=mixNumber(116,109,runMix*effort),
   span=cycle/scale*stance,lift=mixNumber(12,34,runMix)*profile.lift*effort,forward=m.sign/st.dir;
+ if(naturalGait(q))height+=(stridePush(phase,stance,runMix)-strideCompression(phase,profile,sample,runMix))*effort;
  var depthRoute=st.nav&&!m.virtual&&st.nav.points.some(function(p){return Math.abs(p.z-st.nav.points[0].z)>1}),routeFeet=null;
  if(st.nav&&!m.virtual){
   routeFeet=routeStrideFeet(q,sample.distance,phase,stance,cycle,lift,scale);
@@ -16446,21 +16501,18 @@ function stridePose(q,t,sample){
  function leg(p,index){p=(p+1)%1;var x,y;
  if(routeFeet){var foot=routeFeet[index];return solveLimb(foot.x,height+foot.offset,60,60,true)}
  if(p<stance){x=span/2-cycle/scale*p;y=height}else{var u=(p-stance)/(1-stance);x=naturalGait(q)?cycle/scale*(stance/2-p+naturalSwing(u)):-span/2+span*ease(u);y=height-lift*(naturalGait(q)?naturalLift(u):Math.sin(Math.PI*u))}return solveLimb(x*forward,y,60,60,true)}
- var a=leg(phase,0),b=leg(phase+.5,1),flight=(phase%.5)-stance,
-  hop=runMix>0&&flight>0?12*profile.bounce*effort*Math.sin(Math.PI*flight/(.5-stance))*runMix:0,
+ var a=leg(phase,0),b=leg(phase+.5,1),hop=strideFlight(phase,stance,profile,sample,runMix,effort,routeFeet),
   brake=m.rampOut&&!m.exitSpeed?smoothUnit((t-(m.start+m.duration-m.rampOut))/m.rampOut):0,
   pitch=mixNumber(3,12,runMix),armSpan=mixNumber(22,38,runMix)*profile.arm,elbow=mixNumber(18,75,runMix);
- if(gait&&routeFeet){
-  var first=routeFeet[0].swing,second=routeFeet[1].swing;
-  hop=12*profile.bounce*effort*runMix*smoothUnit(Math.min(first,second)/.16)*smoothUnit((1-Math.max(first,second))/.16);
- }
  var walk=M({ph:(pitch-mixNumber(9,20,runMix)*brake)*forward,ht:-4*runMix,
   th:a[0],sh:a[1],tb:b[0],sb:b[1],ua:-armSpan*Math.cos(phase*Math.PI*2)*forward,
   fa:elbow,ub:armSpan*Math.cos(phase*Math.PI*2)*forward,fb:elbow,root:height,air:hop});
  if(naturalGait(q)){
   var aPhase=phase*Math.PI*2,armWave=Math.cos(aPhase-.12)+.075*Math.sin(2*aPhase),elbowWave=mixNumber(7,11,runMix)*profile.arm*Math.sin(aPhase-.38);
   walk.ua=-armSpan*armWave*forward;walk.ub=armSpan*(Math.cos(aPhase-.12)-.075*Math.sin(2*aPhase))*forward;
-  walk.fa=elbow+elbowWave;walk.fb=elbow-elbowWave;
+  var lag=mixNumber(2.5,6,runMix)*Math.cos(aPhase-.38);
+  walk.fa=strideElbow(ST.fa,elbow+elbowWave,lag,1);
+  walk.fb=strideElbow(ST.fb,elbow-elbowWave,-lag,1);
   walk.ph+=mixNumber(1.2,1.8,runMix)*Math.sin(2*aPhase)*forward;
   if(m.rampOut&&!m.exitSpeed&&!st.continueOut){
    var lead=st.support||st.activity?.18:.12;
@@ -17311,6 +17363,17 @@ function performanceBeat(sc,q,P,t,g,style){
  P.ht+=amp*(2.9*drop-2.1*swallow-.92*breath+reply);
 
 }
+// Keep all contact-driven chains under their existing solvers.
+function coupleGaitShoulders(q,P,t){
+ var st=q.stage;
+ if(RM||!st.move||st.move.precision||st.partner||st.activity||st.support||st.turn||st.viewTurn||
+    st.handover||st.ride||q.p||q.use||q.target||q.gesture||!(naturalGait(q)||usesFrontGroundGait(q)))return;
+ var weight=motionSample(q,t).weight,span=q.v?P.s1-P.s2:P.ua-P.ub,
+  swing=clamp(span/72,-1,1)*weight;
+ P.twist=clamp(P.twist+.105*swing,-.85,.85);
+ P.pelvis=clamp(P.pelvis-.072*swing,-.7,.7);
+ P.shrug+=.8*swing*swing;
+}
 function actorCore(sc,q,t,globalTime){
  var view=authoredCharacterAngle(q,t);
  var departureDelta=null,st=q.stage,P=actorPose(q,t),scale=depthScale(q,actorGroundDepth(q,t)),prev=st.previous,carryJoin=st.carryPoseJoin,basis=carryJoin?carryJoin.from:prev,basisScene=carryJoin?carryJoin.scene:st.previousScene,join=carryJoin?ex(st.sceneStart+t-carryJoin.start,carryJoin.duration):1,dir=st.dir,x=actorPosition(q,t),support=st.support,seed=q.id.charCodeAt(0)*.71,characterStyle=characterTemperament(q.id),memory=emotionalResidue(sc,q,t),breathTempo=/^(diam|berdiri|duduk)$/.test(q.m)&&!st.activity&&!st.partner&&!st.handover?characterStyle.breath:1;
@@ -17413,6 +17476,7 @@ function actorCore(sc,q,t,globalTime){
  if(pairResponse)P.ht+=pairResponse.nod*(q.v?(facing?facing.dir:1):1);
  if(q.v&&facing&&facing.addressed)P.twist=mixNumber(P.twist||0,.51*facing.dir,facing.shoulders);
  if(q.v&&view){P.twist=mixNumber(P.twist||0,view.twist,view.mix);P.pelvis=mixNumber(P.pelvis||0,view.twist*.42,view.mix)}
+ coupleGaitShoulders(q,P,t);
  var groundDepth=actorGroundDepth(q,t);
  if(support&&support.type==='bed'&&st.bedScale){
   var fit=naturalSwing((restProgress(q,t)-.32)/.5);
@@ -18025,8 +18089,18 @@ function travelFollowThrough(q,P,t,amount){
  if(!canApplyTravelFollowThrough(q))return P;
  var st=q.stage;
  var clock=st.sceneStart+t,side=q.v?1:st.dir,weight=clamp((travelVelocityAt(q,clock-.07)-travelVelocityAt(q,clock-.18))*side/48,-1.1,1.1);
- if(amount!==undefined)weight*=amount;
- P.ht-=2.6*weight;
+ var gain=amount===undefined?1:amount;
+ weight*=gain;
+ // Track actual changes of speed, including tempo ramps and yielding.
+ var lean=0;
+ if(!q.v&&naturalGait(q)&&st.move&&!st.move.precision&&!st.turn&&!q.p){
+  var acceleration=(travelVelocityAt(q,clock)-travelVelocityAt(q,clock-.07))*side;
+  lean=2.8*Math.tanh(acceleration/32)*gain;
+  P.ph+=lean;
+ }
+ // A smaller delayed return keeps the gaze steady as the chest settles.
+ var rebound=(travelVelocityAt(q,clock-.18)-travelVelocityAt(q,clock-.29))*side;
+ P.ht+=.84*Math.tanh(rebound/48)*gain-2.6*weight-.66*lean;
  if(!q.p){
   if(q.v){P.s1+=4*weight;P.s2+=3*weight}
   else{P.ua+=5.5*weight;P.ub+=4*weight}
@@ -20748,7 +20822,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:574,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:575,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -21048,6 +21122,11 @@ function scriptGuide(characters){
   silentGestures:{motions:['melambai','menunjuk','angkat_tangan'],target:'ke_ID memilih pengamat utama. Untuk menunjuk atau melambai dengan tangan kosong, tatapan dan tangan mengarah ke karakter itu. Pengamat lain dapat merespons lebih pelan.',priority:'Lirikan yang ditulis, fokus tugas, dan percakapan tetap dipakai. Gunakan pasif bila karakter diam atau berdiri perlu mengabaikan isyarat.'},
   ensembleBlocking:{version:199,automatic:true,rules:['Untuk tiga karakter atau lebih, ke_ID memilih lawan bicara utama. Karakter lain mengikuti sumber dialog dan bereaksi lebih lambat serta lebih kecil.','Barisan awal yang bebas dipadatkan bila perlu agar wajah masuk bingkai. Jarak tubuh minimum, posisi yang diarahkan naskah, kursi dan kontak aktif tetap berlaku.','Gunakan pasif untuk karakter latar yang tidak melihat pembicara maupun ikut bereaksi.']},
   silentActing:{version:198,automatic:true,rules:['Saat karakter diam, berdiri atau duduk tanpa dialog atau kontak aktif, kaget dan heran mulai dari mata lalu disusul kepala dan bahu.','Bingung dan curiga menahan tatapan sebelum kepala ikut miring; lega mereda lewat bahu dan napas.','Cue ekspresi bisa ditulis berurutan dengan @. Tatapan manual dan pengaturan Kurangi gerakan tetap berlaku.']},
+  locomotionDynamics:{version:785,automatic:true,rules:[
+   'Gunakan jalan atau lari dengan arah yang sesuai. Dukungan pinggul, lutut, rotasi sepatu, bahu dan siku dihitung otomatis.',
+   'Saat berlari, tolakan, lintasan melayang dan tekukan saat mendarat mengikuti fase langkah. Perubahan kecepatan memengaruhi badan dan kepala.',
+   'Pertahankan arah dan karakter pada potongan yang berlanjut. Jangan pecah satu langkah menjadi beberapa baris untuk mengatur sendi. Tidak ada kolom tambahan.'
+  ]},
   motionOverlap:{version:197,automatic:true,rules:['Kepala dan lengan bebas merespons perubahan kecepatan dengan sedikit penundaan. Tangan yang membawa barang atau mengerjakan kontak tetap memakai pose genggam.','Rambut, pakaian dan tas merespons pada waktu yang berbeda saat berhenti dan berputar. Tas lebih berat berayun lebih lambat.','Efek tambahan mengikuti pilihan Kurangi gerakan. Waktu yang sama menghasilkan pose dan ayunan yang sama saat timeline dilompat atau video diekspor.']},
   motionWeight:{version:196,automatic:true,rules:['Lari menahan beban sebelum langkah pertama dan meredakannya saat mengerem.','Mengambil barang berat yang dikenal menambahkan tekanan bahu dan tekukan ringan ketika kontak sedang terbentuk.','Bangun dari lantai melewati tumpuan tangan, jongkok, dan perpindahan berat ke kaki sebelum meluruskan badan.']},
   motionContinuity:{version:195,automatic:true,rules:['Langkah akhir berjalan atau berlari tampak samping pada jalur datar meletakkan satu kaki sebelum kaki lainnya berhenti.','Perintah berbalik, hadap_kiri, atau hadap_kanan dari posisi berdiri memindahkan tumpuan satu kaki pada satu waktu.','Tumpuan kursi dan aktivitas kontak memakai pemecah kontak yang sama.']},
