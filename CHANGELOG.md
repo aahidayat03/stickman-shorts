@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V796–V805 — Akting dan detail saat kamera dekat, batch 21–30
+
+- **V796** — Reaksi tubuh saat kaget, tegang, lega dan sedih mengikuti waktu ekspresi, intensitas dan pembawaan karakter.
+- **V797** — Pendengar netral atau tenang merespons emosi pembicara lewat perubahan mata, alis dan sudut bibir setelah jeda singkat.
+- **V798** — Tatapan saat diam beralih, bertahan lalu kembali. Waktunya berbeda untuk setiap ID. Arahan lirikan dan target tetap diprioritaskan.
+- **V799** — Tekanan emosi mengubah ukuran pupil dan bukaan kelopak. Mata merapat sebentar saat menghela napas lega.
+- **V800** — Bibir menegang dan bergetar saat menahan sedih. Mulut pembicara dan kontak minum tetap mengikuti pengatur khusus.
+- **V801** — Air mata mengalir bergantian di pipi saat menangis atau sedih kuat. Setiap tetes mengikuti proyeksi matanya.
+- **V802** — Ujung poni dan kuncir menyusul gerakan kepala. Enam bagian kepang tersambung dari ikatan rambut dengan panjang tetap.
+- **V803** — Lipatan terang dan gelap di bahu dan pinggang mengikuti lengan, tekukan badan dan gerak kain.
+- **V804** — Pantulan pada pupil mengikuti arah cahaya dan layar HP dalam koordinat kepala.
+- **V805** — Bayangan dagu pada kerah mengikuti pose dan cahaya. Panduan AI v577 disertakan dalam Database Aset tanpa perubahan format naskah.
+
 ## V786–V795 — Gestur dan interaksi, batch 11–20
 
 - **V786** — Pergantian pose istirahat mengikuti waktu cerita, karakter dan pembawaannya. ID dengan huruf depan sama tetap memiliki variasi sendiri.
