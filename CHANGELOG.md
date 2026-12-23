@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V737–V760 — Pencahayaan, kedalaman dan kamera
+
+- **V737–V739** — Cahaya tepi mengikuti arah lampu atau cahaya lingkungan. Pantulan HP mewarnai bagian bawah wajah. Pencahayaan malam di luar ruangan menjaga wajah tetap terbaca.
+- **V740–V742** — Bayangan kepala, badan dan anggota gerak mengikuti pose dengan proyeksi sederhana ke lantai. Bayangan sore lebih panjang. Bayangan benda menyesuaikan intensitas cahaya.
+- **V743–V745** — Lapisan udara di belakang objek dekat, pergeseran latar jauh sesuai zoom, dedaunan di tepi taman dan pagar pendek di jalan kota.
+- **V746–V748** — Serat kayu dan lipatan pada permukaan furnitur yang sesuai, kilau kaca dan logam, serta pantulan cahaya pada keramik.
+- **V749–V751** — Gerakan daun, tirai kamar, debu di jendela dan uap minuman mengikuti waktu proyek. Lampu kendaraan di balik jendela mengikuti waktu siang dan malam.
+- **V752–V754** — Tetesan kaca, cipratan langkah, pantulan lampu di jalan basah, area bahu basah dan kabut berlapis.
+- **V755–V757** — Kamera sutradara memberi ruang sesuai kecepatan jalan dan lari. Potret menyesuaikan intensitas emosi. Bahu di tepi gambar mengikuti kostum dan proporsi lawan bicara.
+- **V758–V760** — Warna adegan mengikuti emosi tokoh fokus. Cahaya lampu dibatasi empat sumber. Mode ringan menonaktifkan efek tambahan yang berat. Panduan AI v573 dan Database Aset menjelaskan penggunaan efek otomatis tanpa token baru.
+
+Uji dengan `node tests/cinematic.cjs` memakai Playwright dan Chromium. Tetapkan `CHROMIUM_PATH` bila memakai Chromium sistem.
+
 ## V713–V736 — Gerak karakter natural
 
 - **V713–V715** — Bahu dan pinggang mengimbangi lengan saat melambai, mengangkat tangan atau menunjuk. Tekukan siku bebas dibatasi bertahap agar tidak melipat berlebihan.
