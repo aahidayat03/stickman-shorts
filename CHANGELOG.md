@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V786–V795 — Gestur dan interaksi, batch 11–20
+
+- **V786** — Pergantian pose istirahat mengikuti waktu cerita, karakter dan pembawaannya. ID dengan huruf depan sama tetap memiliki variasi sendiri.
+- **V787** — Ayunan lambaian melambat di ujung gerakan, dengan pergelangan yang menyusul lengan. Jangkauan dipendekkan ketika kedua tokoh berdekatan.
+- **V788** — Saat menunjuk, jangkauan mengikuti garis sasaran dan lengan bebas mengimbangi gerakan.
+- **V789** — Tokoh diam yang disapa langsung dapat membalas lambaian setelah jeda sesuai jarak dan pembawaan. Respons pasif, percakapan dan benda di tangan mendapat prioritas.
+- **V790** — Pergeseran pinggul saat melambai dan menunjuk memakai titik tumpu kaki semula.
+- **V791** — Benda terangkat sebelum ditarik dari meja. Bahu menyerap gerakan saat meletakkan barang.
+- **V792** — Tangan mengikuti lengkung yang berbeda saat mengangkat dan menurunkan minuman. Kepala dan bahu bereaksi saat menelan.
+- **V793** — Titik serah terima dihitung dari jangkauan kedua lengan. Benda turun sedikit mengikuti beban ketika digenggam bersama.
+- **V794** — Salaman menggunakan satu waktu kontak, dengan ayunan mereda setelah kedua tangan bertemu.
+- **V795** — Tekanan pelukan muncul bergantian setelah kedua karakter siap. Panduan AI v576 tersedia dalam Database Aset.
+
 ## V776–V785 — Gerak jalan dan lari, batch 1–10
 
 - **V776** — Peralihan beban pinggul mengikuti tumpuan kaki kiri dan kanan pada tampak depan.
