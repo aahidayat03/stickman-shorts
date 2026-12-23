@@ -1,5 +1,13 @@
 # Riwayat perubahan Stickman Shorts
 
+## V761–V775 — Karakter, gerak, latar dan ekspor
+
+- **V761–V763** — Detail telinga, hidung dan bibir, serat poni yang mengikuti putaran kepala, lipatan pakaian sesuai pose serta detail kerah, saku dan sepatu.
+- **V764–V766** — Jari menyesuaikan ukuran wadah minuman. Posisi siku dan telapak saat menjangkau meja serta percepatan saat mengangkat dan menaruh benda diperhalus.
+- **V767–V769** — Pejalan kaki, kendaraan, burung dan kupu-kupu sesuai lokasi. Aktivitas latar tambahan dinonaktifkan dalam mode ringan atau gerakan terbatas. Layar televisi mengikuti aksi nyala dan mati. Jam di mode ringan mengikuti waktu proyek.
+- **V770–V772** — Gerak menelan saat gugup, bahu turun, tarikan napas menjelang dialog dan perubahan senyum secara bertahap.
+- **V773–V775** — Ekspor melewati salinan karakter tersembunyi dan menyesuaikan alokasi bitrate dengan hujan, angin dan jumlah karakter. Panduan AI v574 disertakan dalam Database Aset.
+
 ## V737–V760 — Pencahayaan, kedalaman dan kamera
 
 - **V737–V739** — Cahaya tepi mengikuti arah lampu atau cahaya lingkungan. Pantulan HP mewarnai bagian bawah wajah. Pencahayaan malam di luar ruangan menjaga wajah tetap terbaca.
