@@ -56,7 +56,37 @@ const path = require('node:path');
       play(line(pair,'Tes.')+' | @tempo: 2x\n'+line(pair,'Tes.','statis','taman')+' | @freeze: 0.4\n'+line(pair,'Tes.'));
       const cuts=exportCuts(30,projectFrameCount(30));
       check(cuts[0]===60&&cuts[1]===192,'cut frames '+cuts);
-      return {frames,labels,cuts};
+      const spoken='Lo masih inget… janji kita waktu kecil?';
+      play(line(pair,spoken));
+      const root=SC[0],pages=captionPages(spoken,'shorts'),starts=captionStartTimes(root,pages);
+      const score=dialogueScore(root,root.cs[0]);
+      check(pages[0].words.at(-1).text==='inget…','ellipsis page');
+      check(Math.abs(starts[1]-score.beats[1].at+.055)<.001,'spoken page '+starts);
+      check(score.primary.tone==='question','last question');
+      check(lineIntent('Jangan khawatir.')==='warm','comfort');
+      check(lineIntent('Jangan bohong!')==='conflict','warning');
+      const money='Cek HP dulu. Ada Rp50.000 buat ongkos. Jangan khawatir.';
+      for(const pace of ['@tempo: 2x','@freeze: 0.8','@tempo: 0.5x']){
+        play(line(pair,money)+' | '+pace);
+        const sc=SC[0],ps=captionPages(money,'shorts'),ts=dialoguePages(sc,ps,sc.d);
+        check(ts&&ts.length>=3,'number expansion');
+        const times=ts.map(t=>sc.pace.output(t)).concat(sc.pace.duration);
+        const minimum=Math.min(.48,(sc.pace.duration-sc.pace.hold)/ts.length);
+        check(times.every((v,i)=>Number.isFinite(v)&&(!i||v-times[i-1]>=minimum-.001)),'spacing '+times);
+      }
+      play(line(pair,'Maaf. Gue bangga sama lo!'));
+      const scene=SC[0],listener=scene.cs[1],beats=dialogueScore(scene,scene.cs[0]).beats;
+      for(const [i,sign] of [[0,-1],[1,1]]){
+        const t=beats[i].heardAt+characterTemperament(listener.id).delay+.54;
+        const e={c:0,by:0,lookY:0,sq:0,cheek:0};
+        heardReaction(scene,listener,actorState(scene,listener,t,t),t,e);
+        check(e.c*sign>0,'response '+i);
+      }
+      play(line(pair,'Gue bangga sama lo.')+'\n4 | kafe | sore | A:tenang:diam, D:netral:diam | sutradara:D:halus');
+      check(attentionFor(SC[1],SC[1].cs[1],.45).afterTone==='warm','quiet echo');
+      play(line(pair,spoken,'statis'));
+      check(!dialoguePages(SC[0],pages,4),'static caption override');
+      return {frames,labels,cuts,starts};
     });
     assert.deepEqual(errors,[]);
     console.log(results);

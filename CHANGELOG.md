@@ -1,5 +1,17 @@
 # Riwayat perubahan Stickman Shorts
 
+## V826–V832 — Sinkronisasi dialog, batch 51–57
+
+- **V826** — Ucapan seperti “jangan khawatir” dikenali sebagai dukungan. Penanda tebal tidak lagi menutupi tanda baca saat menentukan intonasi.
+- **V827** — Durasi dan jeda gerak mulut dalam dialog sutradara memperhitungkan panjang bunyi, termasuk pelafalan nominal dan singkatan.
+- **V828** — Subtitle Shorts memisahkan penggalan setelah elipsis pada frasa dua kata atau lebih. Awal halaman mengikuti bunyi pertama dalam dialog satu pembicara.
+- **V829** — Halaman memperoleh waktu baca berdasarkan tempo tayang. Jeda beku dikecualikan agar beberapa halaman tidak bertumpuk pada satu frame.
+- **V830** — Pendengar dapat bereaksi beberapa kali pada satu baris. Reaksi sebelumnya mereda saat respons berikutnya mulai.
+- **V831** — Kamera sutradara mengikuti bagian utama dialog multiklausa untuk menentukan jenis dan waktu perpindahan sorotan.
+- **V832** — Senyum atau respons terhadap permintaan maaf dapat berlanjut sebentar saat pendengar memasuki adegan hening.
+
+Panduan AI versi 580. Sinkronisasi otomatis memakai perkiraan bunyi untuk dialog sutradara tanpa rekaman suara atau gestur manual. Jika pemetaan kata tidak cocok, pembagian proporsional tetap berlaku. Tes ada di `tests/direction.cjs`.
+
 ## V816–V825 — Penyutradaraan dialog dan produksi, batch 41–50
 
 - **V816** — Sutradara mengenali pertanyaan biasa, permintaan maaf, dukungan, keraguan, konflik dan pengungkapan dari kata dan tanda baca.
