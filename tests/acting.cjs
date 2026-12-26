@@ -77,7 +77,48 @@ const path = require('node:path');
       const e={w:5,sq:0,pu:1,blink:0,browBias:0};
       quietFaceDetail(first,1.46,{},e);
       check(e.w<5&&e.browBias*e.lidBias<0,'micro expression');
+      function readFace(name,t,action='diam',view='depan'){
+        play(line(action,view,name));
+        const sc=SC[0],q=sc.cs[0],state=actorState(sc,q,t,t);
+        return expressionFor(sc,q,t,state);
+      }
+      for(const view of ['depan','']){
+        const sad=readFace('tahan_tangis',.76,'diam',view);
+        check(sad.te>.6&&!sad.tearFlow&&sad.lipTension>.1,'held tears');
+        const polite=readFace('senyum_terpaksa',.82,'diam',view);
+        const happy=readFace('senang',.82,'diam',view);
+        check(polite.c>0&&happy.cheek>polite.cheek+.4&&happy.sq>polite.sq,'smile contrast');
+        const lead=readFace('netral',.075,'menoleh',view);
+        check(lead.lk*(view?1:-1)>.8,'eye lead '+view);
+        check(readFace('melirik_kiri',.075,'menoleh',view).lk<-.95,'manual gaze');
+      }
+      const timed=mouthTrack('ba',1);
+      check(timed.ends[0]<timed.total*.4&&mouthSample(timed,.12)[0]<.03&&mouthSample(timed,.68)[0]>.7,'lip closure');
+      function response(name){
+        play('4 | kafe | sore | A:'+name+':diam:bicara:ke_D, D:netral:diam:ke_A | sutradara:A:halus | | Gue bangga sama lo!');
+        const sc=SC[0],speaker=sc.cs[0],beat=dialogueScore(sc,speaker).primary;
+        const face=exv('netral');face.lookY=0;
+        heardReaction(sc,sc.cs[1],{attention:{target:speaker,weight:1}},beat.heardAt+characterTemperament('D').delay+.58,face);
+        return face;
+      }
+      check(response('senang').c>response('senyum_terpaksa').c+1,'listener context');
+      play(`4 | kafe | sore | D:mengelak:diam:depan:bicara | zoom_wajah | | Gue nggak nunggu kabar dari Bapak, kok.
+4 | kafe | sore | D:kaget@1.3>tahan_tangis:diam:depan | zoom_wajah
+4 | kafe | sore | D:senyum_terpaksa:diam:depan:bicara | zoom_wajah | | Nggak apa-apa. Gue udah biasa.
+4 | kafe | sore | D:terharu@1.5>senang:diam:depan:bicara | zoom_wajah | | Tunggu… Bapak beneran mau pulang?`);
+      for(const sc of SC){
+        const q=sc.cs[0],sample=t=>{
+          const state=actorState(sc,q,t,sc.s+t),face=expressionFor(sc,q,t,state);
+          check(Object.values(face).every(v=>typeof v!=='number'||Number.isFinite(v)),'finite face '+q.e);
+          return JSON.stringify([face,state.P]);
+        };
+        const times=[0,.08,.25,.41,.89,1.31,1.56,2.15,3.2],values=times.map(sample);
+        for(let i=times.length-1;i>=0;i--)check(sample(times[i])===values[i],'seek '+q.e);
+        frame(sc.s+.9);
+      }
       RM=true;
+      const reduced=readFace('tahan_tangis',.76);
+      check(!reduced.lipTension&&!reduced.tearFlow,'reduced accents');
       const still=JSON.stringify(e);
       quietFaceDetail(first,1.46,{},e);
       check(still===JSON.stringify(e),'reduced motion');

@@ -1206,7 +1206,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V892</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V902</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -3589,6 +3589,9 @@ function characterId(value){var id=value.trim().toUpperCase();return CH[id]?id:c
 /* ===== EKSPRESI (tambah di sini) ===== */
 var EXD={pu:1,by:0,ba:0,bz:0,op:1,sq:0,lk:0,te:0,w:5,c:0,o:0,mg:0,sw:0,bl:0,wr:0,vn:0,tm:0,cheek:0,browArch:0,browBias:0,smileLead:0};
 var EX={netral:{},
+tahan_tangis:{pu:1.16,by:.8,ba:-4,op:.89,sq:.16,te:.63,w:4,c:-1.7,mg:.35,browBias:.26},
+senyum_terpaksa:{by:-.6,ba:-2,op:.95,sq:.09,w:6.2,c:2.85,smileLead:1.28,cheek:.09,browBias:.65},
+mengelak:{by:-.35,ba:-.8,bz:-1.15,op:.87,sq:.14,w:4.3,c:-.44,browBias:.43},
 senang:{pu:1.2,by:-2,sq:.4,w:7,c:4,o:.25,bl:.35},
 sedih:{pu:1.25,by:1,ba:-4.5,op:.8,te:.8,w:4,c:-3.5},
 kaget:{pu:.55,by:-5,op:1.5,w:3,o:.9,wr:.4},
@@ -10099,8 +10102,10 @@ function faceExpression(R,e,t,bk,fx,fy){
  var mouth=F?R.fm:R.mo,mask=F?R.fmc:R.mc,tooth=F?R.ftt:R.tt,tongue=F?R.ftg:R.tg,cx=F?0:10,cy=F?14:11;
  var opening=clamp(e.o,0,1),round=clamp(e.speechRound||0,0,1),jaw=clamp(e.speechJaw||0,0,1)*smoothUnit(opening/.28);
  var w=clamp(e.w*p.mouth*(1-.34*round),2,7.4),curve=clamp(e.c*.58,-2.7,2.7);
- var j=Math.sin(t*25)*e.mg*.18,lead=clamp(e.smileLead||0,0,1.4)*(1-opening*.6)*(R.characterId.charCodeAt(0)%2?1:-1);
+ var j=Math.sin(t*25)*e.mg*.18,lead=clamp(e.smileLead||0,0,1.4)*(1-opening*.6)*(movementSeed(R.characterId)%2?1:-1);
  var tension=e.lipTension||0;
+ // Keep the corner offset signed so different faces can lead on opposite sides.
+ lead+=clamp(e.cornerOffset||0,-.95,.95)*(1-opening);
  var leftY=cy-curve*.2+j+lead*.38+.92*tension,rightY=cy-curve*.2-j-lead*.62+1.38*tension;
  var top=cy+curve-opening*(5.2+round*1.6),bottom=cy+curve+opening*(8.5+round*1.4)+jaw*.85;
  var shoulder=w*(.47-.29*round),d='M'+(cx-w)+' '+leftY+'C'+(cx-shoulder)+' '+top+' '+(cx+shoulder)+' '+top+' '+(cx+w)+' '+rightY+
@@ -17185,6 +17190,26 @@ function clauseMouthShapes(text,duration){
  var slots=Math.min(sounds.length,Math.max(1,Math.round(duration*13)));
  return Array.from({length:slots},function(_,i){return sounds[Math.min(sounds.length-1,Math.floor((i+.46)*sounds.length/slots))]});
 }
+// Give vowels room to open and keep consonant closures short. Normalize
+// inside the existing clause, preserving caption and emphasis timestamps.
+function mouthTrack(text,duration){
+ var shapes=clauseMouthShapes(text,duration),total=0;
+ var ends=shapes.map(function(shape){
+  return total+=shape===SPEECH_SHAPES.closed?.68:shape===SPEECH_SHAPES.teeth?.78:
+   shape===SPEECH_SHAPES.open?1.23:1.07;
+ });
+ return {shapes:shapes,ends:ends,total:total};
+}
+function mouthSample(track,u){
+ var time=clamp(u,0,1)*track.total,ends=track.ends,i=0;
+ while(i+1<ends.length&&time>=ends[i])i++;
+ var begin=i?ends[i-1]:0,local=(time-begin)/(ends[i]-begin);
+ var shapes=track.shapes,a=shapes[i],b=shapes[Math.min(i+1,shapes.length-1)];
+ var close=b===SPEECH_SHAPES.closed,hold=a===SPEECH_SHAPES.closed;
+ var start=close?.34:hold?.56:.45,lipStart=hold?start:Math.max(.1,start-.17);
+ var jaw=smoothUnit((local-start)/(1-start)),lip=smoothUnit((local-lipStart)/(1-lipStart));
+ return a.map(function(v,k){return mixNumber(v,b[k],k===1||k===2?lip:jaw)});
+}
 function replyPause(sc,q){
  var prior=q.stage.previousScene,old=q.stage.previous;
  if(!prior||!old||old.b||!q.b||q.inner||q.monologue||SpeechTrack.has()||sc.sourceIndex!==undefined&&prior.sourceIndex===sc.sourceIndex)return 0;
@@ -17249,7 +17274,7 @@ function dialogueScore(sc,q){
   var tone=stagedConversation(root)&&!source.gesture&&!source.inner&&!source.monologue?lineIntent(clause):'';
   var heard=Number.isFinite(emphasis)?emphasis:tone==='reveal'?.78:tone==='warm'?.61:.91;
   var firstUnit=offset;offset+=units[i];
-  return {firstUnit:firstUnit,units:units[i],tone:tone,heardAt:at+span*heard,long:weights[i]>=7||(!i&&total>=10),restraint:restraint,hesitation:hesitation,aside:aside,at:at,duration:span,end:at+span,variation:variation,emphasis:emphasis,reaction:reaction,kind:kind,energy:energy,reflect:reflect,emphatic:emphatic,mouth:clauseMouthShapes(clause,span)};
+  return {firstUnit:firstUnit,units:units[i],tone:tone,heardAt:at+span*heard,long:weights[i]>=7||(!i&&total>=10),restraint:restraint,hesitation:hesitation,aside:aside,at:at,duration:span,end:at+span,variation:variation,emphasis:emphasis,reaction:reaction,kind:kind,energy:energy,reflect:reflect,emphatic:emphatic,mouth:mouthTrack(clause,span)};
  });
  beats.forEach(function(beat,i){beat.articulation=clauseArticulation(clauses[i],beat.kind,source.e[seg(source,beat.at)[0]])});
  var primary=null,rank=0;
@@ -17420,6 +17445,8 @@ function quietAdjustment(q,P,clock,style,weight){
 // Integrate breath speed in authored time. No frame history or phase reset
 // on a change of mood, a split action or a seek.
 function breathProfile(name){
+ if(name==='tahan_tangis')return {rate:.89,depth:.63};
+ if(name==='mengelak')return {rate:1.21,depth:.81};
  if(/^(takut|panik|cemas|gugup)$/.test(name))return {rate:1.58,depth:.72};
  if(/^(marah|kesal|geram)$/.test(name))return {rate:1.27,depth:1.42};
  if(/^(lelah|sedih|putus_asa)$/.test(name))return {rate:.78,depth:1.46};
@@ -17483,7 +17510,8 @@ function bindExpressionEvents(sc,q){
    preset=Math.sign(exv(name).lk),facing=st.turn&&local<(st.turn.start||0)?st.turn.from:st.dir,
    direction=manual||(q.v?preset||(q.id.charCodeAt(0)%2?1:-1):facing*(preset||1)),
    cue=q.faceCues&&q.faceCues[i];
-  events.push({time:sc.s+Math.max(0,local),name:name,direction:direction,power:cue?FACE_INTENSITY[cue.level]:1});
+  events.push({time:sc.s+Math.max(0,local),name:name,secondary:cue&&cue.secondary,
+   previous:i?q.e[i-1]:before,direction:direction,power:cue?FACE_INTENSITY[cue.level]:1});
  });
  st.expressionEvents=events;planBreath(q);
 }
@@ -18039,6 +18067,28 @@ function performanceBeat(sc,q,P,t,g,style){
  if(RM||q.inner||q.gesture||q.petAnimal||q.response==='pasif'||q.p||st.activity||st.partner||st.handover||
     st.selfTransfer||st.turn||st.viewTurn||st.ride||st.move||st.seatRise||! /^(diam|berdiri|duduk)$/.test(q.m))return;
  var age=expressionAge(sc,q,t),name=q.e[seg(q,t)[0]],amp=style.amplitude;
+ var side=movementSeed(q.id)%2?1:-1;
+ visitExpressionEvents(q,t,2.96,.32,function(event,age,weight){
+  var u=age*style.tempo,power=weight*event.power*amp;
+  var arm=q.v?'e1':'fa',other=q.v?'e2':'fb';
+  if(event.name==='gugup'){
+   var first=motionEasePulse((u-.13)/.56),second=motionEasePulse((u-.75)/.39);
+   var tension=power*(first+.66*second);
+   P.shrug+=2.35*tension;P.ht+=side*2.2*tension;
+   if(!q.b){P[arm]+=side*6*tension;P[other]-=side*3*power*second}
+  }else if(event.name==='mengelak'||event.name==='bingung'){
+   var retreat=power*motionEasePulse((u-.25)/1.14)*(event.name==='mengelak'?1:.45);
+   P[q.v?'tl':'ph']-=4.1*retreat*(q.v?side:1);
+   P.ht+=3.4*retreat;P.shrug+=1.8*retreat;
+   if(!q.b)P[other]+=side*8*retreat;
+  }else if(event.name==='kaget'){
+   var returnBeat=power*motionEasePulse((u-.42)/.52);
+   P.shrug-=2.6*returnBeat;P.ht+=2.4*returnBeat;
+  }else if(event.name==='tahan_tangis'){
+   var swallow=power*motionEasePulse((age/style.settle-.39)/.73);
+   P.shrug+=2.7*swallow;P.ht-=3.2*swallow;
+  }
+ });
  var drop=/^(kecewa|sedih|galau|putus_asa|lelah)$/.test(name)?smoothUnit(age/.62):0;
  var swallow=/^(gugup|cemas|takut)$/.test(name)?motionEasePulse((age-.32-style.delay)/.48):0;
  var breath=0;
@@ -18456,6 +18506,11 @@ function faceFieldDuration(key,name){
   if(/^(by|ba|browArch)$/.test(key))return .235;
   if(/^(w|c|o)$/.test(key))return .34;
  }
+ if(!RM&&/^(tahan_tangis|senyum_terpaksa)$/.test(name)){
+  if(key==='te')return .85;
+  if(/^(c|smileLead|w)$/.test(key))return .62;
+  if(key==='by'||key==='ba')return .42;
+ }
  if(!RM&&/^(kecewa|putus_asa|sedih|lelah)$/.test(name)){
   if(/^(op|sq|pu)$/.test(key))return .36;
   if(/^(c|w|o|cheek)$/.test(key))return .63;
@@ -18614,6 +18669,14 @@ function heardReaction(sc,q,state,t,e){
  var age=clock-current.heardAt;
  if(!group||group.role==='recipient'){
   var reflect=motionEasePulse((age-.12)/.93)*scale;
+  // React to the speaker's face at the word that was heard, not a later cue.
+  var at=current.heardAt-(sc.segmentOffset||0),mood=peer.e[seg(peer,at)[0]];
+  if(/^(tahan_tangis|sedih|senyum_terpaksa|nangis)$/.test(mood)){
+   e.ba-=1.85*reflect;e.by-=.9*reflect;e.c-=(current.tone==='warm'?2.5:1.14)*reflect;
+   e.lookY+=.17*reflect;
+  }else if(/^(mengelak|gugup|bingung)$/.test(mood)){
+   e.browBias+=.81*reflect;e.sq+=.09*reflect;
+  }
   if(/^(pemalu|murung|lembut)$/.test(style.key)){
    e.lookY+=.48*reflect;e.lk*=1-.28*reflect;
   }else if(/^(ramah|ceria|ceria_aktif)$/.test(style.key)&&/^(warm|apology)$/.test(current.tone)){
@@ -18689,9 +18752,9 @@ function faceSubtext(sc,q,t,state,e){
    e.by-=.48*echo*(1-warmth);
   }
  }
- if(free&&q.m==='menoleh'){
+ if(free&&q.m==='menoleh'&&!state.attention.target&&!q.target&&!state.directedGesture){
   var start=actionClock(q,t),side=q.v?1:-state.dir;
-  var lead=faceAccentPulse(start,.29);
+  var lead=naturalSwing(start/.075)*(1-naturalSwing((start-.13)/.36));
   e.lk=mixNumber(e.lk,side*.92,lead);
   e.bz+=side*.58*motionEasePulse((start-.06)/.37);
   e.sq+=.07*motionEasePulse((start-.28)/.33);
@@ -18735,10 +18798,7 @@ function applyScriptMouth(sc,q,t,e){
  if(timing){
   var score=dialogueScore(sc,q),beat=score.beats[timing.cycle],u=clamp(timing.u,0,1);
   strength=smoothUnit(u/.12)*(1-smoothUnit((u-.84)/.16));
-  var tones=beat.mouth,phase=u*tones.length,i=Math.min(tones.length-1,Math.floor(phase)),next=tones[Math.min(tones.length-1,i+1)];
-  // Anticipate rounded vowels with the lips before the jaw changes shape.
-  var join=smoothUnit((phase-i-.46)/.54),lips=smoothUnit((phase-i-.28)/.72);
-  var shape=tones[i].map(function(v,k){return mixNumber(v,next[k],k===1||k===2?lips:join)});
+  var shape=mouthSample(beat.mouth,u);
   open=shape[0]*(.78+.22*beat.energy);width=shape[1];round=shape[2];teeth=shape[3];
  }else{
   var fade=Math.min(.21,sc.d*.25);
@@ -18779,6 +18839,56 @@ function quietFaceDetail(q,t,state,e){
   e.browBias=clamp(e.browBias+side*lead*(worried?.94:.48),-2,2);
   e.lidBias=clamp((e.lidBias||0)-side*lead*.078,-.15,.15);
  });
+}
+// The event clock survives action splits. The newest cue releases the
+// previous accent instead of stacking independent full-strength reactions.
+function facialPerformance(q,t,state,e){
+ var st=q.stage;
+ if(RM||q.inner||q.response==='pasif'||q.m==='tidur'||state.heldPlan||state.petFocus||
+    st.partner||st.activity||st.handover||q.p||manualGaze(q,t).amount>.001)return;
+ var seed=movementSeed(q.id),side=seed%2?1:-1,style=characterTemperament(q.id);
+ var free=!state.attention.target&&!state.directedGesture&&!q.target&&!q.gesture&&!st.move;
+ if(!/^(diam|berdiri|duduk|menoleh)$/.test(q.m))return;
+ var quiet=!q.b&&!SpeechTrack.has(),eye=free&&q.m!=='menoleh'&&!(state.silentBeat&&state.silentBeat.lookWeight);
+ visitExpressionEvents(q,t,2.96,.34,function(event,age,weight){
+  var u=age/clamp(style.settle,.78,1.18),power=weight*event.power,name=event.name;
+  var catchUp=motionEasePulse((u-.09)/.53)*power;
+  var ease=motionEasePulse((u-.28)/1.28)*power;
+  if(/^(bingung|mengelak|gugup|senyum_terpaksa|heran)$/.test(name)){
+   e.browBias+=side*.77*catchUp;
+   e.lidBias=(e.lidBias||0)-side*.1*catchUp;
+   e.cornerOffset=(e.cornerOffset||0)+side*.72*ease;
+  }
+  if(/^(sedih|tahan_tangis|cemas|gugup)$/.test(event.previous)&&/^(senang|tenang|lega|senyum_terpaksa)$/.test(name)){
+   // Let the brow and lower eyelids release later than the mouth.
+   e.ba-=1.36*ease;e.sq+=.08*ease;
+  }
+  if(name==='tahan_tangis'||name==='sedih'&&event.power<1){
+   var swallow=motionEasePulse((u-.39)/.73)*power,hold=motionEasePulse((u-.12)/2.24)*power;
+   e.te+=.37*hold;e.sq+=.22*swallow;
+   e.blink=Math.max(e.blink,.65*motionEasePulse((u-.72)/.31)*power);
+   if(quiet){e.lipTension=(e.lipTension||0)+.62*hold+.27*swallow;e.w*=1-.15*swallow}
+  }
+  if(name==='senyum_terpaksa'||name==='senang'&&event.secondary==='sedih'){
+   e.cheek-=.32*ease;e.smileLead+=.72*ease;
+   e.c+=1.25*catchUp-1.12*motionEasePulse((u-.95)/1.28)*power;
+  }else if(name==='senang'){
+   e.cheek+=.31*ease;e.sq+=.15*ease;e.bl+=.18*ease;
+  }
+  if(name==='kaget'||name==='takut'){
+   var recover=motionEasePulse((u-.43)/.26)*power;
+   e.blink=Math.max(e.blink,.84*recover);e.by+=1.4*recover;
+   e.pu+=.13*motionEasePulse((u-.51)/.85)*power;
+  }
+  if(eye&&/^(mengelak|gugup|bingung)$/.test(name)){
+   var away=motionEasePulse((u-.13)/.67)*power,back=motionEasePulse((u-.86)/.42)*power;
+   e.lk=mixNumber(e.lk,side*.83,clamp(away,0,1));
+   e.lk-=side*.28*back;e.lookY+=.38*away;
+  }
+ });
+ e.blink=clamp(e.blink,0,1);e.te=clamp(e.te,0,1);
+ e.lk=clamp(e.lk,-1,1);e.lookY=clamp(e.lookY,-1,1);
+ e.lidBias=clamp(e.lidBias||0,-.16,.16);
 }
 function expressionFor(sc,q,t,state,baseOnly){
  var e=exAt(q,t);e.lookY=0;e.speechJaw=e.speechRound=e.speechTeeth=0;
@@ -18848,7 +18958,7 @@ function expressionFor(sc,q,t,state,baseOnly){
   }
   e.lidBias=.043*feel.shrink+.032*feel.exhale;
  }
- freeGestureEyes(q,state,t,e);quietFaceDetail(q,t,state,e);
+ freeGestureEyes(q,state,t,e);quietFaceDetail(q,t,state,e);facialPerformance(q,t,state,e);
  e.worldGaze=true;return e;
 }
 function applyReactionGaze(q,t,e,silent,share){
@@ -22206,7 +22316,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:587,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:588,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -22506,6 +22616,16 @@ function scriptGuide(characters){
   silentGestures:{motions:['melambai','menunjuk','angkat_tangan'],target:'ke_ID memilih pengamat utama. Untuk menunjuk atau melambai dengan tangan kosong, tatapan dan tangan mengarah ke karakter itu. Pengamat lain dapat merespons lebih pelan.',priority:'Lirikan yang ditulis, fokus tugas, dan percakapan tetap dipakai. Gunakan pasif bila karakter diam atau berdiri perlu mengabaikan isyarat.'},
   ensembleBlocking:{version:199,automatic:true,rules:['Untuk tiga karakter atau lebih, ke_ID memilih lawan bicara utama. Karakter lain mengikuti sumber dialog dan bereaksi lebih lambat serta lebih kecil.','Barisan awal yang bebas dipadatkan bila perlu agar wajah masuk bingkai. Jarak tubuh minimum, posisi yang diarahkan naskah, kursi dan kontak aktif tetap berlaku.','Gunakan pasif untuk karakter latar yang tidak melihat pembicara maupun ikut bereaksi.']},
   silentActing:{version:198,automatic:true,rules:['Saat karakter diam, berdiri atau duduk tanpa dialog atau kontak aktif, kaget dan heran mulai dari mata lalu disusul kepala dan bahu.','Bingung dan curiga menahan tatapan sebelum kepala ikut miring; lega mereda lewat bahu dan napas.','Cue ekspresi bisa ditulis berurutan dengan @. Tatapan manual dan pengaturan Kurangi gerakan tetap berlaku.']},
+  facialActing:{version:902,automatic:true,rules:[
+   'Pilih tahan_tangis untuk mata menggenang dan bibir menegang tanpa air mata mengalir. Untuk menangis terbuka gunakan nangis atau gerak menangis.',
+   'Pilih senyum_terpaksa untuk senyum tertahan dengan mata tegang, atau senang untuk senyum lepas. senang+sedih juga memberi nuansa tertahan.',
+   'Gunakan mengelak bila tokoh sengaja menghindari jawaban. Gugup atau ragu saja tidak menentukan kebohongan.',
+   'Mata mendahului gerak menoleh. Arah melirik manual dan tatapan ke benda diprioritaskan.',
+   'Gunakan bicara dan tanda baca untuk jeda. Tanpa audio, bentuk mulut mengikuti perkiraan bunyi per frasa. Untuk reaksi otomatis gunakan pendengar netral atau tenang.'
+  ],examples:[
+   '4 | kafe | sore | D:tahan_tangis@2>senyum_terpaksa:diam:depan | zoom_wajah',
+   '4 | kafe | sore | D:mengelak:diam:depan:bicara | zoom_wajah | | Gue cuma lewat, kok.'
+  ]},
   bodyMotion:{version:892,automatic:true,rules:[
    'Untuk memperlihatkan tumpuan dan napas, tahan diam atau berdiri beberapa detik. Ritme tiap ID karakter berbeda.',
    'Rangkai diam, jalan:kanan, lari:kiri lalu diam di lokasi yang sama. Mesin mengatur persiapan, perpindahan tumpuan dan pengereman sesuai ruang gerak.',

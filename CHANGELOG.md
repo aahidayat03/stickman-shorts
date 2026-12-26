@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V893–V902 — Cinematic Animation 3.0, fase 2, ekspresi dan akting
+
+- **V893** — Alis, kelopak dan sudut bibir bereaksi dengan kekuatan berbeda di kedua sisi wajah. Sisi yang lebih aktif mengikuti ID lengkap karakter.
+- **V894** — Saat menoleh bebas, mata mencapai arah tujuan dalam 75 milidetik sebelum kepala menyusul. Arahan lirikan di naskah tetap diprioritaskan.
+- **V895** — Saat tokoh beralih dari sedih atau cemas ke senyum atau lega, alis dan kelopak bawah menyimpan sedikit ketegangan sebelum rileks.
+- **V896** — Ekspresi `tahan_tangis` menggabungkan mata menggenang, gerakan menelan, napas tertahan dan bibir tegang tanpa tetesan yang mengalir.
+- **V897** — Ekspresi `senyum_terpaksa` menonjolkan sudut bibir dengan pipi yang relatif diam. Senyum `senang` ikut mengangkat pipi dan menyipitkan mata.
+- **V898** — Dua gerakan pendek bahu dan siku saat gugup mengikuti tempo serta amplitudo pembawaan tokoh.
+- **V899** — Setelah kaget, kelopak, pupil, bahu dan kepala kembali tenang pada waktu berbeda.
+- **V900** — Perkiraan gerak bibir untuk naskah tanpa audio memberi porsi waktu berbeda pada vokal dan konsonan dalam durasi frasa yang sama.
+- **V901** — Ekspresi `mengelak` memberi tatapan menghindar dan gerakan tubuh menjauh. Penulis menentukan kapan tokoh mengelak. Alias `ragu` tetap berlaku.
+- **V902** — Pendengar netral atau tenang memperhitungkan ekspresi pembicara saat mendengar bagian penting dialog. Panduan AI v588 dan database memuat pilihan baru.
+
 ## V883–V892 — Cinematic Animation 3.0, fase 1, gerak tubuh
 
 - **V883** — Ritme perpindahan tumpuan berdiri memakai seluruh ID dan pembawaan karakter. Pergeseran pinggul lebih lebar saat menghadap depan.
