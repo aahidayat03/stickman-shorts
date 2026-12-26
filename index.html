@@ -1206,7 +1206,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V882</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V892</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -16346,7 +16346,7 @@ function frontStepFrame(q,t,sample){
   prep=m.start>0&&m.rampIn&&!m.entrySpeed?naturalSwing((t-prepStart)/prepRise)*(1-naturalSwing((t-m.start-.08)/.24)):0;
  var feet=[0,.5].map(function(offset,i){
   var u=((phase+offset)%1+1)%1,swing=clamp((u-stance)/(1-stance),0,1),
-   load=naturalSwing(u/.09)*(1-naturalSwing((u-stance+.12)/.12)),raise=naturalLift(swing);
+   load=naturalSwing(u/.09)*(1-naturalSwing((u-stance+.12)/.12)),raise=naturalLift(swing)*stepEnergy(profile,sample,run);
   return {x:i?12:-12,raise:raise,lift:raise*mixNumber(14,27,run)*profile.lift*energy,load:load,swing:swing,
    shoe:(i?1:-1)*raise*mixNumber(4,8,run)*energy};
  });
@@ -16447,7 +16447,7 @@ function chainedRouteFeet(q,d,lift,scale){
    return {hold:mixNumber(s.from.stance,s.to.stance,mix),origin:origin};
   },a=stanceAt(first),b=stanceAt(first+1),p=phase-first,
    from=gaitDistance(chain,first+a.hold*.5),to=gaitDistance(chain,first+1+b.hold*.5),
-   u=clamp((p-a.hold)/(1-a.hold),0,1),param=Math.min(mixNumber(from,to,naturalSwing(u))-segment.start,brake),
+   u=clamp((p-a.hold)/(1-a.hold),0,1),param=Math.min(mixNumber(from,to,footTravel(u))-segment.start,brake),
    foot=gaitRoutePoint(q,param),raise=lift*naturalLift(u);
   if(Number.isFinite(brake))raise*=smoothUnit((brake-d)/((b.origin-a.origin)*.5));
   return {param:param,x:(foot.x-current.x)/(st.dir*scale),offset:(foot.z-current.z)/scale-raise,planted:u===0,swing:u};
@@ -16632,11 +16632,21 @@ function actorPosition(q,t){var st=q.stage;if(st.ride)return riderPoint(q,t,'sea
    requires, instead of keeping the whole detour in a crouched stance. */
 /* V175: distance-domain swing with smooth lift and landing. */
 function naturalSwing(u){u=clamp(u,0,1);return u*u*u*(10+u*(-15+6*u))}
+// Keep horizontal velocity near zero through toe-off and heel contact.
+// The vertical lift stays independent so the foot clears the floor first.
+function footTravel(u){
+ u=clamp(u,0,1);
+ return u**4*(35+u*(-84+u*(70-20*u)));
+}
+function stepEnergy(profile,sample,run){
+ var cadence=sample.speed/Math.max(1,profile.cycle);
+ return RM?1:mixNumber(.72,1.12,smoothUnit((cadence-.32)/(1.42+.52*run)));
+}
 function naturalLift(u){u=clamp(u,0,1);var v=Math.sin(Math.PI*u);return v*v*(1+.22*Math.sin(2*Math.PI*u))}
 function naturalGait(q){return /^(jalan|lari)$/.test(q.m)&&!q.v}
 function routeStrideFeet(q,d,phase,stance,cycle,lift,scale){
  if(q.stage.gaitChain)return chainedRouteFeet(q,d,lift,scale);
- var st=q.stage,current=routePoint(st.nav,d),stop=st.continueOut?Infinity:st.nav.length,pause=st.move&&st.move.yield;if(pause&&d<=pause.stopDistance+.00001)stop=Math.min(stop,pause.stopDistance);return [phase,phase+.5].map(function(p){p=(p%1+1)%1;var param=d-p*cycle+cycle*stance/2,raise=0;if(p>=stance){var u=(p-stance)/(1-stance);param+=cycle*(naturalGait(q)?naturalSwing(u):ease(u));raise=lift*(naturalGait(q)?naturalLift(u):Math.sin(Math.PI*u))}if(Number.isFinite(stop)){param=Math.min(param,stop);raise*=smoothUnit((stop-d)/(cycle*.5))}var foot=routePoint(st.nav,param);return {param:param,x:(foot.x-current.x)/(st.dir*scale),offset:(foot.z-current.z)/scale-raise,planted:p<stance}});
+ var st=q.stage,current=routePoint(st.nav,d),stop=st.continueOut?Infinity:st.nav.length,pause=st.move&&st.move.yield;if(pause&&d<=pause.stopDistance+.00001)stop=Math.min(stop,pause.stopDistance);return [phase,phase+.5].map(function(p){p=(p%1+1)%1;var param=d-p*cycle+cycle*stance/2,raise=0;if(p>=stance){var u=(p-stance)/(1-stance);param+=cycle*(naturalGait(q)?footTravel(u):ease(u));raise=lift*(naturalGait(q)?naturalLift(u):Math.sin(Math.PI*u))}if(Number.isFinite(stop)){param=Math.min(param,stop);raise*=smoothUnit((stop-d)/(cycle*.5))}var foot=routePoint(st.nav,param);return {param:param,x:(foot.x-current.x)/(st.dir*scale),offset:(foot.z-current.z)/scale-raise,planted:p<stance}});
 }
 /* One foot takes the weight while the other finishes the final step. */
 function planRouteLanding(sc,q){
@@ -16897,6 +16907,7 @@ function stridePose(q,t,sample){
   phase=(((gait?gait.phase:sample.distance/cycle+st.stepOffset)%1)+1)%1,stance=profile.stance,
   effort=gait?gait.effort:st.travelEffort||st.depthStepScale||1,runMix=gait?gait.run:Number(run),height=mixNumber(116,109,runMix*effort),
   span=cycle/scale*stance,lift=mixNumber(12,34,runMix)*profile.lift*effort,forward=m.sign/st.dir;
+ if(naturalGait(q))lift*=stepEnergy(profile,sample,runMix);
  if(naturalGait(q))height+=(stridePush(phase,stance,runMix)-strideCompression(phase,profile,sample,runMix))*effort;
  var depthRoute=st.nav&&!m.virtual&&st.nav.points.some(function(p){return Math.abs(p.z-st.nav.points[0].z)>1}),routeFeet=null;
  if(st.nav&&!m.virtual){
@@ -16905,7 +16916,7 @@ function stridePose(q,t,sample){
  }
  function leg(p,index){p=(p+1)%1;var x,y;
  if(routeFeet){var foot=routeFeet[index];return solveLimb(foot.x,height+foot.offset,60,60,true)}
- if(p<stance){x=span/2-cycle/scale*p;y=height}else{var u=(p-stance)/(1-stance);x=naturalGait(q)?cycle/scale*(stance/2-p+naturalSwing(u)):-span/2+span*ease(u);y=height-lift*(naturalGait(q)?naturalLift(u):Math.sin(Math.PI*u))}return solveLimb(x*forward,y,60,60,true)}
+ if(p<stance){x=span/2-cycle/scale*p;y=height}else{var u=(p-stance)/(1-stance);x=naturalGait(q)?cycle/scale*(stance/2-p+footTravel(u)):-span/2+span*ease(u);y=height-lift*(naturalGait(q)?naturalLift(u):Math.sin(Math.PI*u))}return solveLimb(x*forward,y,60,60,true)}
  var a=leg(phase,0),b=leg(phase+.5,1),hop=strideFlight(phase,stance,profile,sample,runMix,effort,routeFeet),
   brake=m.rampOut&&!m.exitSpeed?smoothUnit((t-(m.start+m.duration-m.rampOut))/m.rampOut):0,
   pitch=mixNumber(3,12,runMix),armSpan=mixNumber(22,38,runMix)*profile.arm,elbow=mixNumber(18,75,runMix);
@@ -16913,6 +16924,7 @@ function stridePose(q,t,sample){
   th:a[0],sh:a[1],tb:b[0],sb:b[1],ua:-armSpan*Math.cos(phase*Math.PI*2)*forward,
   fa:elbow,ub:armSpan*Math.cos(phase*Math.PI*2)*forward,fb:elbow,root:height,air:hop});
  if(naturalGait(q)){
+  armSpan*=stepEnergy(profile,sample,runMix);
   var aPhase=phase*Math.PI*2,armWave=Math.cos(aPhase-.12)+.075*Math.sin(2*aPhase),elbowWave=mixNumber(7,11,runMix)*profile.arm*Math.sin(aPhase-.38);
   walk.ua=-armSpan*armWave*forward;walk.ub=armSpan*(Math.cos(aPhase-.12)-.075*Math.sin(2*aPhase))*forward;
   var lag=mixNumber(2.5,6,runMix)*Math.cos(aPhase-.38);
@@ -17916,19 +17928,31 @@ function balanceStance(q,P,t,clock,dir,dialogue){
  var st=q.stage,bow=q.m==='membungkuk';
  if(RM||(!bow&&!/^(berdiri|diam)$/.test(q.m))||q.p||st.activity||st.turn||st.move||st.ride||
     st.support||st.partner||st.handover||st.seatRise||st.viewTurn||st.selfTransfer||q.petAnimal||st.preparationOnly)return;
- var seed=q.id.charCodeAt(0)*.71,age=actionClock(q,t);
+ var seed=movementSeed(q.id)*.71,age=actionClock(q,t);
  // Longer holds on each leg, with a short crossing through centre.
- var transfer=Math.sin(clock*(.89+.18*hs(seed))+seed);
+ var style=characterTemperament(q.id);
+ var phase=clock*(.84+.21*hs(seed))*style.tempo+seed;
+ var transfer=Math.sin(phase+.17*Math.sin(.51*phase+seed));
  var sway=2.1*transfer*(1.5-.5*transfer*transfer)+.38*Math.sin(clock*1.94+seed),accent=dialogue&&dialogue.role==='speaker'?dialogue.weight:0;
  var amount=bow?naturalSwing(age/.73):0;
- var shift=bow?-dir*9*amount:sway+dir*accent*2.4;
+ var shift=bow?-dir*9*amount:sway*(q.v?1.65:1.16)*clamp(style.amplitude,.8,1.2)+dir*accent*2.4;
  var sink=bow?5*amount:.32*(1-transfer*transfer)+Math.abs(shift)*.12;
  P.hip+=shift;
  if(bow){
   P.ht-=3*motionEasePulse(age/.54);
   if(!q.v){P.ua-=6*amount;P.ub-=5*amount}
  }else{
+  // The rib cage trails a change of support, then counter-rotates under the gaze.
+  var lag=Math.sin(phase-.31)-Math.sin(phase),bend=lag*(q.v?2.7:1.9);
+  if(q.v)P.tl+=bend;else P.ph+=dir*bend;
+  P.ht-=bend*(q.v?1:dir)*.72;
   P.shrug+=accent*.55;
+  if(!q.b&&!q.inner&&!q.gesture&&!q.target&&!dialogue&&q.response!=='pasif'){
+   var breath=clock*style.breath*1.64+seed,exhale=Math.sin(breath-.55);
+   P.shrug+=.85*Math.sin(breath)+.19*Math.sin(breath*2);
+   P[q.v?'e1':'fa']+=1.65*exhale;
+   P[q.v?'e2':'fb']-=1.25*Math.sin(breath-.83);
+  }
   if(q.v)P.tl-=shift*.36;
   else P.ph-=dir*shift*.34;
  }
@@ -17963,12 +17987,14 @@ function freeArmBalance(q,P,t){
   return smoothUnit((Math.abs(P[key])-32)/104);
  });
  var active=Math.max(lift[0],lift[1]),side=(lift[0]-lift[1])*(P.handDir<0?-1:1);
- var rise=active*(CH[q.id].badan==='kekar'?2.1:3.2);
+ // The shoulder blade rotates farther as the upper arm passes horizontal.
+ var overhead=smoothUnit((Math.max(Math.abs(P[upper[0]]),Math.abs(P[upper[1]]))-78)/64);
+ var rise=(active+.48*overhead)*(CH[q.id].badan==='kekar'?2.1:3.2);
  P.shrug=(P.shrug||0)+rise;
  if(q.v)P.tl-=side*1.6;
  else P.ph-=active*1.15;
  P.ht+=q.v?side*.94:active*.76;
- P.twist=clamp((P.twist||0)+side*.055,-.85,.85);
+ P.twist=clamp((P.twist||0)+side*(.055+.042*overhead),-.85,.85);
  P.pelvis=clamp((P.pelvis||0)+side*.019,-.7,.7);
 }
 // Derive accents from authored time. They must survive random seeks and split scenes.
@@ -18029,6 +18055,36 @@ function performanceBeat(sc,q,P,t,g,style){
 
 }
 // Keep all contact-driven chains under their existing solvers.
+// Use source time only. A pivot transfers support twice, in the same
+// order as plantedPivot. Do not disturb authored contacts or held items.
+function bodyImpulse(q,P,t){
+ var st=q.stage,m=st.move,turn=st.turn;
+ if(RM||q.v||q.p||q.use||q.petAnimal||q.gesture||st.activity||st.partner||st.handover||
+    st.ride||st.support||st.viewTurn||st.seatRise||st.crouchContact||st.preparationOnly||
+    (m&&m.precision)||! /^(jalan|lari|diam|berdiri)$/.test(q.m))return;
+ if(turn&&usesPlantedTurn(q,turn)){
+  var u=turnClock(turn,t)/turn.duration;
+  var load=motionEasePulse((u-.035)/.52)-motionEasePulse((u-.48)/.51);
+  P.ph+=2.7*load;P.ht-=1.9*load;P.shrug-=1.4*Math.abs(load);
+  P.ua-=4.8*load;P.ub+=4.8*load;
+ }
+ if(!m||!naturalGait(q))return;
+ var power=q.m==='lari'?1.35:1,sign=m.sign/st.dir;
+ if(!m.entrySpeed&&m.rampIn&&!st.continueIn){
+  var start=Math.max(0,m.start-.18,turn?turnEnd(turn):0);
+  var span=Math.max(.08,m.start-start+Math.min(.21,m.rampIn));
+  var prep=motionEasePulse((t-start)/span)*power;
+  P.ph-=3.4*prep*sign;P.ht+=2.25*prep*sign;P.shrug-=2.1*prep;
+  P.ua+=6*prep*sign;P.ub-=4*prep*sign;
+ }
+ if(m.rampOut&&!m.exitSpeed&&!st.continueOut){
+  var end=m.start+m.duration,brake=Math.min(.46,m.rampOut);
+  var u=(t-end+brake)/brake;
+  var settle=(motionEasePulse(u/.73)-.42*motionEasePulse((u-.48)/.52))*power;
+  P.ph+=2.8*settle*sign;P.ht-=1.9*settle*sign;
+  P.ua+=5.7*settle*sign;P.ub+=4.4*settle*sign;P.shrug-=1.45*settle;
+ }
+}
 function coupleGaitShoulders(q,P,t){
  var st=q.stage;
  if(RM||!st.move||st.move.precision||st.partner||st.activity||st.support||st.turn||st.viewTurn||
@@ -18052,6 +18108,7 @@ function actorCore(sc,q,t,globalTime){
  if(directed||reply)applyDirectedGesture(q,P,directed||reply);
  applyLivingIdle(q,P,t,globalTime,characterStyle,dialogue,facing);
  actingHabit(q,P,dialogue,t,globalTime,characterStyle);
+ bodyImpulse(q,P,t);
  bodyActing(q,P,t);
  performanceBeat(sc,q,P,t,dialogue,characterStyle);
  freeArmBalance(q,P,t);
@@ -18097,6 +18154,17 @@ function actorCore(sc,q,t,globalTime){
  /* A zero root means automatic height, not a zero-length standing hip. */
  if(!q.v&&st.move&&!st.move.virtual&&!st.move.precision&&(P.root>0||transferred.root>0)){var sole=isCartoonStyle()?6.5:4.5;if(!(transferred.root>0))transferred.root=Math.max(.001,bodyGeometry(q,transferred,1,sc.bg).bottom-sole);if(!(P.root>0))P.root=Math.max(.001,bodyGeometry(q,P,1,sc.bg).bottom-sole)}
  var targetPose=P;P=LP(transferred,P,join);
+ // Release a free gesture through the torso first. Both endpoint velocities
+ // match the existing blend, including a cut shortened by the script.
+ if(!RM&&join>0&&join<1&&fixedStance(q)&&fixedStance(basis)&&basis.v===q.v&&
+    !directed&&!reply&&!q.b&&!basis.b&&!q.target&&!basis.target&&!q.gesture&&!basis.gesture&&
+    q.m!==basis.m){
+  var shift=join*join*(1-join)*(1-join);
+  var trunk=q.v?'tl':'ph';
+  P[trunk]=mixNumber(transferred[trunk],targetPose[trunk],join+.92*shift);
+  P.shrug=mixNumber(transferred.shrug,targetPose.shrug,join-.84*shift);
+  P.ht=mixNumber(transferred.ht,targetPose.ht,join-.6*shift);
+ }
  if(!RM&&join>0&&join<1&&!st.departCarry&&!st.viewTurn&&!st.turn&&!st.support&&
     !st.move&&!basis.stage.move&&!q.p&&!basis.p&&!q.use&&!q.gesture&&!directed&&!st.handover&&!st.partner&&
     q.v===basis.v&&releasingArm(q,basis)){
@@ -22138,7 +22206,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:586,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:587,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -22438,6 +22506,11 @@ function scriptGuide(characters){
   silentGestures:{motions:['melambai','menunjuk','angkat_tangan'],target:'ke_ID memilih pengamat utama. Untuk menunjuk atau melambai dengan tangan kosong, tatapan dan tangan mengarah ke karakter itu. Pengamat lain dapat merespons lebih pelan.',priority:'Lirikan yang ditulis, fokus tugas, dan percakapan tetap dipakai. Gunakan pasif bila karakter diam atau berdiri perlu mengabaikan isyarat.'},
   ensembleBlocking:{version:199,automatic:true,rules:['Untuk tiga karakter atau lebih, ke_ID memilih lawan bicara utama. Karakter lain mengikuti sumber dialog dan bereaksi lebih lambat serta lebih kecil.','Barisan awal yang bebas dipadatkan bila perlu agar wajah masuk bingkai. Jarak tubuh minimum, posisi yang diarahkan naskah, kursi dan kontak aktif tetap berlaku.','Gunakan pasif untuk karakter latar yang tidak melihat pembicara maupun ikut bereaksi.']},
   silentActing:{version:198,automatic:true,rules:['Saat karakter diam, berdiri atau duduk tanpa dialog atau kontak aktif, kaget dan heran mulai dari mata lalu disusul kepala dan bahu.','Bingung dan curiga menahan tatapan sebelum kepala ikut miring; lega mereda lewat bahu dan napas.','Cue ekspresi bisa ditulis berurutan dengan @. Tatapan manual dan pengaturan Kurangi gerakan tetap berlaku.']},
+  bodyMotion:{version:892,automatic:true,rules:[
+   'Untuk memperlihatkan tumpuan dan napas, tahan diam atau berdiri beberapa detik. Ritme tiap ID karakter berbeda.',
+   'Rangkai diam, jalan:kanan, lari:kiri lalu diam di lokasi yang sama. Mesin mengatur persiapan, perpindahan tumpuan dan pengereman sesuai ruang gerak.',
+   'Gunakan melambai atau menunjuk lalu diam untuk melihat bahu mengikuti lengan. Kontak benda dan pasangan diprioritaskan. Tidak perlu token baru.'
+  ]},
   weatherContinuity:{version:882,automatic:true,rules:[
    'Gunakan hujan atau gerimis di lokasi yang sama lalu hilangkan tag hujan untuk memperlihatkan sisa air di jalan atau kaca.',
    'Di jalan_kota pada malam hari, pantulan lampu memudar ketika aspal mengering. Riak akibat hujan mereda lebih dahulu.',

@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V883–V892 — Cinematic Animation 3.0, fase 1, gerak tubuh
+
+- **V883** — Ritme perpindahan tumpuan berdiri memakai seluruh ID dan pembawaan karakter. Pergeseran pinggul lebih lebar saat menghadap depan.
+- **V884** — Sebelum berjalan atau berlari dari samping, bahu dan lengan bersiap mengikuti waktu mulai langkah.
+- **V885** — Saat berbalik di tempat, tubuh mengimbangi kaki yang terangkat secara bergantian.
+- **V886** — Ketinggian ayunan kaki dan lebar ayunan lengan samping mengikuti kecepatan relatif terhadap panjang siklus.
+- **V887** — Perpindahan horizontal kaki melambat di dekat lepas landas dan pendaratan. Titik tumpu pada rute tetap sama.
+- **V888** — Bahu terangkat lebih jauh ketika lengan bebas melewati posisi horizontal.
+- **V889** — Dada mengikuti pergeseran pinggul dengan sedikit jeda. Kepala mengimbangi kemiringan tubuh.
+- **V890** — Lengan dan badan meneruskan momentum sesaat ketika langkah samping direm, lalu kembali tenang sebelum berhenti.
+- **V891** — Saat berdiri tenang, bahu dan kedua siku mengikuti fase napas yang sedikit berbeda.
+- **V892** — Peralihan gestur bebas memberi jeda antara badan, bahu dan kepala. Panduan AI v587 menjelaskan penggunaan otomatis dengan naskah lama.
+
 ## V873–V882 — Cinematic Animation 2.0, batch 41–50
 
 - **V873** — Jarak jatuh hujan mengikuti perubahan kecepatan secara bertahap pada waktu naskah. Pergantian intensitas tidak lagi menggeser seluruh lintasan sebelumnya.

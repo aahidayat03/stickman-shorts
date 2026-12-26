@@ -69,7 +69,46 @@ const path = require('node:path');
         }
       }
       check(flight&&front,'missing gait samples');
-      return {poses,flight,front};
+      check(footTravel(0)===0&&footTravel(1)===1,'foot endpoints');
+      for(let i=1;i<=100;i++){
+        const u=i/100;
+        check(footTravel(u)>=footTravel(u-.01),'forward swing');
+        check(Math.abs(footTravel(u)+footTravel(1-u)-1)<1e-10,'symmetric contact');
+      }
+      check(footTravel(.05)<naturalSwing(.05)&&footTravel(.95)>naturalSwing(.95),'slower toe-off and heel strike');
+      check(stepEnergy(profile,{speed:15},0)<stepEnergy(profile,{speed:90},0),'speed response');
+      play(`3 | taman | sore | Q1:tenang:diam | statis
+3 | taman | sore | Q1:tenang:jalan:kanan | statis
+3 | taman | sore | Q1:kaget:lari:kiri | statis
+3 | taman | sore | Q1:senang:melambai | statis
+4 | taman | sore | Q1:tenang:diam | statis`);
+      const walk=SC[1].cs[0],run=SC[2].cs[0],turn=run.stage.turn;
+      function impulse(q,t){
+        const p=M();bodyImpulse(q,p,t);return p.ph;
+      }
+      check(impulse(walk,.13)<0&&impulse(walk,1)===0,'anticipation');
+      check(impulse(walk,2.8)>0&&impulse(walk,2.96)<0&&Math.abs(impulse(walk,3))<1e-8,'brake and settle');
+      const at=u=>impulse(run,(turn.start||0)+turn.duration*u);
+      check(at(.29)>0&&at(.73)<0,'pivot support');
+      const arm=M({ua:149}),low=M({ua:64});
+      freeArmBalance(SC[3].cs[0],arm,1);freeArmBalance(SC[3].cs[0],low,1);
+      check(arm.shrug>low.shrug,'overhead reach');
+      let contacts=0,slide=0,last=null;
+      for(let j=0;j<=180;j++){
+        const t=j/60,sc=SC[1],v=actorState(sc,walk,t,t+sc.s),foot=routeFootPoint(v,false);
+        const on=Math.abs(foot.y+crouchSole(false)*v.scale-BG[sc.bg].g-v.groundDepth)<.03;
+        if(on&&last!==null&&motionSample(walk,t).weight>.99){
+          contacts++;slide=Math.max(slide,Math.abs(last-foot.x));
+        }
+        last=on?foot.x:null;
+      }
+      check(contacts>40&&slide<.05,'planted foot '+slide);
+      const idle=SC[4],pose=t=>actorState(idle,idle.cs[0],t,idle.s+t).P;
+      const before=JSON.stringify(pose(.15));
+      pose(2);check(JSON.stringify(pose(.15))===before,'gesture release seek');
+      RM=true;
+      check(impulse(walk,.13)===0&&at(.29)===0&&stepEnergy(profile,{speed:15},0)===1,'reduced motion');
+      return {poses,flight,front,contacts,slide};
     });
     assert.deepEqual(errors,[]);
     console.log(results);
