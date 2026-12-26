@@ -98,6 +98,37 @@ const path = require('node:path');
       check(!$('floor-reflections').querySelector('[data-wet-glow]'),'wetness crossed locations');
       play('4 | jalan_kota | malam,hujan | A:netral:diam | statis\n4 | jalan_kota | malam | A:netral:diam | statis');
       check(outdoorWetness(SC[1],1,SC[1].A,false)>0,'same street dries gradually');
+      const wetEntry=atmosphereEntry(0),dryEntry=atmosphereEntry(1);
+      check(Math.abs(rainDistance(wetEntry,4)-rainDistance(dryEntry,0))<.001,'rain cut');
+      for(let j=0;j<80;j++){
+        const step=rainDistance(dryEntry,(j+1)/100)-rainDistance(dryEntry,j/100);
+        check(step>=2.499&&step<=7.001,'rain speed '+step);
+      }
+      const city=t=>{
+        frame(t);
+        return [$('lamp-glints').outerHTML,RL[0].getAttribute('d'),$('road-ripples').outerHTML].join('');
+      };
+      const rainy=city(1.24);
+      check(+$('lamp-glints').getAttribute('opacity')>0,'lamp glints');
+      frame(5.2);
+      check($('road-ripples').style.display==='none'&&+$('lamp-glints').getAttribute('opacity')>0,'wet road after rain');
+      check(BG_RAIN_SURFACES.every(s=>s.rings.every(r=>+r.node.getAttribute('opacity')===0)),'dry rings');
+      check(city(1.24)===rainy,'rain seek');
+      LITE=true;frame(1);check(+$('lamp-glints').getAttribute('opacity')===0,'lite reflections');LITE=false;
+      play('4 | kafe | malam,hujan | A:tenang:diam | statis\n4 | kafe | malam | A:tenang:diam | statis\n4 | kamar | malam | A:tenang:diam | statis');
+      const pane=BG_WINDOW_WEATHER.find(w=>w.view);
+      check(pane&&pane.layers&&pane.rain.getAttribute('d'),'window rain');
+      const layers=pane.layers,far=layers.far.getAttribute('fill');
+      frame(5.4);
+      check(pane.layers===layers&&far!==layers.far.getAttribute('fill'),'window depth');
+      check(paneWetness(SC[1].A,SC[1],1.4)>0&&paneWetness(SC[2].A,SC[2],0)===0,'window location');
+      check(rainTilt({flow:-1})<0&&rainTilt({flow:1})>0,'wind direction');
+      play('4 | jalan_kota | malam,hujan | A:tenang:diam | statis | motor_skuter:kiri:sedang:lantai:melaju_kanan');
+      frame(1.65);
+      const splash=$('weather-contact');
+      check(splash&&splash.style.display!=='none'&&Array.from(splash.children).filter(n=>+n.getAttribute('opacity')>0).length===4,'both wheels');
+      frame(3.9);
+      check(splash.style.display==='none','stopped wheels');
       return stats;
     });
     assert.deepEqual(errors,[]);

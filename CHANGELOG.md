@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V873–V882 — Cinematic Animation 2.0, batch 41–50
+
+- **V873** — Jarak jatuh hujan mengikuti perubahan kecepatan secara bertahap pada waktu naskah. Pergantian intensitas tidak lagi menggeser seluruh lintasan sebelumnya.
+- **V874** — Hujan di balik kaca mengikuti arah angin dan waktu jatuh yang sama dengan hujan luar. Setiap tetes memiliki jalur tetap saat jumlah tetes berubah.
+- **V875** — Jalan dan kaca menyimpan sisa air dengan laju pengeringan berbeda. Gerimis singkat tidak langsung menghapus efek hujan deras, dan lokasi baru memulai kondisi sendiri.
+- **V876** — Tetesan kaca bergeser mengikuti angin dan menghilang bertahap saat kaca mengering.
+- **V877** — Gedung jauh dan lampu di balik kaca kehilangan kontras saat hujan. Gedung dekat tetap lebih jelas.
+- **V878** — Riak genangan melebar dan mereda sesuai kedalaman. Riak hujan berhenti lebih dahulu sementara lapisan basah masih terlihat.
+- **V879** — Pantulan lampu jalan kota mendapat garis cahaya yang bergetar saat hujan dan meredup bersama aspal yang mengering.
+- **V880** — Percikan ban mengikuti arah gerak aktual dan posisi tiap roda, dengan selang waktu antarroda.
+- **V881** — Mesin menyimpan referensi lapisan kaca per jendela dan menghitung kelembapan kaca sekali per frame.
+- **V882** — Mesin menghindari pembaruan warna genangan yang sama dan menunda pembuatan riak jalan sampai diperlukan. Pengujian mencakup putar mundur, perpindahan lokasi, mode ringan dan perubahan intensitas hujan. Panduan AI v586 disertakan di database.
+
 ## V863–V872 — Cinematic Animation 2.0, batch 31–40
 
 - **V863** — Kamera sutradara memilih jarak dan ruang pandang sesuai maksud dialog. Posisi panggung dua tokoh yang diam menjaga komposisi saat bahu bergerak.
