@@ -1206,7 +1206,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V832</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V833</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -15922,7 +15922,7 @@ function emotionalSeat(q,P,t){
 }
 function gaitProfile(q){
  var c=CH[q.id]||{},h=clamp(c.tinggi||1,.5,1.3),child=c.badan==='anak',elder=c.badan==='tua',heavy=c.badan==='gemuk',run=q.m==='lari';
- var carried=carryLoad(q),load=carried?carried.load:0,mood=MOTION_MOODS[stepMoodKey(q)];return {speedFactor:h*(child?1.18:elder?.78:heavy?.88:1)*(1-.25*load)*mood.speed*(c.kebiasaan==='pelan'?.91:c.kebiasaan==='lincah'?1.06:1)*(STY==='chibi'?.72:1),cycle:(run?50:36)*h*(STY==='chibi'?.72:1)*(child?.9:elder?.82:heavy?.94:1)*(1-.2*load)*mood.cycle,arm:(child?1.12:elder?.65:heavy?.82:1)*(1-.25*load)*mood.arm,lift:(child?1.05:elder?.65:heavy?.85:1)*(1-.18*load)*mood.lift*(c.kebiasaan==='lincah'?1.16:c.kebiasaan==='aktif'?1.12:1),stance:(run?(elder?.4:.38):(child?.6:elder?.68:.62))+.04*load+mood.stance,bounce:(child?1.1:elder?.55:.9)*(1-.35*load)*mood.bounce};
+ var carried=carryLoad(q),load=carried?carried.load:0,mood=MOTION_MOODS[stepMoodKey(q)];return {load:load,speedFactor:h*(child?1.18:elder?.78:heavy?.88:1)*(1-.25*load)*mood.speed*(c.kebiasaan==='pelan'?.91:c.kebiasaan==='lincah'?1.06:1)*(STY==='chibi'?.72:1),cycle:(run?50:36)*h*(STY==='chibi'?.72:1)*(child?.9:elder?.82:heavy?.94:1)*(1-.2*load)*mood.cycle,arm:(child?1.12:elder?.65:heavy?.82:1)*(1-.25*load)*mood.arm,lift:(child?1.05:elder?.65:heavy?.85:1)*(1-.18*load)*mood.lift*(c.kebiasaan==='lincah'?1.16:c.kebiasaan==='aktif'?1.12:1),stance:(run?(elder?.4:.38):(child?.6:elder?.68:.62))+.04*load+mood.stance,bounce:(child?1.1:elder?.55:.9)*(1-.35*load)*mood.bounce};
 }
 /* Give brief standalone gestures enough time to reach their readable pose. */
 var SHORT_GESTURE_SPANS={melambai:.8,menunjuk:.54,angkat_tangan:.65,mengangguk:.57,menggeleng:.65};
@@ -16097,7 +16097,7 @@ function gaitStyle(q,distance){
  var segment=q.stage.gaitChain;
  if(!segment)return null;
  var blend=segment.span?naturalSwing(distance/segment.span):1,profile={};
- ['cycle','stance','lift','arm','bounce','run','effort','moodArm'].forEach(function(k){profile[k]=mixNumber(segment.from[k],segment.to[k],blend)});
+ ['cycle','stance','lift','arm','bounce','run','effort','moodArm','load'].forEach(function(k){profile[k]=mixNumber(segment.from[k],segment.to[k],blend)});
  profile.phase=segment.phase+gaitPhaseAdvance(segment,distance);
  return profile;
 }
@@ -16130,12 +16130,26 @@ function strideFlight(phase,stance,profile,sample,run,effort,feet){
   gravity=1180,peak=.125*gravity*duration*duration*smoothUnit(cadence/1.45);
  return peak*4*u*(1-u)*profile.bounce*effort*run;
 }
-// Short compression just after contact, then a slower recovery under load.
+// One weight-acceptance curve for both views. Phase is in full strides.
+// Reach peak flexion early, then extend before toe-off. Never compress in flight.
 function strideCompression(phase,profile,sample,run){
- var u=(((phase%.5)+.5)%.5)/.31;
- if(u>=1||run<=0)return 0;
- var impulse=u<.32?smoothUnit(u/.32):1-smoothUnit((u-.32)/.68);
- return impulse*run*profile.bounce*mixNumber(2,5,smoothUnit(sample.speed/profile.cycle/2));
+ var cadence=sample.speed/profile.cycle;
+ if(cadence<=0)return 0;
+ var load=profile.load||0,stance=profile.stance||mixNumber(.62,.38,run),
+  span=Math.min(stance,.49,mixNumber(.36,.29,run)+.065*load),
+  u=(((phase%.5)+.5)%.5)/span;
+ if(u>=1)return 0;
+ var peak=mixNumber(.30,.34,run)-.04*load,
+  impulse=u<peak?smoothUnit(u/peak):1-smoothUnit((u-peak)/(1-peak)),
+  rate=smoothUnit(cadence/mixNumber(1.24,2,run)),
+  amplitude=mixNumber(1.5+2.1*rate,2.8+3.6*rate,run);
+ return impulse*amplitude*profile.bounce*(1+.32*load)*smoothUnit(cadence/.55);
+}
+// The shoulder girdle settles just after the pelvis, without integrating past frames.
+function stepShoulder(phase,profile,sample,run){
+ if(RM)return 0;
+ var lag=Math.min(.074,.048*sample.speed/profile.cycle);
+ return -.31*strideCompression(phase-lag,profile,sample,run);
 }
 // Extend during late stance. Side poses are subsequently capped by route reach.
 function stridePush(phase,stance,run){
@@ -16157,9 +16171,9 @@ function frontStepFrame(q,t,sample){
  });
  var left=feet[0],right=feet[1],support=pelvicSupport(left,right),
   flight=strideFlight(phase,stance,profile,sample,run,energy,feet),
-  arrival=(motionEasePulse(((phase%1+1)%1)/.24)+motionEasePulse((((phase+.5)%1+1)%1)/.24))*1.35*profile.bounce*energy,
+  shoulder=stepShoulder(phase,profile,sample,run)*energy,
   hip=support*mixNumber(5.1,6.7,run)*profile.bounce*energy-3.65*prep*(1-energy),
-  height=122-mixNumber(3.5,13,run)*energy-arrival+(stridePush(phase,stance,run)-strideCompression(phase,profile,sample,run))*energy-prep*(1-energy)*2.7+flight;
+  height=122-mixNumber(3.5,13,run)*energy+(stridePush(phase,stance,run)-strideCompression(phase,profile,sample,run))*energy-prep*(1-energy)*2.7+flight;
  feet.forEach(function(foot,i){foot.x+=(i?1:-1)*foot.lift*.10;foot.lift+=flight});
  var landing=st.frontLanding;
  if(landing&&t>=landing.start){
@@ -16169,9 +16183,10 @@ function frontStepFrame(q,t,sample){
    return {x:mixNumber(foot.x,i?12:-12,step),lift:foot.lift*(1-step)+(first?landing.tap*naturalLift(u):0),shoe:foot.shoe*(1-step)};
   });
   hip=mixNumber(landing.hip,0,shift)+(landing.swing?-1:1)*landing.tap*.36*motionEasePulse(progress/.64);
+  shoulder=landing.shoulder*(1-settle);
   height=mixNumber(landing.height,122,settle)-landing.impact*landingLoad(progress,.64);
  }
- return {feet:feet,hip:hip,height:height,run:run,arm:profile.arm,energy:energy,angle:angle};
+ return {feet:feet,hip:hip,height:height,shoulder:shoulder,run:run,arm:profile.arm,energy:energy,angle:angle};
 }
 function frontGroundLeg(P,i,x,y,lift){
  var side=i?1:-1,n=i+1;
@@ -16193,7 +16208,7 @@ function frontGroundPose(q,t,sample){
   tick=Math.sin(frame.angle-.75)*holdingDirection(q),difference=frame.feet[1].lift-frame.feet[0].lift,
   contra=clamp(-.44*tick-.79*difference/Math.max(7,mixNumber(14,27,run))*holdingDirection(q),-1,1),
   swing=mixNumber(14,29,run)*frame.arm*energy,flex=mixNumber(13,47,run)*energy;
- p.hip=frame.hip;p.root=frame.height;
+ p.hip=frame.hip;p.root=frame.height;p.shrug+=frame.shoulder;
  p.tl=-frame.hip*.44;p.ht=-p.tl*.76;
  p.s1=F0.s1+contra*swing;p.s2=F0.s2-contra*swing;
  var lag=Math.sin(frame.angle-.28)*mixNumber(3,7,run);
@@ -16222,7 +16237,7 @@ function planFrontLanding(q){
   sample=motionSample(q,start),frame=frontStepFrame(q,start,sample),left=frame.feet[0],right=frame.feet[1],
   swing=left.lift-left.load*.5>right.lift-right.load*.5?0:1,
   tap=(1-clamp(frame.feet[swing].lift,0,1))*mixNumber(2.2,3.8,frame.run)*frame.energy;
- st.frontLanding={start:start,end:end,swing:swing,feet:frame.feet,hip:frame.hip,height:frame.height,tap:tap,
+ st.frontLanding={start:start,end:end,swing:swing,feet:frame.feet,hip:frame.hip,height:frame.height,shoulder:frame.shoulder,tap:tap,
   impact:mixNumber(1.8,5.2,frame.run)*frame.energy};
 }
 function finishFrontGroundGait(sc,q,state,t){
@@ -16705,8 +16720,6 @@ function stridePose(q,t,sample){
   routeFeet=routeStrideFeet(q,sample.distance,phase,stance,cycle,lift,scale);
   if(depthRoute||gait||naturalGait(q))height=routeStrideHeight(q,sample.distance,phase,stance,cycle,lift,scale,height);
  }
- /* Hip compression during weight acceptance, followed by extension through passing stance. */
- if(naturalGait(q)&&runMix<1&&!depthRoute){var loadPhase=(phase*2)%1,compression=(.5+.5*Math.cos(2*Math.PI*(loadPhase-.12)));height-=2.7*profile.bounce*compression*(1-runMix);}
  function leg(p,index){p=(p+1)%1;var x,y;
  if(routeFeet){var foot=routeFeet[index];return solveLimb(foot.x,height+foot.offset,60,60,true)}
  if(p<stance){x=span/2-cycle/scale*p;y=height}else{var u=(p-stance)/(1-stance);x=naturalGait(q)?cycle/scale*(stance/2-p+naturalSwing(u)):-span/2+span*ease(u);y=height-lift*(naturalGait(q)?naturalLift(u):Math.sin(Math.PI*u))}return solveLimb(x*forward,y,60,60,true)}
@@ -16736,7 +16749,7 @@ function stridePose(q,t,sample){
   walk.shoe1+=swingPitch(q,phase,stance,lift,routeFeet&&routeFeet[0],effort);
   walk.shoe2+=swingPitch(q,phase+.5,stance,lift,routeFeet&&routeFeet[1],effort);
   var load=motionEasePulse(((phase*2)%1)/.57)*effort*(1-runMix);
-  walk.shrug-=load*.92;walk.ht+=load*.42;
+  walk.shrug+=stepShoulder(phase,profile,sample,runMix)*effort;walk.ht+=load*.42;
  }
  if(depthRoute){var steering=routeSteering(q,sample.distance,cycle);walk.yaw=steering.yaw;walk.twist=steering.twist;walk.ph+=steering.lean;walk.ht-=steering.lean*.65}
  if(effort<1)['ph','ht','ua','ub','fa','fb'].forEach(function(key){walk[key]=mixNumber(ST[key],walk[key],effort)});
@@ -21601,7 +21614,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:580,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:581,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -21901,6 +21914,10 @@ function scriptGuide(characters){
   silentGestures:{motions:['melambai','menunjuk','angkat_tangan'],target:'ke_ID memilih pengamat utama. Untuk menunjuk atau melambai dengan tangan kosong, tatapan dan tangan mengarah ke karakter itu. Pengamat lain dapat merespons lebih pelan.',priority:'Lirikan yang ditulis, fokus tugas, dan percakapan tetap dipakai. Gunakan pasif bila karakter diam atau berdiri perlu mengabaikan isyarat.'},
   ensembleBlocking:{version:199,automatic:true,rules:['Untuk tiga karakter atau lebih, ke_ID memilih lawan bicara utama. Karakter lain mengikuti sumber dialog dan bereaksi lebih lambat serta lebih kecil.','Barisan awal yang bebas dipadatkan bila perlu agar wajah masuk bingkai. Jarak tubuh minimum, posisi yang diarahkan naskah, kursi dan kontak aktif tetap berlaku.','Gunakan pasif untuk karakter latar yang tidak melihat pembicara maupun ikut bereaksi.']},
   silentActing:{version:198,automatic:true,rules:['Saat karakter diam, berdiri atau duduk tanpa dialog atau kontak aktif, kaget dan heran mulai dari mata lalu disusul kepala dan bahu.','Bingung dan curiga menahan tatapan sebelum kepala ikut miring; lega mereda lewat bahu dan napas.','Cue ekspresi bisa ditulis berurutan dengan @. Tatapan manual dan pengaturan Kurangi gerakan tetap berlaku.']},
+  bodyWeight:{version:833,automatic:true,rules:[
+   'Gunakan jalan atau lari biasa. Saat kaki menapak, lutut menekuk dan bahu mengikuti sedikit lebih lambat, baik tampak depan maupun samping.',
+   'Beban properti yang didukung memperpanjang pemulihan langkah. Tidak perlu menambah gerakan jongkok atau efek guncang untuk setiap langkah.'
+  ]},
   dialogueDirection:{version:832,automatic:true,rules:[
    'Gunakan satu pembicara dan kamera sutradara tanpa audio untuk menyelaraskan halaman subtitle dengan gerak mulut. Gunakan … untuk jeda dan **frasa penting** untuk fokus kamera.',
    'Beri waktu baca yang cukup terutama untuk nominal dan singkatan. Saat tempo cepat, halaman dibagi menurut waktu tayang agar tidak berkedip.',

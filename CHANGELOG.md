@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V833 — Bobot tubuh, Cinematic Animation 2.0 tahap 1, batch 1
+
+- Jalan dan lari tampak depan serta samping memakai kurva yang sama saat kaki menerima beban. Pinggul turun setelah kontak, lalu naik kembali sebelum kaki lepas.
+- Besar tekukan mengikuti kecepatan langkah. Bawaan memperpanjang pemulihan dan bahu menyusul pinggul dengan jeda singkat.
+- Panduan AI versi 581. Uji dengan `node tests/locomotion.cjs` untuk memeriksa simetri, beban, fase melayang dan pemutaran ulang.
+
 ## V826–V832 — Sinkronisasi dialog, batch 51–57
 
 - **V826** — Ucapan seperti “jangan khawatir” dikenali sebagai dukungan. Penanda tebal tidak lagi menutupi tanda baca saat menentukan intonasi.

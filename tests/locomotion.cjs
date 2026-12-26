@@ -22,6 +22,23 @@ const path = require('node:path');
       check(Math.abs(hop(.25)-.75*hop(.5))<1e-7,'parabola');
       check(strideCompression(.10,profile,sample,1)>strideCompression(.26,profile,sample,1),'recovery');
       check(stridePush(.3,.38,1)>0&&stridePush(.42,.38,1)===0,'push');
+      for(const run of [0,.25,.5,.75,1]){
+        const stance=.62-.24*run;
+        const dip=(u,load=0,speed=90)=>strideCompression(u,{...profile,stance,load},{speed},run);
+        check(dip(.1)>0&&dip(.1,0,0)===0,'rest vs support');
+        check(dip(.1,0,20)<dip(.1),'slow step');
+        check(dip(.28,1)>dip(.28),'loaded recovery');
+        for(let i=0;i<500;i++){
+          const phase=i/1000,value=dip(phase);
+          check(value>=0&&value<7,'bounded flexion');
+          check(phase<stance||value===0,'flight pressure');
+          check(Math.abs(value-dip(phase+.5))<1e-9,'left/right symmetry');
+        }
+        check(Math.abs(stepShoulder(.17,profile,sample,run))>Math.abs(stepShoulder(.09,profile,sample,run)),'shoulder lag');
+      }
+      play('5 | taman | siang | A:netral:jalan:kanan:koper_kecil | statis');
+      const loaded=SC[0].cs[0];
+      check(gaitProfile(loaded).load>0,'suitcase load');
       for(const move of ['jalan','lari']){
         for(const direction of ['kanan','kiri','depan']){
           play('5 | taman | siang | A:netral:'+move+':'+direction+' | statis');
