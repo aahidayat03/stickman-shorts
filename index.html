@@ -1206,7 +1206,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V833</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V842</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -15897,7 +15897,7 @@ function emotionalPose(q,P,t){
   mood=gait?travellingMood(q,t):motionMoodAt(q,t),stepArm=gait?gait.moodArm:MOTION_MOODS[stepMoodKey(q)].arm,moving=isLocomotion(q),side=q.stage.dir||1;
  var clock=q.stage.sceneStart+t,style=characterTemperament(q.id),tempo=style.tempo;
  var tension=RM?0:mood.tension,shift=Math.sin(clock*4.4*tempo+q.id.charCodeAt(0)*.71)*tension;
- P.shrug=mood.shrug+shift*.48;
+ P.shrug=(moving?P.shrug:0)+mood.shrug+shift*.48;
  P.ht+=mood.head+shift*.85*style.head;
  if(q.v){
   P.bend=clamp((P.bend||0)+mood.bend,0,1);P.tl+=side*mood.lean*.32;
@@ -15937,6 +15937,9 @@ function gesturePhases(age,span,wave,style){
  style=style||{tempo:1,amplitude:1,settle:1};
  var duration=Math.max(.001,wave?Math.min(span,1.92/style.tempo):span);
  var prep=Math.min(.15,duration*.19),extension=Math.min(.31,duration*.40),lower=Math.min(.38*style.settle,duration*.33);
+ // The shoulder draws back before the hand extends. Compress preparation
+ // on short cues so the gesture still reaches its authored peak.
+ var gather=RM?0:motionEasePulse(age/(prep+extension*.29))*smoothUnit(duration/.64);
  var reach=naturalSwing((age-prep)/extension),recover=naturalSwing((age-duration+lower)/lower);
  var strokeSpan=Math.max(.001,duration-lower-prep-extension*.58);
  var phase=clamp((age-prep-extension*.58)/strokeSpan,0,1),cycles=strokeSpan<.55?1:2;
@@ -15944,7 +15947,7 @@ function gesturePhases(age,span,wave,style){
  var angle=(phase+.036*Math.sin(Math.PI*phase))*cycles*Math.PI*2,
   envelope=motionEasePulse(phase/.48)*.22+Math.sin(Math.PI*phase)*(1.16-.54*phase),
   amount=RM?.35:clamp(style.amplitude,.55,1.25),power=envelope*amount;
- return {arm:reach*(1-recover),windup:naturalSwing(age/prep)*(1-reach),
+ return {gather:gather,arm:reach*(1-recover),windup:naturalSwing(age/prep)*(1-reach),
   stroke:Math.sin(angle)*power,wrist:Math.sin(angle-.72)*power,
   point:wave?0:amount*motionEasePulse((age-prep-extension*.52)/Math.min(.48,duration*.42)),
   release:motionEasePulse((age-duration+lower)/lower)};
@@ -15964,6 +15967,12 @@ function freeGesturePose(front,wave,motion){
  var target=wave?(front?125:119):77,fold=wave?34:13;
  rest[upper]=mixNumber(rest[upper],target+(wave?motion.stroke*4:-6*motion.point),motion.arm)-8*motion.windup;
  rest[elbow]=mixNumber(rest[elbow],fold+(wave?motion.stroke*23:8*motion.point),motion.arm)+26*motion.windup;
+ // Keep the elbow flexed as the shoulder leads, then ease into extension.
+ // This envelope is zero at both endpoints, including a held point.
+ if(!RM){
+  var bend=rest[elbow]+(wave?12:18)*motionEasePulse(motion.arm);
+  rest[elbow]=wave&&bend<9?9-6*Math.tanh((9-bend)/6):bend;
+ }
  rest.ht=-2.8*motion.arm+1.7*motion.windup;
  return rest;
 }
@@ -16195,6 +16204,8 @@ function frontGroundLeg(P,i,x,y,lift){
  var hip=side*9*Math.cos(clamp(P.pelvis||0,-.7,.7)*Math.PI/2),
   dx=x-hip,d=Math.max(.01,Math.hypot(dx,y)),along=clamp((d*d+60*60-62*62)/(2*d),0,d),
   bend=Math.sqrt(Math.max(0,3600-along*along)),out=side*bend*(.045+.06*smoothUnit(lift/28));
+ // Keep the projected knee on the reachable side of both joints.
+ out=side*Math.min(Math.abs(out),Math.sqrt(Math.max(0,62*62-(d-along)*(d-along))));
  P['k'+n+'x']=side*9+(along*dx+out*y)/d;
  P['k'+n+'y']=(along*y-out*dx)/d;
 }
@@ -17219,6 +17230,39 @@ function quietAdjustment(q,P,clock,style,weight){
  P[arm]+=5*cue-3*trail;
  P[elbow]+=9*trail;
 }
+// Integrate breath speed in authored time. No frame history or phase reset
+// on a change of mood, a split action or a seek.
+function breathProfile(name){
+ if(/^(takut|panik|cemas|gugup)$/.test(name))return {rate:1.58,depth:.72};
+ if(/^(marah|kesal|geram)$/.test(name))return {rate:1.27,depth:1.42};
+ if(/^(lelah|sedih|putus_asa)$/.test(name))return {rate:.78,depth:1.46};
+ if(/^(lega|tenang)$/.test(name))return {rate:.83,depth:1.15};
+ return {rate:1,depth:1};
+}
+function breathAt(q,t){
+ var st=q.stage,track=st.breathTrack;
+ if(!track)return {phase:st.sceneStart+t,depth:1,rate:1};
+ var i=track.length-1;while(i>0&&t<track[i].at)i--;
+ var b=track[i],age=Math.max(0,t-b.at),u=Math.min(1,age/.56),
+  area=.56*u*u*u*(1-.5*u)+Math.max(0,age-.56);
+ return {phase:b.phase+b.rate*age+(b.goal.rate-b.rate)*area,
+  rate:mixNumber(b.rate,b.goal.rate,smoothUnit(u)),depth:mixNumber(b.depth,b.goal.depth,smoothUnit(u))};
+}
+function planBreath(q){
+ var st=q.stage,old=st.previous,track=st.breathTrack=[];
+ var goal=breathProfile(q.e[seg(q,0)[0]]),base=old?breathAt(old,st.previousScene.d):goal;
+ var tail=old&&old.stage.breathTrack&&old.stage.breathTrack.slice(-1)[0];
+ // Preserve the original easing origin when an action split lands mid-ramp.
+ if(tail&&tail.goal.rate===goal.rate&&tail.goal.depth===goal.depth&&st.previousScene.d-tail.at<.56)
+  track.push(Object.assign({},tail,{at:tail.at-st.previousScene.d}));
+ else track.push({at:0,phase:old?base.phase:st.sceneStart*goal.rate,rate:base.rate,depth:base.depth,goal:goal});
+ q.tb.forEach(function(at,i){
+  at-=q.expressionOffset||0;
+  if(at<=0||at>=st.duration||!q.e[i+1])return;
+  var prev=breathAt(q,at);
+  track.push({at:at,phase:prev.phase,rate:prev.rate,depth:prev.depth,goal:breathProfile(q.e[i+1])});
+ });
+}
 function applyLivingIdle(q,P,t,clock,style,dialogue,facing){
  if(RM||dialogue||facing||!livingIdleEligible(q))return;
  var st=q.stage,ready=st.seatRise?st.seatRise.duration:st.ready;
@@ -17227,8 +17271,8 @@ function applyLivingIdle(q,P,t,clock,style,dialogue,facing){
  if(q.m==='duduk')weight*=smoothUnit((restProgress(q,t)-.7)/.3);
  if(!weight)return;
  quietAdjustment(q,P,clock,style,weight);
- var seed=q.id.charCodeAt(0)*.71,phase=clock*1.72*style.breath+seed;
- var breath=Math.sin(phase+.25*Math.sin(clock*.43+seed));
+ var seed=movementSeed(q.id)*.71,air=breathAt(q,t),phase=air.phase*1.72*style.breath+seed;
+ var breath=air.depth*Math.sin(phase+.25*Math.sin(clock*.43+seed));
  var standing=q.m!=='duduk',shift=Math.sin(clock*.74*style.tempo+seed+.6)*weight*style.amplitude;
  var torso=standing?1.45:.54,adjust=Math.sin(clock*1.09+seed*1.7)*.48*weight*style.head;
  P.shrug+=breath*.68*weight+shift*.22;
@@ -17254,7 +17298,7 @@ function bindExpressionEvents(sc,q){
    cue=q.faceCues&&q.faceCues[i];
   events.push({time:sc.s+Math.max(0,local),name:name,direction:direction,power:cue?FACE_INTENSITY[cue.level]:1});
  });
- st.expressionEvents=events;
+ st.expressionEvents=events;planBreath(q);
 }
 function visitExpressionEvents(q,t,window,release,visit){
  var st=q.stage,clock=st.sceneStart+t,events=st.expressionEvents||[],weight=1;
@@ -17619,6 +17663,49 @@ function wristFlex(q,profile,phone,t){
  return profile.kind==='phone'?-1.55*settle:0;
 }
 // Shift the pelvis, then reconstruct both legs around their original ground anchors.
+// Re-solve standing contacts after pose joins. Blended joint angles alone
+// move the soles along an arc even when both endpoint poses are planted.
+function fixedStance(q){
+ var st=q.stage;
+ return /^(diam|berdiri|melambai|menunjuk)$/.test(q.m)&&!q.p&&!q.use&&!q.petAnimal&&
+  !st.move&&!st.turn&&!st.viewTurn&&!st.seatRise&&!st.support&&!st.activity&&!st.partner&&
+  !st.ride&&!st.handover&&!st.selfTransfer&&!st.preparationOnly&&!st.crouchContact;
+}
+function finishStance(sc,q,state,t){
+ var old=q.stage.previous;
+ if(RM||!fixedStance(q))return;
+ var w=old&&(!fixedStance(old)||old.v!==q.v||old.stage.dir!==q.stage.dir)?naturalSwing((t-.45)/.28):1;
+ if(!w)return;
+ var p=state.P,scale=state.scale,origin=actorPosition(q,t),dx=(origin-state.x)/scale,
+  height=(BG[sc.bg].g+state.groundDepth-state.y)/scale-crouchSole(q.v);
+ if(height<100||Math.abs(dx)>18)return;
+ var half=q.v?12:Math.sin(2*Math.PI/180)*120;
+ var span=Math.abs(dx)+half-(q.v?9*Math.cos(clamp(p.pelvis,-.7,.7)*Math.PI/2):0);
+ var drop=Math.max(0,height-Math.sqrt((q.v?121.99:119.99)**2-span*span))*w;
+ state.y+=drop*scale;state.head[1]+=drop*scale;height-=drop;
+ for(var i=0;i<2;i++){
+  if(q.v){
+   var n=i+1,x=mixNumber(p['a'+n+'x'],dx+(i?half:-half),w);
+   frontGroundLeg(p,i,x,mixNumber(p['a'+n+'y'],height,w),0);
+  }else{
+   var foot=groundLeg(p,i),target=dx*state.dir+(i?-half:half);
+   var leg=solveLimb(mixNumber(foot[0],target,w),mixNumber(foot[1],height,w),60,60,true);
+   p[i?'tb':'th']=leg[0];p[i?'sb':'sh']=leg[1];
+  }
+ }
+ p.root=height;state.footY=state.y+(height+crouchSole(q.v))*scale;
+}
+// Approximate the lateral moment of torso and arms around the two feet.
+// Soften the limit near the support edge, preserving the authored lean.
+function counterbalance(q,p,dir){
+ if(RM||!fixedStance(q)||q.target||q.gesture)return;
+ var front=q.v,r=Math.PI/180,side=front?(p.handDir<0?-1:1):dir;
+ function reach(a,b){return 44*Math.sin(a*r)+20*Math.sin((a+b)*r)}
+ var arms=front?reach(p.s1,p.e1)-reach(p.s2,p.e2):reach(p.ua,p.fa)+reach(p.ub,p.fb);
+ var moment=(front?1:dir)*32*Math.sin((front?p.tl:p.ph)*r)+side*.053*arms;
+ var edge=front?10:5,center=p.hip+moment;
+ p.hip+=clamp(edge*Math.tanh(center/edge)-center,-5,5);
+}
 function gestureStance(q,P,t,dir,directed,reply){
  var st=q.stage;
  if(RM||st.move||st.turn||st.viewTurn||st.support||st.seatRise||(!reply&&!authoredGesture(q)))return;
@@ -17626,6 +17713,10 @@ function gestureStance(q,P,t,dir,directed,reply){
   wave=reply||q.m==='melambai',strength=reply?.52:1,
   shift=side*strength*((wave?3.6:6.4)*m.arm-2.8*m.windup),
   sink=.58*m.arm+1.5*m.windup;
+ if(m.gather&&!directed&&!reply){
+  shift-=side*1.8*m.gather;sink+=1.45*m.gather;
+  P.shrug-=1.6*m.gather;P.twist-=side*.085*m.gather;
+ }
  if(!m.arm&&!m.windup)return;
  if(q.v){
   for(var n=1;n<=2;n++){
@@ -17791,6 +17882,7 @@ function actorCore(sc,q,t,globalTime){
  upperFollow(q,P,t,dialogue);
  balanceStance(q,P,t,globalTime,dir,dialogue);
  gestureStance(q,P,t,dir,directed,reply);
+ counterbalance(q,P,dir);
  var silent=quiet?silentBeat(sc,q,t,dir):null;
  if(basis&&!carryJoin){
   var duration=poseJoinDuration(q,basis);
@@ -17928,7 +18020,7 @@ function positionedCore(sc,q,t,globalTime){var state=actorCore(sc,q,t,globalTime
  var pass=q.stage.passLanding;
  if(pass&&t>pass.start&&t<=pass.end)finishGroundLanding(sc,q,state,t,pass);
  if(q.stage.passDeparture)finishRouteDeparture(q,state,t,q.stage.passDeparture);
- finishGroundReach(sc,q,state,t);finishSeatBraces(q,state);return state}
+ finishGroundReach(sc,q,state,t);finishSeatBraces(q,state);finishStance(sc,q,state,t);return state}
 /* V162: task-focused eyes lead small head accents without moving held contacts. */
 function useAttention(q,state,t,lag){var p=state.heldPlan;if(!p||RM||!/^(membaca|duduk_membaca|bermain_gitar)$/.test(q.m))return null;lag=lag||0;var manual=expressionBlend(q,t,function(name){return {weight:/^(melirik_|tidur)/.test(name)?0:1}},function(){return .28}).weight,reading=q.m!=='bermain_gitar',run=reading?q.stage.personalRun:q.stage.guitarRun,ready=reading?personalReady(q):q.stage.ready,weight=manual*(run&&run.offset>.5?1:ex(t-ready-lag,.45)),clock=Math.max(0,(reading?personalUseClock(q,t):guitarClock(q,t))-lag),focus={x:p.focus.x,y:p.focus.y},scanX=0,scanY=0,yaw=0,pitch=0,mode='',anticipation=0;
  if(reading){var u=clock%6.4,scanAge=clock<4.15?clock:(clock-4.15)%6.4,line=Math.min(5,Math.floor(scanAge/.82)),sweep=(scanAge%.82)/.82,scan=sweep<.74?mixNumber(-1,1,ex(sweep,.74)):mixNumber(1,-1,ex(sweep-.74,.26)),turn=ex(u-2.45,.3)*(1-ex(u-3.8,.4)),progress=ex(u-3,.7),id=bookMaterialId(q),win=BOOK_WINDOWS[id],factor=q.carriedAsset?1:PROP_SIZE_INFO[id].factor,flip=q.transferVisual&&(q.transferVisual.flipX||1)*(q.v?1:state.dir)<0?-1:1,point=[win[0]+win[2]*(.5+scan*.28),win[1]+win[3]*(.2+line*.12)],leaf=bookLeaf(id,progress).tip;point=point.map(function(v,i){return mixNumber(v,leaf[i],turn)*factor*(i?1:flip)});focus=heldPoint(p.matrix,point);scanX=scan*.23*(1-turn);scanY=(-.08+line*.032)*(1-turn);yaw=(q.v?scan*.035:-scan*.012)*(1-turn)+(q.v?(leaf[0]>=0?.05:-.05):0)*turn;pitch=1.1+scanY*.8+turn*.45;mode=turn>.5?'halaman':'baris';anticipation=turn;
@@ -18114,6 +18206,15 @@ function actorExpression(sc,q,t,state,e){
 
 /* Presets ease from the actual face at each cue, including closely spaced cues. */
 function faceFieldDuration(key,name){
+ if(!RM&&/^(kaget|takut|panik|takjub)$/.test(name)){
+  if(/^(op|pu|lk)$/.test(key))return .135;
+  if(/^(by|ba|browArch)$/.test(key))return .235;
+  if(/^(w|c|o)$/.test(key))return .34;
+ }
+ if(!RM&&/^(kecewa|putus_asa|sedih|lelah)$/.test(name)){
+  if(/^(op|sq|pu)$/.test(key))return .36;
+  if(/^(c|w|o|cheek)$/.test(key))return .63;
+ }
  if(!RM&&/^(senang|lega|malu|bangga)$/.test(name)){
   if(key==='smileLead')return .27;
   if(key==='c'||key==='w')return .56;
@@ -18386,6 +18487,38 @@ function applyScriptMouth(sc,q,t,e){
  e.o=mixNumber(e.o,open,strength);e.w*=mixNumber(1,width,strength);
  e.speechRound=round*strength;e.speechJaw=open*strength;e.speechTeeth=teeth*strength;
 }
+function freeGestureEyes(q,state,t,e){
+ var st=q.stage;
+ if(RM||!authoredGesture(q)||!fixedStance(q)||q.b||q.target||state.directedGesture||
+    q.response==='pasif'||manualGaze(q,t).amount>.001||state.attention.target)return;
+ var signal=st.gestureSignal,age=signal?st.sceneStart+t-signal.actionStart:t-st.ready+(st.actionOffset||0),
+  span=signal?signal.end-signal.actionStart:st.duration-st.ready+(st.actionOffset||0),
+  wave=q.m==='melambai',side=q.v?(state.P.handDir<0?-1:1):state.dir,
+  until=Math.min(span,wave?.86:1.4),look=naturalSwing(age/Math.min(.115,span*.13))*
+   (1-naturalSwing((age-until*.62)/Math.max(.05,until*.38)));
+ e.lk=mixNumber(e.lk,side*(wave?.46:.76),look);
+ e.lookY=mixNumber(e.lookY,wave?-.28:-.08,look);
+}
+function quietFaceDetail(q,t,state,e){
+ if(RM||!livingIdleEligible(q)||q.response==='pasif'||manualGaze(q,t).amount>.001||
+    q.stage.move||state.heldPlan||SpeechTrack.has())return;
+ var seed=movementSeed(q.id),side=seed%2?1:-1;
+ visitExpressionEvents(q,t,1.65,.24,function(event,age,weight){
+  var worried=/^(cemas|gugup|takut|ragu|curiga)$/.test(event.name),
+   soft=/^(lega|senang|malu|bangga)$/.test(event.name);
+  if(!worried&&!soft)return;
+  var u=age/characterTemperament(q.id).settle,power=weight*event.power,
+   catchBreath=motionEasePulse((u-.26)/.46)*power,release=motionEasePulse((u-.49)/.78)*power;
+  if(worried){
+   e.w*=1-.14*catchBreath;e.sq+=.13*release;e.pu-=.08*catchBreath;
+  }else{
+   e.cheek+=.22*release;e.c+=1.35*release;
+  }
+  var lead=motionEasePulse((u-.08)/.67)*power*(1-e.blink);
+  e.browBias=clamp(e.browBias+side*lead*(worried?.94:.48),-2,2);
+  e.lidBias=clamp((e.lidBias||0)-side*lead*.078,-.15,.15);
+ });
+}
 function expressionFor(sc,q,t,state,baseOnly){
  var e=exAt(q,t);e.lookY=0;e.speechJaw=e.speechRound=e.speechTeeth=0;
  if(!q.inner&&q.m!=='tidur'){
@@ -18399,7 +18532,7 @@ function expressionFor(sc,q,t,state,baseOnly){
    before=expressionFor(previousScene,old,previousScene.d,previousState,true);
   if(!baseOnly&&!state.silentBeat)applyReactionGaze(old,previousScene.d,before,previousState.silentBeat);
   var gaze=state.attention.handoff,eyeJoin=gaze&&gaze.changed&&!manualGaze(q,t).amount;
-  for(var key in e)e[key]=mixNumber(before[key]||0,e[key],eyeJoin&&/^(lk|lookY)$/.test(key)?gaze.eyes:faceTransitionWeight(t,faceFieldDuration(key)));
+  for(var key in e)e[key]=mixNumber(before[key]||0,e[key],eyeJoin&&/^(lk|lookY)$/.test(key)?gaze.eyes:faceTransitionWeight(t,Math.min(.5,faceFieldDuration(key,q.e[0]))));
  }
  var reply=state.pairResponse;
  if(reply){e.by-=reply.brow;e.op+=reply.wide;e.c+=reply.curve}
@@ -18454,6 +18587,7 @@ function expressionFor(sc,q,t,state,baseOnly){
   }
   e.lidBias=.043*feel.shrink+.032*feel.exhale;
  }
+ freeGestureEyes(q,state,t,e);quietFaceDetail(q,t,state,e);
  e.worldGaze=true;return e;
 }
 function applyReactionGaze(q,t,e,silent,share){
@@ -21614,7 +21748,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:581,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:582,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -21914,6 +22048,11 @@ function scriptGuide(characters){
   silentGestures:{motions:['melambai','menunjuk','angkat_tangan'],target:'ke_ID memilih pengamat utama. Untuk menunjuk atau melambai dengan tangan kosong, tatapan dan tangan mengarah ke karakter itu. Pengamat lain dapat merespons lebih pelan.',priority:'Lirikan yang ditulis, fokus tugas, dan percakapan tetap dipakai. Gunakan pasif bila karakter diam atau berdiri perlu mengabaikan isyarat.'},
   ensembleBlocking:{version:199,automatic:true,rules:['Untuk tiga karakter atau lebih, ke_ID memilih lawan bicara utama. Karakter lain mengikuti sumber dialog dan bereaksi lebih lambat serta lebih kecil.','Barisan awal yang bebas dipadatkan bila perlu agar wajah masuk bingkai. Jarak tubuh minimum, posisi yang diarahkan naskah, kursi dan kontak aktif tetap berlaku.','Gunakan pasif untuk karakter latar yang tidak melihat pembicara maupun ikut bereaksi.']},
   silentActing:{version:198,automatic:true,rules:['Saat karakter diam, berdiri atau duduk tanpa dialog atau kontak aktif, kaget dan heran mulai dari mata lalu disusul kepala dan bahu.','Bingung dan curiga menahan tatapan sebelum kepala ikut miring; lega mereda lewat bahu dan napas.','Cue ekspresi bisa ditulis berurutan dengan @. Tatapan manual dan pengaturan Kurangi gerakan tetap berlaku.']},
+  characterActing:{version:842,automatic:true,rules:[
+   'Untuk gestur berdiri, pakai diam, berdiri, menunjuk atau melambai tanpa properti. Kaki menjaga pijakan dan badan menyeimbangkan ayunan tangan.',
+   'Pada gestur bebas, mata mendahului lengan. Untuk sasaran tertentu gunakan ke_ID. Arahan melirik_kiri dan melirik_kanan tetap diprioritaskan.',
+   'Untuk akting hening gunakan D:tenang@1>kaget@2.3>cemas:diam:depan. Beri waktu untuk mata, alis dan bibir berubah bertahap. Napas mengikuti emosi saat diam tanpa dialog.'
+  ]},
   bodyWeight:{version:833,automatic:true,rules:[
    'Gunakan jalan atau lari biasa. Saat kaki menapak, lutut menekuk dan bahu mengikuti sedikit lebih lambat, baik tampak depan maupun samping.',
    'Beban properti yang didukung memperpanjang pemulihan langkah. Tidak perlu menambah gerakan jongkok atau efek guncang untuk setiap langkah.'

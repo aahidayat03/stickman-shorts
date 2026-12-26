@@ -1,5 +1,19 @@
 # Riwayat perubahan Stickman Shorts
 
+## V834–V842 — Cinematic Animation 2.0, batch 2–10
+
+- **V834** — Pijakan dihitung ulang setelah penggabungan pose diam, berdiri, melambai dan menunjuk tanpa properti. Gerakan berpindah, interaksi dan tumpuan khusus mempertahankan perhitungan masing-masing.
+- **V835** — Posisi pinggul mengimbangi kemiringan badan dan jangkauan lengan pada pose berdiri bebas. Gerak bahu saat melangkah tetap terlihat saat emosi diterapkan.
+- **V836** — Tinggi pinggul dibatasi menurut jangkauan kedua kaki. Siku menekuk selama ayunan sebelum tangan terulur.
+- **V837** — Sebelum melambai atau menunjuk bebas, badan merendah dan bahu sedikit ditarik ke belakang. Persiapan mengecil untuk aksi singkat.
+- **V838** — Mata melirik lebih dahulu ke arah gestur bebas. Sasaran dan arahan tatapan eksplisit tetap diprioritaskan.
+- **V839** — Saat hening, bibir dan pupil bereaksi terhadap kecemasan. Pipi dan senyum mengikuti rasa lega.
+- **V840** — Alis dan kelopak mata dapat bereaksi sedikit berbeda di kedua sisi wajah. Arah perbedaannya konsisten per karakter.
+- **V841** — Mata mendahului alis dan mulut ketika terkejut. Ekspresi sedih dan lelah berubah lebih lambat.
+- **V842** — Napas saat diam mengikuti emosi. Kecepatan dan kedalamannya berubah bertahap, termasuk saat aksi dipecah di tengah transisi.
+
+Panduan AI versi 582. Jalankan `node tests/acting.cjs` untuk memeriksa pijakan, jangkauan kaki, urutan tatapan, transisi ekspresi dan kesinambungan napas.
+
 ## V833 — Bobot tubuh, Cinematic Animation 2.0 tahap 1, batch 1
 
 - Jalan dan lari tampak depan serta samping memakai kurva yang sama saat kaki menerima beban. Pinggul turun setelah kontak, lalu naik kembali sebelum kaki lepas.
