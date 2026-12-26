@@ -21,7 +21,7 @@ const path = require('node:path');
       const sample=t=>{
         frame(t);
         check(!$('sv').querySelector('[transform*="NaN"],[opacity*="NaN"],[d*="NaN"],[cx*="NaN"]'),'bad geometry');
-        return ['cam','ridge-depth','stage-optics','road-ripples'].map(id=>id==='cam'?$(id).getAttribute('transform'):$(id).outerHTML).join('');
+        return ['cam','ridge-depth','stage-optics','road-ripples','scenic-distance','floor-reflections'].map(id=>id==='cam'?$(id).getAttribute('transform'):$(id).outerHTML).join('');
       };
       const replay=()=>{
         const a=sample(1.4);sample(3.4);check(a===sample(1.4),'seek '+$('tx').value);
@@ -62,6 +62,42 @@ const path = require('node:path');
       check(stats.boost>0&&stats.zoom[1]>stats.zoom[0]&&stats.zoom[1]>stats.zoom[2],'dolly');
       RM=true;check(!reactionDolly(shot,q,2.04),'reduced');
       RM=false;
+      show('hutan','siang,angin_sepoi','R4:senang:lari:kiri');
+      replay();
+      const optics=$('stage-optics'),distance=$('scenic-distance');
+      check(PF.querySelectorAll('[data-fir]').length>=2,'fir crowns');
+      check($('near').querySelector('[data-bg-detail="bark"]'),'bark');
+      check(distance.woods.style.display===''&&distance.city.style.display==='none','wood depth');
+      check(+optics.rays.getAttribute('opacity')>0,'sun shafts');
+      const shadows=new Set();
+      for(let i=0;i<70;i++){
+        frame(.5+i/25);
+        const pair=Array.from($('ground-shadows').querySelectorAll('[data-sole-contact]'));
+        check(pair.length===2,'sole count');
+        for(const n of pair){
+          check(Number.isFinite(+n.getAttribute('cx')),'contact origin');
+          shadows.add(+n.getAttribute('opacity')>.25);
+        }
+      }
+      check(shadows.size===2,'swing fade');
+      RM=true;frame(.8);const sun=optics.spots.getAttribute('d');
+      frame(2);check(sun===optics.spots.getAttribute('d'),'reduced light movement');
+      RM=false;
+      show('taman','sore','A:netral:diam');
+      check($('near').querySelector('[data-bg-detail="verge"]').children.length>=6,'flowers');
+      show('kafe','sore','D:tenang:diam:depan');
+      check(+optics.windows[0].dust.getAttribute('opacity')>0,'window dust');
+      check(optics.sun.style.display==='none'&&distance.style.display==='none','indoor reset');
+      show('jalan_kota','malam,hujan','D:tenang:diam');
+      check(distance.city.style.display===''&&distance.woods.style.display==='none','city depth');
+      check(optics.lamps.some(l=>l.g.style.display===''&&+l.cone.getAttribute('opacity')>0),'lamp cone');
+      check($('floor-reflections').querySelector('[data-wet-glow]'),'wet glow');
+      LITE=true;frame(1);check(distance.style.display==='none','lite scenery');LITE=false;
+      play('4 | taman | sore,hujan | A:netral:diam | statis\n4 | jalan_kota | malam | D:tenang:diam | statis');
+      frame(4.8);
+      check(!$('floor-reflections').querySelector('[data-wet-glow]'),'wetness crossed locations');
+      play('4 | jalan_kota | malam,hujan | A:netral:diam | statis\n4 | jalan_kota | malam | A:netral:diam | statis');
+      check(outdoorWetness(SC[1],1,SC[1].A,false)>0,'same street dries gradually');
       return stats;
     });
     assert.deepEqual(errors,[]);

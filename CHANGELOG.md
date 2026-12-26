@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V853–V862 — Cinematic Animation 2.0, batch 21–30
+
+- **V853** — Pinus di hutan memiliki tajuk bertingkat, sisi teduh dan ujung cabang yang terang. Titik tumpu angin dipertahankan.
+- **V854** — Batang pohon di tepi hutan mendapat tekstur kulit dan akar.
+- **V855** — Rumput, batu kecil dan bunga mengikuti permukaan tanah di taman dan kebun. Hutan memakai warna semak sendiri.
+- **V856** — Barisan pohon jauh bergerak lebih lambat daripada pohon dekat. Kabut memudarkan lapisan jauh.
+- **V857** — Jalan kota mendapat deretan gedung jauh, antena dan jendela yang menyala saat gelap.
+- **V858** — Berkas cahaya dan bercak di tanah mengikuti matahari, angin, kabut serta hujan. Mode pengurangan gerak menahan pergeseran bercak.
+- **V859** — Cahaya sore dari jendela ruangan lebih terbaca dengan partikel kecil di dalam berkasnya.
+- **V860** — Lampu aktif memiliki pancaran di sekitar sumber dan sorot ke lantai. Sebagian penggelapan malam dialihkan ke latar agar karakter lebih terbaca.
+- **V861** — Pantulan lampu di jalan basah menyesuaikan posisi kamera. Sisa air berkurang seiring waktu di lokasi yang sama dan tidak terbawa ke lokasi lain.
+- **V862** — Bayangan kontak tiap kaki memudar ketika kaki terangkat dan menguat saat menapak.
+
+Panduan AI versi 584. Jalankan `node tests/stage.cjs` untuk memeriksa lapisan latar, cahaya, kontak kaki, cuaca dan pemutaran ulang.
+
 ## V843–V852 — Cinematic Animation 2.0, batch 11–20
 
 - **V843** — Ayunan rambut mengikuti jarak tempuh langkah dan perubahan kecepatan saat berjalan dan berlari.
