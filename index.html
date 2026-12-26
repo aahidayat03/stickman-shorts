@@ -1206,7 +1206,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V842</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V852</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -9658,7 +9658,7 @@ function renderHeadFollowThrough(R,h,motion){
  // Shear around fixed roots. The strand clipping geometry moves with the curls.
  if(R.bobBack){
   var length=R.cut[3]||29;
-  var lean=clamp(localWind*.16+drift*.009,-.26,.26)*Math.min(1,45/length);
+  var lean=clamp(localWind*.16+drift*.009+tipLag*.012,-.29,.29)*Math.min(1,45/length);
   sa(R.bobBack,{transform:'matrix(1 0 '+lean+' 1 '+(13*lean)+' 0)'});
  }
  if(R.curls)R.curls.forEach(function(curl,i){
@@ -9710,8 +9710,11 @@ function renderHeadFollowThrough(R,h,motion){
   var locks=[-1,1].map(function(side){
    var show=1-smoothUnit(Math.max(0,side*roots.turn)),
     x=side*(17+6*show)-h.sign*1.5*h.sn,y=-8;
+   var free=clamp(drift+tipLag*(.68+.15*side),-24,24);
+   // The ends lift as the strand swings outward. The skull anchor never moves.
+   var drop=64-Math.min(4.5,free*free/128);
    return 'M'+x+' '+y+'Q'+(x+(side*9+drift*.35)*show)+' '+(y+44*show)+' '+
-    (x+(-side*6+drift)*show)+' '+(y+64*show)+'L'+(x+(-side*18+drift*.8)*show)+' '+(y+64*show)+
+    (x+(-side*6+free)*show)+' '+(y+drop*show)+'L'+(x+(-side*18+free*.8)*show)+' '+(y+drop*show)+
     'Q'+(x+(-side*13+drift*.2)*show)+' '+(y+32*show)+' '+(x-side*4*show)+' '+(y+8*show)+'Z';
   });
   sa(R.rp,{d:locks.join('')});
@@ -10375,21 +10378,25 @@ function renderTabletopGrip(q,R,t){
  sa(R.pr,{'data-table-grip-tilt':weight.toFixed(5)});
 }
 // Slow the initial lift and final lowering without changing authored grasp/release frames.
-function weightedLift(q,u){
+function tableLoad(q){
  var a=q.stage.assetTarget,entry=a&&CARRY_LOADS[a.id];
- if(!entry)return u;
+ if(!entry||!Number.isFinite(a.sx*a.sy))return .12;
  var size=clamp(Math.abs(a.sx*a.sy)/Math.pow(objectBaseScale(a.id),2),.25,2.25);
- var mass=clamp(entry[1]*Math.sqrt(size),0,1);
+ return clamp(entry[1]*Math.sqrt(size),0,1);
+}
+function weightedLift(q,u){
+ var mass=tableLoad(q);
  return u-mass*.84*u*u*(1-u)*(1-u);
 }
 // Move vertically first on lift, reverse the sequence on deposit.
 // The rim has to clear the support before the loaded wrist pulls back.
 function tabletopPath(q,phase,clearance,scale){
- var a=q.stage.assetTarget,entry=CARRY_LOADS[a.id],heavy=entry?entry[1]:.12,
+ var heavy=tableLoad(q),
   lift=q.m==='mengambil',u=phase.u,c=TABLE_CONTACT,
   progress=lift?phase.settle:phase.lower,
-  vertical=lift?naturalSwing((u-c.grasp)/.24):1-progress,
-  horizontal=lift?naturalSwing((u-c.grasp-.085)/(1-c.grasp-.085)):0,
+  vertical=lift?naturalSwing((u-c.grasp)/(.21+.09*heavy)):1-progress,
+  pullStart=c.grasp+.072+.072*heavy,
+  horizontal=lift?naturalSwing((u-pullStart)/(1-pullStart)):0,
   settle=lift?motionEasePulse((u-.80)/.20):motionEasePulse((u-c.touchdown)/(c.release-c.touchdown));
  return {pull:horizontal,raise:clearance*vertical*(lift?1-naturalSwing((u-.72)/.28):1),
   absorb:(RM?0:settle*(1.8+heavy*4)*scale)};
@@ -10454,7 +10461,13 @@ function prepareObjectReach(q,P,t){var phase=objectActionPhases(q,t);if(!phase||
 HSH[6]='<path d="M-4 0Q0-2 4 0L4 7Q2 10-1 10Q-4 9-4 5Z" stroke="none"/><g data-reach-fingers="1" fill="none" stroke-width="2.6" stroke-linecap="round"><path/><path/><path/><path/></g><path data-reach-thumb="1" d="M3 2L7 6" fill="none" stroke-width="2.8" stroke-linecap="round"/><path data-reach-crease="1" d="M-2 5H2M-2 7H2" fill="none" stroke="#5d4435" stroke-width=".7"/>';
 HSH[7]='<path data-hand-silhouette="typing" d="M-2.7 0Q0-1 2.7 0L3 5Q5 5 5 7Q4.6 8.3 3 7.5L2.8 8H-2.8Z" stroke-width=".8" stroke-opacity=".85" stroke-linejoin="round"/><g data-typing-fingers="1" fill="none" stroke-width="2.3" stroke-linecap="round"><path data-typing-tip="1" d="M0 6Q.5 9 0 13"/><path d="M-2 6Q-2.5 9-2 12"/><path d="M2 6Q2.8 8 2.4 11"/></g><path data-hand-crease="typing" d="M-1.5 3Q0 4 1.5 3" fill="none" stroke-width=".65" stroke-opacity=".5"/>';
 function renderTypingHands(sc,q,R,state,t){if(q.m!=='mengetik_komputer'||!q.stage.assetTarget||q.p)return;var target=handTargets(sc,q,state,t);if(!target||!target.typing)return;var weight=target.weight,nodes=R.F?[R.h1,R.h2]:[R.h,R.bh],parent=viewWorld(R),inverse=parent.inverse();nodes.forEach(function(node,i){if(node.k!==7)return;var current=viewWorld(R,node),angle=Math.atan2(current.b,current.a)*180/Math.PI,desired=q.v?0:-state.dir*90,delta=Math.atan2(Math.sin((desired-angle)*Math.PI/180),Math.cos((desired-angle)*Math.PI/180))*180/Math.PI,turn=angle+delta*weight,handScale=(node.sc||1)*state.scale,m=new DOMMatrix().translate(current.e,current.f).rotate(turn).scale(handScale,handScale),local=inverse.multiply(m);sa(node,{transform:'matrix('+[local.a,local.b,local.c,local.d,local.e,local.f].join(' ')+')','data-typing-hand':i});var fingers=node.querySelector('[data-typing-fingers]'),clock=(sc.s+t)*COMPUTER_KEY_CLOCK+i*2.3;Array.from(fingers.children).forEach(function(path,j){var lift=motionEasePulse(((clock/(2*Math.PI)+j*.27)%1)/.68)*(1.4-j*.15)*weight,x=[0,-2,2.4][j],y=[13,12,11][j];sa(path,{d:q.v?'M'+x+' 6Q'+(x+.5+lift*.42)+' 9 '+x+' '+(y-lift):'M'+x+' 6Q'+(x+.5)+' 9 '+(x+state.dir*lift)+' '+y})})})}
-function shapeReachFingers(node){var group=node.querySelector('[data-reach-fingers]');if(!group)return;var curl=clamp(node.curl||0,0,1),base=[-3,-1,1,3],ends=[-4,-1,2,5],ys=[12,14,13,11];Array.from(group.children).forEach(function(path,i){var x=mixNumber(ends[i],base[i]*.72,curl),y=mixNumber(ys[i],7,curl),control=mixNumber((5+ys[i])/2,12,curl);sa(path,{d:'M'+base[i]+' 5Q'+ends[i]+' '+control+' '+x+' '+y})});sa(node.querySelector('[data-reach-thumb]'),{d:'M3 2Q'+mixNumber(7,6,curl)+' '+mixNumber(3,0,curl)+' '+mixNumber(7,2,curl)+' '+mixNumber(6,4,curl)});sa(node.querySelector('[data-reach-crease]'),{'stroke-opacity':curl*.35});sa(node,{'data-finger-curl':curl})}
+function reachFingerCurl(curl,i){
+ // Little and ring fingers close first. Reverse the sequence on release.
+ if(RM)return curl;
+ var shift=(i-1.5)*.32;
+ return clamp(curl+shift*4*curl*curl*(1-curl)*(1-curl),0,1);
+}
+function shapeReachFingers(node){var group=node.querySelector('[data-reach-fingers]');if(!group)return;var curl=clamp(node.curl||0,0,1),base=[-3,-1,1,3],ends=[-4,-1,2,5],ys=[12,14,13,11];Array.from(group.children).forEach(function(path,i){var joint=reachFingerCurl(curl,i),x=mixNumber(ends[i],base[i]*.72,joint),y=mixNumber(ys[i],7,joint),control=mixNumber((5+ys[i])/2,12,joint);sa(path,{d:'M'+base[i]+' 5Q'+ends[i]+' '+control+' '+x+' '+y})});sa(node.querySelector('[data-reach-thumb]'),{d:'M3 2Q'+mixNumber(7,6,curl)+' '+mixNumber(3,0,curl)+' '+mixNumber(7,2,curl)+' '+mixNumber(6,4,curl)});sa(node.querySelector('[data-reach-crease]'),{'stroke-opacity':curl*.35});sa(node,{'data-finger-curl':curl})}
 function renderReachGrip(q,R,state,t){var phase=objectActionPhases(q,t);if(!phase||!/^(mengambil|meletakkan)$/.test(q.m))return;var node=R.F?R.h1:R.h,opacity=propertyOpacity(q,t);sa(node,{opacity:1-opacity});/* The carried grip fades out as the open hand becomes visible on release. */}
 
 function pressProgress(q,t){var u=activityTime(q,t);return ex(t-q.stage.ready,.22)*(1-ex(u-.72,.28))}
@@ -11127,7 +11140,14 @@ function carryPose(q,P,t){var c=carryLoad(q);
  if(!c&&q.stage.widePickup&&q.m==='meletakkan'&&activityTime(q,t)<.3)c={kind:'wide',load:.5,two:true};
  if(!c)return P;var sample=motionSample(q,t),gait=gaitStyle(q,sample.distance),clock=(gait?gait.phase:(q.stage.stepOffset||0)+sample.distance/Math.max(1,gaitProfile(q).cycle))*Math.PI*2,wave=Math.sin(clock),sway=(c.kind==='fragile'?.55:c.kind==='handle'?1.8:1.1)*sample.weight,heavy=c.load;
  if(!c.two)sway*=1-.42*heavy;
- if(q.v){var pose=c.kind==='handle'?[15,20]:[8,20];if(c.two){var a=q.carriedAsset,b=fullObjectBounds(a.id),grab=carriedAnchor(q),flip=q.transferVisual?q.transferVisual.flipX||1:a.flipX||1,scale=q.stage.scale*(CH[q.id].tinggi||1),g=frontSkeleton(q.id,P),side=P.handDir<0?-1:1,x=-(b.x+b.width*.5-grab[0])*a.sx*flip/scale,y=-24+wave*sway*.35;pose=solveLimb((x-g.x1)*side,y-g.sy1,44,40,true)}P.s1=pose[0]+(c.two?0:wave*sway);P.e1=pose[1]-(c.two?0:wave*sway*.4);if(!c.two)P.s2*=1-heavy*.25;P.tl-=q.stage.dir*heavy*2.2;P.ht+=q.stage.dir*heavy*1.2}
+ // Counter the vertical hip dip with elbow flexion for open drinks.
+ var level=0;
+ if(!RM&&!c.two&&c.kind==='fragile'&&sample.active&&/^(jalan|lari)$/.test(q.m)){
+  var profile=gait||gaitProfile(q),run=gait?gait.run:Number(q.m==='lari');
+  var load=strideCompression(clock/(Math.PI*2),profile,sample,run)*sample.weight;
+  level=Math.min(5,load*.84);
+ }
+ if(q.v){var pose=c.kind==='handle'?[15,20]:[8,20];if(c.two){var a=q.carriedAsset,b=fullObjectBounds(a.id),grab=carriedAnchor(q),flip=q.transferVisual?q.transferVisual.flipX||1:a.flipX||1,scale=q.stage.scale*(CH[q.id].tinggi||1),g=frontSkeleton(q.id,P),side=P.handDir<0?-1:1,x=-(b.x+b.width*.5-grab[0])*a.sx*flip/scale,y=-24+wave*sway*.35;pose=solveLimb((x-g.x1)*side,y-g.sy1,44,40,true)}P.s1=pose[0]+(c.two?0:wave*sway);P.e1=pose[1]+level*1.55-(c.two?0:wave*sway*.4);P.s1-=level*.5;if(!c.two)P.s2*=1-heavy*.25;P.tl-=q.stage.dir*heavy*2.2;P.ht+=q.stage.dir*heavy*1.2}
  else{
   var pose=c.kind==='handle'?[18,22]:c.two?[12,62]:[18,38];
   P.ph-=heavy*3;P.ht+=heavy*2;
@@ -11136,7 +11156,7 @@ function carryPose(q,P,t){var c=carryLoad(q);
     shoulder=contactShoulder(q,P,false),x=14-shapeOffset.x/(2*cfg.dir*scale),y=-24-shapeOffset.y/(2*scale);
    pose=solveLimb(x-shoulder[0],y-shoulder[1],44,40,false);
   }
-  P.ua=pose[0]+wave*sway;P.fa=pose[1]-wave*sway*.4;
+  P.ua=pose[0]+wave*sway-level*.46;P.fa=pose[1]-wave*sway*.4+level*1.42;
   if(!c.two)P.ub*=1-heavy*.25;
   if(heldHand(q)){P.ua=-P.ua;P.fa=-P.fa}
  }
@@ -11430,6 +11450,19 @@ function surfaceRipple(sc,a,t){
  }
  return clamp(wave,-.45,.45);
 }
+// A damped surface impulse for each change of support. Compute from authored
+// time, so scrubbing and freezing never accumulate extra waves.
+function exchangeRipple(sc,h,t){
+ if(RM||h.deferred||!LIQUID_MATERIALS[h.item.id])return 0;
+ var u=handoverClock(sc,h,t),span=handoverTiming(sc,h).span,
+  side=Math.sign(h.receiver.stage.x1-h.giver.stage.x1)||1;
+ function ripple(at){
+  var age=(u-at)*span;
+  return age<=0?0:Math.sin(age*13)*Math.exp(-age*4.1);
+ }
+ return side*(.51*ripple(.12)-.62*ripple(.38)+(h.accepted?.43*ripple(.62):0)
+  -.38*ripple(.78))*(1-smoothUnit((u-.9)/.1));
+}
 function cupSurfaceResponse(q,t){
  if(RM||!q)return 0;
  if(q.m==='minum'){
@@ -11437,6 +11470,11 @@ function cupSurfaceResponse(q,t){
   var wake=Math.max(0,phase-2.12);
   return (1-sip.consumed)*(.23*Math.sin(phase*5.8)*sip.sip+
    .42*Math.sin(wake*10)*Math.exp(-wake*2.7)*(1-smoothUnit((phase-3.5)/.5)));
+ }
+ if(/^(jalan|lari)$/.test(q.m)&&q.stage.move){
+  var step=stepFollow(q,t),clock=q.stage.sceneStart+t;
+  var acceleration=(travelVelocityAt(q,clock)-travelVelocityAt(q,clock-.12))/110;
+  return clamp((step?.16*step.trail:0)-.38*acceleration,-.52,.52)*motionSample(q,t).weight;
  }
  if(!tableItemAction(q))return 0;
  var st=q.stage,taking=q.m==='mengambil',span=Math.min(1.8,st.duration-st.ready);
@@ -11791,7 +11829,7 @@ function renderPersonalMaterials(sc,t){
  (sc.handovers||[]).forEach(function(h,i){
   var node=$('chars').querySelector('[data-handover-item="'+i+'"]');
   if(!node)return;
-  renderItemMaterial(node,h.item.id,h.item.personalState,null,0,glassView(h.item.id,depthAt(h.receiver,t)));
+  renderItemMaterial(node,h.item.id,h.item.personalState,null,exchangeRipple(sc,h,t),glassView(h.item.id,depthAt(h.receiver,t)));
   renderScreenContent(node,h.item.personalState);
   renderStoryText(node,h.item.id,h.giver.id,sc,notice);
   renderPropHighlights(node,world);
@@ -14761,6 +14799,7 @@ var PROP_CONTACTS={
  headphone:[[-10,-1],[-10,-1],[22,-1]],kipas_mini:[[2,0],[2,-5],[2,3]],
  sapu:[[2,0],[2,-8],[2,4]],ember:[[2,-29],[-3,-28],[7,-28]],
  keranjang:[[2,-24],[-3,-21.5],[7,-21.5]],kantong_plastik:[[2,-27],[-1,-25.25],[5,-25.25]],
+ tas_punggung:[[2,-36],[-1,-35],[5,-35]],
  tas_belanja:[[2,-27],[-1,-25.25],[5,-25.25]],raket:[[2,0],[2,-8],[2,3]],
  stik_drum:[[-5,-1],[-1,-8],[5,-8]],palu:[[2,0],[2,-8],[2,3]],
  kunci_inggris:[[2.5,0],[2.5,-8],[2.5,3]],pancing:[[-1,0],[3,-8],[-2,2]],
@@ -14861,16 +14900,23 @@ function sharedArmPoint(a,b,ra,rb,target){
   sign=(target.y-a.y)*ux-(target.x-a.x)*uy<0?-1:1;
  return {x:a.x+ux*projection-sign*uy*height,y:a.y+uy*projection+sign*ux*height};
 }
+function exchangeLoad(h){
+ var entry=h.item&&(CARRY_LOADS[h.item.id]||PROP_LOADS[h.item.id]);
+ return entry?entry[1]:.1;
+}
 function handoverPhases(h,u){
- var take=h.accepted?naturalSwing((u-.49)/.10):0;
- var letGo=h.accepted?naturalSwing((u-.62)/.14):0;
+ // Close sooner and hold longer under load. Ownership changes only once,
+ // while both hands still have a full grip.
+ var overlap=RM?0:exchangeLoad(h)*.038;
+ var take=h.accepted?naturalSwing((u-.49+overlap)/.10):0;
+ var letGo=h.accepted?naturalSwing((u-.62-overlap)/(.14-overlap)):0;
  return {offer:naturalSwing((u-.075)/.32),rest:naturalSwing((u-.77)/.23),
   retract:h.accepted?naturalSwing((u-.76)/.24):0,
   reach:h.accepted?naturalSwing((u-(.21+(h.receiver.id.charCodeAt(0)%3)*.01))/.30):0,
   giver:1-letGo,receiver:take,owner:h.accepted&&u>=.62?h.receiver.id:h.giver.id};
 }
 function handoverPlan(sc,h,t){var g=positionedCore(sc,h.giver,t,sc.s+t),r=positionedCore(sc,h.receiver,t,sc.s+t),gs=handoverShoulder(h.giver,g),rs=handoverShoulder(h.receiver,r),item=h.item,u=handoverClock(sc,h,t),phase=handoverPhases(h,u),offer=phase.offer,retreat=phase.rest,gw=wristPoint(h.giver,g),rw=wristPoint(h.receiver,r),angle=item.angle*(1-offer),a=angle*Math.PI/180,ca=Math.cos(a),sn=Math.sin(a),matrix={a:ca*item.sx*(item.flipX||1),b:sn*item.sx*(item.flipX||1),c:-sn*item.sy,d:ca*item.sy,e:0,f:0},source=heldPoint(matrix,item.sourceGrip),go={x:h.giverGrip[0]*item.sx*(item.flipX||1),y:h.giverGrip[1]*item.sy},ro={x:h.receiverGrip[0]*item.sx*(item.flipX||1),y:h.receiverGrip[1]*item.sy},meet={x:(gs.x+rs.x-go.x-ro.x)/2,y:(gs.y+rs.y-go.y-ro.y)/2+20};
- var load=(CARRY_LOADS[item.id]||PROP_LOADS[item.id]||['light',.1])[1],
+ var load=exchangeLoad(h),
   shared=h.accepted&&!RM?motionEasePulse((u-.49)/.27):0,
   scale=Math.min(g.scale,r.scale);
  meet.y+=shared*scale*(2+6*load);
@@ -18811,6 +18857,21 @@ function delayedTurn(cue,delay,decay,frequency){
  if(tail>=.82)return 0;
  return cue.delta*Math.sin(tail*frequency)*Math.exp(-tail*decay)*smoothUnit((.82-tail)/.22);
 }
+// Read the same distance and phase as the leg solver, including walk/run joins.
+// A planted pair produces two impacts per stride and one lateral swing.
+function stepFollow(q,t){
+ var st=q.stage;
+ if(RM||!st.move||st.move.precision||! /^(jalan|lari)$/.test(q.m))return null;
+ var sample=motionSample(q,t);
+ if(!sample.active||sample.weight<=0)return null;
+ var gait=gaitStyle(q,sample.distance),profile=gait||gaitProfile(q),
+  phase=gait?gait.phase:sample.distance/profile.cycle+st.stepOffset,
+  run=gait?gait.run:Number(q.m==='lari'),rate=sample.speed/profile.cycle,
+  energy=sample.weight*smoothUnit(rate/.83)*profile.bounce*(.72+.56*run),
+  angle=phase*2*Math.PI,lag=Math.min(1.18,rate*.56);
+ return {swing:Math.sin(angle-lag)*energy,
+  impact:Math.sin(angle*2-lag)*energy,trail:Math.sin(angle*2-lag*2.2)*energy};
+}
 function secondaryMotionFor(sc,q,t,T,current,air){
  if(RM)return {hair:0,cloth:0,angle:0,bag:0,tie:0,fringe:0};
  var st=q.stage,clock=Number.isFinite(T)?T:sc.s+t,side=q.v?1:st.dir||1,seed=q.id.charCodeAt(0)*.71;
@@ -18832,7 +18893,7 @@ function secondaryMotionFor(sc,q,t,T,current,air){
   var age=stopAge-delay;if(age<=0||age>=1.55)return 0;
   return stopPower*Math.exp(-decay*age)*Math.sin(rate*age)*smoothUnit((1.55-age)/.28);
  }
- var mass=PROP_LOADS[q.p]?PROP_LOADS[q.p][1]:0,cue=secondaryTurnCue(q,clock,current);
+ var mass=q.p&&PROP_LOADS[q.p]?PROP_LOADS[q.p][1]:0,cue=secondaryTurnCue(q,clock,current);
  var hairTurn=delayedTurn(cue,.035,6.2,14)*side,clothTurn=delayedTurn(cue,.085,5.1,11)*side,bagTurn=delayedTurn(cue,.14,4.1,9)*side,
   wind=(air||stageWind(sc,t)).flow,
   breeze=wind*(1+.13*Math.sin(clock*4.2+seed)+.06*Math.sin(clock*7.3+seed*.43))*side;
@@ -18845,15 +18906,16 @@ function secondaryMotionFor(sc,q,t,T,current,air){
   if(beat)pitch+=.42*(motionEasePulse((beat.u-.23)/.56)-.52*motionEasePulse((beat.u-.64)/.39));
  }
  hairTurn+=pitch*.62;clothTurn+=pitch*.44;
- var strength=LITE?.5:1,hair=-flow*2.2-hairForce*2.2+rebound(.045,4.6,12)*2.1+hairTurn*3.1;
+ var step=stepFollow(q,t),impact=step?step.impact:0,trail=step?step.trail:0,swing=step?step.swing:0;
+ var strength=LITE?.5:1,hair=impact*1.24+swing*.82-flow*2.2-hairForce*2.2+rebound(.045,4.6,12)*2.1+hairTurn*3.1;
  // The free tip lags behind the tie on a change of direction.
- var tip=(late-speed)*side*.042+rebound(.145,4.2,10)*3.3+
+ var tip=trail*2.7+(late-speed)*side*.042+rebound(.145,4.2,10)*3.3+
   delayedTurn(cue,.15,4.8,10)*side*6+wind*side*(2.7*Math.sin(clock*4.2+seed-.94)+1.2*Math.sin(clock*7.3+seed*.43-1.45));
- return {tip:clamp(tip,-8,8)*strength,wind:breeze*side*strength,hair:clamp(hair,-6.8,6.8)*strength,angle:clamp(hair*1.27,-8,8)*strength,
+ return {step:swing*strength,tip:clamp(tip,-8,8)*strength,wind:breeze*side*strength,hair:clamp(hair,-6.8,6.8)*strength,angle:clamp(hair*1.27,-8,8)*strength,
   fringe:clamp(hair*.45+hairTurn*1.1,-3.6,3.6)*strength,
-  tie:clamp(-flow*1.2-clothForce*1.25+rebound(.09,4.2,10)*3.4+clothTurn*5+breeze*4.6,-9,9)*strength,
-  cloth:clamp(-flow*.72-clothForce*.7+rebound(.045,5.5,12)*1.35+clothTurn*1.9+breeze*4.8,-8,8)*strength,
-  bag:clamp((-flow*.65-bagForce*3.1+rebound(.075,3.8,9.7-mass*2.4)*5+bagTurn*4.1)*(1-mass*.44)-breeze*2.2,-8,8)*strength};
+  tie:clamp(swing*2.65+trail*.82-flow*1.2-clothForce*1.25+rebound(.09,4.2,10)*3.4+clothTurn*5+breeze*4.6,-9,9)*strength,
+  cloth:clamp(swing*1.8+impact*.62-flow*.72-clothForce*.7+rebound(.045,5.5,12)*1.35+clothTurn*1.9+breeze*4.8,-8,8)*strength,
+  bag:clamp((swing*3.7-flow*.65-bagForce*3.1+rebound(.075,3.8,9.7-mass*2.4)*5+bagTurn*4.1)*(1-mass*.44)-breeze*2.2,-8,8)*strength};
 }
 var BAG_STRAP_CURVES={
  tas:{d:'M0 -4Q-2 -12 8 -12T16 -4',left:0,right:16,y:-4,gripX:8,gripY:-12},
@@ -18865,17 +18927,13 @@ function bendBagStrap(group,id,force){
  var form=BAG_STRAP_CURVES[id];if(!form)return;
  if(group.strap===undefined)group.strap=Array.from(group.querySelectorAll('path')).find(function(path){return path.getAttribute('d')===form.d})||null;
  if(!group.strap)return;
- var a=form.gripX,b=form.gripY,y=form.y,bend=force*.28;
- var d=Math.abs(bend)<.002?form.d:'M'+form.left+' '+y+'Q'+(form.left*.54+a*.46+bend)+' '+b+' '+a+' '+b+
-  'Q'+(form.right*.54+a*.46+bend)+' '+b+' '+form.right+' '+y;
+ var a=form.gripX,b=form.gripY,y=form.y,bend=clamp(force*.23,-1.8,1.8);
+ // Keep both strap ends and the palm point fixed. Offset the middles,
+ // leaving the tangent horizontal on either side of the fingers.
+ var d='M'+form.left+' '+y+'C'+(form.left+bend)+' '+mixNumber(y,b,.64)+' '+mixNumber(form.left,a,.48)+' '+b+' '+a+' '+b+
+  'C'+mixNumber(a,form.right,.52)+' '+b+' '+(form.right+bend)+' '+mixNumber(y,b,.64)+' '+form.right+' '+y;
+ if(RM)d=form.d;
  sa(group.strap,{'data-secondary':'bag-strap',d:d});
-}
-function strollSway(q,t){
- if(RM||!q.stage.move||!isLocomotion(q))return 0;
- var m=q.stage.move,u=t-m.start;
- if(u<=0||u>=m.duration)return 0;
- var step=q.m==='lari'?3.5:2.2;
- return Math.sin(u*step*Math.PI*2)*smoothUnit(u/.24)*smoothUnit((m.duration-u)/.28)*1.65;
 }
 function renderSecondaryMotion(sc,q,R,state,t,T,air){
  var force=secondaryMotionFor(sc,q,t,T,state.conversationTurn,air);
@@ -18904,7 +18962,7 @@ function renderSecondaryMotion(sc,q,R,state,t,T,air){
   if(shirt&&r.to){if(!r.shirtTail){r.shirtTail=mk('path',{'data-secondary':'shirt-hem',fill:r.to.getAttribute('stroke'),stroke:'none'});r.g.insertBefore(r.shirtTail,r.to.nextSibling)}r.shirtTail.style.display='';var hw=(Number(r.to.getAttribute('stroke-width'))||30)/2,drop=r.F?18:12,drift=force.cloth*.8;set(r.shirtTail,{d:'M'+n(-hw*.72)+' -2Q'+n(-hw-drift*.5)+' 3 '+n(-hw*.78+drift)+' '+drop+'L'+n(-hw*.4)+' 0ZM'+n(hw*.72)+' -2Q'+n(hw-drift*.5)+' 3 '+n(hw*.78+drift)+' '+drop+'L'+n(hw*.4)+' 0Z'})}else if(r.shirtTail)r.shirtTail.style.display='none';
   hem(r,force.cloth);bag(r);
   if(r.pack||r.satchel){
-   var step=strollSway(q,t),swing=clamp(force.bag*.52+step,-5,5);
+   var swing=clamp(force.bag*.52+(force.step||0)*2.4,-5,5);
    if(r.satchel)set(r.satchel,{transform:'rotate('+n(swing)+' 20 -6)'});
    if(r.pack){
     var base=r.wardrobe.transform.baseVal.consolidate();
@@ -19701,7 +19759,8 @@ function finishGroundReachHand(R){
 }
 /* A closed support grip appears only as the actual wrist reaches the item. */
 /* The frontal sip arm reaches into depth; only its screen-projected elbow shortens. */
-function sipArmWeight(q,t){var v=q.stage.sipArmTransition;if(!v)return 0;var target=v.to?ex(drinkUsageCycle(q,t).sip,.35):0;return mixNumber(v.from,target,ex(q.stage.sceneStart+t-v.start,v.duration))}
+// Keep the elbow projected even while lowering the cup. Only the wrist target changes.
+function sipArmWeight(q,t){var v=q.stage.sipArmTransition;if(!v)return 0;var target=v.to?1:0;return mixNumber(v.from,target,ex(q.stage.sceneStart+t-v.start,v.duration))}
 function projectedElbow(base,wrist,side){var a=44,b=40,desired=[side*8,28],candidates=[],d=Math.hypot(wrist[0],wrist[1]);function accept(p){if(Math.hypot(p[0],p[1])<=a+.00001&&Math.hypot(p[0]-wrist[0],p[1]-wrist[1])<=b+.00001)candidates.push(p)}function onDisk(p,c,r){var x=p[0]-c[0],y=p[1]-c[1],n=Math.hypot(x,y);return n>r?[c[0]+x*r/n,c[1]+y*r/n]:p.slice()}accept(desired);accept(onDisk(desired,[0,0],a));accept(onDisk(desired,wrist,b));if(d>Math.abs(a-b)&&d<a+b){var u=(a*a-b*b+d*d)/(2*d),h=Math.sqrt(Math.max(0,a*a-u*u)),x=wrist[0]/d,y=wrist[1]/d;accept([u*x-h*y,u*y+h*x]);accept([u*x+h*y,u*y-h*x])}if(!candidates.length)return base.slice();candidates.sort(function(p,q){return Math.hypot(p[0]-desired[0],p[1]-desired[1])-Math.hypot(q[0]-desired[0],q[1]-desired[1])});return candidates[0]}
 function finishSipElbow(q,R,t){R.sipArmProjectionWeight=0;var front=R.projectedView?R.projectedView.front:R.F?1:0,weight=sipArmWeight(q,t)*front;if(weight<=0||Number(R.g.style.opacity||1)<.5)return;var upper=R.F?R.u1:R.u,fore=R.F?R.f1:R.fa,hand=R.F?R.h1:R.h,world=viewWorld(R),inv=world.inverse(),scale=Math.max(.001,Math.hypot(world.a,world.b)),S=viewPoint(world,[+upper.getAttribute('x1'),+upper.getAttribute('y1')]),E=viewPoint(world,[+fore.getAttribute('x1'),+fore.getAttribute('y1')]),W=viewPoint(viewWorld(R,hand),[0,0]),T1=viewPoint(world,[+R.to.getAttribute('x1'),+R.to.getAttribute('y1')]),T2=viewPoint(world,[+R.to.getAttribute('x2'),+R.to.getAttribute('y2')]),bodyX=mixNumber(T1[0],T2[0],clamp((S[1]-T1[1])/(T2[1]-T1[1]||1),0,1)),side=Math.abs(S[0]-bodyX)>.00001?(S[0]>bodyX?1:-1):holdingDirection(q),target=projectedElbow([(E[0]-S[0])/scale,(E[1]-S[1])/scale],[(W[0]-S[0])/scale,(W[1]-S[1])/scale],side),next=[mixNumber(E[0],S[0]+target[0]*scale,weight),mixNumber(E[1],S[1]+target[1]*scale,weight)],before=Math.atan2(-(W[0]-E[0]),W[1]-E[1]),after=Math.atan2(-(W[0]-next[0]),W[1]-next[1]),turn=new DOMMatrix().translate(W[0],W[1]).rotate((after-before)*180/Math.PI).translate(-W[0],-W[1]);LN(upper,viewPoint(inv,S),viewPoint(inv,next));LN(fore,viewPoint(inv,next),viewPoint(inv,W));viewMatrix(hand,inv.multiply(turn).multiply(viewWorld(R,hand)));R.sipArmProjectionWeight=weight}
 /* Resolve empty-hand face contact after view projection, against the same head used on screen. */
@@ -19722,9 +19781,12 @@ function finishTieDrape(R,force){
   tie.parentNode.insertBefore(R.tieDrape,tie.nextSibling);
  }
  var x=+tie.getAttribute('x1'),y=+tie.getAttribute('y1'),endX=+tie.getAttribute('x2'),endY=+tie.getAttribute('y2');
+ // Rotate the loose end about the knot without stretching the tie.
+ var dx=endX-x,dy=endY-y,arc=Math.atan2(force,Math.max(1,Math.hypot(dx,dy)));
+ var tx=x+dx*Math.cos(arc)+dy*Math.sin(arc),ty=y+dy*Math.cos(arc)-dx*Math.sin(arc);
  R.tieDrape.style.display='';
  sa(R.tieDrape,{d:'M'+x+' '+y+'C'+mixNumber(x,endX,.27)+' '+mixNumber(y,endY,.27)+' '+
-  (mixNumber(x,endX,.73)+force*.42)+' '+mixNumber(y,endY,.73)+' '+(endX+force)+' '+(endY+Math.abs(force)*.12),
+  (mixNumber(x,endX,.73)+force*.42)+' '+mixNumber(y,endY,.73)+' '+tx+' '+ty,
   transform:tie.getAttribute('transform')||'matrix(1 0 0 1 0 0)',stroke:tie.getAttribute('stroke'),
   'stroke-width':tie.getAttribute('stroke-width'),opacity:tie.getAttribute('opacity')||1});
  tie.style.visibility='hidden';
@@ -21748,7 +21810,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:582,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:583,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -22048,6 +22110,12 @@ function scriptGuide(characters){
   silentGestures:{motions:['melambai','menunjuk','angkat_tangan'],target:'ke_ID memilih pengamat utama. Untuk menunjuk atau melambai dengan tangan kosong, tatapan dan tangan mengarah ke karakter itu. Pengamat lain dapat merespons lebih pelan.',priority:'Lirikan yang ditulis, fokus tugas, dan percakapan tetap dipakai. Gunakan pasif bila karakter diam atau berdiri perlu mengabaikan isyarat.'},
   ensembleBlocking:{version:199,automatic:true,rules:['Untuk tiga karakter atau lebih, ke_ID memilih lawan bicara utama. Karakter lain mengikuti sumber dialog dan bereaksi lebih lambat serta lebih kecil.','Barisan awal yang bebas dipadatkan bila perlu agar wajah masuk bingkai. Jarak tubuh minimum, posisi yang diarahkan naskah, kursi dan kontak aktif tetap berlaku.','Gunakan pasif untuk karakter latar yang tidak melihat pembicara maupun ikut bereaksi.']},
   silentActing:{version:198,automatic:true,rules:['Saat karakter diam, berdiri atau duduk tanpa dialog atau kontak aktif, kaget dan heran mulai dari mata lalu disusul kepala dan bahu.','Bingung dan curiga menahan tatapan sebelum kepala ikut miring; lega mereda lewat bahu dan napas.','Cue ekspresi bisa ditulis berurutan dengan @. Tatapan manual dan pengaturan Kurangi gerakan tetap berlaku.']},
+  secondaryActing:{version:852,automatic:true,rules:[
+   'Pada jalan dan lari biasa, rambut, kain dan tas mengikuti irama kaki. Gunakan angin_sepoi, angin_sedang atau angin_kencang di luar ruangan untuk menambah pengaruh angin.',
+   'Contoh bawaan satu tangan adalah O:tenang:jalan:tas_belanja:kanan. Pilih gelas bila ingin memperlihatkan upaya menjaga minuman tetap stabil.',
+   'Untuk mengambil atau meletakkan barang, pertahankan lokasi, meja dan objek yang sama. Beri waktu untuk tangan mendekat, menggenggam, lalu menjauh.',
+   'Contoh serah terima adalah A:tenang:memberikan:gelas:ke_D, D:tenang:menerima. Permukaan air merespons saat gelas ditawarkan dan diterima.'
+  ]},
   characterActing:{version:842,automatic:true,rules:[
    'Untuk gestur berdiri, pakai diam, berdiri, menunjuk atau melambai tanpa properti. Kaki menjaga pijakan dan badan menyeimbangkan ayunan tangan.',
    'Pada gestur bebas, mata mendahului lengan. Untuk sasaran tertentu gunakan ke_ID. Arahan melirik_kiri dan melirik_kanan tetap diprioritaskan.',

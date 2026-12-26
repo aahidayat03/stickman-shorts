@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V843–V852 — Cinematic Animation 2.0, batch 11–20
+
+- **V843** — Ayunan rambut mengikuti jarak tempuh langkah dan perubahan kecepatan saat berjalan dan berlari.
+- **V844** — Ujung rambut panjang bergerak sedikit lebih lambat dan naik saat terayun keluar. Rambut bob tetap bertumpu di kepala.
+- **V845** — Kain dan dasi mengikuti langkah. Jarak dari simpul sampai ujung dasi dijaga saat berayun.
+- **V846** — Tas selempang dan ransel mengikuti fase kaki, termasuk saat beralih antara jalan dan lari.
+- **V847** — Lengkung tali tas mempertahankan titik genggam dan kedua sambungannya. Ransel yang dijinjing mendapat titik genggam di pegangan atas.
+- **V848** — Siku dan bahu mengimbangi turunnya pinggul saat membawa minuman satu tangan.
+- **V849** — Ukuran dan beban objek di meja memengaruhi waktu angkat dan tarikan tangan tanpa menggeser waktu kontak.
+- **V850** — Jari saat meraih menutup dan membuka bertahap. Ujung gerak tetap mengikuti waktu genggaman.
+- **V851** — Penerima barang berat menggenggam lebih awal dan pemberi menahan lebih lama. Kepemilikan tetap berpindah sekali.
+- **V852** — Permukaan minuman merespons langkah, perubahan kecepatan dan serah terima berdasarkan waktu adegan. Saat minum tampak depan, siku tetap dekat badan ketika gelas diturunkan.
+
+Panduan AI versi 583. Jalankan `node tests/secondary.cjs` untuk memeriksa genggaman, gerak aksesori, beban, perpindahan barang, riak minuman dan jeda beku.
+
 ## V834–V842 — Cinematic Animation 2.0, batch 2–10
 
 - **V834** — Pijakan dihitung ulang setelah penggabungan pose diam, berdiri, melambai dan menunjuk tanpa properti. Gerakan berpindah, interaksi dan tumpuan khusus mempertahankan perhitungan masing-masing.
