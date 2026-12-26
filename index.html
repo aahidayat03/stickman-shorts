@@ -1206,7 +1206,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V862</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V872</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -17228,7 +17228,7 @@ var LISTENER_POSES={
 function prepareListenerGesture(q,g,r,t){if(!g||g.role!=='listener'||!r)return;var source=r.sourceAffect||{},inferred=g.timing.reaction||(/^(tanya|pikir|tolak)$/.test(g.intent)?'consider':g.intent==='dukung'?'warm':'attentive'),weights=expressionBlend(q,t,function(n){var kind=/^(bingung|heran|curiga|cemas|gugup)$/.test(n)?'consider':/^(sedih|malu|lelah|ngantuk|tenang|galau|putus_asa)$/.test(n)?'concern':/^(marah|kesal|serius)$/.test(n)?'reserved':/^(senang|semangat|bangga|lega)$/.test(n)?'warm':inferred,w={attentive:0,consider:0,concern:0,warm:0,reserved:0};w[kind]=1;if(/^(netral|diam)$/.test(n)){var concern=clamp((source.sad||0)+(source.worried||0),0,1),warm=source.happy||0,reserved=source.firm||0,total=Math.max(1,concern+warm+reserved);Object.keys(w).forEach(function(k){w[k]*=1-clamp(concern+warm+reserved,0,1)});w.concern+=concern/total;w.warm+=warm/total;w.reserved+=reserved/total}return w},function(){return .28}),pose={side:{},front:{},seatedFree:[0,0],hands:[6,3],lean:0,head:0};Object.keys(LISTENER_POSES).forEach(function(kind){var seat=kind==='consider'?[-32,60]:kind==='concern'?[-28,52]:kind==='warm'?[-24,50]:[-18,30];pose.seatedFree[0]+=seat[0]*weights[kind];pose.seatedFree[1]+=seat[1]*weights[kind];['side','front'].forEach(function(view){Object.keys(LISTENER_POSES[kind][view]).forEach(function(k){pose[view][k]=(pose[view][k]||0)+LISTENER_POSES[kind][view][k]*weights[kind]})})});var chosen=Object.keys(weights).sort(function(a,b){return weights[b]-weights[a]})[0];pose.hands=LISTENER_POSES[chosen].hands;g.listenerKind=chosen;g.pose=pose;g.weight=clamp(r.weight*.62,0,.78);g.listenerPose=true;}
 function applyConversationPose(q,P,g){if(!g||g.weight<.000001)return;var characterStyle=g.personality||TEMPERAMENTS.seimbang,w=Math.min(1,g.weight*characterStyle.amplitude),pose=g.pose;if(g.listenerPose){var keys=g.freeHand===1?(q.v?['s2','e2']:['ub','fb']):q.v?['s1','e1','s2','e2']:['ua','fa','ub','fb'],target=q.v?pose.front:pose.side;if(g.freeHand===1)target=q.v?{s2:pose.front.s1,e2:pose.front.e1}:{ub:q.m==='duduk'?pose.seatedFree[0]:pose.side.ua,fb:q.m==='duduk'?pose.seatedFree[1]:pose.side.fa};else if(q.v&&g.swap)target={s1:target.s2,e1:target.e2,s2:target.s1,e2:target.e1};g.rest=keys.map(function(k){return P[k]});keys.forEach(function(k){P[k]=mixNumber(P[k],target[k],w)});return}if(applyClauseArticulation(q,P,g,w))return;if(g.freeHand===1){var free=FREE_HAND_POSES[g.kind];if(!free)return;var keys=q.v?['s2','e2']:['ub','fb'],target=q.v?free.front:q.m==='duduk'&&free.seatedSide?free.seatedSide:free.side;g.rest=keys.map(function(k){return P[k]});keys.forEach(function(k,i){P[k]=mixNumber(P[k],target[i],w)});return}if(pose){var target=q.v?pose.front:pose.side;if(q.v&&g.swap)target={s1:target.s2,e1:target.e2,s2:target.s1,e2:target.e1};Object.keys(target).forEach(function(k){P[k]=mixNumber(P[k],target[k],w)});if(q.v)P.tl+=pose.lean*w;else P.ph+=pose.lean*w;P.ht+=pose.head*w*characterStyle.head;}}
 /* One response per phrase, shaped before the scene join so handovers stay continuous. */
-function listeningResponse(q,g,attention,t,facing){if(!g||g.role!=='listener')return null;var age=g.timing.directed||g.timing.scored?g.timing.responseAge:g.timing.audio?attention.voiceAge:g.timing.phase-.22;if(!Number.isFinite(age))return null;var group=attention.ensemble;if(group)age-=group.lag;var id=q.id.charCodeAt(0),beat=g.timing.directed||g.timing.scored?(g.timing.responseIndex||0):(g.timing.key||0),delay=.075+hs(id*13.1)*.04+hs(beat*1.7+id)*.02+characterTemperament(q.id).delay,duration=.52+hs(id*7.3)*.08+hs(beat*2.9+id)*.025,u=(age-delay)/duration,pulse=u>0&&u<1?Math.sin(Math.PI*u)**2:0,gate=attention.weight*(group?group.strength:1)*ex(t-q.stage.ready,.3);if(facing&&facing.turn)gate*=ex(t-facing.turn.duration*.8,.2);if(q.m==='duduk')gate*=ex(restProgress(q,t)-.5,.3);if(g.timing.directed)gate*=1-clamp(g.timing.weight*1.4,0,.8);var scale=(CH[q.id].badan==='tua'?.72:CH[q.id].badan==='anak'?.9:1)*characterTemperament(q.id).head,weight=pulse*gate*scale,faceU=(age-delay+.08)/duration,faceWeight=age>0?motionEasePulse(faceU)*gate*scale:0,nod=(3+hs(id*11.9)*.9+hs(beat*3.3+id)*.4)*weight,tilt=0,kind='netral',expression=g.expression;
+function listeningResponse(q,g,attention,t,facing){if(!g||g.role!=='listener')return null;var age=g.timing.directed||g.timing.scored?g.timing.responseAge:g.timing.audio?attention.voiceAge:g.timing.phase-.22;if(!Number.isFinite(age))return null;var group=attention.ensemble;if(group)age-=group.lag;var id=movementSeed(q.id),beat=g.timing.directed||g.timing.scored?(g.timing.responseIndex||0):(g.timing.key||0),delay=.075+hs(id*13.1)*.04+hs(beat*1.7+id)*.02+characterTemperament(q.id).delay,duration=(.52+hs(id*7.3)*.08+hs(beat*2.9+id)*.025)*(RM?1:characterTemperament(q.id).settle),u=(age-delay)/duration,pulse=u>0&&u<1?Math.sin(Math.PI*u)**2:0,gate=attention.weight*(group?group.strength:1)*ex(t-q.stage.ready,.3);if(facing&&facing.turn)gate*=ex(t-facing.turn.duration*.8,.2);if(q.m==='duduk')gate*=ex(restProgress(q,t)-.5,.3);if(g.timing.directed)gate*=1-clamp(g.timing.weight*1.4,0,.8);var scale=(CH[q.id].badan==='tua'?.72:CH[q.id].badan==='anak'?.9:1)*characterTemperament(q.id).head,weight=pulse*gate*scale,faceU=(age-delay+.08)/duration,faceWeight=age>0?motionEasePulse(faceU)*gate*scale:0,nod=(3+hs(id*11.9)*.9+hs(beat*3.3+id)*.4)*weight,tilt=0,kind='netral',expression=g.expression;
  var style=expressionBlend(q,t,function(n){var neutral=/^(netral|diam)$/.test(n)?1:0;if(/^(bingung|heran|curiga|cemas|gugup)$/.test(n))return {nod:.15,tilt:(id%2?1:-1)*4,brow:0,neutral:0};if(/^(marah|kesal|serius)$/.test(n))return {nod:.35,tilt:.6,brow:0,neutral:0};if(/^(sedih|malu|lelah|ngantuk|tenang|galau|putus_asa)$/.test(n))return {nod:.3,tilt:(id%2?1:-1)*1.4,brow:0,neutral:0};return {nod:1,tilt:g.kind==='miring'?(id%2?1:-1)*2.2:0,brow:neutral?-.45:0,neutral:neutral}},function(){return .28});kind=/^(bingung|heran|curiga|cemas|gugup)$/.test(expression)?'ragu':/^(marah|kesal|serius)$/.test(expression)?'fokus':/^(sedih|malu|lelah|ngantuk|tenang|galau|putus_asa)$/.test(expression)?'lembut':'netral';
  /* Questions and disagreement invite consideration, rather than automatic assent.
     Scripted emotions retain authority; semantic accents apply to neutral listeners. */
@@ -17252,12 +17252,15 @@ function speakerInflection(q,P,g){
   conflict:[4.6,2.4,2.5],hesitate:[-2,3.6,1.8],reveal:[-2.7,-2,3.6]
  }[tone];
  if(!profile)return;
- var u=g.timing.u,amount=characterTemperament(q.id).amplitude,
-  prep=motionEasePulse((u+.02)/.44)*amount,
+ var style=characterTemperament(q.id),u=g.timing.u,amount=style.amplitude;
+ // Shift posture accents within the spoken beat, never the mouth or caption.
+ var bias=clamp((1-style.tempo)*.26+style.delay*.32,-.07,.085);
+ u-=bias*motionEasePulse(u);
+ var prep=motionEasePulse((u+.02)/.44)*amount,
   stress=motionEasePulse((u-.14)/.85)*amount,
   settle=motionEasePulse((u-.55)/.45)*amount,side=q.stage.dir;
  P.shrug+=profile[2]*stress+prep*.6;
- P.ht+=profile[1]*(.46*prep+.75*stress)-settle*.8;
+ P.ht+=profile[1]*(.46*prep+.75*stress)*style.head-settle*.8*style.settle;
  if(q.v){P.bend=clamp((P.bend||0)+Math.max(0,profile[0])*.028*stress,0,1);P.tl+=side*profile[0]*stress*.42}
  else P.ph+=profile[0]*stress-1.35*prep;
 }
@@ -17650,7 +17653,9 @@ function signaturePose(q,P,t,g){
   P.ht+=posture*.45;
  }
  if(q.stage.gestureAudience||!habit||habit==='tanpa'||g&&g.role==='speaker'||q.stage.selfTransfer||q.stage.support||q.stage.seatExit||q.target||q.use||q.bc||q.m==='duduk')return;
- var local=t-q.stage.ready,phase=(local-.62)%6.7;
+ var seed=movementSeed(q.id),style=characterTemperament(q.id);
+ var interval=clamp((6.1+hs(seed*17)*1.4)/style.tempo,4.6,9.2);
+ var local=t-q.stage.ready+(q.stage.actionOffset||0),phase=(local-.48-.46*hs(seed*31))%interval;
  if(phase<0||phase>1.85)return;
  var w=smoothUnit(phase/.54)*smoothUnit((1.85-phase)/.52)*smoothUnit((q.stage.duration-t)/.48);
  var flutter=Math.sin(phase*13);
@@ -17684,7 +17689,7 @@ function actingHabit(q,P,g,t,clock,style){
  if(RM||q.gesture||q.inner||q.petAnimal||q.p||q.response==='pasif'||! /^(diam|berdiri|duduk)$/.test(q.m)||
     st.turn||st.move||st.viewTurn||st.activity||st.partner||st.handover||st.seatRise||st.ride)return;
  signaturePose(q,P,t,g);
- var id=q.id.charCodeAt(0),h=ACTING_HABITS[(EXTRA_MOODS[style.key]||[])[0]||style.key],seated=q.m==='duduk';
+ var id=movementSeed(q.id),h=ACTING_HABITS[(EXTRA_MOODS[style.key]||[])[0]||style.key],seated=q.m==='duduk';
  var ready=seated?smoothUnit((restProgress(q,t)-.7)/.3):smoothUnit((actionClock(q,t)+.04)/.45);
  var base=ready*(.76+.19*Math.sin(clock*1.12*style.tempo+id*1.43));
  var automatic=g&&g.role==='speaker'&&g.timing.scored&&!g.self;
@@ -18350,13 +18355,15 @@ function contextualBlink(sc,q,t,state){
  var eventTime=start-sc.s,cue=seg(q,eventTime),eventName=q.e[cue[0]],initial=Object.assign({},q,{e:[q.e[0]],tb:[]});
  var age=cue[0]?eventTime+(q.expressionOffset||0)-cue[1]:expressionAge(sc,initial,eventTime);
  var focus=!!(state.heldPlan||st.activity||st.handover||/^(serius|menyipit|curiga)$/.test(eventName));
- var duration=idle?.135+.07*variety:.19;
+ var style=idle?characterTemperament(q.id):null;
+ var duration=idle?clamp((.135+.07*variety)*style.settle,.115,.24):.19;
+ var doubleChance=idle?clamp(.18+(style.breath-1)*.58+style.delay*.32,.09,.38):0;
  if(!RM){
   if(/^(lelah|sedih|ngantuk)$/.test(eventName))duration*=1.32;
   if(/^(panik|gugup|takut)$/.test(eventName))duration*=.79;
  }
  var blink=focus&&(k+seed)%3!==0?0:sceneBlinkPulse(clock,start,duration,sc);
- if(idle&&!focus&&variety<.19)blink=Math.max(blink,.86*sceneBlinkPulse(clock,start+duration+.055,.14,sc));
+ if(idle&&!focus&&variety<doubleChance)blink=Math.max(blink,.86*sceneBlinkPulse(clock,start+duration+.055,.14,sc));
  if(/^(kaget|takjub|heran)$/.test(eventName)&&age<.5)blink=0;
  q.e.forEach(function(n,i){
   if(!/^(kaget|takjub|heran)$/.test(n)||i&&n===q.e[i-1])return;
@@ -18371,7 +18378,7 @@ function contextualBlink(sc,q,t,state){
 }
 function sceneBlink(sc,q,t,state){
  var clock=sc.s+t,blink=contextualBlink(sc,q,t,state),old=q.stage.previous,prev=q.stage.previousScene;
- while(old&&prev&&clock-prev.s-prev.d<.21){
+ while(old&&prev&&clock-prev.s-prev.d<.36){
   var before=actorState(prev,old,prev.d,prev.s+prev.d);
   blink=Math.max(blink,contextualBlink(prev,old,clock-prev.s,before));
   prev=old.stage.previousScene;old=old.stage.previous;
@@ -18436,11 +18443,13 @@ function gazeFixation(q,t,e){
  var seed=movementSeed(q.id),style=characterTemperament(q.id),
   clock=(q.stage.sceneStart+t)*style.tempo+(seed%19)*.23,
   cycle=Math.floor(clock/3.4),age=clock-cycle*3.4,random=hs(seed*41+cycle*79),
-  start=.41+.86*random,hold=.21+.42*hs(seed*17+cycle),
+  start=.41+.86*random,hold=(.21+.42*hs(seed*17+cycle))*style.settle,
   u=age-start,weight=naturalSwing(u/.095)*(1-naturalSwing((u-.095-hold)/.20)),
   direction=random>.5?1:-1,amount=weight*style.amplitude;
  e.lk=mixNumber(e.lk,direction*(.29+.21*random),clamp(amount,0,.85));
- e.lookY+=amount*(hs(seed+cycle*43)-.5)*.29;
+ var down=/^(pemalu|murung|lembut)$/.test(style.key)?.32:
+  /^(percaya_diri|tegas|pemberani)$/.test(style.key)?-.12:0;
+ e.lookY+=amount*((hs(seed+cycle*43)-.5)*.29+down);
  e.pu=clamp(e.pu-.055*motionEasePulse(u/.43),.45,1.45);
 }
 // Neutral listeners register a partner's changed expression a moment later.
@@ -18462,7 +18471,19 @@ function heardReaction(sc,q,state,t,e){
   if(b.tone&&b.duration>=.16&&clock-b.heardAt<1.12){previous=current;current=b}
  }
  if(!current)return;
- var scale=state.attention.weight*(group?group.strength:1);
+ var style=characterTemperament(q.id),scale=state.attention.weight*(group?group.strength:1);
+ var age=clock-current.heardAt;
+ if(!group||group.role==='recipient'){
+  var reflect=motionEasePulse((age-.12)/.93)*scale;
+  if(/^(pemalu|murung|lembut)$/.test(style.key)){
+   e.lookY+=.48*reflect;e.lk*=1-.28*reflect;
+  }else if(/^(ramah|ceria|ceria_aktif)$/.test(style.key)&&/^(warm|apology)$/.test(current.tone)){
+   e.c+=1.55*reflect;e.cheek+=.38*reflect;
+  }else if(/^(tegas|teliti|waspada)$/.test(style.key)){
+   e.sq+=.16*reflect;e.by+=.75*reflect;
+  }
+ }
+ scale*=clamp(style.amplitude,.78,1.2);
  if(previous)applyHeardCue(previous,clock-previous.heardAt,scale*(1-smoothUnit((clock-current.heardAt)/.22)),e);
  applyHeardCue(current,clock-current.heardAt,scale,e);
 }
@@ -20329,13 +20350,26 @@ function reactionDolly(sc,q,t){
 }
 function directorPortrait(sc,q,t,peer){
  var state=actorState(sc,q,t,sc.s+t),look=cameraPortraitLook(q,state,t,peer);
- var side=dialogueAxis(sc,q,peer),variant=(sc.sourceIndex===undefined?Math.max(0,SC.indexOf(sc)):sc.sourceIndex)%3;
- var limit=side?[2.95,2.57,3.12][variant]:2.95,lead=side?side*(variant===1?13:23):look*20;
+ var side=dialogueAxis(sc,q,peer),intent=side&&storyBeat(sc);
+ // Give a question more space in the direction of the listener. A confession
+ // holds closer, independent of where the line sits in the script.
+ var intimate=/^(apology|hesitate|reveal)$/.test(intent),open=/^(warm|question)$/.test(intent);
+ var limit=intimate?3.14:open?2.63:2.95,lead=side?side*(open?26:intimate?15:20):look*20;
  if(!RM&&!LITE){
   var mood=actingColor(q,t),push=motionEasePulse((t+(sc.segmentOffset||0))/(sc.sourceDuration||sc.d));
   limit*=1+push*(.025+.065*mood.tense+.026*mood.sad)+reactionDolly(sc,q,t);
  }
  var box=cameraPortraitBounds(q,state,95),shot=cameraPortraitFit(box,sc,limit,state.head[1],lead*state.scale);
+ // Choose the shot from the staged marks, never from a swaying shoulder.
+ // Otherwise a few pixels of idle movement can flip a portrait to a two-shot.
+ if(side&&fixedStance(q)&&fixedStance(peer)&&!sc.cameraSpec.cut){
+  var gap=Math.abs(peer.stage.x0-q.stage.x0);
+  if(gap<108*state.scale)return directorPair(sc,peer,t,box,shot,true);
+  var other=actorState(sc,peer,t,sc.s+t),rim=headEnvelope(peer,other.scale);
+  var boundary=other.head[0]-side*(rim+188/shot.z);
+  shot.x=side>0?Math.min(shot.x,boundary):Math.max(shot.x,boundary);
+  return {camera:keepActionInFrame(shot,box,sc),cover:box};
+ }
  return directorPair(sc,peer,t,box,shot,false);
 }
 function directorAction(sc,q,t,wide){
@@ -20429,6 +20463,18 @@ function offscreenLook(sc,q,t,state,e){
  var side=sc.cs[0].stage.dir||1;
  e.lk=mixNumber(e.lk,side*.82,weight);e.by-=weight*.7;e.lookY-=.21*weight;
 }
+// Interpolate in screen space through the two-shot. Widen before crossing
+// the axis and ease back in only after the destination face enters the frame.
+function reverseTravel(a,b){
+ return smoothUnit((Math.abs(a.x-b.x)*Math.min(a.z,b.z)-88)/230);
+}
+function reverseView(a,b,pair,w){
+ var direct=blendDialogueCamera(a,b,w),travel=reverseTravel(a,b);
+ if(!travel||w<=0||w>=1)return direct;
+ var arc=4*w*(1-w)*travel;
+ return {x:mixNumber(direct.x,pair.x,arc*.35),y:mixNumber(direct.y,pair.y,arc),
+  z:cameraZoom(direct.z,Math.min(direct.z,pair.z),arc)};
+}
 function dialogueCoverage(sc,q,peer,t,first,pair,clock,duration,blend,beat){
  if(!peer||!blend||duration<2.25||q.inner||q.monologue||peer.gesture||
     !/^(question|apology|warm|hesitate)$/.test(beat))return null;
@@ -20440,13 +20486,10 @@ function dialogueCoverage(sc,q,peer,t,first,pair,clock,duration,blend,beat){
  });
  if(manual!==undefined)cue=manual;
  var start=warm?pair:first,finish=beat==='hesitate'?pair:listener;
- var span=Math.min(blend*(quiet?1.34:1),duration*.23),
-  at=clamp(cue-span*.33,.68,duration-span-.31),
-  w=naturalSwing((clock-at)/span),view;
- // Pass through a two-shot on a long reverse to avoid sweeping across empty space.
- if(!warm&&finish!==pair&&Math.abs(first.camera.x-finish.camera.x)*first.camera.z>184){
-  view=w<.5?blendDialogueCamera(first.camera,pair.camera,w*2):blendDialogueCamera(pair.camera,finish.camera,(w-.5)*2);
- }else view=blendDialogueCamera(start.camera,finish.camera,w);
+ var distance=reverseTravel(start.camera,finish.camera);
+ var span=Math.min(blend*((quiet?1.32:1)+.83*distance),duration*.30),
+  at=clamp(cue-span*(manual!==undefined?.81:.48),.68,duration-span-.31),
+  w=naturalSwing((clock-at)/span),view=reverseView(start.camera,finish.camera,pair.camera,w);
  var label={question:'Pertanyaan',apology:'Permintaan maaf',warm:'Dukungan',hesitate:'Keraguan'}[beat];
  var listening=w>.65&&finish!==pair;
  return {camera:view,cover:w===0?start.cover:w===1?finish.cover:null,
@@ -20470,6 +20513,7 @@ function storyCamera(sc,t,q,peer,wide,clock,duration,blend){
  var start=beat==='answer'||beat==='offscreen'||beat==='conflict'?pair:first;
  var focus=beat==='answer'||beat==='offscreen'||!peer?q:peer;
  var shot=focus===q?first:directorPortrait(sc,focus,t,q);
+ if(focus!==q&&blend)blend=Math.min(duration*.31,blend*(1+.83*reverseTravel(start.camera,shot.camera)));
  var when=duration*.53;
  if(beat==='offscreen')when=Math.min(.64,duration*.27);
  else if(beat==='answer')when=storyPause(sc)||.17;
@@ -20492,7 +20536,7 @@ function storyCamera(sc,t,q,peer,wide,clock,duration,blend){
   shot={cover:shot.cover,camera:keepActionInFrame(close,shot.cover,sc)};
  }
  var kind=beat==='offscreen'?'Suara luar layar':beat==='answer'?'Jawaban':beat==='reveal'?'Pengungkapan':'Konflik';
- return {camera:blendDialogueCamera(start.camera,shot.camera,w),cover:w===1?shot.cover:w===0?start.cover:null,
+ return {camera:reverseView(start.camera,shot.camera,pair.camera,w),cover:w===1?shot.cover:w===0?start.cover:null,
   kind:w>.72&&focus!==q?'Reaksi pendengar':kind,focus:w>.33?focus.id:q.id,amount:w*.76};
 }
 function directorShot(sc,t,wide){
@@ -20525,7 +20569,23 @@ function directorShot(sc,t,wide){
    return {camera:blendDialogueCamera(wide,story.camera,enter),cover:null,amount:story.amount*enter,
     kind:enter<.5?'Pembuka':story.kind,focus:enter<.5?null:story.focus};
   }
+  var prior=cameraRoot(sc).previousScene;
+  if(blend&&duration>=3.2&&peer&&dialogueAxis(sc,q,peer)&&!sc.theme&&
+     (!prior||prior.bg!==sc.bg||!prior.cs.some(function(a){return a.id===peer.id})||
+      !prior.cs.some(function(a){return a.id===q.id}))&&clock<.94){
+   var enter=naturalSwing((clock-.27)/.67);
+   var both=directorPair(sc,peer,local,story.cover||cameraPortraitBounds(q,actorState(sc,q,local,sc.s+local),95),story.camera,true);
+   return {camera:blendDialogueCamera(both.camera,story.camera,enter),cover:null,amount:story.amount*enter,
+    kind:enter<.5?'Pembuka':story.kind,focus:enter<.5?null:story.focus};
+  }
   return story;
+ }
+ if(!active&&blend&&peer&&sc.cs.length===2&&!sc.theme&&!sc.cameraFrame.fixed&&
+    q.response!=='pasif'&&fixedStance(q)&&fixedStance(peer)&&quietContinuation(sc,q,0)){
+  var hold=directorPortrait(sc,q,local,peer),both=directorPair(sc,peer,local,hold.cover,hold.camera,true);
+  var widen=naturalSwing((clock-Math.min(1.35,duration*.54))/Math.min(.92,duration*.43));
+  return {camera:blendDialogueCamera(hold.camera,both.camera,widen),kind:'Reaksi hening',
+   focus:q.id,amount:.68*(1-widen),cover:widen===0?hold.cover:widen===1?both.cover:null};
  }
  var addressed=directorAddressedPair(sc,local);
  if(addressed)return addressed;
@@ -20567,7 +20627,7 @@ function directorShot(sc,t,wide){
    var progress=blend?cameraRamp(clock-beat,blend):1;
    if(progress<1){
     var both=directorPair(sc,peer,local,first.cover,first.camera,true);
-    camera=progress<.5?blendDialogueCamera(first.camera,both.camera,progress*2):blendDialogueCamera(both.camera,reverse.camera,progress*2-1);
+    camera=reverseView(first.camera,reverse.camera,both.camera,progress);
     cover=null;
    }else{camera=reverse.camera;cover=reverse.cover}
   }
@@ -20783,6 +20843,12 @@ function cameraFor(sc,t){
  if(DIRECTED_CAMERAS.indexOf(sc.cam)>=0){var result=directedCamera(sc,t),duration=Math.min(result.pairShot?.36:.9,(sc.sourceDuration||sc.d)*.3);if(sameLocation&&sc.cam!=='dekati_objek'&&!RM&&clock<duration){
   var entry=cameraRamp(clock,duration),outgoing=cameraFor(previous,previous.d);
   Object.assign(result,joinShot(sc,previous,t,outgoing,result,entry,blendDialogueCamera(outgoing,result,entry)));
+  // The destination bounds must not snap the camera away from the last
+  // frame while the old speaker is still on screen.
+  if(sc.cam==='sutradara'&&previous.cam==='sutradara'&&entry<1&&
+     sc.cs.length===2&&result.focus&&
+     sc.cs.every(function(a){return fixedStance(a)&&previous.cs.some(function(b){return b.id===a.id&&fixedStance(b)})}))
+   result.cover=null;
   if(result.rack)result.rack*=entry;
  }
   cameraExitFrame(sc,t,result);
@@ -21976,7 +22042,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:584,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:585,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -22276,6 +22342,11 @@ function scriptGuide(characters){
   silentGestures:{motions:['melambai','menunjuk','angkat_tangan'],target:'ke_ID memilih pengamat utama. Untuk menunjuk atau melambai dengan tangan kosong, tatapan dan tangan mengarah ke karakter itu. Pengamat lain dapat merespons lebih pelan.',priority:'Lirikan yang ditulis, fokus tugas, dan percakapan tetap dipakai. Gunakan pasif bila karakter diam atau berdiri perlu mengabaikan isyarat.'},
   ensembleBlocking:{version:199,automatic:true,rules:['Untuk tiga karakter atau lebih, ke_ID memilih lawan bicara utama. Karakter lain mengikuti sumber dialog dan bereaksi lebih lambat serta lebih kecil.','Barisan awal yang bebas dipadatkan bila perlu agar wajah masuk bingkai. Jarak tubuh minimum, posisi yang diarahkan naskah, kursi dan kontak aktif tetap berlaku.','Gunakan pasif untuk karakter latar yang tidak melihat pembicara maupun ikut bereaksi.']},
   silentActing:{version:198,automatic:true,rules:['Saat karakter diam, berdiri atau duduk tanpa dialog atau kontak aktif, kaget dan heran mulai dari mata lalu disusul kepala dan bahu.','Bingung dan curiga menahan tatapan sebelum kepala ikut miring; lega mereda lewat bahu dan napas.','Cue ekspresi bisa ditulis berurutan dengan @. Tatapan manual dan pengaturan Kurangi gerakan tetap berlaku.']},
+  conversationActing:{version:872,automatic:true,rules:[
+   'Untuk dialog dua tokoh, pilih sutradara:C:halus, satu pembicara per baris dan ke_D untuk lawan bicara. Beri ruang sekitar empat detik untuk pembuka dan perpindahan fokus.',
+   'Kamera mempertimbangkan maksud kalimat, jarak wajah dan waktu reaksi. Baris hening di lokasi yang sama dengan sutradara:D:halus bisa menahan sorotan pada D setelah disapa.',
+   'Pembawaan karakter memengaruhi arah lirikan, kedipan, tekanan gestur dan respons pendengar. Pakai ekspresi netral atau tenang untuk reaksi otomatis. Gunakan pasif jika tidak perlu respons.'
+  ]},
   environmentLighting:{version:862,automatic:true,rules:[
    'Untuk memperlihatkan kedalaman latar, pakai statis atau sutradara dengan karakter berjalan. Pilih hutan untuk pinus bertingkat, taman untuk bunga dan rumput, atau jalan_kota untuk siluet gedung.',
    'Gunakan sore di kafe untuk cahaya miring dari jendela. Pilih malam,hujan di jalan_kota untuk cahaya lampu dan pantulan jalan basah.',

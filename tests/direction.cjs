@@ -86,7 +86,37 @@ const path = require('node:path');
       check(attentionFor(SC[1],SC[1].cs[1],.45).afterTone==='warm','quiet echo');
       play(line(pair,spoken,'statis'));
       check(!dialoguePages(SC[0],pages,4),'static caption override');
-      return {frames,labels,cuts,starts};
+      play(`4 | kafe | sore | C:gugup:diam:bicara:ke_D, D:tenang:diam:ke_C | sutradara:C:halus | | Lo masih mau denger lagu gue?
+5 | kafe | sore | C:netral:diam:ke_D, D:tenang:diam:bicara:ke_C | sutradara:D:halus | | Sebenarnya, gue udah kirim ke **radio**.
+4 | kafe | sore | C:kaget@1.5>senang:diam:bicara:ke_D, D:tenang:diam | sutradara:C:halus | | Serius? Makasih udah percaya sama gue!
+3 | kafe | sore | C:senang:diam, D:tenang:diam | sutradara:D:halus`);
+      let prev=null,maxShift=0;
+      const pos=(h,k)=>(h[0]-k.x)*k.z;
+      for(const shot of SC){
+        for(let i=0;i<=shot.d*30;i++){
+          const t=i/30,c=cameraFor(shot,t);
+          const heads=shot.cs.map(a=>actorState(shot,a,t,shot.s+t).head);
+          check(heads.some(h=>Math.abs(pos(h,c))<165),'empty at '+(shot.s+t));
+          // Compare the same head position under both cameras, including cuts.
+          if(prev)for(const h of heads)maxShift=Math.max(maxShift,Math.abs(pos(h,c)-pos(h,prev)));
+          prev=c;
+        }
+      }
+      check(maxShift<40,'camera jump '+maxShift);
+      check(cameraFor(SC[0],.1).shot==='Pembuka'&&cameraFor(SC[3],.5).shot==='Reaksi hening','coverage');
+      const saved=CH.D.pembawaan;
+      function listenerFace(style){
+        CH.D.pembawaan=style;
+        const sc=SC[0],speaker=sc.cs[0],beat=dialogueScore(sc,speaker).primary;
+        const t=beat.heardAt+characterTemperament('D').delay+.58;
+        const e={by:0,sq:0,lk:1,lookY:0,pu:1,browBias:0,c:0,cheek:0};
+        heardReaction(sc,sc.cs[1],{attention:{target:speaker,weight:1}},t,e);
+        return e;
+      }
+      const shy=listenerFace('pemalu'),firm=listenerFace('tegas');
+      CH.D.pembawaan=saved;
+      check(shy.lookY>firm.lookY&&shy.lk<firm.lk,'listener temperament');
+      return {frames,labels,cuts,starts,maxShift};
     });
     assert.deepEqual(errors,[]);
     console.log(results);

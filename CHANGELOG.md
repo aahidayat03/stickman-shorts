@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V863–V872 — Cinematic Animation 2.0, batch 31–40
+
+- **V863** — Kamera sutradara memilih jarak dan ruang pandang sesuai maksud dialog. Posisi panggung dua tokoh yang diam menjaga komposisi saat bahu bergerak.
+- **V864** — Percakapan yang cukup panjang dibuka dengan kedua tokoh terlihat sebelum kamera mendekati pembicara.
+- **V865** — Kamera melebar selama berpindah wajah sesuai jarak antartokoh.
+- **V866** — Waktu perpindahan mengikuti jarak. Perubahan ekspresi dalam naskah ikut menentukan kapan pendengar disorot.
+- **V867** — Jeda hening menahan reaksi lawan bicara lalu kembali memperlihatkan pasangan.
+- **V868** — Kebiasaan dan waktu gestur memakai ID karakter lengkap serta pembawaan.
+- **V869** — Arah dan lama tatapan mengikuti pembawaan karakter.
+- **V870** — Pembawaan memengaruhi irama, durasi dan kedipan ganda.
+- **V871** — Penekanan gerak kepala dan bahu mengikuti gaya bicara tanpa mengubah waktu subtitle.
+- **V872** — Pendengar pemalu melirik turun, tokoh ramah dapat tersenyum dan tokoh tegas menyipitkan mata. Panduan AI v585 dan database menjelaskan perilaku otomatis ini.
+
 ## V853–V862 — Cinematic Animation 2.0, batch 21–30
 
 - **V853** — Pinus di hutan memiliki tajuk bertingkat, sisi teduh dan ujung cabang yang terang. Titik tumpu angin dipertahankan.
