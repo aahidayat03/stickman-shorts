@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V816–V825 — Penyutradaraan dialog dan produksi, batch 41–50
+
+- **V816** — Sutradara mengenali pertanyaan biasa, permintaan maaf, dukungan, keraguan, konflik dan pengungkapan dari kata dan tanda baca.
+- **V817** — Waktu penekanan dialog dan respons pendengar mengikuti bagian kalimat, jeda dan penekanan kata.
+- **V818** — Kamera sutradara menampilkan pembicara dan lawan bicara sebelum beralih ke reaksi pendengar sesuai konteks.
+- **V819** — Postur dan bahu pembicara merespons penekanan ucapan.
+- **V820** — Mata dan mulut pendengar berekspresi netral merespons setelah mendengar bagian penting dialog.
+- **V821** — Dalam percakapan kelompok, waktu respons tokoh lain dibedakan menurut jarak.
+- **V822** — Tokoh yang menjawab mengingat siapa yang tadi menyapanya. Arahan eksplisit tetap diutamakan.
+- **V823** — Tatapan bertahan sebentar saat dialog berlanjut ke jeda hening di latar yang sama.
+- **V824** — Hasil analisis teks disimpan per adegan untuk mengurangi kerja berulang saat pemutaran.
+- **V825** — Batas segmen ekspor mengikuti durasi tayang setelah tempo dan jeda beku. Perekaman melewati lapisan tersembunyi.
+
+Panduan AI versi 579. Jalankan `node tests/direction.cjs` untuk menguji dialog, putar balik, percakapan kelompok dan batas ekspor.
+
 ## V806–V815 — Cahaya, lingkungan dan kamera, batch 31–40
 
 - **V806** — Warna langit mengatur arah cahaya dan panjang bayangan luar ruangan. Hujan dan kabut mengurangi kontrasnya.
