@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V806–V815 — Cahaya, lingkungan dan kamera, batch 31–40
+
+- **V806** — Warna langit mengatur arah cahaya dan panjang bayangan luar ruangan. Hujan dan kabut mengurangi kontrasnya.
+- **V807** — Bayangan tubuh memiliki tepi kedua yang lebih lebar untuk kepala dan ketika kaki lepas dari tanah.
+- **V808** — Penggelapan malam dibagi antara latar dan lapisan depan agar wajah lebih terbaca. Siluet penuh tetap dipertahankan.
+- **V809** — Lampu aktif membentuk pantulan cahaya lembut di lantai sesuai posisi dan kekuatannya.
+- **V810** — Cahaya siang dari jendela membentuk berkas dan petak lantai dengan celah untuk bingkai jendela.
+- **V811** — Dua lapis perbukitan bergeser dengan kecepatan berbeda di taman, kebun dan hutan.
+- **V812** — Hujan memakai tiga variasi kecepatan, panjang dan lebar tetes. Semua lapisan mengikuti pelindung hujan.
+- **V813** — Riak pada jalan basah mengikuti intensitas hujan, cahaya dan area terlindung.
+- **V814** — Kamera sutradara menyisakan ruang sesuai arah perpindahan dan menguranginya saat tokoh berhenti.
+- **V815** — Kamera potret sutradara mendekat menjelang perubahan ekspresi lalu kembali perlahan dalam batas aman. Panduan AI v578 disertakan dalam Database Aset.
+
 ## V796–V805 — Akting dan detail saat kamera dekat, batch 21–30
 
 - **V796** — Reaksi tubuh saat kaget, tegang, lega dan sedih mengikuti waktu ekspresi, intensitas dan pembawaan karakter.

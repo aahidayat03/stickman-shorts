@@ -1206,7 +1206,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V805</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V815</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -14150,6 +14150,28 @@ function passingWeatherActors(sc,t){
  });
  return actors;
 }
+// Rain impacts are world anchored. Use the same shelter polygons as streaks.
+function roadRipples(sc,T,A,wet,shelters){
+ var g=$('road-ripples');
+ if(!g){
+  g=mk('g',{id:'road-ripples','pointer-events':'none',fill:'none'});
+  $('cam').insertBefore(g,$('chars'));
+  for(var i=0;i<22;i++)mk('ellipse',{'stroke-width':.83},g);
+ }
+ g.style.display=!sc||LITE||RM||A.rain<.04||wet<.06||!BG[sc.bg].sk||
+  !/jalan|trotoar|parkir|halte|terminal|kota/.test(sc.bg)?'none':'';
+ if(g.style.display)return;
+ var view=shelters.length&&$('sv').getCTM().inverse().multiply($('cam').getCTM());
+ Array.from(g.children).forEach(function(n,i){
+  var time=T*(.83+.46*hs(i+3))+hs(i+11),tick=Math.floor(time),age=time-tick,
+   seed=tick*83+i*7,x=hs(seed+1)*460-50,y=BG[sc.bg].g+5+hs(seed+17)*76,
+   point=view&&viewPoint(view,[x,y]),covered=point&&shelters.some(function(p){return rainContains(point,p)}),
+   radius=1+(5+hs(seed+35)*9)*Math.sqrt(age),light=localLightAt(x,y);
+  sa(n,{cx:x,cy:y,rx:radius,ry:radius*.21,
+   stroke:light&&light.direct>.025?light.keyColor:'#b8dced',
+   opacity:covered?0:clamp(A.rain*wet*1.4,0,.74)*smoothUnit(age/.14)*(1-smoothUnit((age-.15)/.82))});
+ });
+}
 function groundWeatherTrail(sc,t,A,wet,indoor,actors,shelters){
  var group=$('weather-contact');
  if(!sc||indoor||RM||Math.max(wet,A.dust||0,A.pk==='salju'?.4:0)<.04){
@@ -14218,6 +14240,13 @@ function roomLightPresent(light,sc){
 function indoorFillLamp(indoor,sc){
  return indoor&&!BG_LOCAL_LIGHTS.some(function(light){return roomLightPresent(light,sc)})?{x:105,y:BG[CUR].g-330,radius:370}:null;
 }
+// Derive both the key and its ground projection from the interpolated sky.
+function skyKey(A){
+ var low=clamp((A.s1[0]-A.s1[2])/156,0,1),
+  transmission=clamp(1-.55*A.rain-.62*A.fog,.18,1);
+ return {low:low,x:-.3-low*.63,y:-1+low*.52,
+  strength:transmission,shade:.18+.44*low};
+}
 function updateLocalLighting(A,T,indoor,sc){
  LOCAL_LIGHT_FIELD=[];
  var palette=STAGE_PALETTES[CUR],lampColor=palette?palette.lamp:'#ffcf89',dark=clamp((A.oa-.16)/.35,0,1);
@@ -14258,7 +14287,10 @@ function updateLocalLighting(A,T,indoor,sc){
   var cool=clamp((A.oa-.16)/.37+A.rain*.24,0,1),warm=clamp((A.s1[0]-A.s1[2]-26)/110,0,1);
   ground=viewColor(ground,viewColor('#92a5c8','#f3b486',warm),cool*.76+warm*.24*(1-cool));
   if(palette&&STAGE_PALETTE_WEIGHT>0)ground=viewColor(ground,palette.ambient,STAGE_PALETTE_WEIGHT*.66);
-  LOCAL_LIGHT_FIELD.push({dx:indoor?-.48:-.7,dy:-.72,strength:(indoor?(art?.13:.09):.1+daylight*.15)*(1-A.sil),color:ground,kind:'ambient'});
+  var key=skyKey(A);
+  if(!indoor)ground=viewColor(ground,'#ffd099',key.low*daylight*.46);
+  LOCAL_LIGHT_FIELD.push({dx:indoor?-.48:key.x,dy:indoor?-.72:key.y,
+   strength:(indoor?(art?.13:.09):.1+daylight*.19*key.strength)*(1-A.sil),color:ground,kind:'ambient'});
   if(A.sp>.02)LOCAL_LIGHT_FIELD.push({x:180,y:35,radius:850,strength:A.sp*.58,color:'#fff0bd',kind:'spot'});
  }
 }
@@ -18865,14 +18897,15 @@ function furnitureFloorContact(layer,alive,a,floor,opacity,art){
 function poseCast(group,r,s,floor,A){
  if(LITE){if(group.pose)sa(group.pose,{opacity:0});return}
  var sun=BG[CUR].sk&&A.daylight>.04,source=castLightAt(s.x,floor-135*s.scale);
- var sunset=sun?clamp((A.s1[0]-A.s1[2])/156,0,1):0;
- var power=sun?.105+.07*sunset:Math.min(.14,source.amount*.51);
+ var key=skyKey(A),sunset=sun?key.low:0;
+ var power=sun?(.105+.07*sunset)*key.strength:Math.min(.14,source.amount*.51);
  if(!power||!r.g.transform.baseVal.numberOfItems){if(group.pose)sa(group.pose,{opacity:0});return}
  if(!group.pose){
   group.pose=mk('g',{'data-pose-shadow':'','stroke-linecap':'round',fill:'none'},group);
+  group.soft=[0,1,2].map(function(){return mk('path',{'data-penumbra':'',opacity:.24},group.pose)});
   group.bones=[0,1,2].map(function(){return mk('path',{},group.pose)});
  }
- var dx=sun?.18+.44*sunset:source.dx*.32,dy=sun?.067+.052*sunset:.077;
+ var dx=sun?key.shade:source.dx*.32,dy=sun?.067+.052*sunset:.077;
  function project(node,x,y){
   var p=viewPoint(viewWorld(r,node),[x,y]),h=Math.max(0,floor-p[1]);
   return (p[0]+h*dx).toFixed(2)+' '+(floor+h*dy).toFixed(2);
@@ -18884,6 +18917,13 @@ function poseCast(group,r,s,floor,A){
  sa(group.bones[0],{d:limbs.map(bone).join(''),'stroke-width':width*7});
  sa(group.bones[1],{d:bone(r.to),'stroke-width':width*18});
  sa(group.bones[2],{d:'M'+h+'h.1','stroke-width':width*21*r.hsc});
+ // The head casts the widest penumbra. Flight softens the entire silhouette.
+ var air=clamp((s.P.air||0)/12,0,1),scatter=1+(1-key.strength)*1.4+air;
+ group.bones.forEach(function(core,i){
+  var span=+core.getAttribute('stroke-width');
+  sa(core,{opacity:.84-.29*air});
+  sa(group.soft[i],{d:core.getAttribute('d'),'stroke-width':span+width*(4+i*3)*scatter});
+ });
 }
 function finishSceneVisuals(sc,t,A){
  var shadows=$('ground-shadows');if(!shadows){shadows=mk('g',{id:'ground-shadows'},$('chars'));$('chars').insertBefore(shadows,$('chars').firstChild)}var alive={},art=STAGE_ART[sc.bg];
@@ -19034,7 +19074,13 @@ function subjectFill(A,scale,zoom,point){
   amount+=light.direct*(.15+.2*darkness);
   color=viewColor(color,viewColor(light.keyColor,'#f8f1e6',.26),clamp(light.direct*2.7,0,.78));
  }
- return {amount:clamp(amount,0,.30)*visibility,color:color};
+ // Cool fill in unlit streets falls off inside the existing warm lamp pools.
+ if(!LITE&&BG[CUR].sk){
+  var shade=darkness*(1-clamp((light?light.direct:0)*3,0,1));
+  amount+=shade*(.19+.08*A.rain);
+  color=viewColor(color,'#dfedff',shade*.58);
+ }
+ return {amount:clamp(amount,0,BG[CUR].sk?.49:.30)*visibility,color:color};
 }
 function finishReadableHands(R,A,state,zoom,updateGrip,t){
  var hands=R.F?[R.h1,R.h2]:[R.h,R.bh];
@@ -19113,6 +19159,7 @@ function portraitLight(r,A,indoor,wet){
   r.rainCloth=mk('path',{d:'M-22 9Q-20 -7 -9 -8L-5 2L-1 0L7 8L13 -7Q23 -3 22 19L14 13L9 21L2 15L-6 19L-13 12L-21 23Z',fill:'#0c2942'},r.wardrobe);
  }
  var night=smoothUnit((A.oa-.17)/.4),direct=light?light.direct:0;
+ if(!indoor)direct+=night*(1-direct)*.21;
  var angle=Math.atan2(light?light.y:-1,light?light.x:-.6);
  var dx=Math.cos(angle),dy=Math.sin(angle);
  var local=Math.atan2(m.c*dx+m.d*dy,m.a*dx+m.b*dy)*180/Math.PI;
@@ -19815,13 +19862,29 @@ function nearShoulder(sc,t,camera){
  sa(layer,{display:'inline',fill:costume.acc.includes('jaket')?costume.jaket||'#46526b':costume.baju,
   opacity:.89*opacity,transform:'translate('+(side>0?360:0)+' '+(y-height*92+sway)+') scale('+(-side*clamp(characterBodyWidth(costume),.84,1.15))+' 1.5)'});
 }
+// Begin a short dolly just before a scripted reaction. Stay inside the
+// portrait bounds and ease back before the next cut or gesture.
+function reactionDolly(sc,q,t){
+ if(RM||LITE||sc.cam!=='sutradara'||sc.cameraSpec.cut||sc.cameraFrame.fixed||
+    q.stage.move||q.stage.activity||q.stage.partner||q.p||q.response==='pasif')return 0;
+ var clock=t+(sc.segmentOffset||0),duration=sc.sourceDuration||sc.d,push=0;
+ q.tb.forEach(function(at,i){
+  var mood=q.e[i+1];
+  if(!mood||mood===q.e[i]||! /^(kaget|takut|panik|lega|sedih|kecewa|curiga|takjub)$/.test(mood))return;
+  var urgent=/^(kaget|takut|panik)$/.test(mood),u=clock-at,
+   rise=naturalSwing((u+.16)/(urgent?.49:.84)),fall=1-naturalSwing((u-.83)/.95),
+   cue=q.faceCues&&q.faceCues[i+1],power=cue?FACE_INTENSITY[cue.level]:1;
+  push=Math.max(push,(urgent?.125:.081)*rise*fall*power);
+ });
+ return push*naturalSwing(clock/.72)*naturalSwing((duration-clock)/.50);
+}
 function directorPortrait(sc,q,t,peer){
  var state=actorState(sc,q,t,sc.s+t),look=cameraPortraitLook(q,state,t,peer);
  var side=dialogueAxis(sc,q,peer),variant=(sc.sourceIndex===undefined?Math.max(0,SC.indexOf(sc)):sc.sourceIndex)%3;
  var limit=side?[2.95,2.57,3.12][variant]:2.95,lead=side?side*(variant===1?13:23):look*20;
  if(!RM&&!LITE){
   var mood=actingColor(q,t),push=motionEasePulse((t+(sc.segmentOffset||0))/(sc.sourceDuration||sc.d));
-  limit*=1+push*(.025+.065*mood.tense+.026*mood.sad);
+  limit*=1+push*(.025+.065*mood.tense+.026*mood.sad)+reactionDolly(sc,q,t);
  }
  var box=cameraPortraitBounds(q,state,95),shot=cameraPortraitFit(box,sc,limit,state.head[1],lead*state.scale);
  return directorPair(sc,peer,t,box,shot,false);
@@ -19841,6 +19904,13 @@ function directorAction(sc,q,t,wide){
  if(q.stage.assetTarget)box=cameraUnion(box,cameraAssetBounds(sc,q.stage.assetTarget,t));
  if(q.stage.ride)box=cameraUnion(box,cameraAssetBounds(sc,q.stage.ride.asset,t));
  if(q.stage.partner){var other=q.stage.partner,p=actorState(sc,other,t,sc.s+t);box=cameraUnion(box,{left:p.x-34*p.scale,right:p.x+34*p.scale,top:p.head[1]-48*p.scale,bottom:p.footY+8})}
+ // Reserve room in the actual direction of travel, including backwards
+ // movement. Reduce the lead during braking without cropping feet or hands.
+ if(!LITE&&q.stage.move&&!q.stage.partner&&!q.stage.activity&&!q.stage.ride&&isLocomotion(q)){
+  var delta=future.x-now.x,velocity=motionSample(q,t).speed;
+  var advance=Math.min(37,Math.abs(delta)*.64)*smoothUnit(velocity/54);
+  if(delta>0)box.right+=advance;else box.left-=advance;
+ }
  return cameraFitTarget(box,1.9,sc);
 }
 /* Keep the performer and their active hand together from preparation through recovery. */
@@ -20387,6 +20457,97 @@ function streetLife(sc,A,T,camera){
  sa(layer.wings,{opacity:flutter,transform:'translate('+(132+94*Math.sin(T*.68+seed))+' '+(ground-125+19*Math.cos(T*1.37))+')',
   d:'M0 0q'+(-wing*2)+' -8 '+(-wing)+' 1Q-2 5 0 0Q'+(wing*2)+' -8 '+wing+' 1Q2 5 0 0'});
 }
+// Stable world layers. Keep the floor pools beneath props, reflections and actors.
+// Preserve the background's original composite alpha while letting a greater
+// share of the key reach actors. Full silhouettes retain the original grade.
+function nightExposure(A,indoor,alpha,active){
+ var backdrop=$('night-backdrop');
+ if(!backdrop){
+  backdrop=mk('rect',{id:'night-backdrop',x:-2000,y:-2000,width:4000,height:5000,'pointer-events':'none'});
+  $('cam').insertBefore(backdrop,$('floor-reflections'));
+ }
+ var split=active&&!indoor&&!LITE?.32*smoothUnit((alpha-.18)/.31)*(1-clamp(A.sil*2,0,1)):0;
+ var front=alpha*(1-split),back=(alpha-front)/Math.max(.001,1-front);
+ sa(backdrop,{opacity:back,fill:rgb(A.oc)});
+ return front;
+}
+function stageOptics(sc,camera,A,T){
+ var cam=$('cam'),layer=$('stage-optics');
+ if(!layer){
+  layer=mk('g',{id:'stage-optics','pointer-events':'none'});
+  cam.insertBefore(layer,$('floor-reflections'));
+  var defs=mk('defs',{},layer);
+  function ramp(name,radial){
+   var grad=mk(radial?'radialGradient':'linearGradient',radial?{id:name}:{id:name,x1:'0%',y1:'0%',x2:'0%',y2:'100%'},defs);
+   [1,.5,0].forEach(function(alpha,i){mk('stop',{offset:i*.5,'stop-opacity':alpha},grad)});
+   return grad;
+  }
+  layer.lamps=Array.from({length:4},function(_,i){
+   var id='pool815-'+i,grad=ramp(id,true),g=mk('g',{'data-light-pool':i},layer);
+   return {g:g,grad:grad,pool:mk('ellipse',{fill:'url(#'+id+')'},g)};
+  });
+  layer.windows=Array.from({length:3},function(_,i){
+   var id='shaft815-'+i,grad=ramp(id,false),g=mk('g',{'data-window-shaft':i},layer);
+   return {g:g,grad:grad,beam:mk('path',{fill:'url(#'+id+')'},g),pane:mk('path',{},g)};
+  });
+ }
+ layer.style.display=!sc||LITE||A.sil>.97?'none':'';
+ if(layer.style.display)return;
+ var floor=BG[sc.bg].g,sources=LOCAL_LIGHT_FIELD.filter(function(l){return l.kind==='lamp'}),
+  sun=skyKey(A),outside=BG[sc.bg].sk;
+ function tint(grad,color){Array.from(grad.children).forEach(function(stop){sa(stop,{'stop-color':color})})}
+ layer.lamps.forEach(function(p,i){
+  var l=sources[i],visible=l&&l.y<floor-45;
+  p.g.style.display=visible?'':'none';if(!visible)return;
+  var spread=clamp((floor-l.y)*.42,34,137),intensity=clamp(l.strength*(outside?.63:.44),0,.45);
+  tint(p.grad,l.color);
+  sa(p.pool,{cx:l.x,cy:floor+9,rx:spread,ry:spread*.29,opacity:intensity});
+ });
+ layer.windows.forEach(function(p,i){
+  var w=BG_WINDOW_WEATHER[i],visible=!outside&&w&&w.box&&A.daylight>.03;
+  p.g.style.display=visible?'':'none';if(!visible)return;
+  var b=w.box,x=b[0],y=b[1]+b[3],width=b[2],side=x+width/2<180?1:-1;
+  if(y>=floor||width<10){p.g.style.display='none';return}
+  var shift=side*(floor-y)*(.22+sun.low*.36),end=x+shift,
+   color=viewColor('#fffae3','#ffbe70',sun.low),amount=A.daylight*sun.strength*(1-A.sil),
+   d='',panes='';
+  // Preserve the mullion gaps on the projected light patch.
+  for(var j=0;j<3;j++){
+   var a=j*width/3,c=a+width/3-2;
+   d+='M'+(x+a)+' '+y+'H'+(x+c)+'L'+(end+c)+' '+floor+'H'+(end+a)+'Z';
+   panes+='M'+(end+a)+' '+floor+'h'+(c-a)+'l'+side*17+' 26h'+(a-c)+'Z';
+  }
+  tint(p.grad,color);
+  sa(p.beam,{d:d,opacity:.22*amount});
+  sa(p.pane,{d:panes,fill:color,opacity:.16*amount});
+ });
+}
+// Distant ridges have their own travel rate. The ground and walkable objects
+// keep their original coordinates, even on a virtual tracking shot.
+function horizonLayers(sc,camera,A,scroll){
+ var g=$('ridge-depth');
+ if(!g){
+  g=mk('g',{id:'ridge-depth','pointer-events':'none'});
+  $('cam').insertBefore(g,$('mid'));
+  [0,1].forEach(function(i){
+   var d='M-540 331';
+   for(var j=0;j<28;j++){
+    var x=-540+j*45,h=242+i*42+38*Math.sin(j*.93+2*i)+26*hs(j+7*i);
+    d+='Q'+x+' '+h+' '+(x+45)+' '+(h+14);
+   }
+   mk('path',{d:d+'V445H-540Z'},g);
+  });
+ }
+ var visible=sc&&camera&&!LITE&&/^(taman|taman_kupu_kupu|kebun|hutan)$/.test(sc.bg);
+ g.style.display=visible?'':'none';
+ if(!visible)return;
+ var sky=rgb(A.s1),haze=clamp(.18+A.fog*.55+A.rain*.14,0,.88);
+ Array.from(g.children).forEach(function(n,i){
+  var x=RM?0:clamp((camera.x-180)*(i?.36:.56)-scroll*(i?.10:.045),-310,310);
+  sa(n,{transform:'translate('+x+' 0)',fill:viewColor(i?'#28584f':'#475477',sky,haze+(i?0:.1)),
+   opacity:(i?.43:.32)*(1-A.sil*.56)});
+ });
+}
 function scenicPlanes(sc,camera,A){
  var cam=$('cam'),veil=$('distance-air'),edge=$('frame-edge');
  if(!veil){
@@ -20568,11 +20729,11 @@ $('sl').value=T>=TOT?$('sl').max:Math.max(0,Math.round(T*TIMELINE_FPS));
 var videoTime=T,ix=atT(T),sc=SC[ix],A,i;
 if(sc&&T>=0)T=sourceAt(sc,T);
 var t=sc?T-sc.s:0,tt=Math.max(0,t);
-if(!sc){streetLife(null);scenicPlanes(null,null,null);renderSceneReflections(null);paintFocusDepth(null,0,null,null);animateSceneObjects(null,T);OBL.forEach(function(n){n.remove()});OBL=[];OBi=-1;clearContactLayers();var shadows=$('ground-shadows');if(shadows)shadows.replaceChildren();setBG('jalan_kota');sa($('room-subject-veil'),{opacity:0,'data-room-separation':0});directorFocus(0,1);stageParallax({x:180,y:365},'jalan_kota',0);A=mkA(['siang'])}else{setBG(sc.bg);A=Object.assign({},sceneAtmosphere(sc,ix,t),stageWind(sc,t))}
+if(!sc){streetLife(null);roadRipples(null);horizonLayers(null);stageOptics(null);scenicPlanes(null,null,null);renderSceneReflections(null);paintFocusDepth(null,0,null,null);animateSceneObjects(null,T);OBL.forEach(function(n){n.remove()});OBL=[];OBi=-1;clearContactLayers();var shadows=$('ground-shadows');if(shadows)shadows.replaceChildren();setBG('jalan_kota');sa($('room-subject-veil'),{opacity:0,'data-room-separation':0});directorFocus(0,1);stageParallax({x:180,y:365},'jalan_kota',0);A=mkA(['siang'])}else{setBG(sc.bg);A=Object.assign({},sceneAtmosphere(sc,ix,t),stageWind(sc,t))}
 BG_WINDOW_LIGHTS.forEach(function(n){n.setAttribute('opacity',A.daylight.toFixed(4))});sa($('s0'),{'stop-color':rgb(A.s0)});sa($('s0-world'),{'stop-color':rgb(A.s0)});skyfx(T,(sc?!!BG[sc.bg].sk:true)&&!LITE);sa($('spot'),{opacity:A.sp});fxu(A,T);sa($('s1'),{'stop-color':rgb(A.s1)});sa($('s1-world'),{'stop-color':rgb(A.s1)});
 updateStagePalette(A);
 var indoor=!BG[curBG].sk,roomAlpha=roomExposure(A,indoor);if(!LITE&&!indoor)roomAlpha*=1-.23*smoothUnit((roomAlpha-.25)/.31)*(1-A.sil);
- sa($('ov'),{fill:rgb(A.oc),opacity:roomAlpha});backgroundWeather(A,T,indoor,roomAlpha);
+ sa($('ov'),{fill:rgb(A.oc),opacity:nightExposure(A,indoor,roomAlpha,!!sc)});backgroundWeather(A,T,indoor,roomAlpha);
  var wetness=outdoorWetness(sc,t,A,indoor),passers=indoor||RM||!(wetness>.04||A.wind>.04||A.dust>.04||A.pk==='salju')?[]:passingWeatherActors(sc,t);
  updateRainSurfaces(A,T,indoor,wetness);updateFoliageWind(A,T,indoor,passers);updateLocalLighting(A,T,indoor,sc);updateRoomGlazing(A,T,sc,tt);updateCityLighting(A,wetness);
 var actorFilter=A.sil>.02?'brightness('+(1-A.sil)+')':'';$('chars').style.filter='';
@@ -20602,16 +20763,19 @@ renderAssetState(sc,tt);renderTablePlanes(sc,camera);renderRoomFurniture(sc);ren
 /* kamera */
 var cs=camera.z,cx=camera.x,cy=camera.y;
 sa($('cam'),{transform:'translate(180 320) scale('+cs+') translate('+(-cx)+' '+(-cy)+')'});
-var leader=sc.cs[0],scroll=leader&&leader.stage.move&&leader.stage.move.virtual?motionSample(leader,tt).distance:sc.sp*tt;var off=sc.off+scroll;renderPersonalMaterials(sc,tt);roomAir(sc,T,A,camera);streetLife(sc,A,T,camera);scenicPlanes(sc,camera,A);stageParallax(camera,sc.bg,off,paintFocusDepth(sc,tt,camera,A));paintRoomSeparation(sc,tt,camera,A);renderRoomForeground(sc,tt,camera);paintFixtureMaterials(A);paintFixtureSupports(A);paintOpticalDetails(camera)}
+var leader=sc.cs[0],scroll=leader&&leader.stage.move&&leader.stage.move.virtual?motionSample(leader,tt).distance:sc.sp*tt;var off=sc.off+scroll;renderPersonalMaterials(sc,tt);roomAir(sc,T,A,camera);streetLife(sc,A,T,camera);stageOptics(sc,camera,A,T);horizonLayers(sc,camera,A,off);scenicPlanes(sc,camera,A);stageParallax(camera,sc.bg,off,paintFocusDepth(sc,tt,camera,A));paintRoomSeparation(sc,tt,camera,A);renderRoomForeground(sc,tt,camera);paintFixtureMaterials(A);paintFixtureSupports(A);paintOpticalDetails(camera)}
 /* hujan/angin/debu/kabut/kilat */
 RAIN_SHELTERS=sc&&!indoor&&Math.max(A.rain,wetness)>.01?rainShelters(sc):[];
+roadRipples(sc,T,A,wetness,RAIN_SHELTERS);
 groundWeatherTrail(sc,tt,A,wetness,indoor,passers,RAIN_SHELTERS);
 var rn=indoor?0:Math.round((LITE?20:40)*A.rain),sp=(250+450*A.rain)*dc,ln=10+12*A.rain;
 for(i=0;i<40;i++){var l=RL[i];if(i>=rn){if(l.style.display!=='none')l.style.display='none';continue}if(l.style.display==='none')l.style.display='';
 var gust=RM?0:A.flow||0,slide=RM?0:A.travel||0;
-var x=((i*47+T*20+slide*175)%460+460)%460-50,y=((i*83+T*sp)%700)-60;
+// Stable depth classes keep distant drops fine and near drops faster.
+var depth=LITE||RM?1:i%5===0?1.36:i%3===0?.62:.89;
+var x=((i*47+T*20+slide*175*depth)%460+460)%460-50,y=((i*83+T*sp*depth)%700)-60;
 var tilt=gust*.76-.25*(1-smoothUnit(Math.abs(gust)/.2));
-var visible=rainVisibleSegments([x,y],[x+ln*tilt,y+ln],RAIN_SHELTERS);sa(l,{d:visible.map(function(segment){return 'M'+segment[0][0]+' '+segment[0][1]+'L'+segment[1][0]+' '+segment[1][1]}).join(''),'stroke-opacity':.55})}
+var visible=rainVisibleSegments([x,y],[x+ln*tilt*depth,y+ln*depth],RAIN_SHELTERS);sa(l,{d:visible.map(function(segment){return 'M'+segment[0][0]+' '+segment[0][1]+'L'+segment[1][0]+' '+segment[1][1]}).join(''),'stroke-width':depth,'stroke-opacity':.46*depth,'data-rain-depth':depth})}
 var streaks=!RM&&A.wind>.01;
 $('wind').style.display=streaks?'':'none';
 if(streaks)for(i=0;i<10;i++){
@@ -21223,7 +21387,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:577,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:578,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -21523,6 +21687,12 @@ function scriptGuide(characters){
   silentGestures:{motions:['melambai','menunjuk','angkat_tangan'],target:'ke_ID memilih pengamat utama. Untuk menunjuk atau melambai dengan tangan kosong, tatapan dan tangan mengarah ke karakter itu. Pengamat lain dapat merespons lebih pelan.',priority:'Lirikan yang ditulis, fokus tugas, dan percakapan tetap dipakai. Gunakan pasif bila karakter diam atau berdiri perlu mengabaikan isyarat.'},
   ensembleBlocking:{version:199,automatic:true,rules:['Untuk tiga karakter atau lebih, ke_ID memilih lawan bicara utama. Karakter lain mengikuti sumber dialog dan bereaksi lebih lambat serta lebih kecil.','Barisan awal yang bebas dipadatkan bila perlu agar wajah masuk bingkai. Jarak tubuh minimum, posisi yang diarahkan naskah, kursi dan kontak aktif tetap berlaku.','Gunakan pasif untuk karakter latar yang tidak melihat pembicara maupun ikut bereaksi.']},
   silentActing:{version:198,automatic:true,rules:['Saat karakter diam, berdiri atau duduk tanpa dialog atau kontak aktif, kaget dan heran mulai dari mata lalu disusul kepala dan bahu.','Bingung dan curiga menahan tatapan sebelum kepala ikut miring; lega mereda lewat bahu dan napas.','Cue ekspresi bisa ditulis berurutan dengan @. Tatapan manual dan pengaturan Kurangi gerakan tetap berlaku.']},
+  cinematicStaging:{version:815,automatic:true,rules:[
+   'Pilih sore untuk sinar rendah dan bayangan panjang. Lampu aktif dan jendela dengan cahaya siang memberi pola di lantai sesuai latar.',
+   'Di taman, kebun dan hutan, perbukitan bergeser saat kamera bergerak. Gunakan malam,hujan di jalan_kota untuk pantulan dan riak air.',
+   'Gunakan sutradara:K:halus saat K berjalan agar kamera memberi ruang di depan langkah. Kamera statis tidak mengikuti tokoh.',
+   'Untuk reaksi otomatis coba 4 | kamar | malam,lampu_hangat | A:tenang@1.6>kaget:diam:depan | sutradara:A:halus. Jaga wajah tetap terlihat dan beri jeda setelah perubahan emosi.'
+  ]},
   portraitActing:{version:805,automatic:true,rules:[
    'Untuk perubahan emosi gunakan D:tenang@1>kaget@2.2>lega:diam:depan dalam adegan 5 detik. Jeda memberi ruang bagi reaksi mata, bahu dan napas.',
    'Pilih ekspresi netral atau tenang untuk pendengar yang perlu menanggapi pembicara secara halus. Gunakan pasif untuk menahan respons otomatis.',
