@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V933–V942 — Studio Quality 4.0, fase 1, gerak tubuh
+
+- **V933** — Lutut sedikit menekuk dan bahu turun saat tumpuan berpindah di antara kedua kaki.
+- **V934** — Telapak tetap pada titik berdiri saat membungkuk. Pinggul mundur pada tampak samping dan tetap di tengah pada tampak depan.
+- **V935** — Langkah awal memeriksa jangkauan kedua kaki, menyesuaikan tinggi badan dan melepas sudut sepatu secara bertahap.
+- **V936** — Putaran panggul mengikuti langkah samping dan bahu mengimbangi dengan sedikit jeda.
+- **V937** — Siku menekuk saat bersiap melangkah. Badan mengikuti dorongan awal.
+- **V938** — Bahu dan siku menyelesaikan ayunan setelah badan mulai mengerem.
+- **V939** — Lengan bawah menekuk dengan jeda terhadap ayunan bahu saat jalan dan lari.
+- **V940** — Gestur bicara tangan bebas mengikuti waktu penekanan kata dan memberi ruang untuk gestur khusus.
+- **V941** — Badan, bahu dan kepala merespons perpindahan beban saat duduk dan bangkit dari kursi.
+- **V942** — Mesin membatasi tekukan siku bebas dan putaran badan pada pose dasar. Tes mencakup tumpuan, penekanan kata dan transisi kursi. Panduan dan database memakai versi 592.
+
 ## V923–V932 — Cinematic Animation 3.0, fase 5, penyutradaraan percakapan
 
 - **V923** — Kamera sutradara mengenali dialog biasa satu pembicara dengan maksimal satu pendengar. Aksi, kamera manual dan percakapan dengan maksud dramatis tetap memakai aturan sebelumnya.

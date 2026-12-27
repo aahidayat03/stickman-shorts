@@ -1206,7 +1206,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V932</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V942</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11006,7 +11006,7 @@ function frontSeat(t,mode){var seated=MF({k1x:-25,k1y:27,a1x:-22,a1y:81,k2x:25,k
 function frontLying(){return MF({s1:0,e1:0,s2:0,e2:0,lie:1,ht:4,k1x:-10,k1y:58,a1x:-12,a1y:116,k2x:10,k2y:58,a2x:12,a2y:116})}
 MVF.jalan=function(t){return frontGait(t,false)};MVF.lari=function(t){return frontGait(t,true)};
 MVF.duduk=function(t){return frontSeat(t)};MVF.duduk_membaca=function(t){return frontSeat(t,'membaca')};MVF.duduk_pegang_hp=function(t){return frontSeat(t,'pegang_hp')};
-MVF.membungkuk=function(t){return LP(MF(),MF({bend:1,ht:14,s1:8,e1:15,s2:8,e2:15,k1x:-24,k1y:58,a1x:-17,a1y:111,k2x:24,k2y:58,a2x:17,a2y:111,root:111}),naturalSwing(t/.73))};
+MVF.membungkuk=function(t){return LP(MF({root:122}),MF({bend:1,ht:14,s1:8,e1:15,s2:8,e2:15,k1x:-24,k1y:58,a1x:-17,a1y:111,k2x:24,k2y:58,a2x:17,a2y:111,root:111}),naturalSwing(t/.73))};
 MVF.jatuh=function(t){return LP(MF(),frontLying(),ex(t,.65))};MVF.tidur=function(t){return LP(MF(),frontLying(),ex(t,1.1))};
 MVF.bangun=function(t){var u=ex(t,1.5);return u<.55?LP(frontLying(),frontSeat(2),u/.55):LP(frontSeat(2),MF(),(u-.55)/.45)};
 ['membuka_lemari','menutup_lemari','membuka_laci','menutup_laci','menyalakan','mematikan'].forEach(function(id){MVF[id]=function(t){var u=ex(t,.45),reach=Math.sin(Math.PI*clamp(t/1.8,0,1));return LP(MF(),MF({s1:25+reach*50,e1:35,s2:8,e2:15,ht:3}),u)}});
@@ -16463,13 +16463,13 @@ function frontStepFrame(q,t,sample){
  }
  return {feet:feet,hip:hip,height:height,shoulder:shoulder,run:run,arm:profile.arm,energy:energy,angle:angle};
 }
-function frontGroundLeg(P,i,x,y,lift){
+function frontGroundLeg(P,i,x,y,lift,flare){
  var side=i?1:-1,n=i+1;
  P['a'+n+'x']=x;P['a'+n+'y']=y;
  // Project a 60:62 thigh/shin chain. Most of the knee bend is into depth.
  var hip=side*9*Math.cos(clamp(P.pelvis||0,-.7,.7)*Math.PI/2),
   dx=x-hip,d=Math.max(.01,Math.hypot(dx,y)),along=clamp((d*d+60*60-62*62)/(2*d),0,d),
-  bend=Math.sqrt(Math.max(0,3600-along*along)),out=side*bend*(.045+.06*smoothUnit(lift/28));
+  bend=Math.sqrt(Math.max(0,3600-along*along)),out=side*bend*(.045+.06*smoothUnit(lift/28)+.42*clamp(flare||0,0,1));
  // Keep the projected knee on the reachable side of both joints.
  out=side*Math.min(Math.abs(out),Math.sqrt(Math.max(0,62*62-(d-along)*(d-along))));
  P['k'+n+'x']=side*9+(along*dx+out*y)/d;
@@ -16961,12 +16961,16 @@ function finishRouteDeparture(q,state,t,passing){
  if(!plan||t<=plan.start||t>=plan.end)return;
  var u=(t-plan.start)/(plan.end-plan.start),firstStep=clamp(u/.57,0,1),secondStep=clamp((u-.57)/.43,0,1),
   lift=(q.m==='lari'?12:7)*state.scale*(q.stage.depthStepScale||1),front=routeFootPoint(state,false),back=routeFootPoint(state,true),
-  stride=smoothUnit(firstStep),release=smoothUnit(secondStep),
+  stride=naturalSwing(firstStep),release=naturalSwing(secondStep),
   first={x:mixNumber(plan.feet[0].x,front.x,stride),y:mixNumber(plan.feet[0].y,front.y,stride)-lift*motionEasePulse(firstStep)},
   loaded={x:mixNumber(plan.feet[1].x,back.x,release),y:mixNumber(plan.feet[1].y,back.y,release)-lift*.72*motionEasePulse(secondStep)},
   reach=119.99*state.scale;
- var reachY=loaded.y-Math.sqrt(Math.max(1,reach*reach-(loaded.x-state.x)**2));
- state.y+=clamp(reachY-state.y,0,8*state.scale)*(1-release);
+ // Both targets must be reachable. Lower the hip rather than dragging
+ // the planted ankle towards the body when the thigh straightens.
+ function hipLimit(foot){return foot.y-Math.sqrt(Math.max(1,reach*reach-(foot.x-state.x)**2))}
+ var drop=clamp(Math.max(hipLimit(first),hipLimit(loaded))-state.y,0,8*state.scale);
+ state.y+=drop;state.head[1]+=drop;
+ state.P.shoe1*=stride;state.P.shoe2*=release;
  seatLeg(q,state,0,first,1);
  seatLeg(q,state,1,loaded,1);
 }
@@ -17030,6 +17034,13 @@ function stridePose(q,t,sample){
    var anticipate=smoothUnit((t-m.start-m.duration+m.rampOut+lead)/(m.rampOut+lead));
    walk.ph-=(anticipate-brake)*pitch*.68*forward;
    walk.ua*=1-.34*anticipate;walk.ub*=1-.34*anticipate;
+  }
+  if(!RM&&!q.p&&!q.use&&!st.activity&&!st.partner&&!st.handover&&!st.ride){
+   // The pelvic rotation follows stride phase while the shoulders lag.
+   var weight=effort*stepEnergy(profile,sample,runMix),reach=Math.cos(aPhase)*forward*weight;
+   walk.pelvis+=.115*reach;walk.twist-=.096*Math.cos(aPhase-.31)*forward*weight;
+   var trail=4.5*Math.sin(aPhase-.55)*weight;
+   walk.fa=clamp(walk.fa+trail,4,138);walk.fb=clamp(walk.fb-trail,4,138);
   }
   walk.ht-=.55*(walk.ph-pitch*forward);
  }
@@ -17394,7 +17405,7 @@ function scoredDialogueTiming(sc,q,t){
  }
  var next=age<0?beat:beats[index+1],gap=next?next.at-(age<0?0:beat.end):0;
  var breath=next&&next.long&&gap>.1?motionEasePulse(1+(clock-next.at)/Math.min(.36,gap)):0;
- return {scored:true,tone:beat.tone,heardAt:beat.heardAt,breath:breath,hesitation:beat.hesitation,restraint:beat.restraint,aside:beat.aside,variation:beat.variation,weight:weight,stroke:stroke,pause:pause,cycle:index,key:index,phase:age,period:beat.duration,u:u,audio:false,
+ return {scored:true,tone:beat.tone,emphasis:beat.emphasis,heardAt:beat.heardAt,breath:breath,hesitation:beat.hesitation,restraint:beat.restraint,aside:beat.aside,variation:beat.variation,weight:weight,stroke:stroke,pause:pause,cycle:index,key:index,phase:age,period:beat.duration,u:u,audio:false,
   intent:beat.kind,articulation:beat.articulation,responseAge:responseIndex>=0?clock-responseStart:-Infinity,
   reaction:responseIndex>=0?beats[responseIndex].reaction:null,responseIndex:responseIndex,responseIntent:responseIndex>=0?beats[responseIndex].kind:null};
 }
@@ -17924,6 +17935,14 @@ function upperFollow(q,P,t,g){
   var back=g.swap,elbow=q.v?(back?'e2':'e1'):(back?'fb':'fa');
   side=back?-1:1;
   P[elbow]+=g.weight*(5*motionEasePulse((u-.28)/.62)-3*lead)+2.8*release;
+  if(!q.use&&!q.target&&!g.articulation&&!SpeechTrack.has()&&fixedStance(q)&&!q.inner){
+   // Sweep from the shoulder, then unfold the forearm on the syllable.
+   var accent=Number.isFinite(g.timing.emphasis)?clamp(g.timing.emphasis,.25,.73):.46;
+   var sweep=motionEasePulse((u-accent+.36)/.57),open=motionEasePulse((u-accent+.22)/.55);
+   var arm=q.v?(back?'s2':'s1'):(back?'ub':'ua'),strength=g.weight*gate;
+   P[arm]+=strength*(7*sweep-3*release);
+   P[elbow]+=strength*(9*open-4*sweep);
+  }
   lift=lead*.76+g.weight*.32;
  }else if(/^(melambai|menunjuk)$/.test(q.m)){
   var age=actionClock(q,t);
@@ -17977,10 +17996,17 @@ function fixedStance(q){
   !st.move&&!st.turn&&!st.viewTurn&&!st.seatRise&&!st.support&&!st.activity&&!st.partner&&
   !st.ride&&!st.handover&&!st.selfTransfer&&!st.preparationOnly&&!st.crouchContact;
 }
+// A free bow shares the same two floor anchors as standing. Keep authored
+// contacts (especially transitions onto a support) on their own IK path.
+function plantedBow(q){
+ var s=q.stage;
+ return q.m==='membungkuk'&&!q.p&&!q.use&&!q.gesture&&!q.petAnimal&&!s.move&&!s.support&&
+  !s.activity&&!s.ride&&!s.seatRise&&!s.turn&&!s.viewTurn&&!s.partner&&!s.handover&&!s.crouchContact;
+}
 function finishStance(sc,q,state,t){
  var old=q.stage.previous;
- if(RM||!fixedStance(q))return;
- var w=old&&(!fixedStance(old)||old.v!==q.v||old.stage.dir!==q.stage.dir)?naturalSwing((t-.45)/.28):1;
+ if(RM||!(fixedStance(q)||plantedBow(q)))return;
+ var w=old&&(!(fixedStance(old)||plantedBow(old))||old.v!==q.v||old.stage.dir!==q.stage.dir)?naturalSwing((t-.45)/.28):1;
  if(!w)return;
  var p=state.P,scale=state.scale,origin=actorPosition(q,t),dx=(origin-state.x)/scale,
   height=(BG[sc.bg].g+state.groundDepth-state.y)/scale-crouchSole(q.v);
@@ -17992,7 +18018,7 @@ function finishStance(sc,q,state,t){
  for(var i=0;i<2;i++){
   if(q.v){
    var n=i+1,x=mixNumber(p['a'+n+'x'],dx+(i?half:-half),w);
-   frontGroundLeg(p,i,x,mixNumber(p['a'+n+'y'],height,w),0);
+   frontGroundLeg(p,i,x,mixNumber(p['a'+n+'y'],height,w),0,p.bend);
   }else{
    var foot=groundLeg(p,i),target=dx*state.dir+(i?-half:half);
    var leg=solveLimb(mixNumber(foot[0],target,w),mixNumber(foot[1],height,w),60,60,true);
@@ -18052,11 +18078,25 @@ function balanceStance(q,P,t,clock,dir,dialogue){
  var transfer=Math.sin(phase+.17*Math.sin(.51*phase+seed));
  var sway=2.1*transfer*(1.5-.5*transfer*transfer)+.38*Math.sin(clock*1.94+seed),accent=dialogue&&dialogue.role==='speaker'?dialogue.weight:0;
  var amount=bow?naturalSwing(age/.73):0;
- var shift=bow?-dir*9*amount:sway*(q.v?1.65:1.16)*clamp(style.amplitude,.8,1.2)+dir*accent*2.4;
- var sink=bow?5*amount:.32*(1-transfer*transfer)+Math.abs(shift)*.12;
+ // A frontal bow flexes into depth, not towards screen left. In profile
+ // the hips retreat as the chest moves in front of the ankles.
+ var shift=bow?(q.v?0:-dir*(9*amount+5*Math.sin(P.ph*Math.PI/180))):sway*(q.v?1.65:1.16)*clamp(style.amplitude,.8,1.2)+dir*accent*2.4;
+ var crossing=1-transfer*transfer;
+ var sink=bow?(q.v?1:5)*amount:.32*crossing+Math.abs(shift)*.12;
+ if(!bow){
+  // Flex on the change of support and let the unloaded shoulder drop.
+  var load=clamp(shift/(q.v?5:3.5),-1,1);
+  sink+=.85*crossing*crossing;
+  P.pelvis+=load*.073;
+  P.twist-=load*.052;
+  P.shrug-=crossing*.54;
+ }
  P.hip+=shift;
  if(bow){
-  P.ht-=3*motionEasePulse(age/.54);
+  var prepare=motionEasePulse(age/.31),recover=motionEasePulse((age-.51)/.47);
+  P.ht-=3*motionEasePulse(age/.54)+2.4*recover;
+  P.shrug+=1.6*prepare-1.15*recover;
+  if(!q.v)P.ph+=1.9*(recover-prepare);
   if(!q.v){P.ua-=6*amount;P.ub-=5*amount}
  }else{
   // The rib cage trails a change of support, then counter-rotates under the gaze.
@@ -18079,7 +18119,7 @@ function balanceStance(q,P,t,clock,dir,dialogue){
    P['a'+i+'x']-=shift;P['k'+i+'x']-=shift*.48;
    P['a'+i+'y']-=sink;P['k'+i+'y']-=sink*.4;
   }
-  if(P.root>0)P.root-=sink;else P.root=122-sink;
+  P.root=bow?P.a1y:(P.root>0?P.root:122)-sink;
  }else{
   var feet=[groundLeg(P,false),groundLeg(P,true)];
   var span=Math.max(Math.abs(feet[0][0]-shift*dir),Math.abs(feet[1][0]-shift*dir));
@@ -18215,12 +18255,18 @@ function bodyImpulse(q,P,t){
   var prep=motionEasePulse((t-start)/span)*power;
   P.ph-=3.4*prep*sign;P.ht+=2.25*prep*sign;P.shrug-=2.1*prep;
   P.ua+=6*prep*sign;P.ub-=4*prep*sign;
+  var drive=motionEasePulse((t-m.start)/Math.max(.2,m.rampIn))*power;
+  P.ph+=2.8*drive*sign;P.ht-=1.5*drive*sign;
+  P.fa+=4.5*prep;P.fb+=3.2*drive;
  }
  if(m.rampOut&&!m.exitSpeed&&!st.continueOut){
   var end=m.start+m.duration,brake=Math.min(.46,m.rampOut);
   var u=(t-end+brake)/brake;
   var settle=(motionEasePulse(u/.73)-.42*motionEasePulse((u-.48)/.52))*power;
+  var late=motionEasePulse((u-.29)/.71)*power;
+  P.fa+=5.4*late;P.fb+=3.8*late;
   P.ph+=2.8*settle*sign;P.ht-=1.9*settle*sign;
+  P.shrug-=1.4*late;
   P.ua+=5.7*settle*sign;P.ub+=4.4*settle*sign;P.shrug-=1.45*settle;
  }
 }
@@ -18353,6 +18399,14 @@ function actorCore(sc,q,t,globalTime){
  if(q.v&&facing&&facing.addressed)P.twist=mixNumber(P.twist||0,.51*facing.dir,facing.shoulders);
  if(q.v&&view){P.twist=mixNumber(P.twist||0,view.twist,view.mix);P.pelvis=mixNumber(P.pelvis||0,view.twist*.42,view.mix)}
  coupleGaitShoulders(q,P,t);
+ // Only free limbs are eligible. Never override an authored hand contact.
+ if(!RM&&!q.p&&!q.use&&!q.target&&!q.gesture&&!directed&&!reply&&
+    (fixedStance(q)||plantedBow(q))&&/^(diam|berdiri|membungkuk)$/.test(q.m)&&
+    (!previousState||fixedStance(basis)||plantedBow(basis))){
+  var left=q.v?'e1':'fa',right=q.v?'e2':'fb';
+  P[left]=clamp(P[left],0,148);P[right]=clamp(P[right],0,148);
+  P.twist=clamp(P.twist,-.85,.85);P.pelvis=clamp(P.pelvis,-.7,.7);
+ }
  var groundDepth=actorGroundDepth(q,t);
  if(support&&support.type==='bed'&&st.bedScale){
   var fit=naturalSwing((restProgress(q,t)-.32)/.5);
@@ -19176,7 +19230,16 @@ function reachableFoot(q,state,i,point,upper,lower){
 function seatBraceTargets(q,state,s){var seatX=seatAnchorX(q,state.seatClock||0,s),a=s.asset,b=a.bounds,scale=state.scale,half=(isCartoonStyle()?23:15)*(characterBodyWidth(CH[q.id])),lo=a.x+(b.x+b.width*.12)*a.sx,hi=a.x+(b.x+b.width*.88)*a.sx;return [0,1].map(function(i){var x=seatX+(q.v?(i?-1:1)*(half+7):(i?-18:10)*state.dir)*scale,y=s.y;if(/^sofa/.test(a.id)&&!a.legacy&&Math.abs(x-a.x)>b.width*a.sx*.3)y=a.y+(a.profile.surfaceY-9)*a.sy;var table=s.table;if(table&&(q.v?i===(table.x>=seatX?0:1):i===0&&(table.x-seatX)*state.dir>0)){var left=table.x+(table.bounds.x+table.bounds.width*.08)*table.sx,right=table.x+(table.bounds.x+table.bounds.width*.92)*table.sx;x=clamp(seatX+(table.x>=seatX?1:-1)*38*scale,left,right);y=table.y+table.profile.surfaceY*table.sy}else x=clamp(x,lo,hi);return {x:x,y:y-4*(isCartoonStyle()?1.3:1)*handScale(CH[q.id])*scale,surfaceY:y}})}
 function seatHand(q,state,point,back,w){var P=state.P,r=Math.PI/180,shoulder,side=q.v?(P.handDir<0?-1:1):state.dir;if(q.v){var g=frontSkeleton(q.id,P);shoulder={x:state.x+(back?g.x2:g.x1)*state.scale,y:state.y+(back?g.sy2:g.sy1)*state.scale};side*=back?-1:1}else shoulder={x:state.x+side*Math.sin(P.ph*r)*70*state.scale,y:state.y-(Math.cos(P.ph*r)*70+(P.shrug||0))*state.scale};var d=Math.hypot(point.x-shoulder.x,point.y-shoulder.y),reach=clamp((91*state.scale-d)/(8*state.scale),0,1)*clamp((d/state.scale-4)/3,0,1),a=solveLimb((point.x-shoulder.x)/(side*state.scale),(point.y-shoulder.y)/state.scale,44,40,false);w*=reach;if(q.v){P[back?'s2':'s1']=mixNumber(P[back?'s2':'s1'],a[0],w);P[back?'e2':'e1']=mixNumber(P[back?'e2':'e1'],a[1],w)}else{P[back?'ub':'ua']=mixNumber(P[back?'ub':'ua'],a[0],w);P[back?'fb':'fa']=mixNumber(P[back?'fb':'fa'],a[1],w)}return w}
 var baseSeatProgress=restProgress;restProgress=function(q,t){if(q.stage.seatShift)return 1;var s=seatModel(q),old=q.stage.previous;if(s&&old&&seatModel(old)&&s.asset.key===old.stage.support.asset.key&&!q.stage.move&&baseSeatProgress(old,old.stage.duration)>.98)return 1;return baseSeatProgress(q,t)};
-var baseSeatPose=restPose;restPose=function(q,t){var P=baseSeatPose(q,t),s=seatModel(q);if(!s)return P;var u=restProgress(q,t),w=ex(u-.65,.35),brace=seatBracePhase(q,t);if(q.v){P.bend=mixNumber(P.bend,s.style==='soft'?.06:s.style==='office'?.025:0,w);P.shrug-=12*brace;if(!q.p&&!q.stage.activity){P.s1=mixNumber(P.s1,-4,w);P.s2=mixNumber(P.s2,-4,w);P.e1=mixNumber(P.e1,14,w);P.e2=mixNumber(P.e2,14,w)}}else{P.ph=mixNumber(P.ph,s.style==='soft'?-4:s.style==='office'?4:1,w);P.ht=mixNumber(P.ht,s.style==='soft'?4:0,w);P.shrug-=12*brace;if(!q.p&&!q.stage.activity){P.ua=mixNumber(P.ua,8,w);P.ub=mixNumber(P.ub,3,w);P.fa=mixNumber(P.fa,20,w);P.fb=mixNumber(P.fb,18,w)}}return P};
+function seatMomentum(q,P,u,rising){
+ if(RM||q.p||q.gesture||q.stage.activity||q.stage.handover||q.stage.partner)return;
+ var catchWeight=rising?motionEasePulse((u-.29)/.53):motionEasePulse((u-.43)/.43);
+ var settle=rising?motionEasePulse((u-.7)/.3):motionEasePulse((u-.72)/.28);
+ var lean=(rising?3.3:2.7)*catchWeight-1.55*settle;
+ if(q.v)P.bend=clamp(P.bend+lean*.012,0,1);
+ else P.ph+=lean;
+ P.ht-=lean*.64;P.shrug+=settle-(rising?1.2:2)*catchWeight;
+}
+var baseSeatPose=restPose;restPose=function(q,t){var P=baseSeatPose(q,t),s=seatModel(q);if(!s)return P;var u=restProgress(q,t),w=ex(u-.65,.35),brace=seatBracePhase(q,t);if(q.v){P.bend=mixNumber(P.bend,s.style==='soft'?.06:s.style==='office'?.025:0,w);P.shrug-=12*brace;if(!q.p&&!q.stage.activity){P.s1=mixNumber(P.s1,-4,w);P.s2=mixNumber(P.s2,-4,w);P.e1=mixNumber(P.e1,14,w);P.e2=mixNumber(P.e2,14,w)}}else{P.ph=mixNumber(P.ph,s.style==='soft'?-4:s.style==='office'?4:1,w);P.ht=mixNumber(P.ht,s.style==='soft'?4:0,w);P.shrug-=12*brace;if(!q.p&&!q.stage.activity){P.ua=mixNumber(P.ua,8,w);P.ub=mixNumber(P.ub,3,w);P.fa=mixNumber(P.fa,20,w);P.fb=mixNumber(P.fb,18,w)}}seatMomentum(q,P,u,false);return P};
 var baseSeatRoot=restRoot;restRoot=function(q,t,P,scale,bg){var s=seatModel(q);if(!s)return restKind(q)==='bed'?bedRestRoot(q,t,P,scale,bg):baseSeatRoot(q,t,P,scale,bg);if(t<q.stage.ready)return bodyGeometry(q,P,scale,bg).y;var u=restProgress(q,t),standing=bodyGeometry(q,q.v?MF():M(),scale,bg).y,target=s.y-seatRadius(q)*scale,soft=s.style==='soft'?.7*Math.sin(Math.PI*clamp((u-.7)/.3,0,1))*(1-ex(u-.84,.16))*scale:0;return mixNumber(standing,target,ex(u-.12,.6))+soft};
 function seatRecoveryPose(q,t){
  var rise=q.stage.seatRise,old=rise.from,before=actorState(q.stage.previousScene,old,old.stage.duration,q.stage.sceneStart),
@@ -19185,6 +19248,7 @@ function seatRecoveryPose(q,t){
  if(q.v){P.bend=mixNumber(P.bend,.32,lean);P.ht=mixNumber(P.ht,4,lean);P.shrug-=12*lean}
  else{P.ph=mixNumber(P.ph,18,lean);P.ht=mixNumber(P.ht,-9,lean);P.shrug-=12*lean}
  var body=LP(P,neutral,up);
+ seatMomentum(q,body,u,true);
  if(u<1&&q.p&&q.p===old.p){
   if(q.v)body.handDir=holdingDirection(q);
   var carrying=carryPose(q,Object.assign({},body),t);
@@ -22556,7 +22620,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:591,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:592,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -22856,6 +22920,11 @@ function scriptGuide(characters){
   silentGestures:{motions:['melambai','menunjuk','angkat_tangan'],target:'ke_ID memilih pengamat utama. Untuk menunjuk atau melambai dengan tangan kosong, tatapan dan tangan mengarah ke karakter itu. Pengamat lain dapat merespons lebih pelan.',priority:'Lirikan yang ditulis, fokus tugas, dan percakapan tetap dipakai. Gunakan pasif bila karakter diam atau berdiri perlu mengabaikan isyarat.'},
   ensembleBlocking:{version:199,automatic:true,rules:['Untuk tiga karakter atau lebih, ke_ID memilih lawan bicara utama. Karakter lain mengikuti sumber dialog dan bereaksi lebih lambat serta lebih kecil.','Barisan awal yang bebas dipadatkan bila perlu agar wajah masuk bingkai. Jarak tubuh minimum, posisi yang diarahkan naskah, kursi dan kontak aktif tetap berlaku.','Gunakan pasif untuk karakter latar yang tidak melihat pembicara maupun ikut bereaksi.']},
   silentActing:{version:198,automatic:true,rules:['Saat karakter diam, berdiri atau duduk tanpa dialog atau kontak aktif, kaget dan heran mulai dari mata lalu disusul kepala dan bahu.','Bingung dan curiga menahan tatapan sebelum kepala ikut miring; lega mereda lewat bahu dan napas.','Cue ekspresi bisa ditulis berurutan dengan @. Tatapan manual dan pengaturan Kurangi gerakan tetap berlaku.']},
+  naturalBody:{version:942,automatic:true,rules:[
+   'Gunakan diam, berdiri, membungkuk, jalan dan lari seperti biasa. Mesin mengatur tumpuan, ayunan lengan, persiapan langkah dan pengereman.',
+   'Untuk tangan bebas saat berbicara gunakan bicara pada diam atau berdiri tanpa benda. Jangan sisipkan gerakan tambahan untuk setiap kata.',
+   'Untuk duduk lalu bangkit pertahankan kursi yang sama dan beri waktu untuk berdiri sebelum berjalan. Kontak benda dan gerakan yang diarahkan tetap diprioritaskan.'
+  ]},
   conversationDirection:{version:932,automatic:true,rules:[
    'Untuk percakapan biasa gunakan sutradara:A:halus dengan A sebagai pembicara. Tulis bicara pada satu tokoh dan ke_D untuk lawan bicara D.',
    'Pertahankan lokasi dan pasangan saat dialog berlanjut. Kamera mengikuti jeda kalimat, perubahan ekspresi pendengar dan giliran menjawab. Balasan singkat tidak memerlukan baris kamera tambahan.',

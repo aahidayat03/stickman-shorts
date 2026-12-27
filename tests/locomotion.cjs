@@ -69,6 +69,34 @@ const path = require('node:path');
         }
       }
       check(flight&&front,'missing gait samples');
+      let planted=0;
+      for(const view of ['',':depan']){
+        play(['diam','membungkuk','berdiri'].map(action=>'2 | taman | sore | A:tenang:'+action+view+' | statis').join('\n'));
+        const samples=[];
+        for(const sc of SC){
+          const q=sc.cs[0];
+          for(let i=0;i<=60;i++){
+            const t=i/30,s=positionedCore(sc,q,t,sc.s+t),p=s.P;
+            const rig=q.v&&frontSkeleton(q.id,p);
+            const feet=[0,1].map(j=>{
+              const a=rig?rig['A'+(j+1)]:groundLeg(p,j);
+              if(rig){
+                const h=rig['H'+(j+1)],k=rig['K'+(j+1)];
+                check(Math.hypot(k[0]-h[0],k[1])<=60.01&&Math.hypot(k[0]-a[0],k[1]-a[1])<=62.01,'bow joint reach');
+                if(p.bend>.95)check(Math.abs(k[0]-h[0])>7,'visible knee bend');
+              }
+              const y=s.y+(a[1]+crouchSole(q.v))*s.scale;
+              check(Math.abs(y-BG[sc.bg].g-s.groundDepth)<.04,'sole height '+view+' '+sc.s+' '+t);
+              return s.x+a[0]*(q.v?1:s.dir)*s.scale;
+            });
+            if(samples.length)feet.forEach((x,j)=>check(Math.abs(x-samples[0][j])<.06,'slip '+view+' '+sc.s+' '+t+' '+x+' vs '+samples[0][j]));
+            samples.push(feet);planted++;
+            if(q.v&&q.m==='membungkuk'&&t>.8)check(Math.abs(p.hip)<.1,'sideways bow');
+            check(p.root>=100&&p.root<=122,'hip height '+p.root);
+          }
+        }
+      }
+      check(planted===366,'bow samples');
       check(footTravel(0)===0&&footTravel(1)===1,'foot endpoints');
       for(let i=1;i<=100;i++){
         const u=i/100;
@@ -108,7 +136,27 @@ const path = require('node:path');
       pose(2);check(JSON.stringify(pose(.15))===before,'gesture release seek');
       RM=true;
       check(impulse(walk,.13)===0&&at(.29)===0&&stepEnergy(profile,{speed:15},0)===1,'reduced motion');
-      return {poses,flight,front,contacts,slide};
+      RM=false;
+      play('4 | taman | sore | A:tenang:diam:bicara | statis | | Gue nemu **kunci** di sini.');
+      const speaker=SC[0].cs[0],score=dialogueScore(SC[0],speaker);
+      const word=score.beats.find(b=>Number.isFinite(b.emphasis));
+      check(word&&scoredDialogueTiming(SC[0],speaker,word.heardAt).emphasis===word.emphasis,'spoken accent');
+      const speak=t=>positionedCore(SC[0],speaker,t,t).P;
+      const gesture=JSON.stringify(speak(word.heardAt));
+      for(let i=0;i<=120;i++){
+        const p=speak(i/30);
+        check([p.fa,p.fb].every(a=>a>=0&&a<=148),'free elbow');
+      }
+      check(JSON.stringify(speak(word.heardAt))===gesture,'accent seek');
+      for(const rising of [false,true]){
+        const p=M(),rest=JSON.stringify(p);
+        seatMomentum(speaker,p,0,rising);
+        seatMomentum(speaker,p,1,rising);
+        check(JSON.stringify(p)===rest,'seat endpoints');
+        seatMomentum(speaker,p,.6,rising);
+        check(p.ph>0&&p.ht<0,'seat counterweight');
+      }
+      return {poses,flight,front,contacts,slide,planted};
     });
     assert.deepEqual(errors,[]);
     console.log(results);
