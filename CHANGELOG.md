@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V973–V982 — Studio Quality 4.0, fase 5, pencahayaan dan komposisi sinematik
+
+- **V973** — Karakter dan latar berbagi perhitungan kontras per frame. Hujan, kabut, ruangan gelap dan sorot panggung mengurangi intensitasnya.
+- **V974** — Cahaya sore di luar ruangan memberi rona hangat dari arah matahari rendah.
+- **V975** — Sisi wajah yang menghadap cahaya mendapat sorotan lembut. Sisi teduh mengikuti warna malam.
+- **V976** — Tepi wajah mengikuti sumber cahaya. Pantulan layar HP membatasi sorotan tambahan.
+- **V977** — Gradasi rambut dan pakaian memakai kontras tersendiri agar warna bahan tetap terbaca.
+- **V978** — Gradasi terang dan gelap di belakang tokoh mengikuti arah sumber cahaya setempat.
+- **V979** — Area terang mencakup dua tokoh saat keduanya terlihat di bidikan lebar. Pusatnya mengikuti sasaran saat kamera memindahkan fokus.
+- **V980** — Fokus objek mempersempit area terang secara bertahap sambil mempertahankan ruang untuk benda.
+- **V981** — Potret rapat menyisakan ruang ke arah tatapan, dibatasi posisi kepala dan tepi layar.
+- **V982** — Zoom wajah memperhitungkan tinggi subtitle. Mode ringan dan siluet menonaktifkan lapisan tambahan. Mode minim gerak mempertahankan pusat gradasi tetap. Panduan AI dan database versi 596 menjelaskan penggunaan tanpa sintaks baru.
+
 ## V963–V972 — Studio Quality 4.0, fase 4, detail dan suasana latar
 
 - **V963** — Panel dinding kafe, rel foto kamar dan dudukan jam kantor mengisi bidang di atas area aksi.
