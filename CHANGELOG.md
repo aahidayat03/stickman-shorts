@@ -5,7 +5,7 @@
 - **V903** — Ibu jari bergerak berlawanan dengan jari lain saat menutup genggaman. Urutan jari mengikuti bentuk datar atau melengkung.
 - **V904** — Tangan memakai profil pegangan yang sama untuk botol, gelas, gagang cangkir, buku dan HP saat membawa, memakai atau menyerahkan benda.
 - **V905** — Beban benda memengaruhi bahu, badan dan kepala. Pose depan merespons usaha mengangkat serta tekanan saat menaruh benda.
-- **V906** — Tangan mulai mendekati benda di meja lebih awal. Pada lintasan bebas, tangan sedikit terangkat sebelum mencapai pegangan.
+- **V906** — Tangan mulai mendekati benda di meja lebih awal. Pada lintasan bebas, tangan sedikit terangkat sebelum mencapai pegangan. Kemiringan tubuh dan tekukan lutut dari samping mengikuti jarak pegangan dan tinggi meja.
 - **V907** — Tangan menjauh setelah jari terbuka dan menyesuaikan ketinggian dengan ruang bebas di atas benda.
 - **V908** — Kedua pegangan kotak berbagi waktu pelepasan. Saat kotak diturunkan, mesin mencari posisi terdekat yang dapat dijangkau kedua lengan.
 - **V909** — Lebar dudukan memengaruhi jarak kaki. Gerak saat mendarat di sofa, kursi kantor dan bangku mengikuti jenis dudukan.

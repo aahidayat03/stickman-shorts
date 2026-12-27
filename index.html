@@ -10766,6 +10766,11 @@ function pickupEffort(q,t){
 }
 function activityPose(q,P,t){
  var st=q.stage,a=st.assetTarget;if(q.m==='memukul_palu')return P;if(!st.activity||!a||t<st.ready)return P;var u=activityTime(q,t),w=ex(u,.3),single=/^(mengambil|meletakkan|membuka_pintu|menutup_pintu|membuka_lemari|menutup_lemari|membuka_laci|menutup_laci|menyalakan|mematikan)$/.test(q.m),bend=single?1-(q.m==='meletakkan'?placementRecovery(q,t):ex(u-.68,.32)):1,grip=actionAssetGrip(q,a),scale=st.scale*(CH[q.id].tinggi||1),low=clamp((grip.y-(BG[st.bg].g-135))/90,0,1),ph=single?10+40*low:12;
+ // On a near table, bending from height alone can put the face past
+ // the cup. Leave room for the forearm and flex the knees only as needed.
+ var nearTable=tableItemAction(q)&&st.nav&&!st.widePickup&&!st.support&&!workingBack(q);
+ var reachX=nearTable?(grip.x-st.x1)*st.dir/scale:0;
+ if(nearTable&&reachX>0)ph=Math.min(ph,clamp(reachX*.48,9,40));
  var effort=pickupEffort(q,t);
  if(tableItemAction(q)&&q.m==='meletakkan'){
   // Absorb contact at the shoulder. The hand stays fixed until the fingers open.
@@ -10775,7 +10780,14 @@ function activityPose(q,P,t){
  P.ph=mixNumber(P.ph,ph,w*bend);P.ht=mixNumber(P.ht,12,w*bend)-3.5*effort;
  P.shrug=(P.shrug||0)+4.5*effort;
  if(q.v&&effort)P.bend=clamp((P.bend||0)+.08*effort,0,1);
- if(!st.support){var root=clamp((BG[st.bg].g+(st.standoff?navAt(q,t).z:0)-grip.y)/scale-70*Math.cos(ph*Math.PI/180)+(st.standoff?20:60)-6.5,/^(mengambil|meletakkan)$/.test(q.m)?32:52,118);root=clamp(mixNumber(120,root,w*bend)-6*effort,32,120);var l=solveLimb(12+5*effort,Math.min(root,118),60,60,true),r=solveLimb(-12-5*effort,Math.min(root,118),60,60,true);P.root=root;P.th=l[0];P.sh=l[1];P.tb=r[0];P.sb=r[1]}
+ if(!st.support){var root=clamp((BG[st.bg].g+(st.standoff?navAt(q,t).z:0)-grip.y)/scale-70*Math.cos(ph*Math.PI/180)+(st.standoff?20:60)-6.5,/^(mengambil|meletakkan)$/.test(q.m)?32:52,118);
+  if(nearTable&&reachX>0){
+   var pitch=ph*Math.PI/180,dx=reachX-70*Math.sin(pitch);
+   var drop=Math.sqrt(Math.max(0,74*74-dx*dx));
+   var limit=(BG[st.bg].g+st.nav.endDepth-grip.y)/scale-crouchSole(false)-70*Math.cos(pitch)+drop;
+   root=Math.max(root,Math.min(114,limit));
+  }
+  root=clamp(mixNumber(120,root,w*bend)-6*effort,32,120);var l=solveLimb(12+5*effort,Math.min(root,118),60,60,true),r=solveLimb(-12-5*effort,Math.min(root,118),60,60,true);P.root=root;P.th=l[0];P.sh=l[1];P.tb=r[0];P.sb=r[1]}
  return P;
 }
 function handTargets(sc,q,state,t){

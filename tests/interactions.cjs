@@ -108,10 +108,11 @@ const path = require('node:path');
           if(last)peak=Math.max(peak,dist(w,last));
           last=w;
           if(q.m==='mengambil'?u>=.32&&u<=.48:u>=.68&&u<=.82){
-            check(dist(w,goal)<.1,'cup shifted before release');contacts++;
+            check(dist(w,goal)<.1,'cup shifted before release');
+            check((goal.x-s.head[0])*s.dir>0,'head passed the cup');contacts++;
           }
         }
-        check(peak<12&&contacts>5,'cup travel '+peak);
+        check(peak<10&&contacts>5,'cup travel '+peak);
         stats[q.m]=peak;
       }
       for(const view of [':depan','']){
