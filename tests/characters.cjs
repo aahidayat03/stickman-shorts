@@ -15,6 +15,22 @@ const path = require('node:path');
         $('tx').value=script;
         check(load(),$('err').textContent);
       };
+      for(const view of [':depan',':tiga_perempat_kanan','']){
+        play('4 | kafe | siang | D:senang:melambai'+view+' | zoom_wajah');
+        const shape=t=>{
+          frame(t);
+          const rig=RC[SC[0].cs[0].v?'DF':'D'];
+          return rig.armFinish.slice(0,2).map(part=>{
+            const d=part.shape.getAttribute('d');
+            check(d===part.outline.getAttribute('d')&&!/NaN|Infinity/.test(d),'shoulder outline');
+            check(part.cap&&part.seam&&part.shape.getBBox().width>part.half*2,'shoulder volume');
+            return d+part.node.getAttribute('transform');
+          }).join('|');
+        };
+        const original=shape(.4);
+        check(original!==shape(1.6)&&original===shape(.4),'shoulder motion and seek');
+        LITE=true;shape(.6);LITE=false;
+      }
       const ids=Object.keys(CH);
       check(ids.length>=40&&Object.keys(PROFESSION_PRESETS).length>=25,'missing cast');
       check(Object.keys(TEMPERAMENTS).length>=16,'temperaments');

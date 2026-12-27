@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V993 — Siluet pundak
+
+- Pangkal lengan baju mengikuti lebar badan dan arah lengan. Kontur mengecil menuju siku tanpa memindahkan sendi, tangan atau benda yang dipegang.
+- Sorotan dan jahitan bahu mengikuti putaran lengan. Mode ringan mempertahankan bentuk dan menyembunyikan kedua detail. Panduan AI dan database versi 598.
+
 ## V983–V992 — Studio Quality 4.0, fase 6, keterbacaan dan pemeriksaan akhir di HP
 
 - **V983** — Judul pembuka memilih satu sampai tiga baris berdasarkan lebar huruf dan keseimbangan baris.
