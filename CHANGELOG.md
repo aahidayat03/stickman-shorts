@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V963–V972 — Studio Quality 4.0, fase 4, detail dan suasana latar
+
+- **V963** — Panel dinding kafe, rel foto kamar dan dudukan jam kantor mengisi bidang di atas area aksi.
+- **V964** — Kafe memiliki tanaman gantung, kamar memiliki foto lanskap, dan jam analog kantor menyesuaikan suasana siang atau malam.
+- **V965** — Bilah kayu kafe memiliki variasi warna. Sambungan vertikal memperjelas bidang fasad yang mendukung detail bangunan.
+- **V966** — Pantulan dekor pada jendela bergeser berlawanan dengan pemandangan saat kamera bergerak.
+- **V967** — Tiga cangkir dan stoples di rak kafe mendapat bayangan kontak dan bayangan arah yang dibatasi permukaan rak.
+- **V968** — Bus melintas di luar kafe dan kantor. Burung terlihat dari kamar saat terang. Pejalan kaki jauh di jalan kota kini menapak di trotoar.
+- **V969** — Pot berayun dari titik gantung dan payung miring mengikuti angin. Mode minim gerak menghentikan aktivitas tersebut.
+- **V970** — Hujan memunculkan payung dan kilau di jalan jauh. Kaca berkabut mengikuti hujan, sisa air dan kabut.
+- **V971** — Lapisan tengah di luar jendela bergerak dengan laju di antara gedung jauh dan bidang terdekat.
+- **V972** — Warna foto, menit jam dan posisi awal aktivitas luar bervariasi sesuai urutan kunjungan. Potongan kamera di lokasi yang sama mempertahankan variasi. Panduan AI dan database memakai versi 595. Naskah lama tetap berlaku.
+
 ## V953–V962 — Studio Quality 4.0, fase 3, detail desain karakter
 
 - **V953** — Siluet pinggang mengikuti tipe badan. Garis luar, baju dan motif kain memakai bentuk yang sama tanpa memindahkan sendi.
