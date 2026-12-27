@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1039–V1048 — Studio Quality 5.0, fase 5, pencahayaan kendaraan dan jalan basah
+
+- V1039 Lampu depan taksi mengikuti arah laju. Papan TAKSI terbaca dari kedua arah.
+- V1040 Lampu skuter mengikuti posisi setang dan lampu belakang mengikuti rangka.
+- V1041 Intensitas lampu menyesuaikan suasana gelap, hujan dan siluet.
+- V1042 Sorot lampu depan melebar menuju bidang jalan mengikuti ukuran kendaraan.
+- V1043 Cahaya kendaraan memengaruhi subjek yang berada di depan lampu.
+- V1044 Lampu rem taksi dan skuter menguat saat kendaraan melambat.
+- V1045 Kaca dan papan taksi mendapat aksen cahaya. Ban mendapat bayangan kontak.
+- V1046 Pantulan lampu depan dan belakang mengikuti roda dan kelembapan jalan.
+- V1047 Percikan ban taksi, skuter dan BMX mengikuti laju serta berhenti saat roda diam.
+- V1048 Efek mengikuti waktu adegan, mode ringan dan pengurangan gerakan. Panduan AI dan database versi 606.
+
 ## V1029–V1038 — Ekspresi dan akting karakter
 
 - V1029 Menyamakan irama kelopak, mulut dan bahu saat ngakak, dengan tawa susulan yang lebih ringan.
