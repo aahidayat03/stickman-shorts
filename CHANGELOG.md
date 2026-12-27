@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V953–V962 — Studio Quality 4.0, fase 3, detail desain karakter
+
+- **V953** — Siluet pinggang mengikuti tipe badan. Garis luar, baju dan motif kain memakai bentuk yang sama tanpa memindahkan sendi.
+- **V954** — Pantulan pipi mengikuti lebar wajah dan berkurang di sisi yang menjauh dari kamera.
+- **V955** — Lekuk telinga, bayangan hidung dan garis rahang mengikuti putaran kepala. Kontur dagu ikut bergerak saat berbicara.
+- **V956** — Kelompok helai rambut mendapat lapisan terang dan gelap yang mengikuti proyeksi poni.
+- **V957** — Helai di pelipis makin terlihat dari samping. Tampak belakang menampilkan arah helai menuju tengkuk.
+- **V958** — Jahitan melengkung di kerah dan kelim mengikuti putaran serta tekukan badan.
+- **V959** — Lipatan di sisi baju berubah mengikuti tarikan bahu dan tekanan saat duduk.
+- **V960** — Alur sol sepatu mengikuti ukuran, jenis dan sudut sepatu.
+- **V961** — Garis buku jari mengikuti tekukan, lebar benda dan bagian jari yang terlihat saat menggenggam.
+- **V962** — Detail wajah dan rambut bertambah secara bertahap saat kamera mendekat. Mode ringan menyederhanakannya. Panduan AI dan database memakai versi 594.
+
 ## V943–V952 — Studio Quality 4.0, fase 2, ekspresi dan respons emosional
 
 - **V943** — Saat karakter gugup atau curiga, perubahan kecil pada alis, kelopak dan pupil mengikuti ketegangan wajah.
