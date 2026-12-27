@@ -1207,7 +1207,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1018</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1028</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -5202,6 +5202,11 @@ function sceneAssets(sc,memory){
   var x=o.px?o.x:290,rear=place==='lantai_jauh',depth=rear?ROOM_REAR_FLOOR:0;
   var ground=BG[sc.bg].g+depth,scale=rear?o.s*roomDepthScale(sc.bg,ground):o.s;
   var key='object-'+o.n+'-'+x+'-'+o.s+(rear?'-jauh':'')+'-'+(seen[o.n]||0);seen[o.n]=(seen[o.n]||0)+1;
+  // Limit the frame size to the rider's reach before planning collisions and wheel travel.
+  if(seen[o.n]===1&&(o.n==='sepeda_bmx'||o.n==='motor_skuter')){
+   var rider=sc.cs.find(function(q){return q.rider===o.n});
+   if(rider&&rider.stage)scale=Math.min(scale,1.62*rider.stage.scale*(CH[rider.id].tinggi||1));
+  }
   var bounds=fullObjectBounds(o.n),heightScale=roomFurnitureScale(sc,o,p,bounds,scale,depth);
   var a={key:key,id:o.n,source:'object',objectIndex:index,profile:p||{role:'decoration',tabletop:tabletopObject(o.n)},requestX:x,requestPlacement:place,wallMount:o.placementResolved==='dinding',x:x,y:objectRestY(o.n,ground,heightScale),sx:scale,sy:heightScale,bounds:bounds,grounded:true,groundY:ground,depth:depth,solid:physicalObject(o),solidId:'object-'+index};items.push(a);placementSetObject(sc,a);
   if(wall&&place==='auto'&&!indoors)sc.placementNotes.push(o.n.replace(/_/g,' ')+': biasanya dipasang di dinding. Gunakan latar dalam ruang atau :dinding bila memang ada dinding di lokasi itu.');
@@ -5222,7 +5227,7 @@ var VEHICLE_TOKENS=['melaju_kiri','melaju_kanan','buka_pintu','tutup_pintu'];
 var VEHICLE_SPECS={
  mobil_taksi:{wheels:[[-48,-24,23],[48,-24,23]],door:true},
  motor_skuter:{wheels:[[-52,-25,24],[52,-25,24]],seat:[-10,-78],handle:[42,-103],feet:[18,-54]},
- sepeda_bmx:{wheels:[[-57,-26,25],[57,-26,25]],seat:[-23,-90],handle:[34,-110],feet:[4,-27]}
+ sepeda_bmx:{wheels:[[-57,-26,25],[57,-26,25]],seat:[-23,-90],handle:[34,-110],feet:[4,-38],crank:11}
 };
 function isRoadVehicle(id){return Object.prototype.hasOwnProperty.call(VEHICLE_SPECS,id)}
 function isVehicleMotion(mode){return /^melaju_/.test(mode||'')}
@@ -5357,9 +5362,17 @@ function planPaperContacts(sc){
   if(pulses.length||saved.length)next[paper.key]=Object.assign({},next[paper.key],{paperTouches:pulses.filter(function(p){return p.at+p.duration>end})});
  });
 }
+function wheelTravel(a,state){
+ return state&&a.physicsPlan.rollStart!==undefined?a.physicsPlan.rollStart+Math.abs(state.travel)/a.sx:a.vehicleRoll||0;
+}
+// One crank revolution per 1.6 wheel revolutions. No mutable frame counter.
+function pedalOffsets(spec,roll){
+ var angle=roll/(spec.wheels[0][2]*1.6)-.7,x=spec.crank*Math.cos(angle),y=spec.crank*Math.sin(angle);
+ return [[spec.feet[0]+x,spec.feet[1]+y],[spec.feet[0]-x,spec.feet[1]-y]];
+}
 function renderRoadVehicle(a,node,state){
  var spec=VEHICLE_SPECS[a.id];
- if(!spec||!state&&!a.vehicleDoor&&!a.vehicleRoll&&!node._roadParts)return;
+ if(!spec||!spec.crank&&!state&&!a.vehicleDoor&&!a.vehicleRoll&&!node._roadParts)return;
  var parts=node._roadParts;
  if(!parts||!parts.wheels[0].parentNode){
   parts=node._roadParts={wheels:spec.wheels.map(function(w){
@@ -5375,7 +5388,16 @@ function renderRoadVehicle(a,node,state){
  }
  var opening=state&&state.door!==undefined?state.door:a.vehicleDoor;
  if(parts.door){parts.door.style.display=opening>.001?'':'none';sa(parts.panel,{transform:'translate(-6 0) scale('+mixNumber(1,.18,opening)+' 1) translate(6 0)'})}
- var roll=state&&a.physicsPlan.rollStart!==undefined?a.physicsPlan.rollStart+Math.abs(state.travel)/a.sx:a.vehicleRoll;
+ var roll=wheelTravel(a,state);
+ if(spec.crank){
+  var pedals=pedalOffsets(spec,roll);
+  if(!parts.crank){
+   parts.crank=mk('path',{stroke:'#40515b','stroke-width':4},node);
+   parts.pedals=mk('path',{stroke:'#233540','stroke-width':4,'stroke-linecap':'round'},node);
+  }
+  sa(parts.crank,{d:'M'+pedals[0].join(' ')+'L'+pedals[1].join(' ')});
+  sa(parts.pedals,{d:pedals.map(function(p){return 'M'+(p[0]-8)+' '+p[1]+'h16'}).join('')});
+ }
  parts.wheels.forEach(function(n,i){var p=spec.wheels[i];sa(n,{transform:'translate('+p[0]+' '+p[1]+') rotate('+(roll/p[2]*180/Math.PI)+')'})});
 }
 function riderPoint(q,t,where){
@@ -6079,7 +6101,7 @@ add('trampolin',P('M-70 0V-35M70 0V-35M-32 -7V-45M32 -7V-45','none',steel,6)+E(0
 add('peti_lompat',P('M-71 0L-60 -114H60L71 0Z',wood)+R(-69,-134,138,24,red,8)+P('M-63 -85H63M-65 -58H65M-68 -30H68','none','#d6b28a',5)+R(-22,-51,44,13,ink,5));
 add('kuda_pelana',P('M-63 0L-41 -100M63 0L41 -100','none',steel,8)+R(-78,-133,156,51,wood,17)+P('M-35 -132V-158H-12V-132M12 -132V-158H35V-132','none',white,6)+P('M-60 -109H60','none','#d5b28c',3));
 add('mobil_gokart',W(-57,-22,21)+W(57,-22,21)+R(-68,-49,136,31,red,7)+R(-38,-66,56,25,ink,5)+P('M12 -47L31 -83L48 -79','none',steel,6)+E(39,-84,17,7,ink)+R(-84,-41,168,9,steel,4)+R(-68,-67,23,17,gold,3));
-add('sepeda_bmx',W(-57,-26,25)+W(57,-26,25)+P('M-57 -27L-24 -75L4 -27H-57L-10 -76H30L57 -27M30 -76L24 -110H39M-23 -75V-91M-37 -91H-9','none',red,5)+P('M4 -27L18 -18H29M-67 -26H-47M47 -26H67','none',steel,4));
+add('sepeda_bmx',W(-57,-26,25)+W(57,-26,25)+P('M-57 -27L-24 -75L4 -38L-57 -27L-10 -76H30L57 -27M30 -76L24 -110H39M-23 -75V-91M-37 -91H-9','none',red,5)+P('M-67 -26H-47M47 -26H67','none',steel,4));
 add('papan_keseimbangan',E(0,-14,24,14,wood)+P('M-76 -37Q0 -48 76 -37L71 -25Q0 -35 -71 -25Z',blue)+P('M-48 -35H48','none','#c4e2e8',3));
 // Childcare and play (10).
 add('stroller',W(-42,-10,9)+W(43,-10,9)+P('M-43 -19L28 -105M43 -19L-27 -94M-26 -94L-47 -144H-69','none',steel,5)+P('M-34 -81H41L20 -35H-17Z',purple)+P('M-38 -81Q-34 -146 17 -146L41 -81Z',purple)+P('M-33 -87Q-27 -133 13 -136L31 -87Z','#dfcbe6')+P('M-41 -36H41','none',steel,3));
@@ -10712,7 +10734,12 @@ function renderReachGrip(q,R,state,t){var phase=objectActionPhases(q,t);if(!phas
 function pressProgress(q,t){var u=activityTime(q,t);return ex(t-q.stage.ready,.22)*(1-ex(u-.72,.28))}
 function pressWristTarget(q,state,point,length){var P=state.P,local=heldLocal(q,state,point),r=Math.PI/180,shoulder,back=workingBack(q),side=1;if(q.v){var g=frontSkeleton(q.id,P);shoulder=back?[g.x2,g.sy2]:[g.x1,g.sy1];side=(P.handDir<0?-1:1)*(back?-1:1)}else{shoulder=[Math.sin(P.ph*r)*70,-Math.cos(P.ph*r)*70-(P.shrug||0)]}var v=solveLimb((local.x-shoulder[0])/side,local.y-shoulder[1],44,40+length,false),angle=(v[0]+v[1])*r,wrist={x:shoulder[0]+side*(Math.sin(v[0]*r)*44+Math.sin(angle)*40),y:shoulder[1]+Math.cos(v[0]*r)*44+Math.cos(angle)*40};return heldWorld(q,state,wrist)}
 function pressTipPoint(q,state,length){var P=state.P,w=heldLocal(q,state,workingWristPoint(q,state)),back=workingBack(q),a=(q.v?(P.handDir<0?-1:1)*(back?-1:1)*(back?P.s2+P.e2:P.s1+P.e1):back?P.ub+P.fb:P.ua+P.fa)*Math.PI/180;return heldWorld(q,state,{x:w.x+Math.sin(a)*length,y:w.y+Math.cos(a)*length})}
-function relaxFreeHand(q,state,w){var P=state.P,height=(BG[q.stage.bg].g+state.groundDepth-state.y)/state.scale,brace=ex(50-height,20)*w;if(q.v){P.s2=mixNumber(P.s2,6,w);P.e2=mixNumber(P.e2,10,w)}else{P.ub=mixNumber(P.ub,-P.ph*.65,w);P.fb=mixNumber(P.fb,10,w)}if(brace>0){var side=q.v?(P.handDir<0?-1:1):state.dir;seatHand(q,state,{x:state.x+side*(q.v?-24:12)*state.scale,y:state.y+Math.min(q.v?-4:-10,height-24)*state.scale},true,brace);state.lowReachBrace=brace}}
+function relaxFreeHand(q,state,w,t){var P=state.P,height=(BG[q.stage.bg].g+state.groundDepth-state.y)/state.scale,brace=ex(50-height,20)*w;if(q.v){P.s2=mixNumber(P.s2,6,w);P.e2=mixNumber(P.e2,10,w)}else{P.ub=mixNumber(P.ub,-P.ph*.65,w);P.fb=mixNumber(P.fb,10,w)}if(!RM&&tableItemAction(q)){
+ var balance=w*(1-brace)*motionEasePulse((activityTime(q,t)-.08)/.87);
+ if(q.v){P.s2+=9*balance;P.e2+=6*balance}
+ else{P.ub-=14*balance;P.fb+=8*balance}
+}
+if(brace>0){var side=q.v?(P.handDir<0?-1:1):state.dir;seatHand(q,state,{x:state.x+side*(q.v?-24:12)*state.scale,y:state.y+Math.min(q.v?-4:-10,height-24)*state.scale},true,brace);state.lowReachBrace=brace}}
 
 function gripPalmShape(kind){
  if(kind==='phone')return '<path data-grip-wrist="" d="M-3.2 -2.3Q-1 -3.2 1.8 -2L2 2.65Q-.6 4-3.2 2.4Z" stroke="none"/>'+
@@ -11030,6 +11057,10 @@ function activityPose(q,P,t){
  }
  P.ph=mixNumber(P.ph,ph,w*bend);P.ht=mixNumber(P.ht,12,w*bend)-3.5*effort;
  P.shrug=(P.shrug||0)+4.5*effort;
+ if(!RM&&tableItemAction(q)){
+  var u=activityTime(q,t),reach=w*motionEasePulse(u/.66);
+  P.ht+=3.2*reach;P.shrug-=1.8*w*motionEasePulse((u-.1)/.62);
+ }
  if(q.v&&effort)P.bend=clamp((P.bend||0)+.08*effort,0,1);
  if(!st.support){var root=clamp((BG[st.bg].g+(st.standoff?navAt(q,t).z:0)-grip.y)/scale-70*Math.cos(ph*Math.PI/180)+(st.standoff?20:60)-6.5,/^(mengambil|meletakkan)$/.test(q.m)?32:52,118);
   if(nearTable&&reachX>0){
@@ -11143,7 +11174,7 @@ function activityHands(sc,q,state,t){
  var targets=handTargets(sc,q,state,t);
  if(!targets)return;
  guideBoxPlacement(q,state,targets,t);
- if(singleObjectAction(q)&&!workingBack(q))relaxFreeHand(q,state,targets.weight);
+ if(singleObjectAction(q)&&!workingBack(q))relaxFreeHand(q,state,targets.weight,t);
  guideContactShoulder(q,state,targets);
  var front=q.v?frontSkeleton(q.id,state.P):null;
  var table=q.stage.tableReach;
@@ -11296,7 +11327,7 @@ var oldHands=activityHands;activityHands=function(sc,q,state,t){
  if(!q.v)return oldHands(sc,q,state,t);
  var h=handTargets(sc,q,state,t);if(!h)return;
  guideBoxPlacement(q,state,h,t);
- if(singleObjectAction(q)&&!workingBack(q))relaxFreeHand(q,state,h.weight);
+ if(singleObjectAction(q)&&!workingBack(q))relaxFreeHand(q,state,h.weight,t);
  var table=q.stage.tableReach,overTable=table&&table.forward&&!h.personal&&!h.carrySupport;
  if(overTable&&!(state.P.lie||0))solveContactArm(q,state,h.a,false,h.weight,null,true);
  else solveHand(q,state,h.a,false,h.weight,overTable||h.boxPlacement||!!(q.stage.widePickup&&state.carrySupport)||!!h.personal&&!(state.heldPlan&&state.heldPlan.kind==='umbrella'));
@@ -15346,11 +15377,22 @@ function socialBodyPose(q,P,t){var beat=socialBeat(q,t);if(!beat)return P;var h=
  else{lean=actionOf(q)==='memeluk'?0:2.5*weight;shift=side*(actionOf(q)==='memeluk'?1.1:2)*weight;dip=.7*weight;free=actionOf(q)==='bersalaman'?weight:0}
  if(q.v){P.tl+=side*lean;P.ht-=side*lean*.7;if(!h)P.yaw=mixNumber(P.yaw||0,side*.72,weight);P.s2=mixNumber(P.s2,7+weight*5,free);P.e2=mixNumber(P.e2,16+weight*8,free);P.a1x-=shift;P.a2x-=shift;P.a1y-=dip;P.a2y-=dip;P.k1x-=shift*.4;P.k2x-=shift*.4;P.k1y-=dip*.5;P.k2y-=dip*.5;if(P.root>0)P.root-=dip}
  else{var a=groundLeg(P,false),b=groundLeg(P,true),dx=shift/q.stage.dir,v=solveLimb(a[0]-dx,a[1]-dip,60,60,true),z=solveLimb(b[0]-dx,b[1]-dip,60,60,true);P.th=v[0];P.sh=v[1];P.tb=z[0];P.sb=z[1];if(P.root>0)P.root-=dip;P.ph+=lean;P.ht-=lean*.7;P.ub=mixNumber(P.ub,-10-weight*5,free);P.fb=mixNumber(P.fb,18+weight*8,free)}// Let the torso absorb the greeting before solving both hands against the common target.
+ if(!RM&&h&&h.accepted){
+  var transfer=exchangeLoad(h)*motionEasePulse((u-(beat.receiver?.59:.51))/.29);
+  P.shrug=(P.shrug||0)+(beat.receiver?-2.4:1.6)*transfer;
+ }
  if(!RM&&!h&&!beat.continued){
   var elapsed=beat.age-beat.delay,embrace=actionOf(q)==='memeluk';
   var accept=motionEasePulse((elapsed-.19)/(embrace?.85:.56));
   nod+=accept*(beat.receiver?2.65:1.46);
   P.shrug=(P.shrug||0)+accept*(embrace?1.12:.68);
+  if(actionOf(q)==='bersalaman'){
+   var self=characterTemperament(q.id),peer=characterTemperament(beat.partner.id);
+   P.shrug-=1.65*shakeStroke((pairedContactAge(q,t)-.07)*(self.tempo+peer.tempo)*.5)*Math.min(self.amplitude,peer.amplitude);
+  }else if(embrace){
+   var release=motionEasePulse((elapsed-.56)/.78);
+   P.shrug-=1.35*release;nod+=1.6*release;
+  }
  }
  P.hip=(P.hip||0)+shift;P.ht+=nod;return P}
 
@@ -15558,7 +15600,7 @@ function handoverPlan(sc,h,t){var g=positionedCore(sc,h.giver,t,sc.s+t),r=positi
  matrix.e=mixNumber(gw.x-source.x,meet.x,offer);matrix.f=mixNumber(gw.y-source.y,meet.y,offer);var giverGrip=[mixNumber(item.sourceGrip[0],h.giverGrip[0],offer*(h.accepted?1:1-retreat)),mixNumber(item.sourceGrip[1],h.giverGrip[1],offer*(h.accepted?1:1-retreat))];
  if(h.accepted){matrix.e=mixNumber(matrix.e,rw.x-ro.x,retreat);matrix.f=mixNumber(matrix.f,rw.y-ro.y,retreat)}else{matrix.e=mixNumber(matrix.e,gw.x-source.x,retreat);matrix.f=mixNumber(matrix.f,gw.y-source.y,retreat)}
  // Lift both anchors together, with zero offset at shared contact and rest.
- if(!RM)matrix.f-=Math.min(g.scale,r.scale)*(12*offer*(1-offer)+8*retreat*(1-retreat));
+ if(!RM)matrix.f-=Math.min(g.scale,r.scale)*((17-9*load)*offer*(1-offer)+(h.accepted?8:13-6*load)*retreat*(1-retreat));
  var ga=heldPoint(matrix,giverGrip),ra=heldPoint(matrix,h.receiverGrip);
  return {matrix:matrix,u:u,giverAnchor:giverGrip,
   giver:{x:mixNumber(ga.x,gw.x,phase.retract),y:mixNumber(ga.y,gw.y,phase.retract)},receiver:ra,
@@ -16902,6 +16944,12 @@ function frontGroundPose(q,t,sample){
   swing=mixNumber(14,29,run)*frame.arm*energy,flex=mixNumber(13,47,run)*energy;
  p.hip=frame.hip;p.root=frame.height;p.shrug+=frame.shoulder;
  p.tl=-frame.hip*.44;p.ht=-p.tl*.76;
+ if(!RM&&!q.p&&!q.use){
+  var drive=strideDrive(q.stage.move,t),roll=Math.sin(frame.angle-.38)*energy*mixNumber(.95,1.7,run);
+  p.tl+=roll;p.ht-=roll*.8;
+  p.bend=clamp((p.bend||0)+.06*Math.max(0,drive),0,1);
+  swing*=1-.16*Math.max(0,drive);
+ }
  p.s1=F0.s1+contra*swing;p.s2=F0.s2-contra*swing;
  var lag=Math.sin(frame.angle-.28)*mixNumber(3,7,run);
  p.e1=strideElbow(F0.e1,F0.e1+flex+contra*swing*.68,lag,energy);
@@ -17413,6 +17461,13 @@ function swingPitch(q,p,stance,lift,foot,effort){
  var heelCap=Math.atan2(clearance*.76,(isCartoonStyle()?10:8)*handScale(CH[q.id]))*180/Math.PI;
  return clamp(roll*effort,-heelCap,cap);
 }
+// Evaluate acceleration from the same ramps as travel, including a direct seek.
+function strideDrive(m,t){
+ if(!m||RM)return 0;
+ var age=t-m.start,left=m.duration-age;
+ return (m.rampIn&&!m.entrySpeed?motionEasePulse(age/m.rampIn):0)-
+  (m.rampOut&&!m.exitSpeed?motionEasePulse(left/m.rampOut):0);
+}
 function stridePose(q,t,sample){
  if(q.stage.move.precision)return precisionStride(q,t,sample);
  var st=q.stage,m=st.move,run=isLocomotion(q)&&q.m==='lari',gait=gaitStyle(q,sample.distance),
@@ -17454,6 +17509,9 @@ function stridePose(q,t,sample){
    // The pelvic rotation follows stride phase while the shoulders lag.
    var weight=effort*stepEnergy(profile,sample,runMix),reach=Math.cos(aPhase)*forward*weight;
    walk.pelvis+=.115*reach;walk.twist-=.096*Math.cos(aPhase-.31)*forward*weight;
+   var drive=strideDrive(m,t);
+   walk.ph+=drive*mixNumber(4,7,runMix)*forward;
+   walk.shrug-=Math.abs(drive)*1.8;
    var trail=4.5*Math.sin(aPhase-.55)*weight;
    walk.fa=clamp(walk.fa+trail,4,138);walk.fb=clamp(walk.fb-trail,4,138);
   }
@@ -18885,6 +18943,14 @@ function actorCore(sc,q,t,globalTime){
   var fit=naturalSwing((restProgress(q,t)-.32)/.5);
   scale*=mixNumber(1,st.bedScale/st.scale,fit);
  }
+ if(st.ride){
+  var vehicle=st.ride.asset,plan=vehicle.physicsPlan,lean=st.ride.spec.crank?23:16;
+  if(!RM&&plan&&plan.duration){
+   var progress=(st.sceneStart+t-plan.start)/plan.duration;
+   lean+=4*(motionEasePulse(progress*2)-motionEasePulse(progress*2-1));
+  }
+  P.ph=lean;P.ht=-lean*.82;
+ }
  var geometry=bodyGeometry(q,P,scale,sc.bg,isFloorAction(q)),y=geometry.y;
  if(st.ride)y=riderPoint(q,t,'seat').y-12*scale-groundDepth;
  else if(support)y=restRoot(q,t,P,scale,sc.bg);
@@ -18922,8 +18988,18 @@ function groundActorFeet(sc,q,state){var joining=q.stage.previous&&!q.stage.cont
 function positionedCore(sc,q,t,globalTime){var state=actorCore(sc,q,t,globalTime);state.seatClock=t;
  if(q.stage.ride){
   var feet=riderPoint(q,t,'feet'),sole=(isCartoonStyle()?6.5:4.5)*state.scale;
-  seatLeg(q,state,0,{x:feet.x,y:feet.y-sole},1);
-  seatLeg(q,state,1,{x:feet.x-state.dir*6*state.scale,y:feet.y-sole},1);
+  var ride=q.stage.ride,a=ride.asset;
+  if(ride.spec.crank){
+   var physics=a.physicsPlan?sampleObjectPhysics(a.physicsPlan,q.stage.sceneStart+t):null;
+   var pedals=pedalOffsets(ride.spec,wheelTravel(a,physics));
+   pedals.forEach(function(p,i){
+    var x=(physics?physics.x:a.x)+state.dir*p[0]*a.sx,y=a.y+p[1]*a.sy;
+    seatLeg(q,state,i,{x:x-state.dir*12*state.scale,y:y-sole},1);
+   });
+  }else{
+   seatLeg(q,state,0,{x:feet.x-state.dir*8*state.scale,y:feet.y-sole},1);
+   seatLeg(q,state,1,{x:feet.x-state.dir*16*state.scale,y:feet.y-sole},1);
+  }
   return state;
  }
  restContacts(q,state,t);bedContacts(sc,q,state,t);groundActorFeet(sc,q,state);finishFrontGroundGait(sc,q,state,t);
@@ -18952,13 +19028,16 @@ function pairedContactAge(q,t){
  }
  return t-Math.max(lock(q,first),lock(peer,second));
 }
+function shakeStroke(beat){
+ return motionEasePulse(beat/.41)-.64*motionEasePulse((beat-.30)/.45)+.32*motionEasePulse((beat-.66)/.41);
+}
 function shakePoint(q,state,other,t){
  var peer=q.stage.partner,a=handoverShoulder(q,state),b=handoverShoulder(peer,other),
   scale=Math.min(state.scale,other.scale),age=pairedContactAge(q,t),
   style=characterTemperament(q.id),partner=characterTemperament(peer.id),
   speed=(style.tempo+partner.tempo)*.5,beat=age*speed,
   strength=RM?0:Math.min(style.amplitude,partner.amplitude),
-  stroke=motionEasePulse(beat/.41)-.64*motionEasePulse((beat-.30)/.45)+.32*motionEasePulse((beat-.66)/.41),
+  stroke=shakeStroke(beat),
   middle={x:(a.x*other.scale+b.x*state.scale)/(state.scale+other.scale),
    y:Math.max(a.y,b.y)+scale*(16+9*stroke*strength)};
  return sharedArmPoint(a,b,82.8*state.scale,82.8*other.scale,middle);
@@ -19776,13 +19855,15 @@ function seatMomentum(q,P,u,rising){
  if(RM||q.p||q.gesture||q.stage.activity||q.stage.handover||q.stage.partner)return;
  var catchWeight=rising?motionEasePulse((u-.29)/.53):motionEasePulse((u-.43)/.43);
  var settle=rising?motionEasePulse((u-.7)/.3):motionEasePulse((u-.72)/.28);
- var lean=(rising?3.3:2.7)*catchWeight-1.55*settle;
+ var preload=rising?motionEasePulse(u/.48):0;
+ var lean=3.6*preload+(rising?4.6:3.6)*catchWeight-1.85*settle;
+ P.shrug-=1.4*preload;
  if(q.v)P.bend=clamp(P.bend+lean*.012,0,1);
  else P.ph+=lean;
  P.ht-=lean*.64;P.shrug+=settle-(rising?1.2:2)*catchWeight;
 }
 var baseSeatPose=restPose;restPose=function(q,t){var P=baseSeatPose(q,t),s=seatModel(q);if(!s)return P;var u=restProgress(q,t),w=ex(u-.65,.35),brace=seatBracePhase(q,t);if(q.v){P.bend=mixNumber(P.bend,s.style==='soft'?.06:s.style==='office'?.025:0,w);P.shrug-=12*brace;if(!q.p&&!q.stage.activity){P.s1=mixNumber(P.s1,-4,w);P.s2=mixNumber(P.s2,-4,w);P.e1=mixNumber(P.e1,14,w);P.e2=mixNumber(P.e2,14,w)}}else{P.ph=mixNumber(P.ph,s.style==='soft'?-4:s.style==='office'?4:1,w);P.ht=mixNumber(P.ht,s.style==='soft'?4:0,w);P.shrug-=12*brace;if(!q.p&&!q.stage.activity){P.ua=mixNumber(P.ua,8,w);P.ub=mixNumber(P.ub,3,w);P.fa=mixNumber(P.fa,20,w);P.fb=mixNumber(P.fb,18,w)}}seatMomentum(q,P,u,false);return P};
-var baseSeatRoot=restRoot;restRoot=function(q,t,P,scale,bg){var s=seatModel(q);if(!s)return restKind(q)==='bed'?bedRestRoot(q,t,P,scale,bg):baseSeatRoot(q,t,P,scale,bg);if(t<q.stage.ready)return bodyGeometry(q,P,scale,bg).y;var u=restProgress(q,t),standing=bodyGeometry(q,q.v?MF():M(),scale,bg).y,target=s.y-seatRadius(q)*scale,soft=s.style==='soft'?.7*Math.sin(Math.PI*clamp((u-.7)/.3,0,1))*(1-ex(u-.84,.16))*scale:0;return mixNumber(standing,target,ex(u-.12,.6))+soft};
+var baseSeatRoot=restRoot;restRoot=function(q,t,P,scale,bg){var s=seatModel(q);if(!s)return restKind(q)==='bed'?bedRestRoot(q,t,P,scale,bg):baseSeatRoot(q,t,P,scale,bg);if(t<q.stage.ready)return bodyGeometry(q,P,scale,bg).y;var u=restProgress(q,t),standing=bodyGeometry(q,q.v?MF():M(),scale,bg).y,target=s.y-seatRadius(q)*scale,soft=RM?0:scale*(s.style==='soft'?2.5:s.style==='office'?1.1:.5)*motionEasePulse((u-.67)/.33);return mixNumber(standing,target,ex(u-.12,.6))+soft};
 function seatRecoveryPose(q,t){
  var rise=q.stage.seatRise,old=rise.from,before=actorState(q.stage.previousScene,old,old.stage.duration,q.stage.sceneStart),
   P=convertViewPose(before.P,old.v,q.v,q.id),u=clamp(t/rise.duration,0,1),
@@ -23403,7 +23484,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:603,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:604,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -23477,6 +23558,7 @@ function scriptGuide(characters){
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
    ]},
+  physicalMotion:{version:1028,automatic:true,rules:['Biarkan gerakan jalan dan lari selesai agar badan sempat melambat. Saat duduk, karakter menyesuaikan beban dengan jenis kursi.','Gunakan mengambil dan meletakkan dengan pakai_ untuk meraih benda. Tangan bebas membantu keseimbangan. Dua karakter bersalaman mengikuti irama bersama.','Untuk mengayuh, gunakan duduk:naik_sepeda_bmx dengan sepeda_bmx di lantai yang melaju. Saat sepeda diam, kaki tetap di pedal. Gunakan ukuran sedang. Rangka menyesuaikan jangkauan pengendara yang lebih pendek.'],example:'5 | jalan_kota | siang | A:tenang:duduk:naik_sepeda_bmx | luas | sepeda_bmx:kiri:sedang:lantai:melaju_kanan'},
   worldScale:{version:1018,automatic:true,medium:clone(WORLD_DIMENSIONS),rules:['Gunakan sedang sebagai ukuran awal. Mobil, motor, sepeda, lampu, rambu, bukaan ruang dan furnitur mengikuti ukuran dunia sebelum zoom.','Untuk menampilkan kendaraan besar gunakan luas. Jauhkan meja dan kursi dengan lantai_jauh di dalam ruangan. Benda baru di atas meja ikut mengecil.','Ukuran barang genggam mengikuti titik sentuh tangan secara otomatis. Tidak perlu menulis skala kamera.']},
   cityScale:{version:1018,automatic:true,rules:['Gunakan jalan_kota dan kamera luas untuk memperlihatkan lalu lintas di belakang trotoar. Lampu jalan dan marka muncul otomatis. Mobil latar hanya dekorasi dan menghilang saat naskah menampilkan kendaraan di jalan.']},
   anatomyProfile:{version:1006,automatic:true,rules:['Gaya kartun menyesuaikan kepala, leher, lengan, telapak dan pinggang dengan bentuk badan karakter secara otomatis.','Bahu tetap rata saat badan berputar. Siku, lutut, pergelangan dan sepatu mengikuti pose.','Gunakan karakter dan aksi seperti biasa tanpa menambahkan token anatomi.']},

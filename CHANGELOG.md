@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1019–V1028 — Realisme gerakan dan interaksi
+
+- V1019 Badan condong saat mulai berjalan atau berlari dan mengimbangi pengereman dari samping.
+- V1020 Dari depan, bahu mengimbangi langkah dan kepala lebih stabil.
+- V1021 Karakter bersiap sebelum bangkit. Pantulan duduk mengikuti jenis kursi.
+- V1022 Kepala dan bahu mengikuti tangan yang meraih barang di meja.
+- V1023 Lengan bebas mengimbangi gerakan mengambil dan meletakkan barang.
+- V1024 Bahu kedua karakter mengikuti irama salaman yang sama.
+- V1025 Bahu dan kepala mengendur setelah kontak pelukan.
+- V1026 Beban barang memengaruhi lintasan dan respons bahu saat berpindah tangan.
+- V1027 Kedua kaki mengikuti pedal BMX berdasarkan jarak putaran roda, termasuk saat menggeser waktu.
+- V1028 Pengendara BMX dan skuter menyesuaikan postur dengan laju kendaraan. Ukuran rangka dibatasi jangkauan pengendara. Panduan AI dan database versi 604.
+
 ## V1009–V1018 — Skala objek dan lingkungan
 
 - V1009 Menyesuaikan tinggi mobil, taksi, mobil listrik dan polisi. Dua baris mobil parkir mengikuti jarak dari trotoar.
