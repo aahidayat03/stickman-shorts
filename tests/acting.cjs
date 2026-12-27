@@ -1,4 +1,4 @@
-// Run with node tests/locomotion.cjs after installing Playwright and Chromium.
+// Run with node tests/acting.cjs after installing Playwright and Chromium.
 const {chromium, devices} = require('playwright');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -92,6 +92,36 @@ const path = require('node:path');
         check(lead.lk*(view?1:-1)>.8,'eye lead '+view);
         check(readFace('melirik_kiri',.075,'menoleh',view).lk<-.95,'manual gaze');
       }
+      // Changing the secondary feeling must not repeat the primary reaction.
+      play(line('diam','depan','senang@1>senang+sedih'));
+      const mixed=SC[0].cs[0];
+      check(mixed.stage.faceLayers.length===2&&mixed.stage.expressionEvents.length===1,'secondary cue');
+      const faceAt=(sc,t)=>expressionFor(sc,sc.cs[0],t,actorState(sc,sc.cs[0],t,sc.s+t));
+      const held=faceAt(SC[0],1.84);
+      check(held.lipTension>.3&&held.c>0,'mixed expression');
+      play(line('diam','depan','senang'));
+      const smile=SC[0],early=faceAt(smile,.06),late=faceAt(smile,.92);
+      check(early.c<late.c&&early.cheek<late.cheek,'smile build');
+      play('1 | taman | sore | A:senang:diam:depan | statis\n'+line('diam','depan','senang'));
+      check(SC[1].cs[0].stage.faceLayers.length===1,'no smile restart');
+      check(Math.abs(faceAt(SC[1],.01).cornerOffset||0)<.01,'no renewed mouth onset');
+      play('1.2 | taman | sore | A:gugup:diam:depan | statis\n3 | taman | sore | A:gugup:diam:depan:bicara | statis | | Iya.');
+      const second=SC[1],who=second.cs[0];
+      const blinkAt=t=>sceneBlink(second,who,t,actorState(second,who,t,second.s+t));
+      check(blinkAt(.082)>.75&&blinkAt(.25)<.1,'double blink across dialogue');
+      const split=blinkAt(.082);
+      blinkAt(1.5);
+      check(blinkAt(.082)===split,'blink seek');
+      const reactionLine='4 | kafe | sore | A:senang:diam:bicara:ke_C, C:netral:diam:ke_A | sutradara:A:halus | | Gue bangga sama lo!';
+      play(reactionLine);
+      const conversation=SC[0],listener=conversation.cs[1],style=characterTemperament(listener.id);
+      const heard=dialogueScore(conversation,conversation.cs[0]).primary.heardAt+style.delay;
+      check(!listenerBeat(conversation,listener,heard-.02,style),'reaction before cue');
+      check(listenerBeat(conversation,listener,heard+.2,style)?.tone==='warm','listener timing');
+      const listenerPose=t=>{const p=M();emotionalPosture(conversation,listener,p,t,style,1);return p};
+      check(listenerPose(heard+.08).ht===0&&listenerPose(heard+.49).ht>1,'head follows gaze');
+      listener.response='pasif';
+      check(!listenerBeat(conversation,listener,heard+.2,style),'passive');
       const timed=mouthTrack('ba',1);
       check(timed.ends[0]<timed.total*.4&&mouthSample(timed,.12)[0]<.03&&mouthSample(timed,.68)[0]>.7,'lip closure');
       function response(name){

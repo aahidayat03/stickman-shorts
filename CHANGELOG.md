@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V943–V952 — Studio Quality 4.0, fase 2, ekspresi dan respons emosional
+
+- **V943** — Saat karakter gugup atau curiga, perubahan kecil pada alis, kelopak dan pupil mengikuti ketegangan wajah.
+- **V944** — Tatapan karakter yang malu atau cemas turun lebih dulu, diikuti gerak kepala sekitar 0,15 detik kemudian sesuai pembawaan.
+- **V945** — Kedipan saat lega lebih panjang. Karakter gugup lebih sering berkedip dua kali. Mesin menyisakan waktu untuk membuka mata setelah kedipan ganda yang melintasi pergantian adegan.
+- **V946** — Perubahan emosi kedua, misalnya dari senang menjadi senang+sedih, mengubah detail wajah tanpa mengulang gerak kaget atau respons tubuh utama.
+- **V947** — Sudut bibir mengawali senyum sebelum pipi naik dan mata menyipit. Senyum tertahan memakai gerak pipi lebih kecil.
+- **V948** — Saat canggung, karakter dengan tangan bebas merapatkan lengan lalu merilekskan bahu.
+- **V949** — Pada dialog dua tokoh dengan kamera sutradara, pendengar menggerakkan kepala dan bahu setelah mendengar kata yang ditekankan atau isyarat emosi.
+- **V950** — Pendengar memberi respons awal lewat alis dan pupil, kemudian mengubah tatapan. Arah pandang manual dan respons pasif tetap diprioritaskan.
+- **V951** — Pembawaan karakter mengatur kuat gerakan, jeda respons dan waktu untuk kembali tenang.
+- **V952** — Waktu ekspresi berlanjut saat naskah mempertahankan emosi yang sama di baris berikutnya. Panduan AI dan database memakai versi 593. Format naskah tetap.
+
 ## V933–V942 — Studio Quality 4.0, fase 1, gerak tubuh
 
 - **V933** — Lutut sedikit menekuk dan bahu turun saat tumpuan berpindah di antara kedua kaki.

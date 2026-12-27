@@ -1206,7 +1206,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V942</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V952</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -17613,6 +17613,17 @@ function bindExpressionEvents(sc,q){
   events.push({time:sc.s+Math.max(0,local),name:name,secondary:cue&&cue.secondary,
    previous:i?q.e[i-1]:before,direction:direction,power:cue?FACE_INTENSITY[cue.level]:1});
  });
+ // Secondary changes should not retrigger the primary startle or body impulse.
+ var layers=(old&&old.stage.faceLayers||[]).filter(function(a){return a.time>=sc.s-3});
+ var prior=old&&old.faceCues&&old.faceCues[seg(old,Math.max(0,previous.d-1e-7))[0]];
+ (q.faceCues||[]).forEach(function(c,i){
+  var local=(i?q.tb[i-1]:0)-offset;
+  if(local<-1e-7||local>=sc.d-1e-7)return;
+  if(c&&(!prior||prior.primary!==c.primary||prior.secondary!==c.secondary||prior.level!==c.level))
+   layers.push({time:sc.s+Math.max(0,local),cue:c,initial:!old&&!i});
+  prior=c;
+ });
+ st.faceLayers=layers;
  st.expressionEvents=events;planBreath(q);
 }
 function visitExpressionEvents(q,t,window,release,visit){
@@ -18191,12 +18202,59 @@ function bodyActing(q,P,t){
   P.ph+=lean;P.ht+=-3*v.startle+3.6*v.shrink-2*v.release+1.5*v.exhale;
  }
 }
+// One shared cue clock for gaze, head and shoulder. No frame-to-frame state.
+function emotionalTurn(name,u){
+ if(!/^(gugup|malu|mengelak|cemas)$/.test(name))return 0;
+ return reactionWeight(u,[.065,.115,.38,.3]);
+}
+function listenerBeat(sc,q,t,style){
+ if(!stagedConversation(sc)||q.b||q.inner||q.gesture||q.response==='pasif'||
+    !/^(netral|tenang)$/.test(q.e[seg(q,t)[0]])||sc.cs.length!==2)return null;
+ var speaker=sc.cs.find(function(a){return a!==q&&isDialogueSpeaker(a)});
+ if(!speaker||speaker.gesture||speaker.inner||speaker.monologue||q.target&&q.target!==speaker.id)return null;
+ var score=dialogueScore(sc,speaker);
+ if(!score)return null;
+ var clock=t+(sc.segmentOffset||0)-style.delay;
+ for(var i=score.beats.length-1;i>=0;i--){
+  var beat=score.beats[i],age=clock-beat.heardAt;
+  if(age>1.48)break;
+  if(age>=0&&beat.duration>=.16&&(beat.tone||Number.isFinite(beat.emphasis)))
+   return {age:age,tone:beat.tone||'accent'};
+ }
+ return null;
+}
+function emotionalPosture(sc,q,P,t,style,side){
+ if(q.use||manualGaze(q,t).amount>.001||q.stage.preparationOnly)return;
+ var shy=/^(pemalu|murung|lembut)$/.test(style.key),steady=/^(tegas|percaya_diri)$/.test(style.key);
+ visitExpressionEvents(q,t,2.75,.34,function(event,age,weight){
+  var u=age/style.settle,power=weight*event.power;
+  var turn=emotionalTurn(event.name,u-.15)*power;
+  if(!turn&&!/^(gugup|malu|cemas)$/.test(event.name))return;
+  P.ht+=turn*(shy?3.7:steady?1.2:2.5)*(q.v?side:1);
+  if(!q.target&&!q.b&&!q.stage.support&&fixedStance(q)){
+   var tuck=motionEasePulse((u-.88)/.75)*power*(shy?1.22:steady?.52:.9);
+   var release=motionEasePulse((u-1.36)/.67)*power;
+   P.shrug+=2.1*tuck-.85*release;
+   P[q.v?'s1':'ua']-=5.4*tuck;
+   P[q.v?'e1':'fa']+=10*tuck-2*release;
+   P[q.v?'e2':'fb']+=3.5*release;
+  }
+ });
+ var beat=listenerBeat(sc,q,t,style);
+ if(!beat)return;
+ var warm=/^(warm|apology)$/.test(beat.tone),shock=/^(conflict|reveal)$/.test(beat.tone);
+ var nod=motionEasePulse((beat.age-.18)/.68)-.38*motionEasePulse((beat.age-.61)/.54);
+ var brace=motionEasePulse((beat.age-.26)/1.08);
+ P.ht+=(q.v?side:1)*nod*(warm?3.8:shock?-3:1.9)*style.head;
+ P.shrug+=brace*(shock?2.15:warm?-1.75:-.7)*style.amplitude;
+}
 function performanceBeat(sc,q,P,t,g,style){
  var st=q.stage;
  if(RM||q.inner||q.gesture||q.petAnimal||q.response==='pasif'||q.p||st.activity||st.partner||st.handover||
     st.selfTransfer||st.turn||st.viewTurn||st.ride||st.move||st.seatRise||! /^(diam|berdiri|duduk)$/.test(q.m))return;
  var age=expressionAge(sc,q,t),name=q.e[seg(q,t)[0]],amp=style.amplitude;
  var side=movementSeed(q.id)%2?1:-1;
+ emotionalPosture(sc,q,P,t,style,side);
  visitExpressionEvents(q,t,2.96,.32,function(event,age,weight){
   var u=age*style.tempo,power=weight*event.power*amp;
   var arm=q.v?'e1':'fa',other=q.v?'e2':'fb';
@@ -18683,7 +18741,7 @@ function blinkPulse(age,duration){
 function sceneBlinkPulse(clock,start,duration,sc){
  return start>=sc.s-1e-8&&start<sc.s+sc.d-1e-8?blinkPulse(clock-start,duration):0;
 }
-function contextualBlink(sc,q,t,state){
+function contextualBlink(sc,q,t,state,carry){
  var name=q.e[seg(q,Math.min(t,sc.d))[0]];
  if(name==='tidur'||q.m==='tidur')return 0;
  var clock=sc.s+t,k=Math.floor(clock/2.3),seed=q.id.charCodeAt(0)+(Number(q.id[1])||0)*31,st=q.stage;
@@ -18697,11 +18755,21 @@ function contextualBlink(sc,q,t,state){
  var doubleChance=idle?clamp(.18+(style.breath-1)*.58+style.delay*.32,.09,.38):0;
  if(!RM){
   if(/^(lelah|sedih|ngantuk)$/.test(eventName))duration*=1.32;
-  if(/^(panik|gugup|takut)$/.test(eventName))duration*=.79;
+  if(/^(panik|gugup|takut|cemas)$/.test(eventName)){
+   duration*=.79;
+   if(idle)doubleChance=Math.min(.62,doubleChance+.22);
+  }
+  if(/^(lega|tenang)$/.test(eventName))duration*=1.12;
  }
- var blink=focus&&(k+seed)%3!==0?0:sceneBlinkPulse(clock,start,duration,sc);
- if(idle&&!focus&&variety<doubleChance)blink=Math.max(blink,.86*sceneBlinkPulse(clock,start+duration+.055,.14,sc));
- if(/^(kaget|takjub|heran)$/.test(eventName)&&age<.5)blink=0;
+ // A double blink is one event. Its second closure may land after a cut.
+ var owns=start>=sc.s-1e-8&&start<sc.s+sc.d-1e-8;
+ var allowed=owns&&(!focus||(k+seed)%3===0)&&!(/^(kaget|takjub|heran)$/.test(eventName)&&age<.5);
+ var twice=idle&&!focus&&variety<doubleChance,blink=0;
+ if(allowed&&(!carry||start>=carry.ready)){
+  blink=blinkPulse(clock-start,duration);
+  if(twice)blink=Math.max(blink,.86*blinkPulse(clock-start-duration-.055,.14));
+  if(carry)carry.ready=start+duration+(twice?.195:0)+.18;
+ }
  q.e.forEach(function(n,i){
   if(!/^(kaget|takjub|heran)$/.test(n)||i&&n===q.e[i-1])return;
   var age=i?t+(q.expressionOffset||0)-q.tb[i-1]:expressionAge(sc,initial,t);
@@ -18714,13 +18782,20 @@ function contextualBlink(sc,q,t,state){
  return blink;
 }
 function sceneBlink(sc,q,t,state){
- var clock=sc.s+t,blink=contextualBlink(sc,q,t,state),old=q.stage.previous,prev=q.stage.previousScene;
- while(old&&prev&&clock-prev.s-prev.d<.36){
-  var before=actorState(prev,old,prev.d,prev.s+prev.d);
-  blink=Math.max(blink,contextualBlink(prev,old,clock-prev.s,before));
+ var clock=sc.s+t,old=q.stage.previous,prev=q.stage.previousScene;
+ if(q.m==='tidur'||q.e[seg(q,t)[0]]==='tidur')return 0;
+ if(!old||!prev||t>=1.18)return contextualBlink(sc,q,t,state);
+ // Replay the short overlap in order, including the rest after reopening.
+ var recent=[],carry={ready:-Infinity},blink=0;
+ while(old&&prev&&clock-prev.s-prev.d<1.18){
+  recent.push({sc:prev,q:old});
   prev=old.stage.previousScene;old=old.stage.previous;
  }
- return blink;
+ for(var i=recent.length-1;i>=0;i--){
+  var row=recent[i],s=row.sc,before=actorState(s,row.q,s.d,s.s+s.d);
+  blink=Math.max(blink,contextualBlink(s,row.q,clock-s.s,before,carry));
+ }
+ return Math.max(blink,contextualBlink(sc,q,t,state,carry));
 }
 function listenerFace(q,state,e,t){var r=state.dialogue&&state.dialogue.response;if(!r||Math.max(r.weight,r.faceWeight||0)<.000001)return e;var w=r.faceWeight===undefined?r.weight:r.faceWeight,style=expressionBlend(q,t,function(n){var kind=/^(bingung|heran|curiga|cemas|gugup)$/.test(n)?'ragu':/^(marah|kesal|serius)$/.test(n)?'fokus':/^(sedih|malu|lelah|ngantuk|tenang|galau|putus_asa)$/.test(n)?'lembut':'netral';return {bz:kind==='ragu'?.55:kind==='netral'?.12:0,pu:kind==='ragu'?.04:0,c:kind==='ragu'?-.12:kind==='lembut'?.12:kind==='netral'?.18:0,sq:kind==='fokus'?.08:0,w:kind==='fokus'?-.02:0,bl:kind==='lembut'?.04:0}},function(){return .28});e.bz+=style.bz*w;e.pu*=1+style.pu*w;e.c+=style.c*w;e.sq+=style.sq*w;e.w*=1+style.w*w;e.bl+=style.bl*w;var affect=r.sourceAffect;if(affect&&r.neutral){var neutral=w*r.neutral;e.c+=(-1.2*affect.sad-.85*affect.worried-.6*affect.firm+.65*affect.happy)*neutral;e.by+=(-.7*affect.sad-.5*affect.worried+.35*affect.firm)*neutral;e.bz+=(.85*affect.sad+.6*affect.worried+.25*affect.firm)*neutral;e.op*=1-(.03*affect.sad+.025*affect.firm)*neutral;e.sq+=.04*affect.firm*neutral}return e}
 function manualGaze(q,t){return expressionBlend(q,t,function(n){return {amount:/^melirik_/.test(n)?1:0,direction:n==='melirik_kiri'?-1:n==='melirik_kanan'?1:0}},function(){return .28})}
@@ -18866,7 +18941,17 @@ function faceSubtext(sc,q,t,state,e){
  phraseExpression(q,t,state,e);
  var index=seg(q,t)[0],name=q.e[index],cue=q.faceCues&&q.faceCues[index];
  var free=!q.p&&!q.stage.activity&&!q.stage.partner&&!state.petFocus;
- if(free){partnerEcho(q,state,t,e);heardReaction(sc,q,state,t,e)}
+ if(free){
+  partnerEcho(q,state,t,e);heardReaction(sc,q,state,t,e);
+  if(state.attention.target&&!q.gesture&&!q.stage.move&&/^(diam|berdiri|duduk)$/.test(q.m)){
+   var beat=listenerBeat(sc,q,t,characterTemperament(q.id));
+   if(beat){
+    var follow=motionEasePulse((beat.age-.06)/.44)*state.attention.weight;
+    e.browBias+=.85*follow;e.pu-=.067*follow;
+    e.lookY+=.17*motionEasePulse((beat.age-.35)/.69)*state.attention.weight;
+   }
+  }
+ }
  if(free&&state.attention.quietHold&&/^(netral|tenang)$/.test(name)){
   var echo=motionEasePulse(state.attention.quietAge/1.24)*state.attention.weight;
   if(state.attention.afterTone==='warm'){e.cheek+=.46*echo;e.c+=2.15*echo;e.sq+=.12*echo}
@@ -18985,6 +19070,51 @@ function quietFaceDetail(q,t,state,e){
 }
 // The event clock survives action splits. The newest cue releases the
 // previous accent instead of stacking independent full-strength reactions.
+function cueExpressionDetail(q,t,state,e,style,side,free,quiet){
+ var layers=q.stage.faceLayers||[],clock=q.stage.sceneStart+t,remaining=1;
+ for(var i=layers.length-1;i>=0&&remaining>.001;i--){
+  var layer=layers[i],age=clock-layer.time;
+  if(age<0)continue;
+  if(age>3)break;
+  var cue=layer.cue,name=cue.primary,u=age/style.settle,power=remaining*FACE_INTENSITY[cue.level];
+  var smile=/^(senang|lega|bangga)$/.test(name),mixed=!!cue.secondary;
+  // Delay cheek lift behind the mouth. Secondary emotion remains visible
+  // in the brows while the lower face resolves towards the primary cue.
+  if(smile){
+   var curl=motionEasePulse((u-.08)/.69)*power;
+   var lift=motionEasePulse((u-.34)/1.28)*power*(mixed?.36:1);
+   e.cornerOffset=(e.cornerOffset||0)+side*.78*curl;
+   e.cheek+=.42*lift;e.sq+=.115*lift;
+   if(layer.initial&&u<.65){
+    e.c*=1-remaining*.68*(1-smoothUnit(u/.53));
+    e.bl*=1-remaining*.46*(1-smoothUnit(u/.65));
+   }
+  }
+  if(mixed){
+   var accent=motionEasePulse((u-.09)/1.5)*power;
+   if(/^(sedih|cemas|tahan_tangis|kecewa)$/.test(cue.secondary)){
+    e.ba-=2.15*accent;e.by-=1.35*accent;e.sq+=.1*accent;
+    if(quiet)e.lipTension=(e.lipTension||0)+.42*accent;
+   }else if(/^(senang|lega|bangga)$/.test(cue.secondary)){
+    e.cheek+=.36*accent;e.c+=1.24*accent;
+   }else{
+    e.browBias+=side*.85*accent;e.lidBias=(e.lidBias||0)-side*.073*accent;
+   }
+  }
+  if(free&&quiet&&q.m!=='menoleh'&&!(state.silentBeat&&state.silentBeat.lookWeight)){
+   var avert=emotionalTurn(name,u)*power;
+   e.lookY+=.36*avert;
+   if(name==='malu'||name==='cemas')e.lk=mixNumber(e.lk,side*.68,clamp(avert,0,1));
+  }
+  var settle=motionEasePulse((u-.91)/.88)*power;
+  if(/^(gugup|cemas|malu|curiga)$/.test(name)){
+   e.browBias+=side*.91*settle;e.lidBias=(e.lidBias||0)-side*.094*settle;
+   e.pu-=.076*settle;
+   if(quiet)e.lipTension=(e.lipTension||0)+.45*settle;
+  }
+  remaining*=1-naturalSwing(age/.32);
+ }
+}
 function facialPerformance(q,t,state,e){
  var st=q.stage;
  if(RM||q.inner||q.response==='pasif'||q.m==='tidur'||state.heldPlan||state.petFocus||
@@ -18992,6 +19122,7 @@ function facialPerformance(q,t,state,e){
  var seed=movementSeed(q.id),side=seed%2?1:-1,style=characterTemperament(q.id);
  var free=!state.attention.target&&!state.directedGesture&&!q.target&&!q.gesture&&!st.move;
  if(!/^(diam|berdiri|duduk|menoleh)$/.test(q.m))return;
+ cueExpressionDetail(q,t,state,e,style,side,free,!q.b&&!SpeechTrack.has());
  var quiet=!q.b&&!SpeechTrack.has(),eye=free&&q.m!=='menoleh'&&!(state.silentBeat&&state.silentBeat.lookWeight);
  visitExpressionEvents(q,t,2.96,.34,function(event,age,weight){
   var u=age/clamp(style.settle,.78,1.18),power=weight*event.power,name=event.name;
@@ -19065,10 +19196,6 @@ function expressionFor(sc,q,t,state,baseOnly){
    var tearCue=q.faceCues&&q.faceCues[seg(q,t)[0]];
    e.crying=q.m==='menangis';e.tearAge=age;
    e.tearFlow=e.crying?pool:tearCue&&tearCue.level==='kuat'?.72*pool:0;
-  }
-  if(/^(senang|lega|bangga)$/.test(name)&&!seg(q,t)[0]&&!q.stage.previous){
-   var grow=smoothUnit(age/(.53*characterTemperament(q.id).settle));
-   e.c*=.32+.68*grow;e.bl*=.54+.46*grow;
   }
  }
  expressionOnset(q,t,e);
@@ -22620,7 +22747,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:592,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:593,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -22920,6 +23047,11 @@ function scriptGuide(characters){
   silentGestures:{motions:['melambai','menunjuk','angkat_tangan'],target:'ke_ID memilih pengamat utama. Untuk menunjuk atau melambai dengan tangan kosong, tatapan dan tangan mengarah ke karakter itu. Pengamat lain dapat merespons lebih pelan.',priority:'Lirikan yang ditulis, fokus tugas, dan percakapan tetap dipakai. Gunakan pasif bila karakter diam atau berdiri perlu mengabaikan isyarat.'},
   ensembleBlocking:{version:199,automatic:true,rules:['Untuk tiga karakter atau lebih, ke_ID memilih lawan bicara utama. Karakter lain mengikuti sumber dialog dan bereaksi lebih lambat serta lebih kecil.','Barisan awal yang bebas dipadatkan bila perlu agar wajah masuk bingkai. Jarak tubuh minimum, posisi yang diarahkan naskah, kursi dan kontak aktif tetap berlaku.','Gunakan pasif untuk karakter latar yang tidak melihat pembicara maupun ikut bereaksi.']},
   silentActing:{version:198,automatic:true,rules:['Saat karakter diam, berdiri atau duduk tanpa dialog atau kontak aktif, kaget dan heran mulai dari mata lalu disusul kepala dan bahu.','Bingung dan curiga menahan tatapan sebelum kepala ikut miring; lega mereda lewat bahu dan napas.','Cue ekspresi bisa ditulis berurutan dengan @. Tatapan manual dan pengaturan Kurangi gerakan tetap berlaku.']},
+  emotionalActing:{version:952,automatic:true,rules:[
+   'Untuk perubahan bertahap gunakan misalnya C:tenang@1>gugup@2.5>senang+sedih:diam:depan. Emosi kedua memberi nuansa pada ekspresi utama. Jangan mengulang cue untuk memaksa kedipan.',
+   'Senyum tumbuh dari sudut bibir ke pipi dan mata. Pertahankan ekspresi yang sama pada awal baris berikutnya bila perasaan belum berubah.',
+   'Untuk reaksi pendengar otomatis gunakan sutradara:A:halus dengan A:tenang:diam:bicara:ke_C, C:netral:diam:ke_A. Sisakan waktu setelah kata penting. Tatapan manual dan respons pasif tetap diutamakan.'
+  ]},
   naturalBody:{version:942,automatic:true,rules:[
    'Gunakan diam, berdiri, membungkuk, jalan dan lari seperti biasa. Mesin mengatur tumpuan, ayunan lengan, persiapan langkah dan pengereman.',
    'Untuk tangan bebas saat berbicara gunakan bicara pada diam atau berdiri tanpa benda. Jangan sisipkan gerakan tambahan untuk setiap kata.',
