@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1008 — Sepatu karakter kartun
+
+- Bentuk depan lebih ramping dengan ujung sedikit mengarah keluar, sol datar dan jarak antara sepatu.
+- Kontur samping mengikuti tumit dan punggung kaki. Tinggi sepatu mengikuti model kasual, bot, formal atau sederhana.
+- Garis tali dan tapak mengikuti orientasi sepatu. Titik pijak dan gerak langkah tetap mengikuti pose.
+
 ## V1007 — Zoom HP dan isi chat
 
 - Zoom halus ke HP mempercepat dan memperlambat kamera secara bertahap. Fokus mengikuti kurva yang sama.

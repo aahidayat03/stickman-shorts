@@ -1207,7 +1207,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1007</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1008</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -10028,7 +10028,7 @@ function shapeCalf(R,fold,line,lx,ly,len,bend){
  var half=+line.getAttribute('stroke-width')/2;
  fold.calf.forEach(function(p){
   if(LITE||len<1){p.n.removeAttribute('clip-path');return}
-  var h=+p.n.getAttribute('stroke-width')/2,a=h-half*.23,k=len*(.26+.09*bend),end=len+h+2;
+  var h=+p.n.getAttribute('stroke-width')/2,a=h-half*.23,k=len*(.26+.09*bend),end=len+(R.F?h+2:1.5);
   var d='M'+(-h)+' '+(-h-2)+'H'+h+'V'+k+
    'C'+h+' '+(len*.53)+' '+a+' '+(len*.77)+' '+a+' '+len+
    'V'+end+'H'+(-a)+'V'+len+'C'+(-a)+' '+(len*.77)+' '+(-h)+' '+(len*.53)+' '+(-h)+' '+k+'Z';
@@ -20797,34 +20797,48 @@ function finishArmVolume(R,state,zoom){
 }
 /* Shoe paint follows the projected foot, never the unprojected pose clock. */
 function resetFootwear(R){(R.footwear||[]).forEach(function(p){p.foot.style.opacity='';if(p.foot.tw)p.foot.tw.style.opacity='';p.node.style.display=p.outline.style.display='none'})}
-function shoeContour(half,radius,front,envelopeFront){var side=[[-.34,-.9],[-.1,-.88],[.13,-.55],[.45,-.48],[.74,-.44],[.96,-.35],[.98,.12],[.98,.25],[.94,.54],[.84,.76],[.75,.94],[.6,1],[.38,1],[.1,1],[-.2,1],[-.48,1],[-.68,.95],[-.88,.64],[-.94,.28],[-.96,.05],[-.95,-.38],[-.88,-.66],[-.78,-.85],[-.52,-.9],[-.34,-.9]],face=[[0,-.82],[.25,-.82],[.5,-.7],[.66,-.52],[.83,-.35],[.98,-.08],[.95,.16],[.9,.4],[.62,.77],[.42,.9],[.27,.96],[.1,.99],[0,1],[-.1,.99],[-.27,.96],[-.42,.9],[-.62,.77],[-.9,.4],[-.95,.16],[-.98,-.08],[-.83,-.35],[-.66,-.52],[-.5,-.7],[-.25,-.82],[0,-.82]];
- return side.map(function(p,i){var x=mixNumber(p[0],face[i][0],front)*half,y=mixNumber(p[1],face[i][1],front)*radius;if(envelopeFront){var d=Math.hypot(x/half,y/radius);if(d>1){x/=d;y/=d}}else{var cap=clamp(x,-Math.max(0,half-radius),Math.max(0,half-radius)),d=Math.hypot(x-cap,y);if(d>radius){x=cap+(x-cap)*radius/d;y*=radius/d}}return (i===0?'M':(i-1)%3===0?'C':' ')+x+' '+y}).join(' ')+'Z'}
+// Corresponding landmarks keep the heel, instep, toe and flat sole continuous through turns.
+function shoeContour(half,radius,front,side,kind){
+ var boot=kind==='boot',low=kind==='formal'||kind==='simple';
+ var top=boot?-1.65:low?-.89:-1.18;
+ function pt(x,y,u,v){
+  var flare=side*(.04+.14*smoothUnit((v+.8)/1.1));
+  return mixNumber(x,u+flare,front)*half+' '+mixNumber(y,v,front)*radius;
+ }
+ return 'M'+pt(-.88,top,-.49,top)+
+  'Q'+pt(-.48,top+.25,0,top-.14)+' '+pt(-.21,top,.49,top)+
+  'C'+pt(.07,-.57,.52,-.65)+' '+pt(.23,-.41,.62,-.43)+' '+pt(.54,-.31,.69,-.18)+
+  'Q'+pt(.96,-.23,.75,.02)+' '+pt(.98,.42,.75,.42)+
+  'Q'+pt(1,.93,.76,1)+' '+pt(.72,1,.56,1)+
+  'L'+pt(-.83,1,-.56,1)+
+  'Q'+pt(-.98,1,-.76,1)+' '+pt(-.97,.56,-.75,.42)+
+  'C'+pt(-.97,.04,-.75,-.14)+' '+pt(-.94,-.48,-.54,-.36)+' '+pt(-.88,top,-.49,top)+'Z';
+}
 function finishFootwear(R,state,zoom){if(!R.K||!R.soleParts)return;if(!R.footwear)R.footwear=(R.F?[R.s1,R.s2]:[R.f,R.bf]).map(function(foot,i){var gradient=finishGradient(R,'shoe-'+i),key='shoe-window-'+R.rigKey+'-'+(R.F?'front':'side')+'-'+i,clip=mk('clipPath',{id:key,clipPathUnits:'userSpaceOnUse'},R.finishDefs),window=mk('path',{},clip),node=mk('g',{'data-character-part':'shoe-volume','data-foot':i,style:''},R.g),shape=mk('path',{'data-shoe-silhouette':i},node),paint=mk('g',{'clip-path':'url(#'+key+')'},node),sole=mk('path',{'data-shoe-sole':i},paint),panel=mk('path',{'data-shoe-panel':i,fill:'none','stroke-width':1.08,'stroke-linecap':'round'},paint),shine=mk('path',{'data-shoe-shine':i,fill:'none','stroke-width':1.6,'stroke-linecap':'round'},paint),outline=mk('path',{'data-shoe-outline':i,style:'',fill:'#101018',stroke:'#101018','stroke-linejoin':'round'},R.F?node:R.og);if(R.F)node.insertBefore(outline,shape);else if(foot.tw)R.og.insertBefore(outline,foot.tw.nextSibling);return {node:node,foot:foot,shape:shape,sole:sole,panel:panel,shine:shine,outline:outline,window:window,clip:key,gradient:gradient}});
- var front=R.projectedView?R.projectedView.front:R.F?1:0;R.footwear.forEach(function(p,i){var foot=p.foot,cx=R.F?+foot.getAttribute('cx'):(+foot.getAttribute('x1')+ +foot.getAttribute('x2'))*.5,cy=R.F?+foot.getAttribute('cy'):(+foot.getAttribute('y1')+ +foot.getAttribute('y2'))*.5,dx=R.F?1:+foot.getAttribute('x2')-foot.getAttribute('x1'),dy=R.F?0:+foot.getAttribute('y2')-foot.getAttribute('y1'),radius=R.F?+foot.getAttribute('ry'):+foot.getAttribute('stroke-width')*.5,half=R.F?+foot.getAttribute('rx'):Math.hypot(dx,dy)*.5+radius,angle=R.F?0:Math.atan2(dy,dx)*180/Math.PI,base=foot.transform.baseVal.numberOfItems?foot.transform.baseVal.consolidate().matrix:new DOMMatrix(),m=base.translate(cx,cy).rotate(angle),color=foot.getAttribute(R.F?'fill':'stroke'),kind=R.shoeStyle||'casual',d=shoeContour(half,radius,front,!!R.F),detail=smoothUnit((half*state.scale*zoom-5)/10),band=kind==='formal'?.6:kind==='simple'?.52:.38;
+ var front=R.projectedView?R.projectedView.front:R.F?1:0;R.footwear.forEach(function(p,i){var foot=p.foot,cx=R.F?+foot.getAttribute('cx'):(+foot.getAttribute('x1')+ +foot.getAttribute('x2'))*.5,cy=R.F?+foot.getAttribute('cy'):(+foot.getAttribute('y1')+ +foot.getAttribute('y2'))*.5,dx=R.F?1:+foot.getAttribute('x2')-foot.getAttribute('x1'),dy=R.F?0:+foot.getAttribute('y2')-foot.getAttribute('y1'),radius=R.F?+foot.getAttribute('ry'):+foot.getAttribute('stroke-width')*.5,half=R.F?+foot.getAttribute('rx'):Math.hypot(dx,dy)*.5+radius,angle=R.F?0:Math.atan2(dy,dx)*180/Math.PI,base=foot.transform.baseVal.numberOfItems?foot.transform.baseVal.consolidate().matrix:new DOMMatrix(),m=base.translate(cx,cy).rotate(angle),color=foot.getAttribute(R.F?'fill':'stroke'),kind=R.shoeStyle||'casual',outward=i?1:-1,d=shoeContour(half,radius,front,outward,kind),detail=smoothUnit((half*state.scale*zoom-5)/10),band=kind==='formal'?.68:kind==='boot'?.41:.55;
  p.node.style.display='';p.outline.style.display=OUT?'':'none';viewMatrix(p.node,m);viewMatrix(p.outline,R.F?new DOMMatrix():m);sa(p.window,{d:d});sa(p.outline,{d:d,'stroke-width':2*CHARACTER_INK*(1-.12*detail)});if(!LITE)lightGradient(p.gradient,viewWorld(R).multiply(m),0,0,Math.max(radius*1.8,half*.7),color);sa(p.shape,{d:d,fill:LITE?color:'url(#'+p.gradient.id+')','data-shoe-kind':kind,'data-shoe-front':front.toFixed(4)});sa(p.sole,{d:'M'+(-half*1.1)+' '+(radius*band)+'Q0 '+(radius*(band+.1))+' '+(half*1.1)+' '+(radius*(band-.06))+'V'+(radius*2)+'H'+(-half*1.1)+'Z',fill:kind==='casual'?viewColor(color,'#ede7d7',.76):kind==='simple'?viewColor(color,'#dec9a9',.38):viewColor(color,'#151722',.4)});
- var heel=mixNumber(-.47,0,front)*half;
+ var heel=mixNumber(-.54,.04*outward,front)*half;
  if(!p.collar)p.collar=mk('path',{'data-shoe-collar':i,fill:'none','stroke-width':1.4},p.panel.parentNode);
  sa(p.collar,{d:'M'+(heel-half*.36)+' '+(-radius)+'Q'+heel+' '+(-radius*.16)+' '+(heel+half*.36)+' '+(-radius),stroke:viewColor(color,'#101018',.72),opacity:LITE?0:.45+.32*detail});
- var toe=mixNumber(.56,0,front)*half;
- sa(p.shine,{d:'M'+(toe-half*.24)+' '+(-radius*.23)+'Q'+toe+' '+(-radius*.42)+' '+(toe+half*.24)+' '+(-radius*.2),stroke:viewColor(color,'#fff0db',.47),opacity:LITE?0:.43+.28*detail});
- var edgeX=mixNumber(-.62,-.58,front)*half,edgeY=mixNumber(-.58,-.05,front)*radius;
- var panel='M'+edgeX+' '+edgeY+'Q'+(mixNumber(-.35,0,front)*half)+' '+(mixNumber(-.26,-.42,front)*radius)+' '+(mixNumber(-.27,.58,front)*half)+' '+(mixNumber(.2,-.05,front)*radius);
- if(kind==='formal')panel+='M'+(toe-half*.24)+' '+(radius*.2)+'Q'+toe+' '+(radius*.38)+' '+(toe+half*.3)+' '+(radius*.14);
- if(kind==='casual')panel+='M'+(-half*.72)+' '+(-radius*.14)+'Q'+(-half*.6)+' '+(radius*.04)+' '+(-half*.65)+' '+(radius*.39);
+ var toe=mixNumber(.56,.18*outward,front)*half;
+ sa(p.shine,{d:'M'+(toe-half*.31)+' '+(radius*.19)+'Q'+toe+' '+(radius*.04)+' '+(toe+half*.28)+' '+(radius*.16),stroke:viewColor(color,'#fff0db',.47),opacity:LITE?0:.22+.22*detail});
+ var panel='M'+(toe-half*.38)+' '+(radius*.48)+'Q'+toe+' '+(-radius*.28)+' '+(toe+half*.38)+' '+(radius*.48);
+ if(kind==='casual'||kind==='boot')panel+='M'+(-half*.73)+' '+(-radius*.45)+'L'+(-half*.57)+' '+(radius*band);
  sa(p.panel,{d:panel,stroke:viewColor(color,'#10131c',.52),'stroke-width':.78+.24*detail,opacity:LITE?0:.24+.47*detail});
  if(!p.tread)p.tread=mk('path',{'data-sole-tread':i,fill:'none','stroke-linecap':'round'},p.panel.parentNode);
  var grooves='';
- for(var j=-3;j<=3;j++){
-  var x=j*half*.21;
-  grooves+='M'+x+' '+(radius*(band+.15))+'l'+(radius*.13)+' '+(radius*(1-band)*.62);
+ for(var j=-2;j<=2;j++){
+  var x=(j*.24+.18*front*outward)*half;
+  grooves+='M'+x+' '+(radius*.85)+'v'+(radius*.15);
  }
- sa(p.tread,{d:grooves,'stroke-width':.6+.37*detail,stroke:viewColor(color,'#0c1020',.78),opacity:LITE?0:.27+.56*detail});
- var marks=R.soleParts[i],seam='M'+(-half*.82)+' '+(radius*band)+'Q0 '+(radius*(band+.1))+' '+(half*.82)+' '+(radius*(band-.06));
- if(kind==='casual'){
-  var left=mixNumber(-.42,-.26,front)*half,right=mixNumber(.08,.26,front)*half;
-  seam+='M'+left+' '+(-radius*.32)+'H'+right+'M'+(left+.35)+' '+(-radius*.08)+'H'+(right+.35);
- }else if(kind==='formal')seam+='M'+(-half*.3)+' '+(-radius*.38)+'Q0 '+(radius*.12)+' '+(half*.36)+' '+(-radius*.32);
- else seam+='M'+(-half*.52)+' '+(-radius*.2)+'Q0 '+(-radius*.6)+' '+(half*.52)+' '+(-radius*.2);
+ sa(p.tread,{d:grooves,'stroke-width':.82,stroke:viewColor(color,'#0c1020',.78),opacity:LITE||kind==='formal'?0:.34*detail});
+ var marks=R.soleParts[i],seam='M'+(-half)+' '+(radius*band)+'H'+half;
+ if(kind==='casual'||kind==='boot'){
+  for(var row=0;row<(kind==='boot'?4:3);row++){
+   var x=half*mixNumber(.04-row*.11,outward*(.14-row*.04),front),w=half*(.24-row*.019);
+   seam+='M'+(x-w)+' '+(-radius*(.08+row*.28))+'H'+(x+w);
+  }
+ }else seam+='M'+(toe-half*.45)+' 0Q'+toe+' '+(-radius*.62)+' '+(toe+half*.45)+' 0';
  sa(marks,{d:seam,'clip-path':'url(#'+p.clip+')','data-shoe-detail':kind});marks.style.display=LITE?'none':'';if(!marks.hasAttribute('style'))marks.setAttribute('style','');foot.style.opacity='0';if(foot.tw)foot.tw.style.opacity='0';if(foot.previousSibling!==p.node)foot.parentNode.insertBefore(p.node,foot);
  })}
 /* Compensate nested projection while preserving the hierarchy of expression and detail lines. */

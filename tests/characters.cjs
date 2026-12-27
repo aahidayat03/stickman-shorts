@@ -40,6 +40,15 @@ const path = require('node:path');
       const pose=actorState(SC[0],SC[0].cs[0],2.7,2.7).P;
       const turnedBody=frontSkeleton('A',{...pose,twist:.6});
       check(Math.abs(turnedBody.x1-turnedBody.x2)<span(),'foreshortened shoulder span');
+      const shoes=adi.footwear.map(p=>{
+        const d=p.shape.getAttribute('d'),box=p.shape.getBBox();
+        check(d===p.outline.getAttribute('d')&&d===p.window.getAttribute('d'),'shoe layers');
+        const sole=d.match(/ (-?[\d.]+) ([\d.]+)L(-?[\d.]+) ([\d.]+)/);
+        check(sole&&+sole[2]===+sole[4]&&+sole[1]-sole[3]>box.width*.65,'flat sole');
+        check(Math.abs(box.y+box.height-Number(p.foot.getAttribute('ry')))<.001,'floor contact');
+        return p.shape.getBoundingClientRect();
+      }).sort((a,b)=>a.left-b.left);
+      check(shoes[0].right<shoes[1].left,'front shoes overlap');
       const ids=Object.keys(CH);
       let anatomyViews=0;
       for(const id of ids){
