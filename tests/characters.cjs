@@ -23,7 +23,8 @@ const path = require('node:path');
           return rig.armFinish.slice(0,2).map(part=>{
             const d=part.shape.getAttribute('d');
             check(d===part.outline.getAttribute('d')&&!/NaN|Infinity/.test(d),'shoulder outline');
-            check(part.cap&&part.seam&&part.shape.getBBox().width>part.half*2,'shoulder volume');
+            const sleeve=part.shape.getBBox();
+            check(Math.abs(sleeve.x+part.half)<.01&&Math.abs(sleeve.width-2*part.half)<.01,'shoulder flush with sleeve');
             return d+part.node.getAttribute('transform');
           }).join('|');
         };

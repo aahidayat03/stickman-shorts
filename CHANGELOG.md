@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V996 — Bahu rata dengan lengan atas
+
+- Rentang bahu tetap sama. Kontur luar mengikuti lebar lengan atas dan mengecil perlahan ke siku. Sorotan dan jahitan melengkung di pangkal lengan dihapus.
+- Panduan AI dan database versi 601.
+
 ## V995 — Skala jalan kota
 
 - Mobil latar di jalan_kota lebih besar dengan roda, kaca, pintu dan bayangan ban. Pejalan jauh mengikuti skala trotoar seberang.
