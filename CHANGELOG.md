@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1007 — Zoom HP dan isi chat
+
+- Zoom halus ke HP mempercepat dan memperlambat kamera secara bertahap. Fokus mengikuti kurva yang sama.
+- Kamera berhenti menelusuri scene sebelumnya ketika sudah sampai di sasaran.
+- Pesan yang tetap terlihat tidak lagi disembunyikan setiap frame. Perhitungan layar, jempol dan pantulan HP memakai transformasi SVG lokal.
+- Naskah dan format panduan AI tetap sama.
+
 ## V997–V1006 — Proporsi dan anatomi karakter
 
 - V997 Ukuran kepala kartun disesuaikan dengan badan.

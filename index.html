@@ -1207,7 +1207,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1006</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1007</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -3509,7 +3509,7 @@ window.StickmanSoftwareExport={open:open,readSegment:readSegment,readAudio:readA
 var STICKMAN_DOCUMENT_SOURCE='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
 var NS='http://www.w3.org/2000/svg',$=function(i){return document.getElementById(i)};
 function mk(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
-function sa(e,a){for(var k in a)e.setAttribute(k,a[k])}
+function sa(e,a){for(var k in a){var value=String(a[k]);if(e.getAttribute(k)!==value)e.setAttribute(k,value)}}
 function ease(u){return u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2}
 var STICKMAN_SAFE_MODE=new URLSearchParams(location.search).get('aman')==='1';
 var APP_VERSION=$('appVersion').textContent.trim();document.title='Mesin Stickman Shorts · '+APP_VERSION;
@@ -10858,7 +10858,8 @@ function finishPersonalOcclusion(R,id,state){
   if(!fingers)return;
   var thumb=grip.querySelector('[data-prop-thumb]');
   if(grip.style.display==='none'||Number(grip.style.opacity||1)<.02||Number(R.pr.style.opacity||1)<.02)return;
-  var hand=grip.getCTM();
+  if(!screen&&!cup&&!leaf)return;
+  var hand=screen?phoneMatrix(grip):grip.getCTM();
   if(!hand||Math.abs(hand.a*hand.d-hand.b*hand.c)<.000001)return;
   var inverse=hand.inverse(),skin=grip.getAttribute('fill')||'#f0b88e',tip=[+thumb.getAttribute('cx'),+thumb.getAttribute('cy')];
   if(cup&&grip.gripKind==='handle'||i===1&&leaf&&plan&&plan.pageTurn&&plan.pageTurn.weight>.44&&leaf.getAttribute('d')){
@@ -10878,7 +10879,7 @@ function finishPersonalOcclusion(R,id,state){
   }
   if(!screen||grip.gripKind!=='phone')return;
   var motion=plan.phone,press=motion?motion.taps[i]||0:0;
-  var projected=inverse.multiply(screen.getCTM()),inScreen=projected.inverse();
+  var projected=inverse.multiply(phoneMatrix(screen)),inScreen=projected.inverse();
   var left=inScreen.e<.5,lift=motion&&i===0?motion.lift:0,swipe=motion&&i===0&&motion.mode==='menggulir_hp';
   var rest=viewPoint(inScreen,[gripForm('phone').thumb[0],gripForm('phone').thumb[1]]),weight=smoothUnit((press-.06)/.72);
   var y=swipe?clamp(rest[1],.65,.87):clamp(rest[1],.14,.91);
@@ -11802,8 +11803,8 @@ function renderItemMaterial(node,id,content,turn,motion,optics){
  else paintBookMaterial(cache,id,content,turn);
 }
 function renderItemVolume(mark,world){
- var ctm=mark.getCTM();if(!ctm)return;
- var m=world.multiply(ctm),id=mark.getAttribute('data-item-volume');
+ var ctm=world&&mark.getCTM();if(world&&!ctm)return;
+ var m=world?world.multiply(ctm):phoneMatrix(mark),id=mark.getAttribute('data-item-volume');
  var yaw=clamp(m.b/(Math.hypot(m.a,m.b)||1),-1,1),pitch=Math.abs(m.c)/(Math.hypot(m.c,m.d)||1);
  var face=mark.firstElementChild,line=mark.lastElementChild,edge=HANDSET_EDGES[id],d='',accent='',stroke,visibility=1;
  if(edge){
@@ -11837,11 +11838,22 @@ function paintPropertyTitle(title,pitch){
  var x=+title.getAttribute('x'),y=+title.getAttribute('y');
  sa(title,{transform:'translate('+x+' '+y+') scale('+flip+' '+(1+pitch*.32).toFixed(4)+') translate('+(-x)+' '+(-y)+')'});
 }
+// Phone art uses nested SVG transforms. Read them without forcing layout
+// after each animated grip, reflection, text or touch-shadow update.
+function phoneMatrix(node){
+ var cam=$('cam'),m=new DOMMatrix(),n=node;
+ for(;n&&n!==cam;n=n.parentNode){
+  if(!n.transform||n.localName==='svg'||n.style.transform)break;
+  var list=n.transform.baseVal;
+  for(var i=list.numberOfItems-1;i>=0;i--)m.preMultiplySelf(list.getItem(i).matrix);
+ }
+ return n===cam?m:cam.getCTM().inverse().multiply(node.getCTM());
+}
 function renderPropHighlights(node,world){
  node.querySelectorAll('[data-item-volume]').forEach(function(mark){renderItemVolume(mark,world)});
  node.querySelectorAll('[data-closeup-light]').forEach(function(mark){
-  var ctm=mark.getCTM();if(!ctm)return;
-  var m=world.multiply(ctm),det=m.a*m.d-m.b*m.c,shape=mark.closeupBounds||(mark.closeupBounds=mark.getBBox());
+  var ctm=world&&mark.getCTM();if(world&&!ctm)return;
+  var m=world?world.multiply(ctm):phoneMatrix(mark),det=m.a*m.d-m.b*m.c,shape=mark.closeupBounds||(mark.closeupBounds=mark.getBBox());
   if(Math.abs(det)<1e-8)return;
   var center=viewPoint(m,[shape.x+shape.width*.5,shape.y+shape.height*.5]),light=localLightAt(center[0],center[1]),
    normal=mark.closeupNormal||(mark.closeupNormal=mark.getAttribute('data-closeup-light').split(',').map(Number)),
@@ -11862,8 +11874,8 @@ function renderPropHighlights(node,world){
   paintPropertyTitle(title,screenPitch);
  });
  node.querySelectorAll('[data-screen-glare]').forEach(function(mark){
-  var ctm=mark.getCTM();if(!ctm)return;
-  var m=world.multiply(ctm),center=viewPoint(m,[.5,.5]),light=localLightAt(center[0],center[1]);
+  var ctm=world&&mark.getCTM();if(world&&!ctm)return;
+  var m=world?world.multiply(ctm):phoneMatrix(mark),center=viewPoint(m,[.5,.5]),light=localLightAt(center[0],center[1]);
   var x=light?light.x:0,y=light?light.y:-1,ray=Math.hypot(x,y)||1;
   var across=(m.a*x+m.b*y)/(Math.hypot(m.a,m.b)*ray||1);
   var height=(m.c*x+m.d*y)/(Math.hypot(m.c,m.d)*ray||1);
@@ -11878,8 +11890,8 @@ function renderPropHighlights(node,world){
    opacity:LITE?.10:clamp(.17+(light?light.direct*1.5:0)+Math.abs(across)*.12,.17,.62)*(1-.49*screenPitch)});
  });
  Array.from(node.querySelectorAll('[data-specular]')).forEach(function(mark){
-  var ctm=mark.getCTM();if(!ctm)return;
-  var m=world.multiply(ctm),b=mark.materialBounds||(mark.materialBounds=mark.getBBox());
+  var ctm=world&&mark.getCTM();if(world&&!ctm)return;
+  var m=world?world.multiply(ctm):phoneMatrix(mark),b=mark.materialBounds||(mark.materialBounds=mark.getBBox());
   var center=viewPoint(m,[b.x+b.width*.5,b.y+b.height*.5]),light=localLightAt(center[0],center[1]);
   var kind=mark.getAttribute('data-specular'),spread=kind==='glass'?.68:kind==='ceramic'?.52:.38;
   var base=kind==='ceramic'?'#f8e9d4':kind==='glass'?'#d3eff4':'#dbf2fc';
@@ -11915,11 +11927,11 @@ function renderTurningPageShadow(R,world){
 function renderPhoneTouchShadows(R){
  var screen=R.pr.querySelector('[data-screen-ui="phone"]');
  if(!screen)return;
- var cache=screen.touchShadows,screenMatrix=screen.getCTM();
+ var cache=screen.touchShadows,screenMatrix=!LITE&&phoneMatrix(screen);
  if(cache)cache.forEach(function(mark){sa(mark,{opacity:0});if(mark.ring)sa(mark.ring,{opacity:0})});
  if(!screenMatrix||LITE||!R.renderState.heldPlan||!R.renderState.heldPlan.phone||Number(R.pr.style.opacity)<.02)return;
  [R.gp,R.gp2].forEach(function(grip,i){
-  var thumb=grip&&grip.style.display!=='none'&&grip.querySelector('[data-screen-contact]'),matrix=thumb&&grip.getCTM();
+  var thumb=grip&&grip.style.display!=='none'&&grip.querySelector('[data-screen-contact]'),matrix=thumb&&phoneMatrix(grip);
   if(!matrix)return;
   var point=viewPoint(screenMatrix.inverse().multiply(matrix),[+thumb.getAttribute('cx'),+thumb.getAttribute('cy')]);
   if(point[0]<.035||point[0]>.965||point[1]<.035||point[1]>.965)return;
@@ -12044,7 +12056,7 @@ function renderStoryText(node,id,actor,sc,notice){
   var page=host.querySelector('[data-book-response]');
   if(page&&page.parentNode===host)host.insertBefore(old,page);
  }
- var m=host.getCTM(),flip=m&&m.a*m.d-m.b*m.c<0;
+ var m=phone?phoneMatrix(host):host.getCTM(),flip=m&&m.a*m.d-m.b*m.c<0;
  var stamp=[card.text,card.label,id,flip].join('|');
  if(old.stamp===stamp)return;
  old.stamp=stamp;old.replaceChildren();
@@ -12065,21 +12077,25 @@ function renderStoryText(node,id,actor,sc,notice){
 }
 // A front view shows the phone's case. Keep the message off the back of the device.
 function renderMessageInsert(sc,t,camera){
- var layer=$('message-insert'),target=sc&&sc.cameraTarget;
- layer.setAttribute('display','none');
+ var layer=$('message-insert');
+ if(!updateMessageInsert(sc,t,camera,layer))sa(layer,{display:'none'});
+}
+function updateMessageInsert(sc,t,camera,layer){
+ var target=sc&&sc.cameraTarget;
  if(!target||target.type!=='held'||!/^hp/.test(target.id)||camera.z<2||
     $('scene-theme').getAttribute('display')==='inline')return;
  var q=sc.cs.find(function(actor){return actor.id===target.owner});
  if(!q||personalPropId(q)!=='hp_pegang_d'||q.carriedAsset)return;
  var notice=storyNotice(sc,t),item=notice||sc.itemText;
  if(!item||item.target!==q.id+'.hp'||!notice&&sc.sfx.some(function(c){return /^(uang_masuk|notifikasi)$/.test(c.id)}))return;
- var lines=itemLines(item.text),height=lines.length*21+18;
+ var lines=layer.label===item.text?layer.messageLines:itemLines(item.text),height=lines.length*21+18;
  var cap=captionEnabled(sc)&&CAPTION_PLAN?CAPTION_PLAN.y:-500;
  var y=cap<220&&cap>0?420:78;
  if(y+height>555)y=555-height;
  if(cap>0&&y<cap+43&&y+height>cap-43)y=cap>300?48:555-height;
  sa(layer,{display:'inline',transform:'translate(32 '+y+')',opacity:RM?1:smoothUnit((camera.z-2)/.6)});
- if(layer.label===item.text)return;
+ if(layer.label===item.text)return true;
+ layer.messageLines=lines;
  layer.label=item.text;layer.replaceChildren();
  mk('rect',{width:274,height:height,rx:12,fill:'#e3f6ef',stroke:'#35655c','stroke-width':1.5},layer);
  var ctx=captionMeasure('shorts');ctx.font='700 18px sans-serif';
@@ -12087,12 +12103,14 @@ function renderMessageInsert(sc,t,camera){
   var size=Math.min(18,18*242/Math.max(1,ctx.measureText(line).width));
   mk('text',{x:137,y:25+i*21,'font-family':'sans-serif','font-size':size,'text-anchor':'middle','font-weight':700,fill:'#143843'},layer).textContent=line;
  });
+ return true;
 }
 function renderPersonalMaterials(sc,t){
  var notice=storyNotice(sc,t);
- var world=$('cam').getCTM().inverse(),lines;
+ var inverseCamera,lines;
+ function world(){return inverseCamera||(inverseCamera=$('cam').getCTM().inverse())}
  function glassView(id,depth){
-  if(GLASS_LIQUIDS[id])return {world:world,lines:lines||(lines=glassBackgroundLines(sc)),depth:depth};
+  if(GLASS_LIQUIDS[id])return {world:world(),lines:lines||(lines=glassBackgroundLines(sc)),depth:depth};
  }
  Object.values(RC).forEach(function(R){
   var q=R.renderSpec,state=R.renderState;if(!q||!state||R.g.style.display==='none'||!q.p)return;
@@ -12102,9 +12120,9 @@ function renderPersonalMaterials(sc,t){
   if(state.heldPlan&&state.heldPlan.kind==='phone')renderScreenContent(R.pr,phoneScreenState(q,age));
   else renderScreenContent(R.pr,content);
   renderStoryText(R.pr,id,q.id,sc,notice);
-  renderPropHighlights(R.pr,world);
+  renderPropHighlights(R.pr,/^hp/.test(id)?null:world());
   finishPersonalOcclusion(R,id,state);
-  renderTurningPageShadow(R,world);
+  if(R.pr._personalMaterial&&R.pr._personalMaterial.leaf)renderTurningPageShadow(R,world());
   renderPhoneTouchShadows(R);
  });
  (sc.handovers||[]).forEach(function(h,i){
@@ -12113,7 +12131,7 @@ function renderPersonalMaterials(sc,t){
   renderItemMaterial(node,h.item.id,h.item.personalState,null,exchangeRipple(sc,h,t),glassView(h.item.id,depthAt(h.receiver,t)));
   renderScreenContent(node,h.item.personalState);
   renderStoryText(node,h.item.id,h.giver.id,sc,notice);
-  renderPropHighlights(node,world);
+  renderPropHighlights(node,world());
  });
  sc.assets.forEach(function(a){
   var material=a.propVisual?a.propVisual.id:a.id,node=a.source==='object'?OBL[a.objectIndex]:$('cam').querySelector('[data-instance="'+a.key+'"]');
@@ -12122,7 +12140,7 @@ function renderPersonalMaterials(sc,t){
   var content=work?itemPersonalState(work):memory.personalState;
   if(LIQUID_MATERIALS[material]||BOOK_WINDOWS[material])
    renderItemMaterial(node,material,content,null,LIQUID_MATERIALS[material]?cupSurfaceResponse(work,t)+surfaceRipple(sc,a,t):0,glassView(material,a.depth||0));
-  renderPropHighlights(node,world);
+  renderPropHighlights(node,world());
   if(a.profile.role==='computer')renderScreenContent(node,computerScreenState(sc,a,sc.assetActions.find(function(q){return q.stage.assetTarget===a}),t));
   else if(a.id==='hp_besar')renderScreenContent(node,content);
   renderStoryText(node,material,null,sc,notice);
@@ -21758,13 +21776,26 @@ function directorFocus(amount,zoom){
  layer.setAttribute('filter','url(#director-focus)');
  return true;
 }
+// Integrate a smooth acceleration, cruise and deceleration in log zoom.
+// Both the lens and the camera use the same source clock, including seeks.
+function approachProgress(sc,clock,duration){
+ if(RM||sc.cameraSpec.cut)return 1;
+ var u=clamp(clock/Math.min(2.2,duration*.62),0,1);
+ if(!sc.cameraTarget||!/^hp/.test(sc.cameraTarget.id))return cameraEase(u);
+ var ramp=.25,v=Math.min(u,1-u),x=v/ramp;
+ var d=(v<ramp?ramp*x*x*x*(1-.5*x):v-ramp*.5)/(1-ramp);
+ return u>.5?1-d:d;
+}
 function directedCamera(sc,t){
  var spec=sc.cameraSpec,wide=cameraEstablish(sc);if(sc.cam==='sutradara'){
   var shot=directorShot(sc,t,wide);return Object.assign(shot.camera,{shot:shot.kind,focus:shot.focus,rack:shot.amount,cover:shot.cover,reactionFocus:shot.reactionFocus,reactionMix:shot.reactionMix,pairShot:shot.pairShot});
  }if(sc.cam==='establishing_tinggi')return cameraHighEstablish(sc,t);if(sc.cam==='sejajar_mata')return cameraEyeLevel(sc,t,spec);if(sc.cam==='luas')return wide;if(sc.cam==='reaksi')return cameraReaction(sc,t,spec.actor);
  var box=cameraObjectFraming(sc,sc.cameraTarget,t);if(!box)return wide;var focus=cameraRoomCrop(sc,cameraFitTarget(box,10,sc),box);
  if(sc.cam==='dekati_objek'){
-  var duration=sc.sourceDuration||sc.d,clock=t+(sc.segmentOffset||0),progress=RM||spec.cut?1:cameraRamp(clock,Math.min(2.2,duration*.62)),previous=cameraRoot(sc).previousScene,start=previous&&previous.bg===sc.bg?cameraFor(previous,previous.d):wide;
+  var duration=sc.sourceDuration||sc.d,clock=t+(sc.segmentOffset||0),progress=approachProgress(sc,clock,duration);
+  // A settled shot does not depend on any earlier shot.
+  if(progress===1&&sc.cameraTarget.type!=='handover')return focus;
+  var previous=cameraRoot(sc).previousScene,start=progress<1&&previous&&previous.bg===sc.bg?cameraFor(previous,previous.d):wide;
   if(sc.cameraTarget.type==='handover'){
    return cameraExchange(sc,sc.handovers[sc.cameraTarget.index],t,box,start,4.05,progress,RM||spec.cut);
   }
@@ -21796,11 +21827,11 @@ function lensSubject(sc,t,camera){
  if(!target&&!amount)return {box:null,amount:0,kind:'lebar'};
  var owner=target&&target.owner,selected=owner||camera.focus||spec.actor;
  var q=sc.cs.find(function(item){return item.id===selected})||sc.cs.find(isDialogueSpeaker)||sc.cs[0];
- var state=q&&actorState(sc,q,t,sc.s+t);
+ var progress=mode==='dekati_objek'?approachProgress(sc,clock,duration):0;
+ var state=q&&progress<1&&actorState(sc,q,t,sc.s+t);
  var face=state&&cameraRect([state.head],41*state.scale);
  var object=target&&cameraObjectBounds(sc,target,t);
  if(mode==='dekati_objek'&&object){
-  var progress=spec.cut?1:cameraRamp(clock,Math.min(2.2,duration*.62));
   return {box:blendFocusBox(face||object,object,progress),amount:.36+.51*progress,kind:progress<.5?'wajah':'objek'};
  }
  if(/^(makro_objek|fokus_objek)$/.test(mode)&&object)return {box:object,amount:.8,kind:'objek'};
