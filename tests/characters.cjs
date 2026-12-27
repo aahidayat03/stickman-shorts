@@ -146,7 +146,10 @@ const path = require('node:path');
       $('look-mata').value='sipit';
       $('look-busana').value='blazer_pasir';
       window.previewLook();
-      await new Promise(r=>setTimeout(r,350));
+      // Panel toggles can reschedule the debounced preview on a busy browser.
+      const deadline=performance.now()+4000;
+      while($('lookPreview').children.length!==3&&performance.now()<deadline)
+        await new Promise(r=>setTimeout(r,50));
       const imgs=[...$('lookPreview').children];
       check(imgs.length===3,'views');
       await Promise.all(imgs.map(i=>i.decode()));

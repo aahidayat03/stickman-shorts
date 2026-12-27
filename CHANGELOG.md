@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1009–V1018 — Skala objek dan lingkungan
+
+- V1009 Menyesuaikan tinggi mobil, taksi, mobil listrik dan polisi. Dua baris mobil parkir mengikuti jarak dari trotoar.
+- V1010 Menyesuaikan panjang motor dan sepeda tanpa mengubah proporsi roda. Kendaraan besar yang melaju boleh melewati tepi bingkai.
+- V1011 Menaikkan lampu jalan dan rambu serta memperbesar atap dan penanda halte.
+- V1012 Memperlebar jalur dan trotoar. Mobil latar menghilang ketika naskah menempatkan kendaraan.
+- V1013 Menyesuaikan tinggi pintu dan ambang jendela yang ditambahkan lewat naskah.
+- V1014 Menyelaraskan tinggi permukaan meja dan kursi dalam ruangan dengan bidang lantai.
+- V1015 Mengalibrasi sofa, ranjang dan lemari pilihan di daftar objek.
+- V1016 Menyamakan ukuran HP dan buku saat berganti sudut serta menyesuaikan wadah minuman dan titik genggaman.
+- V1017 Memperhitungkan perspektif saat menata benda di meja jauh dan saat menggambar lalu lintas jalan kota.
+- V1018 Memperluas lantai_jauh untuk meja dan kursi di latar dalam ruangan. Panduan AI dan database versi 603.
+
 ## V1008 — Sepatu karakter kartun
 
 - Bentuk depan lebih ramping dengan ujung sedikit mengarah keluar, sol datar dan jarak antara sepatu.
