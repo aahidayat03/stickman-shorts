@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V983–V992 — Studio Quality 4.0, fase 6, keterbacaan dan pemeriksaan akhir di HP
+
+- **V983** — Judul pembuka memilih satu sampai tiga baris berdasarkan lebar huruf dan keseimbangan baris.
+- **V984** — Kata yang terlalu panjang dapat dipisah tanpa memotong gabungan huruf dan emoji pada browser yang mendukung Intl.Segmenter.
+- **V985** — Subtitle menyeimbangkan dua baris dalam potongan yang sama. Urutan kata, penekanan dan waktu pergantian potongan tetap dipertahankan.
+- **V986** — Pemenggalan menghindari kata sambung di ujung baris dan sebisa mungkin menjaga frasa yang diberi penekanan tetap bersama.
+- **V987** — Judul memakai aksen emas serta gerak masuk singkat yang dinonaktifkan dalam mode ringan dan minim gerak.
+- **V988** — Posisi judul memperhitungkan rambut dan dagu saat kamera bergerak. Sampel tambahan mengikuti waktu tayang pembuka sesudah perubahan tempo.
+- **V989** — Simbol reaksi menghindari bidang judul selama pembuka terlihat.
+- **V990** — Sisipan pesan HP memperhitungkan tinggi pesan dan posisi subtitle. Pemeriksa memberi catatan saat judul menghabiskan waktu tayang sisipan HP.
+- **V991** — Pemeriksaan kualitas menandai judul kecil, judul padat dan subtitle dengan lebih dari 22 karakter per detik berdasarkan waktu tayang.
+- **V992** — Panduan AI dan database versi 597 memuat aturan keterbacaan di HP. Pengujian mencakup pemutaran mundur, mode minim gerak dan judul panjang.
+
 ## V973–V982 — Studio Quality 4.0, fase 5, pencahayaan dan komposisi sinematik
 
 - **V973** — Karakter dan latar berbagi perhitungan kontras per frame. Hujan, kabut, ruangan gelap dan sorot panggung mengurangi intensitasnya.
