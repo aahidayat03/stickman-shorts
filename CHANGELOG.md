@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V923–V932 — Cinematic Animation 3.0, fase 5, penyutradaraan percakapan
+
+- **V923** — Kamera sutradara mengenali dialog biasa satu pembicara dengan maksimal satu pendengar. Aksi, kamera manual dan percakapan dengan maksud dramatis tetap memakai aturan sebelumnya.
+- **V924** — Gambar pembuka memberi ruang untuk tema hingga waktu tayangnya berakhir.
+- **V925** — Pembuka dua tokoh yang sangat singkat memakai satu komposisi agar gambar tidak buru-buru berpindah.
+- **V926** — Kamera mempertahankan jarak dekat saat pembicara melanjutkan dialog pada baris berikutnya di lokasi dan sisi panggung yang sama.
+- **V927** — Penekanan kata menguatkan fokus dan mendekatkan kamera sejauh ruang aman wajah mengizinkan.
+- **V928** — Kamera mengantisipasi giliran pendengar menjawab dengan memperhitungkan bagian akhir ucapan.
+- **V929** — Waktu perubahan ekspresi pendengar di naskah lebih diutamakan daripada perkiraan giliran menjawab.
+- **V930** — Perpindahan melintasi dua wajah memperlebar gambar dan melunakkan fokus di tengah gerakan. Kamera menyisakan waktu untuk melihat reaksi.
+- **V931** — Penjelasan panjang dapat kembali ke gambar dua tokoh saat ada jeda antarkalimat.
+- **V932** — Durasi perpindahan memakai waktu pemutaran dengan memperhitungkan tempo dan jeda beku. Panduan AI dan database versi 591 menjelaskan cara memakainya.
+
 ## V913–V922 — Cinematic Animation 3.0, fase 4, cahaya dan detail visual
 
 - **V913** — Bayangan tumit dan ujung sepatu mengikuti sudut telapak dan memudar saat kaki terangkat.

@@ -1206,7 +1206,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V922</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V932</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -20927,6 +20927,98 @@ function storyCamera(sc,t,q,peer,wide,clock,duration,blend){
  return {camera:reverseView(start.camera,shot.camera,pair.camera,w),cover:w===1?shot.cover:w===0?start.cover:null,
   kind:w>.72&&focus!==q?'Reaksi pendengar':kind,focus:w>.33?focus.id:q.id,amount:w*.76};
 }
+// Neutral dialogue has no dramatic intent to drive storyCamera. Plan coverage
+// in playback seconds, but sample poses and speech at the original source time.
+var followingDialogue=new WeakMap();
+function conversationSpeaker(sc){
+ if(!sc||sc.cam!=='sutradara'||sc.cameraSpec.cut||!sc.nar||!sc.nar.trim()||
+    sc.cs.length>2||sc.cameraFrame.fixed||(sc.sourceDuration||sc.d)!==sc.d)return null;
+ var speakers=sc.cs.filter(isDialogueSpeaker),q=speakers[0];
+ if(speakers.length!==1||q.inner||q.monologue||sc.cameraSpec.actor&&sc.cameraSpec.actor!==q.id)return null;
+ if(!sc.cs.every(function(a){return fixedStance(a)&&!a.gesture&&/^(diam|berdiri)$/.test(a.m)}))return null;
+ return q;
+}
+function adjacentSpeaker(sc,other){
+ if(!other||other.bg!==sc.bg||other.cs.length!==sc.cs.length)return null;
+ var who=conversationSpeaker(other);
+ if(!who)return null;
+ var order=sc.cs.map(function(a){return other.cs.find(function(b){return a.id===b.id})});
+ if(order.some(function(a){return !a}))return null;
+ if(order.length===2&&Math.sign(order[0].stage.x0-order[1].stage.x0)!==
+    Math.sign(sc.cs[0].stage.x0-sc.cs[1].stage.x0))return null;
+ return who.id;
+}
+function conversationShot(sc,q,peer,t,wide){
+ if(!stagedConversation(sc)||conversationSpeaker(sc)!==q||storyBeat(sc)||sc.cameraExit)return null;
+ var pace=sc.pace;
+ // A freeze must hold the exact composition, including the frame at release.
+ function seconds(at){
+  if(!pace)return at;
+  var out=pace.output(at);
+  return out-Math.min(pace.hold||0,Math.max(0,out-(pace.duration-pace.hold)/2));
+ }
+ var now=seconds(t),end=seconds(sc.d),score=dialogueScore(sc,q);
+ if(!score||!score.beats.length)return null;
+ var prior=adjacentSpeaker(sc,sc.previousScene),next=adjacentSpeaker(sc,followingDialogue.get(sc));
+ var first=directorPortrait(sc,q,t,peer),pair=peer?directorPair(sc,peer,t,first.cover,first.camera,true):{camera:wide,cover:null};
+ var opening=sc.theme?SCENE_THEME_SECONDS:prior?0:Math.min(.44,end*.16);
+ var intro=prior&&!sc.theme?0:Math.min(.76,end*.24),ready=opening+intro;
+ function view(frame,kind,focus,amount){
+  return {camera:frame.camera,cover:frame.cover,kind:kind,focus:focus,amount:amount};
+ }
+ var start=sc.theme?{camera:wide,cover:null}:pair;
+ if(sc.theme&&end-ready<.48||!prior&&peer&&end<1.85)return view(start,sc.theme?'Pembuka':'Dua tokoh',null,0);
+ if(now<ready){
+  var enter=cameraRamp(now-opening,intro);
+  return {camera:blendDialogueCamera(start.camera,first.camera,enter),cover:null,
+   kind:enter<.5?'Pembuka':'Pembicara',focus:enter<.5?null:q.id,amount:enter*.68};
+ }
+ var beats=score.beats,last=beats[beats.length-1],mark=score.primary;
+ var focus=mark&&Number.isFinite(mark.emphasis)?seconds(mark.heardAt):null;
+ var base=view(first,'Pembicara',q.id,.68);
+ // Ease into an accented word and retain the closer composition through its release.
+ if(focus!==null&&end>2.4&&focus>ready+.28){
+  var weight=cameraRamp(now-Math.max(ready,focus-.61),Math.min(.61,focus-ready))*(1-cameraRamp(now-focus-.27,.73));
+  var close=Object.assign({},first.camera,{z:first.camera.z*(1+.062*weight)});
+  base.camera=keepActionInFrame(close,first.cover,sc);
+  base.amount+=.22*weight;
+ }
+ if(!peer||peer.response==='pasif'||end<2.45)return base;
+ var cue=peer.tb.find(function(at,i){return i+1<peer.e.length&&peer.e[i]!==peer.e[i+1]&&seconds(at)>ready+.62&&seconds(at)<end-.32});
+ var manual=cue!==undefined,reply=next===peer.id;
+ // A reaction needs both travel time and a readable hold. Never pan just
+ // because a fixed fraction of the line has elapsed.
+ if(manual||reply){
+  var listener=directorPortrait(sc,peer,t,q);
+  var span=.66+.43*reverseTravel(first.camera,listener.camera);
+  var earliest=Math.max(ready+.42,prior?.78:0,focus===null||manual?0:focus+.16);
+  var latest=end-span-.4;
+  var at=manual?seconds(cue)-span*.8:Math.max(seconds(last.heardAt)+.06,end-span-.77);
+  if(latest>=earliest&&(manual||seconds(last.heardAt)<=end-.5)){
+   at=clamp(at,earliest,latest);
+   var w=cameraRamp(now-at,span);
+   if(!w)return base;
+   if(w===1)return view(listener,'Reaksi pendengar',peer.id,.78);
+   return {camera:reverseView(base.camera,listener.camera,pair.camera,w),cover:null,
+    kind:w<.58?'Pembicara':'Reaksi pendengar',focus:w<.58?q.id:peer.id,
+    amount:mixNumber(base.amount,.78,w)*(1-.8*4*w*(1-w))};
+  }
+ }
+ // A long explanation can open out at a real punctuation break. Stay
+ // with the same speaker on consecutive lines and hold a final two-shot.
+ if(end>=4.4&&next!==q.id&&focus===null){
+  var pause=beats.slice(1).find(function(b,i){
+   return seconds(b.at)>Math.max(ready+1.1,end*.38)&&seconds(b.at)<end-1.15&&seconds(b.at)-seconds(beats[i].end)>.16;
+  });
+  if(pause){
+   var out=cameraRamp(now-seconds(pause.at)+.17,.96);
+   if(out===1)return view(pair,'Dua tokoh',q.id,.18);
+   if(out>0)return {camera:blendDialogueCamera(base.camera,pair.camera,out),cover:null,
+    kind:out<.5?'Pembicara':'Dua tokoh',focus:q.id,amount:.68-.5*out};
+  }
+ }
+ return base;
+}
 function directorShot(sc,t,wide){
  var spec=sc.cameraSpec,clock=clamp(t+(sc.segmentOffset||0),0,sc.sourceDuration||sc.d),duration=sc.sourceDuration||sc.d;
  var q=sc.cs.find(function(a){return a.id===spec.actor})||sc.cs.find(isDialogueSpeaker)||
@@ -20948,6 +21040,8 @@ function directorShot(sc,t,wide){
   var exchange=cameraExchange(sc,h,local,box,safeWide,2.9,progress,RM||spec.cut);
   return {camera:exchange,cover:exchange.cover,kind:exchange.shot,focus:exchange.focus,amount:exchange.rack};
  }
+ var conversation=!active&&conversationShot(sc,q,peer,t,wide);
+ if(conversation)return conversation;
  var story=!active&&storyCamera(sc,local,q,peer,safeWide,clock,duration,blend);
  if(story){
   // Reserve space above both heads until the opening title has faded.
@@ -21144,6 +21238,7 @@ function planCameraFrames(scenes){
   var j=i+1;
   while(scenes[j]&&sc.sourceIndex!==undefined&&scenes[j].sourceIndex===sc.sourceIndex)j++;
   var next=scenes[j],length=sc.sourceDuration||sc.d;
+  followingDialogue.set(sc,next||null);
   if(next&&next.bg===sc.bg&&sc.cam!=='statis'&&!sc.cameraSpec.cut&&!next.cameraSpec.cut&&cameraActionUntil(next)>0)
    sc.cameraExit={frame:next.cameraFrame,nar:next.nar,end:next.s,lead:Math.min(.85,length*.28)};
  });
@@ -22461,7 +22556,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:590,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:591,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -22761,6 +22856,12 @@ function scriptGuide(characters){
   silentGestures:{motions:['melambai','menunjuk','angkat_tangan'],target:'ke_ID memilih pengamat utama. Untuk menunjuk atau melambai dengan tangan kosong, tatapan dan tangan mengarah ke karakter itu. Pengamat lain dapat merespons lebih pelan.',priority:'Lirikan yang ditulis, fokus tugas, dan percakapan tetap dipakai. Gunakan pasif bila karakter diam atau berdiri perlu mengabaikan isyarat.'},
   ensembleBlocking:{version:199,automatic:true,rules:['Untuk tiga karakter atau lebih, ke_ID memilih lawan bicara utama. Karakter lain mengikuti sumber dialog dan bereaksi lebih lambat serta lebih kecil.','Barisan awal yang bebas dipadatkan bila perlu agar wajah masuk bingkai. Jarak tubuh minimum, posisi yang diarahkan naskah, kursi dan kontak aktif tetap berlaku.','Gunakan pasif untuk karakter latar yang tidak melihat pembicara maupun ikut bereaksi.']},
   silentActing:{version:198,automatic:true,rules:['Saat karakter diam, berdiri atau duduk tanpa dialog atau kontak aktif, kaget dan heran mulai dari mata lalu disusul kepala dan bahu.','Bingung dan curiga menahan tatapan sebelum kepala ikut miring; lega mereda lewat bahu dan napas.','Cue ekspresi bisa ditulis berurutan dengan @. Tatapan manual dan pengaturan Kurangi gerakan tetap berlaku.']},
+  conversationDirection:{version:932,automatic:true,rules:[
+   'Untuk percakapan biasa gunakan sutradara:A:halus dengan A sebagai pembicara. Tulis bicara pada satu tokoh dan ke_D untuk lawan bicara D.',
+   'Pertahankan lokasi dan pasangan saat dialog berlanjut. Kamera mengikuti jeda kalimat, perubahan ekspresi pendengar dan giliran menjawab. Balasan singkat tidak memerlukan baris kamera tambahan.',
+   'Gunakan **kata penting** untuk penekanan dan @tema pada pembuka. Jangan memecah satu kalimat hanya untuk memindahkan kamera.',
+   'Penyutradaraan ini untuk satu atau dua tokoh yang diam atau berdiri tanpa objek. Kamera manual, cut, audio narasi dan adegan aksi mempertahankan pengaturan masing-masing.'
+  ]},
   visualFinish:{version:922,automatic:true,rules:[
    'Bayangan telapak mengikuti pijakan. Arah bayangan tubuh mengikuti cahaya matahari dan lampu.',
    'Pantulan wajah, lipatan baju dan gerak ujung rambut mengikuti cahaya, pose, angin dan gerakan menoleh.',
