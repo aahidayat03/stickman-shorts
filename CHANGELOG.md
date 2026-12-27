@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V913–V922 — Cinematic Animation 3.0, fase 4, cahaya dan detail visual
+
+- **V913** — Bayangan tumit dan ujung sepatu mengikuti sudut telapak dan memudar saat kaki terangkat.
+- **V914** — Arah, panjang dan kepekatan bayangan karakter beralih bertahap dari matahari ke lampu.
+- **V915** — Pantulan di bawah pipi mengikuti cahaya sekitar, cuaca dan layar HP.
+- **V916** — Lipatan pinggang mengikuti tekukan badan, putaran dan tarikan bahu.
+- **V917** — Dua ujung baju merespons angin dengan jeda berbeda. Pangkal tetap menempel pada tubuh.
+- **V918** — Ujung rambut tertinggal dan mengayun balik saat menoleh. Respons poni terhadap angin dibedakan menurut model rambut.
+- **V919** — Permukaan kayu oval mendapat garis serat dan detail tepi.
+- **V920** — Dinding bertekstur halus. Garis terang pada sambungan lantai dan serat papan mengikuti perspektif ruangan.
+- **V921** — Kabut lebih rapat di dekat cakrawala. Rumpun rumput di tepi layar merespons angin dengan kemiringan berbeda.
+- **V922** — Warna senja diterapkan bersama pada permukaan ruangan dan benda di lokasi yang memiliki palet. Panduan AI dan database memakai versi 590. Format naskah tetap.
+
 ## V903–V912 — Cinematic Animation 3.0, fase 3, interaksi fisik dan objek
 
 - **V903** — Ibu jari bergerak berlawanan dengan jari lain saat menutup genggaman. Urutan jari mengikuti bentuk datar atau melengkung.

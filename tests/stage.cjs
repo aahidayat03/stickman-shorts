@@ -69,16 +69,25 @@ const path = require('node:path');
       check($('near').querySelector('[data-bg-detail="bark"]'),'bark');
       check(distance.woods.style.display===''&&distance.city.style.display==='none','wood depth');
       check(+optics.rays.getAttribute('opacity')>0,'sun shafts');
-      const shadows=new Set();
+      const shadows=new Set(),pressure=new Set();
       for(let i=0;i<70;i++){
         frame(.5+i/25);
         const pair=Array.from($('ground-shadows').querySelectorAll('[data-sole-contact]'));
         check(pair.length===2,'sole count');
+        const patches=$('ground-shadows').querySelectorAll('[data-foot-pressure] ellipse');
+        check(patches.length===4,'heel and toe count');
+        patches.forEach((n,j)=>{
+          const load=+n.getAttribute('opacity');
+          check(load>=0&&load<=1,'pressure range');
+          if(+pair[j>>1].getAttribute('opacity')===0)check(!load,'floating pressure');
+          pressure.add(load>.2);
+        });
         for(const n of pair){
           check(Number.isFinite(+n.getAttribute('cx')),'contact origin');
           shadows.add(+n.getAttribute('opacity')>.25);
         }
       }
+      check(pressure.size===2,'foot pressure follows steps');
       check(shadows.size===2,'swing fade');
       RM=true;frame(.8);const sun=optics.spots.getAttribute('d');
       frame(2);check(sun===optics.spots.getAttribute('d'),'reduced light movement');
@@ -129,6 +138,35 @@ const path = require('node:path');
       check(splash&&splash.style.display!=='none'&&Array.from(splash.children).filter(n=>+n.getAttribute('opacity')>0).length===4,'both wheels');
       frame(3.9);
       check(splash.style.display==='none','stopped wheels');
+      show('taman','sore,angin_sedang','R7:tenang:jalan:kanan');
+      check($('horizon-mist').children.length===3&&$('distance-air').getAttribute('fill')==='url(#horizon-mist)','horizon gradient');
+      const detail=t=>{
+        sample(t);
+        return Array.from($('sv').querySelectorAll('[data-foot-pressure],[data-cheek-bounce],[data-waist-fold],[data-secondary="shirt-hem"],[data-fringe-drift]')).map(n=>n.outerHTML).join('');
+      };
+      const first=detail(.45);
+      check(first!==detail(2)&&first===detail(.45),'visual detail seek');
+      LITE=true;sample(.45);
+      check(+$('ground-shadows').querySelector('[data-foot-pressure]').getAttribute('opacity')===0,'lite pressure');
+      check(+$('distance-air').getAttribute('opacity')===0,'lite horizon');
+      LITE=false;
+      show('kafe','sore','R7:curiga:menoleh:depan','zoom_wajah');
+      check($('sv').querySelector('[data-floor-bevel="kafe"]')&&$('sv').querySelector('[data-bg-detail="plaster"]'),'room surfaces');
+      check($('sv').querySelector('[data-cheek-bounce]')&&$('sv').querySelector('[data-waist-fold]'),'portrait details');
+      const table=mk('g',{'data-solid':'meja_bulat'});
+      const top=mk('ellipse',{cx:0,cy:0,rx:38,ry:9,fill:'#995526'},table);
+      finishSurface(table);
+      check(top.surfaceLines?.getAttribute('data-surface-lines')==='oval','oval grain');
+      const warm=STAGE_DUSK;
+      check(warm>0,'warm cafe');
+      LITE=true;sample(.5);check(STAGE_DUSK===0,'lite palette');
+      finishSurface(table);
+      check(top.surfaceLines.getAttribute('display')==='none','lite material');
+      LITE=false;sample(.65);check(STAGE_DUSK===warm,'restore palette');
+      finishSurface(table);
+      check(table.children.length===2&&top.surfaceLines.getAttribute('display')==='inline','reuse grain');
+      show('kafe','malam','R7:curiga:menoleh:depan');
+      check(STAGE_DUSK===0,'night palette');
       return stats;
     });
     assert.deepEqual(errors,[]);
