@@ -1207,7 +1207,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V994</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V995</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -3709,7 +3709,7 @@ memeluk:function(t){return LP(ST,M({ua:75,fa:40,ub:80,fb:45,ph:6}),ex(t,.6))}};
 /* ===== LATAR (tambah di sini) ===== */
 var BG={
 jalan_kota:{sk:1,g:540,tw:120,mid:'',far:'<rect x="4" y="240" width="52" height="320" fill="#39414f"/><rect x="62" y="310" width="50" height="250" fill="#2f3643"/><g fill="#f6d36b" opacity=".55"><rect x="14" y="260" width="8" height="10"/><rect x="32" y="262" width="8" height="10"/><rect x="14" y="290" width="8" height="10"/><rect x="72" y="330" width="8" height="10"/><rect x="92" y="352" width="8" height="10"/></g>',
-near:'<rect x="-120" y="540" width="720" height="400" fill="#4b5058"/><rect x="-120" y="540" width="720" height="10" fill="#6a7079"/><path d="M-120 640H600" stroke="#e8d27a" stroke-width="4" stroke-dasharray="30 24" opacity=".6"/><rect x="288" y="330" width="6" height="212" fill="#232a33"/><circle cx="291" cy="326" r="10" fill="#ffe9a8"/>'},
+near:'<rect x="-120" y="540" width="720" height="400" fill="#4b5058"/><rect x="-120" y="540" width="720" height="10" fill="#6a7079"/><g data-city-pavement="near"><rect x="-1200" y="511" width="2800" height="69" fill="#989995"/><path d="M-1200 511H1600M-1200 576H1600" stroke="#d4d1bf" stroke-width="4"/><path d="M-1200 586H1600" stroke="#565e67" stroke-width="14"/><path d="M-1200 611H1600" stroke="#ece4c9" stroke-width="5" opacity=".74"/><path d="M-1200 753H1600" stroke="#f5ce70" stroke-width="9" stroke-dasharray="108 68" opacity=".85"/></g><g data-city-lamp=""><path d="M307 535L310 103Q310 68 274 68H230" stroke="#263747" stroke-width="15" fill="none"/><path d="M304 517L307 103Q307 66 274 66H232" stroke="#647885" stroke-width="3" fill="none"/><path d="M292 541V505L300 478H316L324 505V541Z" fill="#344451" stroke="#202b33" stroke-width="2"/><path d="M292 516H324M292 527H324" stroke="#ddb365" stroke-width="5"/><path d="M192 86Q198 59 221 59H253Q273 60 277 86Z" fill="#263747"/><path d="M199 85H270Q267 100 252 100H218Q204 100 199 85Z" fill="#ffe6aa"/><path d="M206 87H264" stroke="#fff5d7" stroke-width="5"/></g>'},
 ruangan_dalam:{g:560,tw:40,mid:'',far:'<rect width="40" height="900" fill="#d8c9a6"/><rect width="20" height="900" fill="#cfbf9a"/>',
 near:'<rect x="-120" y="560" width="720" height="400" fill="#7b5a3c"/><rect x="-120" y="552" width="720" height="10" fill="#5e432b"/><rect x="214" y="170" width="100" height="130" fill="url(#sk)" stroke="#6b4f33" stroke-width="6"/><path d="M264 170V300M214 235H314" stroke="#6b4f33" stroke-width="4"/><rect x="40" y="200" width="60" height="80" fill="#a6724a" stroke="#6b4f33" stroke-width="5"/><path d="M60 40V110" stroke="#444" stroke-width="3"/><path d="M42 140Q70 100 98 140Z" fill="#e0b25a"/>'},
 tepi_laut:{sk:1,g:560,tw:80,mid:'<rect data-bg-water="surface" x="-120" y="330" width="720" height="240" fill="#2f6f95"/><rect x="-120" y="326" width="720" height="6" fill="#bfe3f2" opacity=".5"/>',far:'<g fill="none" stroke="#cfe8f5" stroke-width="2" opacity=".5"><path d="M0 380Q20 370 40 380T80 380"/><path d="M0 430Q20 420 40 430T80 430"/><path d="M0 485Q20 475 40 485T80 485"/></g>',
@@ -13504,14 +13504,14 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
   var curb=near.querySelector('rect[x="-120"][y="540"][height="10"]');
   if(curb){
    var edges=node('g',{'data-new-location-art':'curb','pointer-events':'none'});
-   near.insertBefore(edges,curb.nextSibling);
-   node('path',{d:'M-120 540.75H600',fill:'none',stroke:'#bcc8c4','stroke-width':1.5,opacity:.72},edges);
-   node('path',{d:'M-120 549.3H600',fill:'none',stroke:'#283942','stroke-width':2,opacity:.46},edges);
-   var cuts='';for(var x=-114;x<599;x+=38)cuts+='M'+x+' 542l4 6';
+   near.appendChild(edges);
+   node('path',{d:'M-120 578H600',fill:'none',stroke:'#bcc8c4','stroke-width':1.5,opacity:.72},edges);
+   node('path',{d:'M-120 593H600',fill:'none',stroke:'#283942','stroke-width':2,opacity:.46},edges);
+   var cuts='';for(var x=-114;x<599;x+=72)cuts+='M'+x+' 579l4 12';
    node('path',{d:cuts,fill:'none',stroke:'#53676f','stroke-width':.85,opacity:.76},edges);
    var reflection=node('radialGradient',{id:prefix+'-street-reflection'},defs);
    [[0,.60],[.39,.33],[1,0]].forEach(function(stop){node('stop',{offset:stop[0],'stop-color':'#ffd58e','stop-opacity':stop[1]},reflection)});
-   node('ellipse',{id:'city-lamp-reflection','data-new-location-art':'street-reflection',cx:291,cy:583,rx:40,ry:34,
+   node('ellipse',{id:'city-lamp-reflection','data-new-location-art':'street-reflection',cx:235,cy:670,rx:59,ry:78,
     fill:'url(#'+prefix+'-street-reflection)',opacity:0},edges);
   }
  }
@@ -13641,7 +13641,7 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
    var a=lamp.getAttribute('data-room-light').split(',');
    sources.push({x:+a[0],y:+a[1],radius:+a[2],fixture:a[3],art:lamp});
   });
-  if(id==='kamar_hotel')sources.push({x:275,y:420,radius:92,fixture:'bedside'});if(id==='ruangan_dalam')sources.push({x:70,y:140,radius:165,fixture:'pendant'});if(id==='jalan_kota')sources.push({x:291,y:326,radius:145,fixture:'street'});
+  if(id==='kamar_hotel')sources.push({x:275,y:420,radius:92,fixture:'bedside'});if(id==='ruangan_dalam')sources.push({x:70,y:140,radius:165,fixture:'pendant'});if(id==='jalan_kota')sources.push({x:235,y:92,radius:245,fixture:'street'});
   if(id==='kafe')sources.push({x:60,y:110,radius:102,fixture:'pendant'},{x:150,y:90,radius:106,fixture:'pendant'});
   if(!sources.length)return;
   var palette=STAGE_PALETTES[id],lampColor=palette?palette.lamp:'#ffd390',reflectionColor=palette?blend(lampColor,'#fff6df',.4):'#ffe1a1';
@@ -14067,7 +14067,15 @@ function backgroundFinish(id,bg){var found=BG_PAINT_CACHE.find(function(p){retur
   if(kind==='cabin'){var g=node('g',{'data-location-cue':'wood-shutters'},group);[[49,391,12,76],[135,391,12,76],[223,391,12,76],[300,391,12,76]].forEach(function(b){rect(b[0],b[1],b[2],b[3],'#867b59',1,g);var d='';for(var y=b[1]+9;y<b[1]+b[3];y+=11)d+='M'+(b[0]+2)+' '+y+'h'+(b[2]-4);path(d,'none','#b6a77a',1.1,g)})}
   if(kind==='sidewalk'){var g=node('g',{'data-location-cue':'facade-utilities'},group);rect(248,279,45,19,'#e0e1d8',2,g);circle(259,288.5,6.8,'#acbabc',g);path('M254 288h10M259 283v11M273 283h15M273 287h15M273 291h15','none','#899c9f',.9,g);path('M291 296q8 8 8 15','none','#909a91',1.2,g);rect(221,418,25,14,'#6a8f92',2,g);text(233.5,428,'12',8,'#f3f0de',g)}
   if(kind==='shops'){var g=node('g',{'data-location-cue':'shop-awnings'},group);[[11,'#c98578'],[209,'#76a3ab']].forEach(function(a){var x=a[0],color=a[1];path('M'+(x-7)+' 346h154v5H'+(x-7)+'Z','#34465322','none',1,g);for(var i=0;i<7;i++){var left=x+i*20;path('M'+left+' 326h20l3 18h-23Z',i%2?'#efe6cd':color,'none',1,g)}path('M'+(x-3)+' 344h146','none',blend(color,'#344653',.3),2,g);var d='';for(var y=358;y<496;y+=18)d+='M'+(x+10)+' '+y+'h120';path(d,'none','#a7b5b3',1,g);path('M'+(x+70)+' 350V500','none','#647c85',1,g)})}
-  if(kind==='city'){var g=node('g',{'data-location-cue':'street-sign'},group);path('M248 355H328L338 363L328 371H248Z','#658f87','#42675f',1,g);text(289,366,'PUSAT KOTA',7.2,'#f0efd9',g)}
+  if(kind==='city'){
+   var g=node('g',{'data-location-cue':'street-sign'},group);
+   path('M242 206H357L374 220L357 234H242Z','#386a60','#223e3c',2,g);
+   path('M246 210H355L368 220L355 230H246Z','none','#d8e1ce',1,g);
+   text(302,224,'PUSAT KOTA',12,'#f0efd9',g);
+   var seams='';
+   for(var sx=-960;sx<1400;sx+=96)seams+='M'+sx+' 514l'+((sx-180)*.095)+' 60';
+   path(seams,'none','#646e73',1.4,group).setAttribute('opacity',.57);
+  }
  }
  // Round decorative crowns keep their authored envelope while gaining an organic outline.
  function canopyFinish(n,color,distant){
@@ -14938,9 +14946,9 @@ function updateCityLighting(A,wetness,T){
  var d='',clock=RM?0:T;
  for(var j=0;j<12;j++){
   var z=j/12,phase=clock*3+hs(j+8)*6.28;
-  var x=291+(hs(j+42)-.5)*(10+z*33)+Math.sin(phase)*A.rain*2;
+  var x=235+(hs(j+42)-.5)*(19+z*58)+Math.sin(phase)*A.rain*2;
   var width=(4+hs(j+22)*13)*(1+.24*Math.sin(phase)*A.rain);
-  d+='M'+(x-width/2).toFixed(2)+' '+(555+j*5)+'h'+width.toFixed(2);
+  d+='M'+(x-width/2).toFixed(2)+' '+(602+j*11)+'h'+width.toFixed(2);
  }
  sa(glints,{d:d,opacity:intensity*.68});
 
@@ -22087,19 +22095,29 @@ function renderRoomForeground(sc,t,camera){
 function streetLife(sc,A,T,camera){
  var layer=$('distant-life'),park=sc&&/^(taman|taman_kupu_kupu|kebun|hutan)$/.test(sc.bg);
  var street=sc&&/^(jalan_kota|trotoar|halte|parkir)$/.test(sc.bg);
+ var city=sc&&sc.bg==='jalan_kota',road=$('city-carriageway');
+ // Keep the road under the moving layer so a close-up or reduced motion only hides traffic.
+ if(city&&!road){
+  road=mk('g',{id:'city-carriageway','pointer-events':'none'});
+  $('cam').insertBefore(road,layer||$('distance-air')||$('near'));
+  mk('rect',{x:-1400,y:382,width:3200,height:158,fill:'#545d6a'},road);
+  mk('rect',{x:-1400,y:382,width:3200,height:31,fill:'#969995'},road);
+  mk('path',{d:'M-1400 411H1800',stroke:'#dbd8c9','stroke-width':4},road);
+  mk('path',{d:'M-1400 417H1800',stroke:'#303b49','stroke-width':6},road);
+  mk('path',{d:'M-1400 450H1800',stroke:'#efe1bd','stroke-width':4,'stroke-dasharray':'59 46',opacity:.76},road);
+  mk('path',{d:'M-1400 501H1800',stroke:'#dad9d2','stroke-width':3,opacity:.6},road);
+ }
+ if(road)road.style.display=city?'':'none';
  if(!sc||LITE||RM||(!park&&!street)||camera.z>=2.25){
   if(layer)layer.style.display='none';
   return;
  }
  if(!layer){
   layer=mk('g',{id:'distant-life','pointer-events':'none'});
-  $('cam').insertBefore(layer,$('near'));
+  $('cam').insertBefore(layer,$('distance-air')||$('near'));
   // The skyline ends behind the far sidewalk. Keep its curb on the same plane as the walkers.
   layer.walk=mk('g',{'data-city-walk':''},layer);
-  mk('rect',{x:-1000,y:501,width:2400,height:40,fill:'#536273'},layer.walk);
-  mk('rect',{x:-1000,y:501,width:2400,height:16,fill:'#a8a398'},layer.walk);
-  mk('path',{d:'M-1000 517H1400',stroke:'#d9cfb6','stroke-width':2},layer.walk);
-  layer.pools=mk('path',{d:'M-1000 527H1400M-990 534H1400',stroke:'#b4c6cd','stroke-width':2,'stroke-dasharray':'39 92 17 140'},layer.walk);
+  layer.pools=mk('path',{d:'M-1000 432H1400M-990 480H1400',stroke:'#b4c6cd','stroke-width':3,'stroke-dasharray':'39 92 17 140'},layer.walk);
   layer.people=[0,1].map(function(i){
    var g=mk('g',{fill:i?'#445367':'#36465b'},layer);
    mk('circle',{cy:-45,r:5},g);
@@ -22112,24 +22130,32 @@ function streetLife(sc,A,T,camera){
    return g;
   });
   layer.car=mk('g',{},layer);
-  mk('path',{d:'M-39 -5V-18L-23 -21L-13 -33H13L25 -22L39 -17V-5Z',fill:'#465773'},layer.car);
-  mk('path',{d:'M-18 -21L-10 -30H0V-21ZM3 -30H11L21 -21H3Z',fill:'#aabfcc'},layer.car);
-  [-24,24].forEach(function(x){mk('circle',{cx:x,cy:-6,r:6,fill:'#263346'},layer.car)});
-  layer.lamp=mk('rect',{x:32,y:-16,width:7,height:5,rx:2,fill:'#ffe9a1'},layer.car);
+  mk('ellipse',{cx:0,cy:-.5,rx:40,ry:2.4,fill:'#162636',opacity:.52},layer.car);
+  mk('path',{d:'M-39 -6V-18L-25 -21Q-18 -33 -11 -33H9Q14 -33 25 -22L36 -19Q40 -18 40 -12V-6Z',fill:'#45627d',stroke:'#20394e','stroke-width':.85},layer.car);
+  mk('path',{d:'M-21 -21L-13 -30H-3V-21ZM0 -30H10L21 -21H0Z',fill:'#b3ced6'},layer.car);
+  mk('path',{d:'M-18 -21L-11 -30H-7L-14 -21ZM4 -21L11 -29L13 -27L9 -21Z',fill:'#efffff',opacity:.52},layer.car);
+  mk('path',{d:'M-38 -18H26L37 -16M-36 -8H37',fill:'none',stroke:'#89a5b9','stroke-width':.8},layer.car);
+  mk('path',{d:'M-2 -20V-7M-17 -16H-13M2 -16H6',fill:'none',stroke:'#213a53','stroke-width':.8},layer.car);
+  mk('rect',{x:-39,y:-16,width:5,height:4,rx:1,fill:'#f0694f'},layer.car);
+  [-24,24].forEach(function(x){
+   mk('circle',{cx:x,cy:-6,r:6,fill:'#172430'},layer.car);
+   mk('circle',{cx:x,cy:-6,r:3.4,fill:'#93a3ad',stroke:'#485660','stroke-width':.7},layer.car);
+   mk('circle',{cx:x,cy:-6,r:1.4,fill:'#405567'},layer.car);
+  });
+  layer.lamp=mk('rect',{x:33,y:-16,width:7,height:4,rx:1.4,fill:'#ffe9a1'},layer.car);
   layer.birds=mk('path',{fill:'none',stroke:'#354358','stroke-width':1.7,'stroke-linecap':'round'},layer);
   layer.wings=mk('path',{fill:'#efb350',stroke:'#533b39','stroke-width':.7},layer);
  }
  var day=A.daylight,clear=clamp(1-A.rain-.75*A.fog,0,1),ground=BG[sc.bg].g;
  var seed=hs(sc.bg.length*47+sc.bg.charCodeAt(0)),pan=(camera.x-180)*.17;
  layer.style.display='';
- sa(layer,{opacity:(1-smoothUnit((camera.z-1.38)/.87))*(1-A.sil)*.62,transform:'translate('+pan+' 0)'});
- var city=sc.bg==='jalan_kota';
+ sa(layer,{opacity:(1-smoothUnit((camera.z-1.38)/.87))*(1-A.sil)*(city?.91:.62),transform:'translate('+pan+' 0)'});
  sa(layer.walk,{display:city?'inline':'none'});
  sa(layer.pools,{opacity:A.rain*.55});
  layer.people.forEach(function(g,i){
   var time=T+(i?13:3)+seed*5+(city&&i?9:0),phase=time/(i?28:22)%1,x=i?431-phase*520:phase*520-83;
-  var stride=Math.sin(time*(i?4.8:5.6)),size=i?.61:.78;
-  var foot=city?(i?506:514):ground-(i?93:81);
+  var stride=Math.sin(time*(i?4.8:5.6)),size=city?(i?1.65:1.94):(i?.61:.78);
+  var foot=city?(i?394:406):ground-(i?93:81);
   sa(g,{opacity:city?.69+.24*day:(.35+.6*day)*(.72+.28*clear),transform:'translate('+x+' '+(foot-Math.abs(stride))+') scale('+size+')'});
   var covered=A.rain>.12;
   sa(g.arm,{d:covered?'M0 -36L5 -26L9 -30':'M0 -36L'+(-stride*9)+' -22'});
@@ -22137,7 +22163,8 @@ function streetLife(sc,A,T,camera){
   sa(g.legs,{d:'M'+(-8*stride)+' 0L0 -19L'+8*stride+' 0'});
  });
  var drive=((T+seed*6)%10),x=-105+drive*90+14*Math.sin(drive*.8);
- sa(layer.car,{display:street?'inline':'none',transform:'translate('+x+' '+(city?534:ground-54)+') scale(.83)'});
+ if(city)x=-490+((T+4.8)%8)*160;
+ sa(layer.car,{display:street?'inline':'none',transform:'translate('+x+' '+(city?490:ground-54)+') scale('+(city?4.05:.83)+')'});
  sa(layer.lamp,{opacity:1-day*.82});
  var birds='';
  for(var j=0;j<3;j++){
@@ -22355,7 +22382,7 @@ function scenicPlanes(sc,camera,A){
    mk('rect',{x:x?327:21,y:-40,width:11,height:6,fill:'#dfa963'},rail);
   });
  }
- var outside=sc&&BG[sc.bg].sk,park=sc&&/^(taman|kebun|hutan)$/.test(sc.bg),road=sc&&/^(jalan_kota|trotoar)$/.test(sc.bg);
+ var outside=sc&&BG[sc.bg].sk,park=sc&&/^(taman|kebun|hutan)$/.test(sc.bg),road=sc&&sc.bg==='trotoar';
  var visible=outside&&!LITE&&camera;
  if(visible)Array.from($('horizon-mist').children).forEach(function(stop){sa(stop,{'stop-color':rgb(A.s1)})});
  sa(veil,{opacity:visible?clamp(.032+.055*smoothUnit(camera.z-1)+.32*A.fog+.045*A.rain,0,.44):0,fill:'url(#horizon-mist)'});
@@ -23232,7 +23259,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:599,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:600,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -23306,6 +23333,7 @@ function scriptGuide(characters){
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
    ]},
+  cityScale:{version:995,automatic:true,rules:['Gunakan jalan_kota dan kamera luas untuk memperlihatkan lalu lintas di belakang trotoar. Lampu jalan dan marka muncul otomatis. Mobil latar hanya dekorasi.']},
   shoulderShape:{version:994,automatic:true,rules:['Rentang bahu dari leher ke pangkal lengan mengikuti postur, arah badan dan gerak lengan. Gunakan depan atau tiga_perempat_kanan untuk menampilkan kedua bahu. Tidak perlu tag tambahan.']},
   mobileFinishing:{version:992,automatic:true,rules:[
    'Utamakan judul pendek. @tema tampil paling lama 2,2 detik. Judul panjang bisa memakai tiga baris.',

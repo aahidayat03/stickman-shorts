@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V995 — Skala jalan kota
+
+- Mobil latar di jalan_kota lebih besar dengan roda, kaca, pintu dan bayangan ban. Pejalan jauh mengikuti skala trotoar seberang.
+- Trotoar utama memisahkan jalur mobil di belakang karakter dari aspal depan. Marka lebih lebar dan tiang pembatas di badan jalan dihilangkan.
+- Lampu jalan lebih tinggi dengan lengan melengkung. Sumber cahaya dan pantulan jalan basah mengikuti posisi bohlam.
+- Jalan tetap terlihat dalam mode ringan dan minim gerak. Panduan AI dan database versi 600.
+
 ## V994 — Rentang bahu karakter kartun
 
 - Pangkal lengan pada tampak depan kini berada di luar sisi badan. Bidang kain menghubungkan leher ke kedua bahu dan menyempit saat badan berputar.
