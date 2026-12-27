@@ -1207,7 +1207,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1028</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1038</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -3634,7 +3634,7 @@ var FACE_MUSCLES={
  kaget:{cheek:-.25,browArch:2.55,browBias:.18},
  heran:{cheek:-.11,browArch:1.24,browBias:.61},
  senang:{cheek:.86,browArch:1.05,browBias:.24,smileLead:1.18},
- tertawa:{cheek:1,browArch:.85,smileLead:.6},
+ ngakak:{cheek:.54,browArch:.85,smileLead:.6},
  ragu:{cheek:.08,browArch:.35,browBias:.7},
  marah:{cheek:.29,browArch:-.38,browBias:-.22}
 };
@@ -15020,7 +15020,7 @@ function updateLocalLighting(A,T,indoor,sc){
 /* Darken the edges gently while keeping subtitles and the center of the shot clear. */
 function actingColor(q,t){
  return expressionBlend(q,t,function(name){
-  return {happy:/^(senang|bahagia|tertawa|lega|takjub|bangga)$/.test(name)?1:0,
+  return {happy:/^(senang|bahagia|ngakak|lega|takjub|bangga)$/.test(name)?1:0,
    sad:/^(sedih|galau|menangis|lelah|kecewa|putus_asa)$/.test(name)?1:0,
    tense:/^(marah|panik|takut|kaget|curiga|cemas|kesal)$/.test(name)?1:0};
  },function(){return .44});
@@ -17890,7 +17890,7 @@ function conversationTiming(sc,q,t){
  return {weight:envelope*signal,cycle:cycle,key:cycle+start,phrase:audio?Math.max(0,voice.phraseIndex):0,phase:local,period:period,u:u,audio:audio};
 }
 /* Speaker emotion only accents a neutral listener; explicit listener expression keeps priority. */
-function listenerSourceAffect(source,t){return expressionBlend(source,t,function(name){return {sad:/^(sedih|nangis|putus_asa|galau|malu|sakit)$/.test(name)?1:0,worried:/^(cemas|takut|panik|gugup|bingung|heran|curiga)$/.test(name)?1:0,firm:/^(marah|kesal|serius)$/.test(name)?1:0,happy:/^(senang|semangat|bangga|lega|tertawa)$/.test(name)?1:0}},function(){return .28})}
+function listenerSourceAffect(source,t){return expressionBlend(source,t,function(name){return {sad:/^(sedih|nangis|putus_asa|galau|malu|sakit)$/.test(name)?1:0,worried:/^(cemas|takut|panik|gugup|bingung|heran|curiga)$/.test(name)?1:0,firm:/^(marah|kesal|serius)$/.test(name)?1:0,happy:/^(senang|semangat|bangga|lega|ngakak)$/.test(name)?1:0}},function(){return .28})}
 function conversationGesture(sc,q,t,attention,facing){var idle=/^(diam|berdiri|duduk)$/.test(q.m),st=q.stage;if(!idle||q.p&&!carryCanGesture(q)||st.activity||st.partner||q.response==='pasif')return null;var speaker=isDialogueSpeaker(q)||q.inner,source=speaker?q:attention&&attention.listener&&attention.target;if(!source||!(isDialogueSpeaker(source)||source===q&&q.inner))return null;var self=speaker&&selfDialogueMode(sc,q);var timing=conversationTiming(sc,source,t),id=q.id.charCodeAt(0),expression=q.e[seg(q,t)[0]],intent=source.gesture||(!speaker&&timing.scored?timing.responseIntent:timing.intent)||null,pool=['jelas','diri','tanya','ajak','tunjuk','tenang','tegas'],weight=timing.weight,kind,role=speaker?'speaker':'listener';
  if(speaker){if(/^(bingung|heran|cemas|gugup)$/.test(expression))pool=['tanya','diri','jelas','tenang'];else if(/^(marah|kesal|serius)$/.test(expression))pool=['tegas','tunjuk','jelas','diri'];else if(/^(sedih|malu|lelah|tenang|galau)$/.test(expression))pool=['tenang','diri','jelas'];else if(/^(senang|semangat|bangga|ide|takjub)$/.test(expression))pool=['ajak','jelas','diri','tunjuk'];kind=q.gesture||timing.intent||(self?monologueIntent(sc.nar||'',expression,timing.key||0,q.inner):pool[((timing.key+id)%pool.length+pool.length)%pool.length]);}
  else{var responseBeat=timing.directed||timing.scored?(timing.responseIndex||0):timing.audio?(timing.phrase||0)+timing.cycle:timing.cycle;kind=(responseBeat+id)%3===0?'balas':(responseBeat+id)%3===1?'angguk':'miring';var reaction=timing.directed||timing.scored?timing.responseAge:timing.audio?(attention.voiceAge===undefined?0:attention.voiceAge):timing.phase-.22;var group=attention.ensemble;if(group)reaction-=group.lag;weight=ex(reaction-.05,.18)*(1-ex(reaction-.58,.32))*(group?group.strength:1);if(timing.audio)weight*=attention.weight;if(timing.directed)weight*=1-clamp(timing.weight*1.4,0,.8);}
@@ -18642,11 +18642,31 @@ function freeArmBalance(q,P,t){
 // Pose accents share the existing story-time expression track. A new cue
 // fades the previous impulse instead of restarting it at each scene split.
 function actingEnvelope(q,t){
- var st=q.stage,beat={startle:0,brace:0,release:0,exhale:0,shrink:0};
+ var st=q.stage,beat={startle:0,brace:0,release:0,exhale:0,shrink:0,
+  laugh:0,breath:0,press:0,restrain:0,recoil:0,doze:0,wake:0,sag:0,realize:0,moved:0,smirk:0};
  if(RM||q.response==='pasif'||q.inner||q.m==='tidur')return beat;
  var style=characterTemperament(q.id);
  visitExpressionEvents(q,t,2.85,.32,function(event,age,weight){
   var u=age/clamp(style.settle,.75,1.24),p=weight*event.power*style.amplitude;
+  // Pulse timing is shared by face and skeleton, even when the scene is split.
+  switch(event.name){
+   case 'ngakak':
+    // A quieter second chuckle follows the intake of breath.
+    beat.laugh+=p*(.49*motionEasePulse((u-1.5)/.31)+.3*motionEasePulse((u-1.83)/.35));
+    beat.breath+=p*.8*reactionWeight(u,[1.32,.24,1.98,.31]);
+    beat.breath+=p*reactionWeight(u,[.02,.16,1.04,.76]);
+    beat.laugh+=p*(motionEasePulse((u-.1)/.29)+.84*motionEasePulse((u-.39)/.26)+.64*motionEasePulse((u-.66)/.31)+.38*motionEasePulse((u-1.04)/.33));break;
+   case 'marah':beat.press+=p*reactionWeight(u,[.08,.25,.67,.62]);break;
+   case 'kesal':beat.restrain+=p*reactionWeight(u,[.12,.38,.87,.84]);break;
+   case 'jijik':beat.recoil+=p*reactionWeight(u,[.04,.24,.59,.83]);break;
+   case 'ngantuk':
+    beat.doze+=p*reactionWeight(u,[.27,.71,1.19,.29]);
+    beat.wake+=p*motionEasePulse((u-1.29)/.52);break;
+   case 'lelah':beat.sag+=p*reactionWeight(u,[.15,.72,1.14,1.12]);break;
+   case 'ide':beat.realize+=p*reactionWeight(u,[.04,.18,.48,.58]);break;
+   case 'terharu':beat.moved+=p*reactionWeight(u,[.18,.54,1.04,.96]);break;
+   case 'nakal':beat.smirk+=p*reactionWeight(u,[.09,.37,.84,.7]);break;
+  }
   if(/^(kaget|takut|panik|takjub)$/.test(event.name)){
    beat.startle+=p*motionEasePulse(u/.39);
    beat.brace+=p*reactionWeight(u,[.07,.19,.39,.51]);
@@ -18662,10 +18682,26 @@ function actingEnvelope(q,t){
 }
 function bodyActing(q,P,t){
  var st=q.stage;
+ if(q.m==='tertawa'&&!st.move&&!st.partner&&!q.p&&!st.activity&&!st.handover&&q.e[seg(q,t)[0]]==='ngakak'){
+  var laugh=actingEnvelope(q,t);
+  P.shrug+=3.6*laugh.laugh-1.3*laugh.breath;
+  P.ht-=2.5*laugh.laugh;
+  return;
+ }
  if(!/^(diam|berdiri|duduk)$/.test(q.m)||q.p||st.partner||st.move||st.activity||st.handover||
     st.turn||st.seatRise||st.viewTurn||q.gesture||st.ride||q.petAnimal||q.use)return;
  var v=actingEnvelope(q,t),lean=-5*v.startle-2.6*v.brace+3*v.exhale+4*v.shrink,
   side=movementSeed(q.id)%2?1:-1;
+ var pitch=5*v.press-6.5*v.recoil+6*v.sag+8*v.doze-3*v.wake-3*v.realize+3*v.laugh-2*v.breath;
+ var chin=4*v.press-4*v.recoil+6*v.sag+8*v.doze-4*v.wake-5*v.realize+3*v.moved-4*v.laugh;
+ P.shrug+=3.6*v.laugh-1.3*v.breath+2.4*v.press+1.9*v.restrain+3*v.recoil-4.8*v.sag-2*v.doze+2.4*v.wake+2*v.realize+1.7*v.moved;
+ if(q.v){
+  P.bend=clamp((P.bend||0)+Math.max(0,pitch)*.018,0,1);
+  P.ht+=side*(chin*.53+4*v.smirk-3*v.restrain);
+  P.tl+=side*(2*v.laugh-3*v.recoil+2*v.smirk);
+ }else{
+  P.ph+=pitch;P.ht+=chin*.73-3*v.smirk+2*v.restrain;
+ }
  P.shrug+=4.4*v.brace+2.2*v.release-3.6*v.exhale-1.9*v.shrink;
  if(q.v){
   P.tl+=lean*.42*side;
@@ -19425,8 +19461,11 @@ function partnerEcho(q,state,t,e){
   if(/^(kaget|takut|panik|sedih|kecewa|cemas)$/.test(event.name)){
    e.op+=.19*focus;e.by-=1.7*focus;e.browBias+=.7*answer;
    e.ba-=1.35*answer;e.c-=1.55*answer;e.lookY+=.18*answer;
-  }else if(/^(senang|lega|bangga|tertawa)$/.test(event.name)){
+  }else if(/^(senang|lega|bangga|ngakak)$/.test(event.name)){
    e.by-=.86*focus;e.cheek+=.39*answer;e.sq+=.12*answer;e.c+=1.85*answer;
+  }else if(/^(marah|kesal|jijik)$/.test(event.name)){
+   e.op+=.18*focus;e.by-=1.24*focus;e.ba-=1.36*answer;
+   e.sq+=.13*answer;e.c-=1.67*answer;
   }
  });
 }
@@ -19658,6 +19697,35 @@ function facialPerformance(q,t,state,e){
  e.lk=clamp(e.lk,-1,1);e.lookY=clamp(e.lookY,-1,1);
  e.lidBias=clamp(e.lidBias||0,-.16,.16);
 }
+// Preserve speech visemes and authored gaze. Only idle actors have free head movement.
+function expressiveActing(q,t,state,e,v){
+ var st=q.stage;
+ if(!/^(diam|berdiri|duduk|tertawa)$/.test(q.m)||st.ride||st.move||st.turn||st.viewTurn||st.seatRise||
+    q.gesture||q.use||q.petAnimal||state.heldPlan||state.petFocus)return;
+ var side=movementSeed(q.id)%2?1:-1;
+ var quiet=!q.b&&!SpeechTrack.has();
+ var free=!state.attention.target&&!q.target&&!state.directedGesture&&!(state.silentBeat&&state.silentBeat.lookWeight);
+ e.blink=Math.max(e.blink,clamp(.92*v.doze+.66*v.laugh,0,1));
+ e.op=clamp(e.op+.49*v.wake+.24*v.realize-.19*v.sag-.12*v.recoil,0,1.55);
+ e.sq+=.19*v.press+.16*v.restrain+.17*v.recoil+.17*v.moved;
+ e.by+=1.24*v.press+.84*v.restrain-1.9*v.realize-1.15*v.wake;
+ e.ba+=1.7*v.press-1.4*v.moved;
+ e.browBias+=side*(1.35*v.restrain+1.56*v.smirk-.87*v.recoil);
+ e.lidBias=(e.lidBias||0)+side*(.14*v.smirk-.11*v.restrain);
+ e.cheek+=.64*v.laugh+.55*v.moved+.42*v.smirk+.65*v.recoil;
+ e.pu=clamp(e.pu-.14*v.realize-.08*v.press+.12*v.moved,.45,1.45);
+ if(free){
+  e.lookY=clamp(e.lookY+.58*v.sag+.4*v.doze-.62*v.realize-.44*v.restrain+.23*v.moved,-1,1);
+  e.lk=mixNumber(e.lk,side*.78,clamp(.63*v.restrain+.5*v.recoil,0,1));
+ }
+ if(!quiet)return;
+ e.cornerOffset=(e.cornerOffset||0)+side*(.95*v.smirk-.89*v.recoil-.51*v.restrain);
+ e.lipTension=(e.lipTension||0)+.54*v.press+.49*v.restrain+.32*v.moved;
+ e.c+=1.63*v.smirk+1.15*v.moved-1.16*v.recoil;
+ e.w*=1-.23*clamp(v.restrain+v.moved+v.sag,0,1);
+ e.o=clamp(e.o*(1-clamp(.53*v.breath+.8*v.press+.93*v.restrain,0,1))+
+  .63*v.laugh+.26*v.sag+.34*v.doze+.18*v.realize,0,1);
+}
 function expressionFor(sc,q,t,state,baseOnly){
  var e=exAt(q,t);e.lookY=0;e.speechJaw=e.speechRound=e.speechTeeth=0;
  if(!q.inner&&q.m!=='tidur'){
@@ -19721,6 +19789,7 @@ function expressionFor(sc,q,t,state,baseOnly){
    e.smileLead=(e.smileLead||0)+.58*feel.exhale;
   }
   e.lidBias=.043*feel.shrink+.032*feel.exhale;
+  expressiveActing(q,t,state,e,feel);
  }
  freeGestureEyes(q,state,t,e);quietFaceDetail(q,t,state,e);facialPerformance(q,t,state,e);
  e.worldGaze=true;return e;
@@ -23484,7 +23553,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:604,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:605,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -23558,6 +23627,7 @@ function scriptGuide(characters){
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
    ]},
+  expressiveActing:{version:1038,automatic:true,rules:['Untuk memperjelas reaksi, gunakan diam, berdiri atau duduk. Sisakan sekitar dua detik setelah perubahan emosi agar wajah dan bahu sempat merespons.','Pilih marah untuk desakan ke depan, kesal untuk menahan emosi, jijik untuk menjauh, lelah untuk bahu turun, ngantuk untuk mata terpejam sesaat.','Gunakan ide untuk momen sadar, terharu untuk menahan senyum, nakal untuk senyum miring, dan ngakak untuk tawa beruntun. Untuk ikut mengangkat lengan, tulis A:ngakak:tertawa. Saat bicara, bentuk mulut tetap mengikuti ucapan. Pendengar tenang atau netral bisa ikut bereaksi.'],example:'4 | kamar | siang | A:lelah@1.5>ide:diam:depan | reaksi:A:halus'},
   physicalMotion:{version:1028,automatic:true,rules:['Biarkan gerakan jalan dan lari selesai agar badan sempat melambat. Saat duduk, karakter menyesuaikan beban dengan jenis kursi.','Gunakan mengambil dan meletakkan dengan pakai_ untuk meraih benda. Tangan bebas membantu keseimbangan. Dua karakter bersalaman mengikuti irama bersama.','Untuk mengayuh, gunakan duduk:naik_sepeda_bmx dengan sepeda_bmx di lantai yang melaju. Saat sepeda diam, kaki tetap di pedal. Gunakan ukuran sedang. Rangka menyesuaikan jangkauan pengendara yang lebih pendek.'],example:'5 | jalan_kota | siang | A:tenang:duduk:naik_sepeda_bmx | luas | sepeda_bmx:kiri:sedang:lantai:melaju_kanan'},
   worldScale:{version:1018,automatic:true,medium:clone(WORLD_DIMENSIONS),rules:['Gunakan sedang sebagai ukuran awal. Mobil, motor, sepeda, lampu, rambu, bukaan ruang dan furnitur mengikuti ukuran dunia sebelum zoom.','Untuk menampilkan kendaraan besar gunakan luas. Jauhkan meja dan kursi dengan lantai_jauh di dalam ruangan. Benda baru di atas meja ikut mengecil.','Ukuran barang genggam mengikuti titik sentuh tangan secara otomatis. Tidak perlu menulis skala kamera.']},
   cityScale:{version:1018,automatic:true,rules:['Gunakan jalan_kota dan kamera luas untuk memperlihatkan lalu lintas di belakang trotoar. Lampu jalan dan marka muncul otomatis. Mobil latar hanya dekorasi dan menghilang saat naskah menampilkan kendaraan di jalan.']},

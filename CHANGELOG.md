@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1029–V1038 — Ekspresi dan akting karakter
+
+- V1029 Menyamakan irama kelopak, mulut dan bahu saat ngakak, dengan tawa susulan yang lebih ringan.
+- V1030 Saat marah, karakter menekan alis, mengencangkan bibir dan maju sedikit.
+- V1031 Saat kesal, alis naik sebelah dan pandangan beralih sejenak jika bebas.
+- V1032 Saat jijik, karakter menjauh sambil mengangkat pipi dan bahu.
+- V1033 Saat ngantuk, kepala mengangguk, mata menutup lalu membuka kembali.
+- V1034 Saat lelah, bahu turun dan karakter mengembuskan napas.
+- V1035 Saat mendapat ide, mata terbuka dan kepala terangkat.
+- V1036 Saat terharu, pipi naik dan bibir menahan senyum.
+- V1037 Saat nakal, senyum dan kelopak mata mengikuti sisi dominan karakter.
+- V1038 Menyelaraskan pembacaan tawa dan reaksi pendengar terhadap tawa, marah, kesal dan jijik. Panduan AI dan database versi 605.
+
 ## V1019–V1028 — Realisme gerakan dan interaksi
 
 - V1019 Badan condong saat mulai berjalan atau berlari dan mengimbangi pengereman dari samping.
