@@ -41,6 +41,41 @@ const path = require('node:path');
       const turnedBody=frontSkeleton('A',{...pose,twist:.6});
       check(Math.abs(turnedBody.x1-turnedBody.x2)<span(),'foreshortened shoulder span');
       const ids=Object.keys(CH);
+      let anatomyViews=0;
+      for(const id of ids){
+        const c=CH[id],profile=anatomy(c);
+        const views=['',':depan',':tiga_perempat_kanan'];
+        play(views.map(v=>'3 | kamar | siang | '+id+':tenang:diam'+v+' | statis').join('\n'));
+        for(const [i,angle] of views.entries()){
+          frame(i*3+1);
+          const rig=RC[id+(angle?'F':'')],svg=rig.g.outerHTML;
+          check(rig.hsc===profile.head,'head scale '+id);
+          check(!/NaN|Infinity/.test(svg)&&svg.includes('data-shoe-collar'),'invalid anatomy '+id+' '+angle);
+          if(angle)check(svg.includes('data-shoulder-yoke'),'missing shoulder '+id);
+          anatomyViews++;
+        }
+        check(characterHeadScale(c)===profile.head&&profile.neck>0&&profile.palm>0&&profile.arm>0,'anatomy '+id);
+      }
+      for(const view of ['',':depan',':tiga_perempat_kanan']){
+        play('4 | jalan | siang | A:tenang:jalan'+view+' | statis');
+        function outline(t){
+          frame(t);
+          const rig=RC[SC[0].cs[0].v?'AF':'A'];
+          check(rig.footwear.every(p=>p.collar.getAttribute('d').includes('Q')),'shoe collars');
+          return rig.pantsFolds.map(f=>{
+            const line=rig[f.lowerKey],mask=f.calf[0].path;
+            check(line.hasAttribute('clip-path')===!LITE,'calf quality switch');
+            if(LITE)return '';
+            const m=mask.transform.baseVal.consolidate().matrix;
+            check(Math.hypot(m.e-line.getAttribute('x1'),m.f-line.getAttribute('y1'))<.001,'knee anchor');
+            return mask.getAttribute('d')+mask.getAttribute('transform');
+          }).join('|');
+        }
+        const first=outline(.7);
+        check(!/NaN|Infinity/.test(first),'finite leg');
+        outline(1.8);LITE=true;outline(.5);LITE=false;
+        check(first===outline(.7),'leg seek '+view);
+      }
       check(ids.length>=40&&Object.keys(PROFESSION_PRESETS).length>=25,'missing cast');
       check(Object.keys(TEMPERAMENTS).length>=16,'temperaments');
       for(const id of ids)check(characterId(CH[id].nama)===id,'name collision '+id);
@@ -118,7 +153,7 @@ const path = require('node:path');
       $('openProject').files=transfer.files;
       await $('openProject').onchange();
       check(CH.P1.mata==='sipit'&&CH.P1.busana==='blazer_pasir',$('projectTransferStatus').textContent);
-      return {cast:ids.length,outfits:outfits.length,views:imgs.length};
+      return {cast:ids.length,anatomyViews,outfits:outfits.length,views:imgs.length};
     });
     assert.deepEqual(errors,[]);
     console.log(report);

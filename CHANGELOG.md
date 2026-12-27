@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V997–V1006 — Proporsi dan anatomi karakter
+
+- V997 Ukuran kepala kartun disesuaikan dengan badan.
+- V998 Pangkal leher melebar halus ke kerah.
+- V999 Lebar lengan atas dan bawah diselaraskan untuk kedua sisi.
+- V1000 Kontur siku mengikuti arah dan besar tekukan.
+- V1001 Pergelangan meruncing ke telapak sesuai postur.
+- V1002 Posisi lekuk pinggang mengikuti tipe badan sampai pinggul.
+- V1003 Lipatan lutut mengikuti sisi dalam tekukan saat melangkah.
+- V1004 Celana mengecil ke pergelangan dan sepatu mendapat garis bukaan.
+- V1005 Sambungan bahu mengikuti posisi lengan saat proyeksi putaran.
+- V1006 Profil proporsi otomatis untuk delapan bentuk badan kartun. Panduan AI dan database versi 602. Naskah lama tetap berlaku.
+
 ## V996 — Bahu rata dengan lengan atas
 
 - Rentang bahu tetap sama. Kontur luar mengikuti lebar lengan atas dan mengecil perlahan ke siku. Sorotan dan jahitan melengkung di pangkal lengan dihapus.
