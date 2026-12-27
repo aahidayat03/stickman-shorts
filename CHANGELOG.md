@@ -1,5 +1,10 @@
 # Riwayat perubahan Stickman Shorts
 
+## V994 — Rentang bahu karakter kartun
+
+- Pangkal lengan pada tampak depan kini berada di luar sisi badan. Bidang kain menghubungkan leher ke kedua bahu dan menyempit saat badan berputar.
+- Lengkung lengan atas lebih landai. Genggaman dan posisi siku mengikuti rentang kerangka baru. Panduan AI dan database versi 599.
+
 ## V993 — Siluet pundak
 
 - Pangkal lengan baju mengikuti lebar badan dan arah lengan. Kontur mengecil menuju siku tanpa memindahkan sendi, tangan atau benda yang dipegang.

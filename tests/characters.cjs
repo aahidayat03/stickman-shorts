@@ -31,6 +31,14 @@ const path = require('node:path');
         check(original!==shape(1.6)&&original===shape(.4),'shoulder motion and seek');
         LITE=true;shape(.6);LITE=false;
       }
+      play('5 | kamar | siang | A:senang:diam:hp:depan | reaksi');
+      frame(2.7);
+      const adi=RC.AF,span=()=>Math.abs(+adi.u1.getAttribute('x1')-adi.u2.getAttribute('x1'));
+      check(span()>1.3*Number(adi.to.getAttribute('stroke-width')),'shoulders must extend beyond shirt');
+      check(adi.yoke.getBBox().width>=span()&&adi.yoke.getAttribute('d')===adi.yokeInk.getAttribute('d'),'collar to sleeve');
+      const pose=actorState(SC[0],SC[0].cs[0],2.7,2.7).P;
+      const turnedBody=frontSkeleton('A',{...pose,twist:.6});
+      check(Math.abs(turnedBody.x1-turnedBody.x2)<span(),'foreshortened shoulder span');
       const ids=Object.keys(CH);
       check(ids.length>=40&&Object.keys(PROFESSION_PRESETS).length>=25,'missing cast');
       check(Object.keys(TEMPERAMENTS).length>=16,'temperaments');
