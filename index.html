@@ -1206,7 +1206,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V902</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V912</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -10411,7 +10411,9 @@ function tableItemBeat(q,t){
   retreat=taking?0:placementProgress(q,t),
   guideWrist=retreat>0&&!q.v&&!st.widePickup&&st.tableReach&&!st.tableReach.forward,
   blendStart=guideWrist?.76:.20,
-  reached=smoothRelease((u-c.reachStart)/(c.reachEnd-c.reachStart)),
+  // Start the approach earlier and distribute travel over a longer interval.
+  start=RM?c.reachStart:.04,
+  reached=(RM?smoothRelease:smoothUnit)((u-start)/(c.reachEnd-start)),
   grip=taking?smoothRelease((u-c.reachEnd)/(c.lock-c.reachEnd)):1-smoothRelease((u-c.touchdown)/(c.release-c.touchdown));
  return {u:u,look:ex(t-Math.max(0,st.ready-.22),.13),
   head:ex(t-Math.max(0,st.ready-.085),.20),
@@ -10492,12 +10494,25 @@ var GRIP_FORMS={
  glass:{rows:[-3.8,-1.45,.95,3.2],ends:[4.2,5,4.55,3.5],curve:[.9,1.4,1.35,1],width:1.65,thumb:[3.2,-3.7]},
  handle:{rows:[-1.9,.5,2.9],ends:[3.6,4,3.2],curve:[.55,.8,.7],width:1.65,thumb:[2.7,-3.2]}
 };
+function gripKind(profile,fallback){
+ if(!profile)return fallback;
+ if(profile.handle)return 'handle';
+ if(profile.kind==='drink')return profile.bottle?'bottle':'glass';
+ return profile.kind;
+}
 function gripForm(kind){return GRIP_FORMS[kind]||(/^(drink|bottle)$/.test(kind)?GRIP_FORMS.glass:GRIP_FORMS.handle)}
 function paintArticulatedGrip(node,kind,amount,press,swipe,lift,pinch){
  var form=gripForm(kind),curl=clamp(amount,0,1),fingers=node.querySelector('[data-grip-fingers]'),thumb=node.querySelector('[data-prop-thumb]');
  var x=form.thumb[0]+(kind==='phone'?press*1.7+lift*.55:pinch*.5),y=form.thumb[1]+(kind==='phone'?press*1.4-swipe*4:pinch*1.6);
+ // The thumb starts abducted, then opposes the fingers at full contact.
+ if(!RM){
+  var open=1-naturalSwing((curl-.14)/.86);
+  x-=open*(kind==='handle'?2.1:1.45);y-=open*(kind==='phone'?.65:1.35);
+ }
  var paths=form.rows.map(function(row,i){
-  var delay=(kind==='book'?.04:.075)*i,close=smoothUnit((curl-delay)/(1-delay));
+  // Cylinders close from the little finger. Flat items register the index first.
+  var flat=kind==='book'||kind==='phone',rank=flat?i:form.rows.length-1-i;
+  var delay=RM?0:(flat?.043:.063)*rank,close=smoothUnit((curl-delay)/(1-delay));
   var joint=row+(i-1)*.42*(1-close),tip=form.ends[i]*(.75+.25*close),bend=form.curve[i]*close;
   if(pinch){tip+=pinch*[.55,-1.15,-1.62,-1.76][i];joint+=pinch*(i===0?-.45:-.32*i)}
   // The supporting fingers counter the thumb, with less movement toward the palm.
@@ -10778,7 +10793,9 @@ function handTargets(sc,q,state,t){
   var door=/pintu$/.test(q.m),phases=objectActionPhases(q,t),settle=phases?phases.settle:door?ex(u-.5,.3):ex(u-.72,.28),end=q.m==='mengambil'?hold:home;
   if(st.widePickup&&q.m==='mengambil'){
    var other=pairedGripPoint(q,t,hold);
-   hold.x=state.x+(q.v?0:dir*25*scale)-(other.x-hold.x)*.5;
+   // End the lift at the same centre and height used by carryPose.
+   hold.x=state.x+(q.v?0:dir*14*scale)-(other.x-hold.x)*.5;
+   hold.y=state.y-24*scale-(other.y-hold.y)*.5;
   }
   top=q.m==='meletakkan'?point:{x:mixNumber(point.x,end.x,settle),y:mixNumber(point.y,end.y,settle)};
   if(tableItemAction(q)){
@@ -10787,16 +10804,20 @@ function handTargets(sc,q,state,t){
    var path=tabletopPath(q,phases,clearance,scale);
    if(q.m==='mengambil'){
     top.x=mixNumber(point.x,end.x,path.pull);
+    if(!RM&&!st.widePickup&&!st.tableReach?.forward){
+     // Pass over the rim before the grip closes. End at the exact anchor.
+     top.y-=Math.min(9*scale,clearance)*motionEasePulse((u-.04)/(TABLE_CONTACT.reachEnd-.04));
+    }
     top.y+=path.absorb-path.raise;
    }else{
-    var away=smoothUnit(phases.retreat/.42);
+    var away=naturalSwing((phases.retreat-.055)/.42);
     top={x:point.x+clamp(state.x-point.x,-23*scale,23*scale)*away,
-     y:point.y-path.raise-15*scale*smoothUnit(phases.retreat/.30)};
+     y:point.y-path.raise-clamp(clearance+4*scale,15*scale,25*scale)*naturalSwing(phases.retreat/.30)};
    }
    if(phases.guideWrist){
     // Guide the wrist in world space. Interpolating elbow angles here swings
     // the open fingers back across a flat screen on the way down.
-    var back=smoothUnit(phases.retreat/.61),drop=smoothUnit((phases.retreat-.29)/.68);
+    var back=smoothUnit((phases.retreat-.055)/.555),drop=smoothUnit((phases.retreat-.35)/.62);
     top.x=mixNumber(point.x,state.x+dir*10*scale,back);
     top.y=mixNumber(top.y,state.y+13*scale,drop);
    }
@@ -10813,7 +10834,8 @@ function handTargets(sc,q,state,t){
   }
   if(st.widePickup&&q.carriedAsset&&q.carriedAsset.supportGrip){
    second=pairedGripPoint(q,t,top);
-   var close=q.m==='mengambil'?ex(u-.28,.14):1-ex(u-.53,.15);
+   // Use the same release clock for both grips, including tabletop placement.
+   var close=tableItemAction(q)?phases.curl:q.m==='mengambil'?ex(u-.28,.14):propertyOpacity(q,t);
    state.carrySupport={point:second,anchor:q.carriedAsset.supportGrip,weight:close,solveWeight:weight};
   }
  }
@@ -10880,7 +10902,7 @@ function heldAssetOpacity(q,t){
  if(tableItemAction(q))return Number(q.m==='mengambil'?u>=TABLE_CONTACT.grasp:u<TABLE_CONTACT.touchdown);
  return propertyOpacity(q,t);
 }
-function renderOrdinarySmallGrip(q,R,state){if(!q.p||state.heldPlan||q.carriedAsset||q.transferVisual||q.stage.activity||q.stage.partner||q.stage.handover||q.stage.selfTransfer)return;var profile=PERSONAL_PROPS[R.pk];if(!profile||! /^(phone|drink)$/.test(profile.kind))return;var node=R.gp,hand=R.F?R.h1:R.h;sa(node,{'data-grip-kind':profile.kind});setGripShape(node,profile.kind);sa(hand,{opacity:0});gripBacking(R,node,0)}
+function renderOrdinarySmallGrip(q,R,state){if(!q.p||state.heldPlan||q.carriedAsset||q.transferVisual||q.stage.activity||q.stage.partner||q.stage.handover||q.stage.selfTransfer)return;var profile=PERSONAL_PROPS[R.pk];if(!profile||! /^(phone|drink)$/.test(profile.kind))return;var node=R.gp,hand=R.F?R.h1:R.h,kind=gripKind(profile);sa(node,{'data-grip-kind':kind});setGripShape(node,kind);sa(hand,{opacity:0});gripBacking(R,node,0)}
 function renderActivityVisual(sc,q,R,state,t){
  (R.F?[R.h1,R.h2]:[R.h,R.bh]).forEach(function(node){rigHandMatrix(R,node)});
  renderSeatedConversation(q,R,state);renderSocialPalms(q,R,state,t);var opacity=propertyOpacity(q,t);R.pr.style.opacity=String(q.m==='menyapu'?0:heldAssetOpacity(q,t));R.gp.style.opacity=String(opacity);if(R.gp2)R.gp2.style.opacity=String(opacity);renderPersonalProp(q,R,state,t);renderCarriedProp(q,R,state,t);renderOrdinarySmallGrip(q,R,state);renderHandSwap(q,R,state,t);renderReachGrip(q,R,state,t);renderSeatBraces(q,R,state);renderHandoverActor(sc,q,R,state,t);
@@ -10999,7 +11021,12 @@ var oldGeometry=bodyGeometry;bodyGeometry=function(q,P,scale,bg,bodyOnly){if(!q.
 var oldRoot=restRoot;restRoot=function(q,t,P,scale,bg){if(!q.v)return oldRoot(q,t,P,scale,bg);var st=q.stage,support=st.support,u=restProgress(q,t),standing=bodyGeometry(q,MF(),scale,bg).y;if(!support)return null;if(t<st.ready)return bodyGeometry(q,P,scale,bg).y;if(restKind(q)==='seat')return mixNumber(standing,support.y-12*scale,ex(u,.7));var edge=support.y-12*scale,lying=support.y-bodyGeometry(q,frontLying(),scale,bg).bottom*scale;return u<.32?mixNumber(standing,edge,ease(u/.32)):mixNumber(edge,lying,ease((u-.32)/.68))};
 function solveHand(q,state,point,back,weight,outward){if(!point)return;var P=state.P,g=frontSkeleton(q.id,P),target=[(point.x-state.x)/state.scale,(point.y-state.y)/state.scale],a=(P.lie||0)*Math.PI/2,rot=[target[0]*Math.cos(a)-target[1]*Math.sin(a),target[0]*Math.sin(a)+target[1]*Math.cos(a)],side=(back?-1:1)*(P.handDir<0?-1:1),shoulder=back?g.x2:g.x1,v=solveLimb((rot[0]-shoulder)*side,rot[1]-(back?g.sy2:g.sy1),44,40,!!outward);if(q.m==='bermain_gitar'&&back)v=solveLimb((rot[0]-shoulder)*side,rot[1]-g.sy2,44,40,false);if(back){P.s2=mixNumber(P.s2,v[0],weight);P.e2=mixNumber(P.e2,v[1],weight)}else{P.s1=mixNumber(P.s1,v[0],weight);P.e1=mixNumber(P.e1,v[1],weight)}}
 var oldContacts=restContacts;restContacts=function(q,state,t){if(!q.v)return oldContacts(q,state,t);var support=q.stage.support;if(!support)return;var P=state.P,u=restProgress(q,t),scale=state.scale,kind=restKind(q),weight=kind==='bed'?ex(u,.17)*(1-ex(u-.65,.3)):ex(u,.2)*(1-ex(u-.55,.3));if(!q.p&&weight>0){solveHand(q,state,{x:support.x+30*scale,y:support.y},false,weight);solveHand(q,state,{x:support.x-30*scale,y:support.y},true,weight)}if(kind==='seat'){var footY=((support.groundY===undefined?BG[q.stage.bg].g:support.groundY)-state.y)/scale-(isCartoonStyle()?8:6),landing=ex(u-.42,.3);P.a1y=mixNumber(P.a1y,footY,landing);P.a2y=mixNumber(P.a2y,footY,landing)}};
-var oldActivityPose=activityPose;activityPose=function(q,P,t){if(!q.v)return oldActivityPose(q,P,t);var st=q.stage,a=st.assetTarget;if(q.m==='memukul_palu')return P;if(!st.activity||!a||t<st.ready)return P;var u=activityTime(q,t),w=ex(u,.3),single=/^(mengambil|meletakkan|membuka_|menutup_|menyalakan|mematikan)/.test(q.m),bend=single?1-(q.m==='meletakkan'?placementRecovery(q,t):ex(u-.68,.32)):1,grip=actionAssetGrip(q,a),scale=st.scale*(CH[q.id].tinggi||1),low=clamp((grip.y-(BG[st.bg].g-135))/100,0,1);P.bend=mixNumber(P.bend,.4*low,w*bend);P.ht=mixNumber(P.ht,6,w*bend);if(q.m==='mengetik_komputer'){var lean=st.dir*clamp((Math.abs(grip.x-(st.support?st.support.x:st.x1))-35)*.35,0,12);P.tl=mixNumber(P.tl,lean,w);P.ht=mixNumber(P.ht,-lean*.65,w)}if(!st.support){var root=clamp((BG[st.bg].g+(st.standoff?navAt(q,t).z:0)-grip.y)/scale+(st.standoff?12:35)-70*(1-.42*P.bend),/^(mengambil|meletakkan)$/.test(q.m)?10:25,122);root=mixNumber(122,root,w*bend);P.root=root;legTo(P,1,-18,root);legTo(P,2,18,root)}return P};
+var oldActivityPose=activityPose;activityPose=function(q,P,t){if(!q.v)return oldActivityPose(q,P,t);var st=q.stage,a=st.assetTarget;if(q.m==='memukul_palu')return P;if(!st.activity||!a||t<st.ready)return P;var u=activityTime(q,t),w=ex(u,.3),single=/^(mengambil|meletakkan|membuka_|menutup_|menyalakan|mematikan)/.test(q.m),bend=single?1-(q.m==='meletakkan'?placementRecovery(q,t):ex(u-.68,.32)):1,grip=actionAssetGrip(q,a),scale=st.scale*(CH[q.id].tinggi||1),low=clamp((grip.y-(BG[st.bg].g-135))/100,0,1);P.bend=mixNumber(P.bend,.4*low,w*bend);P.ht=mixNumber(P.ht,6,w*bend);if(q.m==='mengetik_komputer'){var lean=st.dir*clamp((Math.abs(grip.x-(st.support?st.support.x:st.x1))-35)*.35,0,12);P.tl=mixNumber(P.tl,lean,w);P.ht=mixNumber(P.ht,-lean*.65,w)}if(!RM){
+  var effort=pickupEffort(q,t),pressure=tableItemAction(q)&&q.m==='meletakkan'?tabletopPath(q,tableItemBeat(q,t),0,1).absorb:0;
+  P.shrug=(P.shrug||0)+3.6*effort-pressure;P.ht+=.85*pressure-2.8*effort;
+  P.bend=clamp((P.bend||0)+.065*effort,0,1);
+ }
+ if(!st.support){var root=clamp((BG[st.bg].g+(st.standoff?navAt(q,t).z:0)-grip.y)/scale+(st.standoff?12:35)-70*(1-.42*P.bend),/^(mengambil|meletakkan)$/.test(q.m)?10:25,122);root=mixNumber(122,root,w*bend);P.root=root;legTo(P,1,-18,root);legTo(P,2,18,root)}return P};
 var oldTargets=handTargets;handTargets=function(sc,q,state,t){var h=oldTargets(sc,q,state,t);if(q.v&&h&&q.stage.dir<0){if(q.m==='mengetik_komputer'&&h.b&&!h.typing){var p=h.a;h.a=h.b;h.b=p}else if(q.m==='memasak'&&h.b){h.b.x=2*assetGrip(q.stage.assetTarget).x-h.b.x}}return h};
 var buttonTargets=handTargets;handTargets=function(sc,q,state,t){var h=buttonTargets(sc,q,state,t);if(h&&h.holdOnly)return h;if(h&&q.stage.activity&&/^(menyalakan|mematikan)$/.test(q.m)){h.tip={x:h.a.x,y:h.a.y};h.finger=(4+10*pressProgress(q,t))*(isCartoonStyle()?1.3:1);h.a=pressWristTarget(q,state,h.tip,h.finger)}if(h&&workingBack(q)){var point=h.a,weight=h.weight,plan=state.heldPlan;h.a=plan?heldWorld(q,state,plan.a):null;h.b=point;h.backWeight=weight;h.weight=plan?plan.weight:1;h.personal=!!plan;h.work=true}return h};
 var oldHands=activityHands;activityHands=function(sc,q,state,t){
@@ -11009,8 +11036,8 @@ var oldHands=activityHands;activityHands=function(sc,q,state,t){
  if(singleObjectAction(q)&&!workingBack(q))relaxFreeHand(q,state,h.weight);
  var table=q.stage.tableReach,overTable=table&&table.forward&&!h.personal&&!h.carrySupport;
  if(overTable&&!(state.P.lie||0))solveContactArm(q,state,h.a,false,h.weight,null,true);
- else solveHand(q,state,h.a,false,h.weight,overTable||h.boxPlacement||!!h.personal&&!(state.heldPlan&&state.heldPlan.kind==='umbrella'));
- solveHand(q,state,h.b,true,h.backWeight===undefined?h.weight:h.backWeight,!!h.carrySupport||!!h.personal&&!h.work);
+ else solveHand(q,state,h.a,false,h.weight,overTable||h.boxPlacement||!!(q.stage.widePickup&&state.carrySupport)||!!h.personal&&!(state.heldPlan&&state.heldPlan.kind==='umbrella'));
+ solveHand(q,state,h.b,true,h.backWeight===undefined?h.weight:h.backWeight,!!state.carrySupport||!!h.carrySupport||!!h.personal&&!h.work);
  alignPersonalGrip(q,state,h);
 };
 var oldWrist=wristPoint;wristPoint=function(q,state){if(!q.v)return oldWrist(q,state);var p=frontPoint(frontSkeleton(q.id,state.P).W1,state.P);return {x:state.x+p[0]*state.scale,y:state.y+p[1]*state.scale}};
@@ -11145,6 +11172,16 @@ function carryPose(q,P,t){var c=carryLoad(q);
  if(!c&&q.stage.widePickup&&q.m==='meletakkan'&&activityTime(q,t)<.3)c={kind:'wide',load:.5,two:true};
  if(!c)return P;var sample=motionSample(q,t),gait=gaitStyle(q,sample.distance),clock=(gait?gait.phase:(q.stage.stepOffset||0)+sample.distance/Math.max(1,gaitProfile(q).cycle))*Math.PI*2,wave=Math.sin(clock),sway=(c.kind==='fragile'?.55:c.kind==='handle'?1.8:1.1)*sample.weight,heavy=c.load;
  if(!c.two)sway*=1-.42*heavy;
+ if(!RM&&!q.stage.support&&!q.stage.ride&&!q.stage.activity&&!q.stage.seatRise){
+  var effort=heavy*(.64+.36*sample.weight),loadPulse=effort*sample.weight*Math.sin(clock*2-.42);
+  P.shrug+=effort*2.4+.85*loadPulse;
+  if(q.v){
+   P.bend=clamp((P.bend||0)+.064*effort,0,1);
+   P.ht-=1.8*effort;
+  }else{
+   P.ph-=effort*(c.two?2.6:1.15);P.ht+=1.25*effort;
+  }
+ }
  // Counter the vertical hip dip with elbow flexion for open drinks.
  var level=0;
  if(!RM&&!c.two&&c.kind==='fragile'&&sample.active&&/^(jalan|lari)$/.test(q.m)){
@@ -11183,10 +11220,7 @@ function guideBoxPlacement(q,state,targets,t){
   var s=contactShoulder(q,state.P,back);
   return {x:state.x+dir*s[0]*scale-(back?offset.x:0),y:state.y+s[1]*scale-(back?offset.y:0)};
  });
- for(var pass=0;pass<4;pass++)centers.forEach(function(center){
-  var dx=point.x-center.x,dy=point.y-center.y,d=Math.hypot(dx,dy);
-  if(d>reach){point.x=center.x+dx*reach/d;point.y=center.y+dy*reach/d;}
- });
+ point=sharedArmPoint(centers[0],centers[1],reach,reach,point);
  targets.a=point;targets.b=support.point=pairedGripPoint(q,t,point);
  targets.weight=targets.backWeight=1;
  targets.boxPlacement=true;
@@ -11898,9 +11932,9 @@ function personalPropPlan(q,state,t){
  return {weight:previous&&(!personalPropProfile(previous)||previous.stage.handover||previous.stage.selfTransfer)&&!contact?ex(t,Math.min(profile.kind==='drink'?.25:.35,q.stage.duration*(profile.kind==='drink'?.12:.25))):1,
   joinsCarry:joinsCarry,foreSide:side,matrix:matrix,a:heldPoint(matrix,gripA),b:gripB?heldPoint(matrix,gripB):null,two:!!gripB&&(!phone||phone.backWeight>.001),backWeight:phone?phone.backWeight:1,phone:phone,pageTurn:profile.kind==='book'?bookTurnAt(q,t):null,sourceGrip:gripA,otherGrip:gripB,kind:profile.kind,focus:heldPoint(matrix,profile.kind==='drink'?profile.rim:profile.center),rim:profile.rim?heldPoint(matrix,profile.rim):null,lip:lip,contact:contact,sip:sip,angle:angle};
 }
-function renderCarriedProp(q,R,state,t){var carried=q.carriedAsset,visual=q.transferVisual;if((!carried&&!visual)||state.heldPlan||q.stage.handover||q.stage.selfTransfer)return;var hand=R.F?R.h1:R.h,m=rigHandMatrix(R,hand),grab=carried?carriedAnchor(q):q.heldGrip||visual.sourceGrip,world=viewWorld(R),w=new DOMPoint(m.e,m.f).matrixTransform(world),sx=carried?carried.sx:visual.sx,sy=carried?carried.sy:visual.sy,shape=new DOMMatrix().translate(w.x,w.y).rotate(carriedAngle(q,t)).scale(sx*(visual?visual.flipX||1:carried.flipX||1),sy).translate(-grab[0],-grab[1]);viewMatrix(R.pr,world.inverse().multiply(shape));R.gp.style.display='';if(R.gp2)R.gp2.style.display='none';var profile=carried?CARRIED_PERSONAL_PROPS[carried.id]:PERSONAL_PROPS[visual.id],kind=visual?visual.kind:profile?(profile.handle?'handle':profile.kind):assetProfile(carried.id).grab?'handle':'glass';R.gk=null;sa(R.gp,{'data-grip-kind':kind,fill:hand.getAttribute('fill'),stroke:hand.getAttribute('fill'),transform:'translate('+m.e+' '+m.f+') scale('+(hand.sc||1)+')'});var closure=propertyOpacity(q,t);setGripShape(R.gp,kind,closure);sa(hand,{opacity:1-closure});gripBacking(R,R.gp,0);var support=state.carrySupport;if(support&&R.gp2){var back=R.F?R.h2:R.bh,bm=rigHandMatrix(R,back),opacity=smoothUnit((support.weight-.65)/.35);R.gp2.style.display='';R.gp2.style.opacity=String(opacity);R.gk2=null;sa(R.gp2,{'data-grip-kind':'support',fill:back.getAttribute('fill'),stroke:back.getAttribute('fill'),transform:'translate('+bm.e+' '+bm.f+') scale('+(back.sc||1)+')'});sa(back,{opacity:1-opacity});setGripShape(R.gp2,'glass',opacity);gripBacking(R,R.gp2,1)}
+function renderCarriedProp(q,R,state,t){var carried=q.carriedAsset,visual=q.transferVisual;if((!carried&&!visual)||state.heldPlan||q.stage.handover||q.stage.selfTransfer)return;var hand=R.F?R.h1:R.h,m=rigHandMatrix(R,hand),grab=carried?carriedAnchor(q):q.heldGrip||visual.sourceGrip,world=viewWorld(R),w=new DOMPoint(m.e,m.f).matrixTransform(world),sx=carried?carried.sx:visual.sx,sy=carried?carried.sy:visual.sy,shape=new DOMMatrix().translate(w.x,w.y).rotate(carriedAngle(q,t)).scale(sx*(visual?visual.flipX||1:carried.flipX||1),sy).translate(-grab[0],-grab[1]);viewMatrix(R.pr,world.inverse().multiply(shape));R.gp.style.display='';if(R.gp2)R.gp2.style.display='none';var profile=carried?CARRIED_PERSONAL_PROPS[carried.id]:PERSONAL_PROPS[visual.id],kind=visual?visual.kind:gripKind(profile,assetProfile(carried.id).grab?'handle':'glass');R.gk=null;sa(R.gp,{'data-grip-kind':kind,fill:hand.getAttribute('fill'),stroke:hand.getAttribute('fill'),transform:'translate('+m.e+' '+m.f+') scale('+(hand.sc||1)+')'});var closure=propertyOpacity(q,t);setGripShape(R.gp,kind,closure);sa(hand,{opacity:1-closure});gripBacking(R,R.gp,0);var support=state.carrySupport;if(support&&R.gp2){var back=R.F?R.h2:R.bh,bm=rigHandMatrix(R,back),opacity=smoothUnit((support.weight-.65)/.35);R.gp2.style.display='';R.gp2.style.opacity=String(opacity);R.gk2=null;sa(R.gp2,{'data-grip-kind':'support',fill:back.getAttribute('fill'),stroke:back.getAttribute('fill'),transform:'translate('+bm.e+' '+bm.f+') scale('+(back.sc||1)+')'});sa(back,{opacity:1-opacity});setGripShape(R.gp2,'glass',opacity);gripBacking(R,R.gp2,1)}
 }
-function renderPersonalProp(q,R,state,t){var plan=state.heldPlan;if(!plan)return;R.two=plan.two;var m=plan.matrix;sa(R.pr,{transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'});var profile=personalPropProfile(q),kind=profile.handle?'handle':plan.kind==='drink'?profile.bottle?'bottle':'glass':plan.kind,hands=R.F?[R.h1,R.h2]:[R.h,R.bh],scale=isCartoonStyle()?1.3:1;
+function renderPersonalProp(q,R,state,t){var plan=state.heldPlan;if(!plan)return;R.two=plan.two;var m=plan.matrix;sa(R.pr,{transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'});var profile=personalPropProfile(q),kind=gripKind(profile,plan.kind),hands=R.F?[R.h1,R.h2]:[R.h,R.bh],scale=isCartoonStyle()?1.3:1;
  [R.gp,R.gp2].forEach(function(node,i){
   if(!node)return;
   var point=i?plan.b:plan.a,entry=!i&&plan.joinsCarry?1:plan.weight===undefined?1:plan.weight,weight=entry*(i&&plan.backWeight!==undefined?plan.backWeight:1);
@@ -14673,6 +14707,20 @@ function planPickupReach(sc,next){var changed=false;
  st.x1=saved.x;st.dir=saved.dir;st.nav=saved.nav;if(best&&best.gap<Math.min(st.shelfReach?.3:.08,original*.5)){st.x1=best.point.x;st.dir=workFacing(q,grip.x>=st.x1?1:-1);st.standoffDepth=best.point.z;st.pickupBehind=!st.shelfReach&&best.point.z<(support.depth||0)-14;st.pickupOrigin=st.pickupBehind?{asset:support}:null;st.standoffTravel=Math.hypot(st.x1-start.x,st.standoffDepth-start.z);changed=true}
  });if(changed){finalizeMotion(sc,next);planNavigation(sc)}
 }
+// The lower edge of the tapered forearm is linear on the interval above
+// the tabletop. Its deepest point lies at one of the two clipped endpoints.
+function forearmEdgeDepth(elbow,hand,span,pad){
+ var dx=hand[0]-elbow[0],lo=0,hi=1;
+ if(Math.abs(dx)<1e-7){
+  if(elbow[0]<span.left||elbow[0]>span.right)return 0;
+ }else{
+  var a=(span.left-elbow[0])/dx,b=(span.right-elbow[0])/dx;
+  lo=Math.max(0,Math.min(a,b));hi=Math.min(1,Math.max(a,b));
+  if(lo>hi)return 0;
+ }
+ function depth(u){return mixNumber(elbow[1],hand[1],u)+pad*(1-u*.55)-span.y}
+ return Math.max(0,depth(lo),depth(hi));
+}
 function planTableReach(sc,q){
  var st=q.stage,table=st.tableSupport;
  if(!table)return;
@@ -14689,11 +14737,7 @@ function planTableReach(sc,q){
    clearance=Math.min(pointSegmentDistance(eyes,start,elbow),pointSegmentDistance(eyes,elbow,hand)),
    underTable=x+pad>span.left&&x-pad<span.right?Math.max(0,y+pad-span.y):0;
   // A clear elbow does not guarantee a clear forearm across the near corner.
-  var edgePenalty=0;
-  for(var i=1;i<=4;i++){
-   var u=i/5,px=mixNumber(x,point.x,u),py=mixNumber(y,point.y,u);
-   if(px>=span.left&&px<=span.right)edgePenalty=Math.max(edgePenalty,py+pad*(1-u*.55)-span.y);
-  }
+  var edgePenalty=forearmEdgeDepth(elbow,hand,span,pad);
   return underTable+edgePenalty+Math.max(0,radius-clearance)*2.7;
  }
  // In front of the table the elbow can drop on the viewer side of the edge.
@@ -14944,7 +14988,7 @@ function propContact(id,index){var points=PROP_CONTACTS[id];if(!points)return nu
 function normalPropGrip(id){var contact=propContact(id,0);if(contact)return contact;if(id==='payung')return PERSONAL_PROPS.payung.grip.slice();var b=handoverBounds(id),n=id.replace(/_d$/,''),aspect=b.width/Math.max(1,b.height);return /^(tas|tas_belanja|kantong_plastik|keranjang|koper_kecil|tas_punggung|ember)$/.test(n)?[b.x+b.width/2,b.y+b.height*.12]:/^(sapu|cangkul|sabit|tongkat|pancing|bendera|obor|payung|sendok|garpu|spatula|palu|obeng|kunci_inggris|kuas|pensil|pulpen|spidol|sikat_gigi|termometer|lolipop|ranting|bunga|lilin|gitar|ukulele|seruling|stik_drum)$/.test(n)?[b.x+b.width/2,b.y+b.height*.8]:aspect<.9?[b.x+b.width/2,b.y+b.height*.68]:aspect<1.8?[b.x+b.width/2,b.y+b.height*.62]:[b.x+b.width*.2,b.y+b.height*.5]}
 function handoverItem(q){var old=q.stage.previous,previous=old&&old.p===q.p&&endsWithItem(old)?actorState(q.stage.previousScene,old,q.stage.previousScene.d,q.stage.sceneStart):null,visual=q.transferVisual,asset=q.carriedAsset,id=asset?asset.id:visual?visual.id:personalPropId(old&&old.p===q.p?old:q),b=asset?fullObjectBounds(id):handoverBounds(id),profile=asset?CARRIED_PERSONAL_PROPS[id]:PERSONAL_PROPS[id],scale=q.stage.scale*(CH[q.id].tinggi||1),hand=isCartoonStyle()?1.3:1,oldPlan=previous&&previous.heldPlan,sx=asset?asset.sx:visual?visual.sx:oldPlan?Math.hypot(oldPlan.matrix.a,oldPlan.matrix.b)*previous.scale:scale*hand*1.35,sy=asset?asset.sy:visual?visual.sy:sx,grip=q.heldGrip||(asset?carriedAnchor(q):normalPropGrip(id)),angle=oldPlan?heldPlanWorldAngle(old,previous):carriedAngle(q,0),flipX=visual?visual.flipX||1:oldPlan?(old.v?1:previous.dir):asset?asset.flipX||1:previous?(old.v?1:previous.dir):(q.v?1:q.stage.dir);
  if(oldPlan){var oldProfile=personalPropProfile(old);grip=(oldPlan.sourceGrip?oldPlan.sourceGrip:oldProfile.kind==='drink'||oldProfile.kind==='umbrella'?oldProfile.grip:oldPlan.foreSide>0?oldProfile.right:oldProfile.left).slice();if(old.transferVisual&&(old.transferVisual.flipX||1)*(old.v?1:previous.dir)<0)grip[0]=-grip[0]}
- return {type:asset?'asset':'prop',id:id,prop:q.p,sx:sx,sy:sy,bounds:b,sourceGrip:grip.slice(),angle:angle,flipX:flipX,personalState:itemPersonalState(q),kind:profile?(profile.handle?'handle':profile.kind==='drink'?'glass':profile.kind):asset&&assetProfile(id).grab?'handle':'glass'};
+ return {type:asset?'asset':'prop',id:id,prop:q.p,sx:sx,sy:sy,bounds:b,sourceGrip:grip.slice(),angle:angle,flipX:flipX,personalState:itemPersonalState(q),kind:gripKind(profile,asset&&assetProfile(id).grab?'handle':'glass')};
 }
 function handoverGrips(item,dir){dir*=item.flipX||1;var b=item.bounds,profile=item.type==='asset'?CARRIED_PERSONAL_PROPS[item.id]:PERSONAL_PROPS[item.id],left,right,y=item.sourceGrip[1];
  if(item.type==='prop'&&PROP_CONTACTS[item.id]){left=propContact(item.id,1);right=propContact(item.id,2)}
@@ -15040,14 +15084,16 @@ function handoverPhases(h,u){
  var letGo=h.accepted?naturalSwing((u-.62-overlap)/(.14-overlap)):0;
  return {offer:naturalSwing((u-.075)/.32),rest:naturalSwing((u-.77)/.23),
   retract:h.accepted?naturalSwing((u-.76)/.24):0,
-  reach:h.accepted?naturalSwing((u-(.21+(h.receiver.id.charCodeAt(0)%3)*.01))/.30):0,
+  reach:h.accepted?naturalSwing((u-(.21+(movementSeed(h.receiver.id)%3)*.01))/.30):0,
   giver:1-letGo,receiver:take,owner:h.accepted&&u>=.62?h.receiver.id:h.giver.id};
 }
 function handoverPlan(sc,h,t){var g=positionedCore(sc,h.giver,t,sc.s+t),r=positionedCore(sc,h.receiver,t,sc.s+t),gs=handoverShoulder(h.giver,g),rs=handoverShoulder(h.receiver,r),item=h.item,u=handoverClock(sc,h,t),phase=handoverPhases(h,u),offer=phase.offer,retreat=phase.rest,gw=wristPoint(h.giver,g),rw=wristPoint(h.receiver,r),angle=item.angle*(1-offer),a=angle*Math.PI/180,ca=Math.cos(a),sn=Math.sin(a),matrix={a:ca*item.sx*(item.flipX||1),b:sn*item.sx*(item.flipX||1),c:-sn*item.sy,d:ca*item.sy,e:0,f:0},source=heldPoint(matrix,item.sourceGrip),go={x:h.giverGrip[0]*item.sx*(item.flipX||1),y:h.giverGrip[1]*item.sy},ro={x:h.receiverGrip[0]*item.sx*(item.flipX||1),y:h.receiverGrip[1]*item.sy},meet={x:(gs.x+rs.x-go.x-ro.x)/2,y:(gs.y+rs.y-go.y-ro.y)/2+20};
  var load=exchangeLoad(h),
   shared=h.accepted&&!RM?motionEasePulse((u-.49)/.27):0,
   scale=Math.min(g.scale,r.scale);
- meet.y+=shared*scale*(2+6*load);
+ // Prepare the receiving hand under load, then let the shared hold settle.
+ var takeLoad=h.accepted&&!RM?motionEasePulse((u-.62)/.15)*load:0;
+ meet.y+=scale*(shared*(2+6*load)-2.8*takeLoad);
  meet.x+=(rs.x-gs.x)*.065*naturalSwing((u-.43)/.29)*(h.accepted?1:0);
  meet=sharedArmPoint({x:gs.x-go.x,y:gs.y-go.y},{x:rs.x-ro.x,y:rs.y-ro.y},
   82.5*g.scale,82.5*r.scale,meet);
@@ -19056,7 +19102,8 @@ function applySeatWeightShift(q,P,t){
  var st=q.stage,rise=st.seatRise,seat=rise?rise.support:seatModel(q);
  if(RM||!seat||st.ride||st.activity||st.seatShift)return;
  var u=rise?t/rise.duration:restProgress(q,t),weight=smoothUnit(u/.14)*(1-smoothUnit((u-.16)/(rise?.45:.41)));
- var settle=rise?0:motionEasePulse((u-.52)/.46);
+ var softness=seat.style==='soft'?1.38:seat.style==='office'?1.06:.83;
+ var settle=rise?0:softness*motionEasePulse((u-.52)/.46);
  P.shrug-=1.65*settle;P.ht+=1.24*settle;
  if(q.v)P.bend+=.042*settle;else P.ph+=2.2*settle;
  if(q.v){P.bend+=weight*(rise?.095:.11);P.shrug-=weight*2}
@@ -19064,7 +19111,18 @@ function applySeatWeightShift(q,P,t){
 }
 function seatAnchorX(q,t,s){var shift=q.stage.seatShift;return shift?mixNumber(shift.fromX,s.x,ex(t,shift.duration)):s.x}
 function seatFootGoals(q,state,s){var seatX=seatAnchorX(q,state.seatClock||0,s),P=state.P,scale=state.scale,ground=s.groundY===undefined?BG[q.stage.bg].g:s.groundY,sole=q.v?(isCartoonStyle()?8:6):(isCartoonStyle()?6.5:4.5),height=(ground-state.y)/scale-sole,max=q.v?92:116,seatY=s.y-seatRadius(q)*scale,peg=s.asset.y-72*s.asset.sy,rest=s.asset.id==='kursi_bar'&&(ground-seatY)/scale-sole>max&&peg<ground?peg:ground;if(rest!==ground)height=(rest-state.y)/scale-sole;var dangling=height>max;height=clamp(height,8,max);var y=dangling?state.y+(height+sole)*scale:rest;
- return [0,1].map(function(i){var x=q.v?(i?18:-18):i?34:48;if(rest!==ground)x=q.v?(i?14:-14):i?8:16;if(!q.v)x=Math.min(x,Math.sqrt(Math.max(4,119.8*119.8-height*height)));return {x:seatX+(q.v?1:state.dir)*x*scale,y:y-sole*scale,soleY:y,dangling:dangling}})}
+ // Keep the feet inside the usable seat width. A high seat leaves less
+ // horizontal reach. A bar stool uses its foot rail instead of the floor.
+ var width=s.asset.bounds.width*Math.abs(s.asset.sx)/scale;
+ var spread=clamp(width*.21,13,22),offset=clamp(width*.105,5,12);
+ return [0,1].map(function(i){
+  var x=q.v?(i?spread:-spread):40+(i?-offset:offset);
+  if(rest!==ground)x=q.v?(i?14:-14):i?8:16;
+  if(!q.v)x=Math.min(x,Math.sqrt(Math.max(4,119.8*119.8-height*height)));
+  else x=clamp(x,-9-Math.sqrt(93.9**2-height**2),9+Math.sqrt(93.9**2-height**2));
+  return {x:seatX+(q.v?1:state.dir)*x*scale,y:y-sole*scale,soleY:y,dangling:dangling};
+ });
+}
 function seatLeg(q,state,i,point,w,upper,lower){var P=state.P,scale=state.scale,x=(point.x-state.x)/((q.v?1:state.dir)*scale),y=(point.y-state.y)/scale;if(q.v){var g=frontSkeleton(q.id,P),hip=i?g.H2:g.H1,a=solveLimb(x-hip[0],y,upper||34,lower||60,!!i),k=[hip[0]+Math.sin(a[0]*Math.PI/180)*(upper||34),Math.cos(a[0]*Math.PI/180)*(upper||34)],n=i+1;P['k'+n+'x']=mixNumber(P['k'+n+'x'],k[0]+(i?9-g.H2[0]:-9-g.H1[0]),w);P['k'+n+'y']=mixNumber(P['k'+n+'y'],k[1],w);P['a'+n+'x']=mixNumber(P['a'+n+'x'],x,w);P['a'+n+'y']=mixNumber(P['a'+n+'y'],y,w)}else{var a=solveLimb(x,y,60,60,true);if(i){P.tb=mixNumber(P.tb,a[0],w);P.sb=mixNumber(P.sb,a[1],w)}else{P.th=mixNumber(P.th,a[0],w);P.sh=mixNumber(P.sh,a[1],w)}}}
 function reachableFoot(q,state,i,point,upper,lower){
  var scale=state.scale,hip=q.v?frontSkeleton(q.id,state.P)[i?'H2':'H1'][0]:0,
@@ -22316,7 +22374,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:588,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:589,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -22463,7 +22521,7 @@ function scriptGuide(characters){
   materialMotion:{version:349,automatic:true,rules:['Isi cangkir sedikit bergoyang ketika diangkat atau menyentuh meja. Halaman buku melengkung pada saat dibalik, dan bantalan sofa turun sedikit saat menerima beban.','Kurangi gerakan meredam goyangan cairan dan lengkung halaman. Tekanan bantalan tetap mengikuti posisi duduk.']},
   exchangeFraming:{version:352,automatic:true,rules:['Sutradara, Dekati objek, dan Cerita objek membingkai kedua tangan dan barang saat terjadi serah-terima. Setelah penerima memegang barang, kamera dapat mengikuti reaksinya.','Kamera menjaga area subtitle dan menyesuaikan panjang perpindahan dengan durasi adegan. Pilih halus untuk transisi bertahap.']},
   facePerspective:{version:355,automatic:true,rules:['Mata, alis, hidung, dan kacamata mengikuti sudut kepala. Mata dan lensa di sisi jauh mengecil lalu menghilang saat wajah mendekati profil.']},
-  facialActing:{version:358,automatic:true,rules:['Curiga, lega, kaget, dan senang punya bentuk alis, kelopak, dan pipi yang berbeda. Senyum dapat mulai dari salah satu sudut mulut.','Perubahan ekspresi mengikuti waktu cue dan tingkat halus, normal, atau kuat.']},
+  facialMuscles:{version:358,automatic:true,rules:['Curiga, lega, kaget, dan senang punya bentuk alis, kelopak, dan pipi yang berbeda. Senyum dapat mulai dari salah satu sudut mulut.','Perubahan ekspresi mengikuti waktu cue dan tingkat halus, normal, atau kuat.']},
   faceIdentity:{version:361,automatic:true,rules:['Bentuk wajah mengatur lebar dahi, pipi, rahang, lengkung alis, dan garis dasar rambut. Profil otomatis memakai bentuk yang sesuai untuk anak, dewasa, dan lansia.','Pilihan bentuk wajah dan gaya rambut dari pengaturan karakter ikut dipakai di pratinjau, aset SVG, dan ekspor.']},
   speechFace:{version:364,automatic:true,rules:['Mulut dan rahang mengikuti tempo dialog. Dengan audio, buka mulut berdasarkan energi suara dan kembali ke ekspresi saat jeda. Dengan bicara dan teks, bentuk mulut mengikuti perkiraan bunyi dari teks dan jeda antarklausa.','Bentuk mulut dibaurkan dengan senyum dan ekspresi yang sedang berjalan. Gunakan dalam_hati untuk narasi batin.']},
   roomConstruction:{version:367,automatic:true,rules:['Kafe, kamar, dan kantor punya sambungan dinding dan lantai, kusen berlapis, serta tepi furnitur yang mengikuti susunan ruangan.']},
@@ -22616,6 +22674,12 @@ function scriptGuide(characters){
   silentGestures:{motions:['melambai','menunjuk','angkat_tangan'],target:'ke_ID memilih pengamat utama. Untuk menunjuk atau melambai dengan tangan kosong, tatapan dan tangan mengarah ke karakter itu. Pengamat lain dapat merespons lebih pelan.',priority:'Lirikan yang ditulis, fokus tugas, dan percakapan tetap dipakai. Gunakan pasif bila karakter diam atau berdiri perlu mengabaikan isyarat.'},
   ensembleBlocking:{version:199,automatic:true,rules:['Untuk tiga karakter atau lebih, ke_ID memilih lawan bicara utama. Karakter lain mengikuti sumber dialog dan bereaksi lebih lambat serta lebih kecil.','Barisan awal yang bebas dipadatkan bila perlu agar wajah masuk bingkai. Jarak tubuh minimum, posisi yang diarahkan naskah, kursi dan kontak aktif tetap berlaku.','Gunakan pasif untuk karakter latar yang tidak melihat pembicara maupun ikut bereaksi.']},
   silentActing:{version:198,automatic:true,rules:['Saat karakter diam, berdiri atau duduk tanpa dialog atau kontak aktif, kaget dan heran mulai dari mata lalu disusul kepala dan bahu.','Bingung dan curiga menahan tatapan sebelum kepala ikut miring; lega mereda lewat bahu dan napas.','Cue ekspresi bisa ditulis berurutan dengan @. Tatapan manual dan pengaturan Kurangi gerakan tetap berlaku.']},
+  physicalContacts:{version:912,automatic:true,rules:[
+   'Pertahankan ID, ukuran dan posisi objek di latar yang sama selama mengambil, membawa dan meletakkan. Jangan tambahkan properti kedua pada tangan yang sudah terisi.',
+   'Untuk dua pegangan gunakan kotak_pendingin. Sisakan waktu mendekat dan ruang di kedua sisi. Gunakan diam sesudah mengambil agar posisi bawa terbaca.',
+   'Untuk serah terima pasangkan memberikan dan menerima dalam baris yang sama. Tunggu penerima menggenggam sebelum mengubah aksinya.',
+   'Pilih kursi sesuai ukuran tokoh. Posisi kaki mengikuti lebar dudukan, tinggi kaki dan pijakan kursi bar.'
+  ],example:'5 | taman | siang | A:netral:mengambil:pakai_kotak_pendingin:depan | statis | kotak_pendingin:kanan:sedang:lantai'},
   facialActing:{version:902,automatic:true,rules:[
    'Pilih tahan_tangis untuk mata menggenang dan bibir menegang tanpa air mata mengalir. Untuk menangis terbuka gunakan nangis atau gerak menangis.',
    'Pilih senyum_terpaksa untuk senyum tertahan dengan mata tegang, atau senang untuk senyum lepas. senang+sedih juga memberi nuansa tertahan.',

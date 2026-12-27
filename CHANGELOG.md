@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V903–V912 — Cinematic Animation 3.0, fase 3, interaksi fisik dan objek
+
+- **V903** — Ibu jari bergerak berlawanan dengan jari lain saat menutup genggaman. Urutan jari mengikuti bentuk datar atau melengkung.
+- **V904** — Tangan memakai profil pegangan yang sama untuk botol, gelas, gagang cangkir, buku dan HP saat membawa, memakai atau menyerahkan benda.
+- **V905** — Beban benda memengaruhi bahu, badan dan kepala. Pose depan merespons usaha mengangkat serta tekanan saat menaruh benda.
+- **V906** — Tangan mulai mendekati benda di meja lebih awal. Pada lintasan bebas, tangan sedikit terangkat sebelum mencapai pegangan.
+- **V907** — Tangan menjauh setelah jari terbuka dan menyesuaikan ketinggian dengan ruang bebas di atas benda.
+- **V908** — Kedua pegangan kotak berbagi waktu pelepasan. Saat kotak diturunkan, mesin mencari posisi terdekat yang dapat dijangkau kedua lengan.
+- **V909** — Lebar dudukan memengaruhi jarak kaki. Gerak saat mendarat di sofa, kursi kantor dan bangku mengikuti jenis dudukan.
+- **V910** — Penerima menstabilkan benda setelah beban berpindah. Waktu jangkauan memakai ID lengkap karakter.
+- **V911** — Pemilihan arah siku menguji seluruh bagian lengan bawah yang melintasi permukaan meja, termasuk sudut sempit.
+- **V912** — Posisi akhir mengangkat kotak mengikuti posisi bawa di adegan berikutnya. Panduan AI v589 dan database memuat panduan kontak fisik serta mempertahankan dua bagian panduan ekspresi.
+
 ## V893–V902 — Cinematic Animation 3.0, fase 2, ekspresi dan akting
 
 - **V893** — Alis, kelopak dan sudut bibir bereaksi dengan kekuatan berbeda di kedua sisi wajah. Sisi yang lebih aktif mengikuti ID lengkap karakter.
