@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1069–V1078 — Studio Quality 6.0, fase 2, gerakan tubuh
+
+- V1069 Pinggul bergeser ke kaki penopang saat karakter menghadap depan.
+- V1070 Menghaluskan awal dan akhir lintasan kaki serta membatasi geseran saat kaki hampir menapak.
+- V1071 Ayunan lengan, siku dan bahu mengikuti kecepatan langkah.
+- V1072 Badan condong dan bahu turun sedikit saat mulai berjalan atau berlari.
+- V1073 Bahu menyerap pendaratan dan badan kembali tegak secara bertahap saat berhenti.
+- V1074 Dada dan panggul berputar berlawanan mengikuti fase langkah. Pantulan kepala berkurang.
+- V1075 Saat berdiri, karakter berganti kaki penopang dengan lengan lebih rileks.
+- V1076 Menambahkan refleks halus saat tangan bebas dan efek suara ketuk_pintu, petir, klakson_mobil atau klakson_motor aktif.
+- V1077 Lengan atas mendahului siku saat beralih antargestur bebas.
+- V1078 Gestur khas saat diam mengikuti durasi diam lintas scene agar tidak selalu berulang setiap pergantian scene.
+
+Panduan AI dan basis data aset memuat bodyMotion V1078. Format naskah tetap sama. Tes gerakan ada di tests/body-motion.cjs.
+
 ## V1059–V1068 — Studio Quality 6.0, fase 1, anatomi dan desain karakter
 
 - V1059 Menyesuaikan proporsi kepala normal dan remaja serta kontur leher saat menoleh.

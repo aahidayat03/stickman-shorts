@@ -1207,7 +1207,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1068</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1078</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -17155,12 +17155,13 @@ function frontStepFrame(q,t,sample){
   return {x:i?12:-12,raise:raise,lift:raise*mixNumber(14,27,run)*profile.lift*energy,load:load,swing:swing,
    shoe:(i?1:-1)*raise*mixNumber(4,8,run)*energy};
  });
+ // Transfer weight before toe-off, leaving both world-space anchors alone.
  var left=feet[0],right=feet[1],support=pelvicSupport(left,right),
   flight=strideFlight(phase,stance,profile,sample,run,energy,feet),
   shoulder=stepShoulder(phase,profile,sample,run)*energy,
-  hip=support*mixNumber(5.1,6.7,run)*profile.bounce*energy-3.65*prep*(1-energy),
+  hip=(support+(RM?0:.19*(left.raise-right.raise)))*mixNumber(5.1,6.7,run)*profile.bounce*energy-3.65*prep*(1-energy),
   height=122-mixNumber(3.5,13,run)*energy+(stridePush(phase,stance,run)-strideCompression(phase,profile,sample,run))*energy-prep*(1-energy)*2.7+flight;
- feet.forEach(function(foot,i){foot.x+=(i?1:-1)*foot.lift*.10;foot.lift+=flight});
+ feet.forEach(function(foot,i){foot.x+=(i?1:-1)*foot.lift*.10*smoothUnit(foot.lift/3);foot.lift+=flight});
  var landing=st.frontLanding;
  if(landing&&t>=landing.start){
   var progress=clamp((t-landing.start)/(landing.end-landing.start),0,1),settle=naturalSwing(progress),shift=naturalSwing(progress/.56);
@@ -17202,7 +17203,21 @@ function frontGroundPose(q,t,sample){
   var drive=strideDrive(q.stage.move,t),roll=Math.sin(frame.angle-.38)*energy*mixNumber(.95,1.7,run);
   p.tl+=roll;p.ht-=roll*.8;
   p.bend=clamp((p.bend||0)+.06*Math.max(0,drive),0,1);
-  swing*=1-.16*Math.max(0,drive);
+  var pace=stepEnergy(gaitProfile(q),sample,run);
+  swing*=pace*(1-.16*Math.max(0,drive));
+  flex*=mixNumber(1,pace,.55);
+  if(!q.stage.continueIn&&drive>0){
+   p.shrug-=2.4*drive;p.ht+=drive*1.45;
+   p.bend=clamp(p.bend+.042*drive,0,1);
+  }
+  var landing=q.stage.frontLanding;
+  if(landing&&t>landing.start){
+   var u=clamp((t-landing.start)/(landing.end-landing.start),0,1);
+   var catchStep=landingLoad(u,.64)*landing.impact;
+   p.shrug-=catchStep*.71;
+   p.ht+=(landing.swing?1:-1)*catchStep*.53;
+   swing*=1-.36*naturalSwing(u);
+  }
  }
  p.s1=F0.s1+contra*swing;p.s2=F0.s2-contra*swing;
  var lag=Math.sin(frame.angle-.28)*mixNumber(3,7,run);
@@ -17212,10 +17227,12 @@ function frontGroundPose(q,t,sample){
  // The sign changes with projection, while the elbow stays outside the ribs.
  if(run>0&&!q.p&&!q.use){
   var blend=run*energy;
-  p.s1=mixNumber(p.s1,22-5*contra,blend);
-  p.s2=mixNumber(p.s2,22+5*contra,blend);
-  p.e1=mixNumber(p.e1,-strideElbow(8,61+24*contra,lag,1),blend);
-  p.e2=mixNumber(p.e2,-strideElbow(8,61-24*contra,-lag,1),blend);
+  var pump=RM?1:stepEnergy(gaitProfile(q),sample,run);
+  var spread=5*contra*pump,fold=24*contra*pump;
+  p.s1=mixNumber(p.s1,22-spread,blend);
+  p.s2=mixNumber(p.s2,22+spread,blend);
+  p.e1=mixNumber(p.e1,-strideElbow(8,61+fold,lag,1),blend);
+  p.e2=mixNumber(p.e2,-strideElbow(8,61-fold,-lag,1),blend);
  }
  frame.feet.forEach(function(foot,i){
   // The balance pass owns the lateral translation of the pelvis.
@@ -17447,7 +17464,11 @@ function naturalSwing(u){u=clamp(u,0,1);return u*u*u*(10+u*(-15+6*u))}
 // The vertical lift stays independent so the foot clears the floor first.
 function footTravel(u){
  u=clamp(u,0,1);
- return u**4*(35+u*(-84+u*(70-20*u)));
+ // Keep the contact region still until the sole has lifted. Join the
+ // existing trajectory with matching slope outside the first/last 12%.
+ var edge=Math.min(u,1-u),p=edge**4*(35+edge*(-84+edge*(70-20*edge)));
+ if(edge<.12)p*=naturalSwing(edge/.12);
+ return u<.5?p:1-p;
 }
 function stepEnergy(profile,sample,run){
  var cadence=sample.speed/Math.max(1,profile.cycle);
@@ -17762,6 +17783,11 @@ function stridePose(q,t,sample){
   if(!RM&&!q.p&&!q.use&&!st.activity&&!st.partner&&!st.handover&&!st.ride){
    // The pelvic rotation follows stride phase while the shoulders lag.
    var weight=effort*stepEnergy(profile,sample,runMix),reach=Math.cos(aPhase)*forward*weight;
+   // The forearm folds through recovery and opens before the next swing.
+   var pump=Math.sin(aPhase-.52)*weight*mixNumber(3,8,runMix);
+   walk.fa+=pump;walk.fb-=pump;
+   walk.shrug+=.95*Math.sin(2*aPhase-.48)*weight;
+   walk.ht-=.77*Math.sin(2*aPhase-.19)*weight*forward;
    walk.pelvis+=.115*reach;walk.twist-=.096*Math.cos(aPhase-.31)*forward*weight;
    var drive=strideDrive(m,t);
    walk.ph+=drive*mixNumber(4,7,runMix)*forward;
@@ -18610,10 +18636,20 @@ function signaturePose(q,P,t,g){
  if(q.stage.gestureAudience||!habit||habit==='tanpa'||g&&g.role==='speaker'||q.stage.selfTransfer||q.stage.support||q.stage.seatExit||q.target||q.use||q.bc||q.m==='duduk')return;
  var seed=movementSeed(q.id),style=characterTemperament(q.id);
  var interval=clamp((6.1+hs(seed*17)*1.4)/style.tempo,4.6,9.2);
- var local=t-q.stage.ready+(q.stage.actionOffset||0),phase=(local-.48-.46*hs(seed*31))%interval;
+ var local=q.stage.sceneStart+t-(q.stage.quietStart??(q.stage.sceneStart+q.stage.ready)),elapsed=local-.48-.46*hs(seed*31);
+ if(elapsed<0)return;
+ var cycle=Math.floor(elapsed/interval),phase=elapsed-cycle*interval;
+ // Don't replay the same large hand gesture in consecutive idle windows.
+ if(cycle%2===1){
+  var adjust=motionEasePulse((phase-.19)/1.38)*style.amplitude;
+  P.shrug-=1.6*adjust;
+  P.ht+=2.5*adjust*(hs(seed+cycle)>.5?1:-1);
+  return;
+ }
+ if(cycle)phase-=.86*hs(seed+cycle*13);
  if(phase<0||phase>1.85)return;
  var w=smoothUnit(phase/.54)*smoothUnit((1.85-phase)/.52)*smoothUnit((q.stage.duration-t)/.48);
- var flutter=Math.sin(phase*13);
+ var flutter=Math.sin(phase*(12+hs(seed+cycle)*2));
  function reach(back,x,y,out){
   var a=q.v?(back?'s2':'s1'):(back?'ub':'ua'),b=q.v?(back?'e2':'e1'):(back?'fb':'fa');
   var angles=solveLimb(x,y,44,40,out);
@@ -18819,7 +18855,10 @@ function balanceStance(q,P,t,clock,dir,dialogue){
  // Longer holds on each leg, with a short crossing through centre.
  var style=characterTemperament(q.id);
  var phase=clock*(.84+.21*hs(seed))*style.tempo+seed;
+ // A slow preference for one leg changes between holds, independent of FPS.
+ var bias=.26*Math.sin(clock*.31+seed*1.9);
  var transfer=Math.sin(phase+.17*Math.sin(.51*phase+seed));
+ if(!bow&&!dialogue)transfer+=bias*(1-transfer*transfer);
  var sway=2.1*transfer*(1.5-.5*transfer*transfer)+.38*Math.sin(clock*1.94+seed),accent=dialogue&&dialogue.role==='speaker'?dialogue.weight:0;
  var amount=bow?naturalSwing(age/.73):0;
  // A frontal bow flexes into depth, not towards screen left. In profile
@@ -18834,6 +18873,13 @@ function balanceStance(q,P,t,clock,dir,dialogue){
   P.pelvis+=load*.073;
   P.twist-=load*.052;
   P.shrug-=crossing*.54;
+  if(!dialogue&&!q.gesture&&!q.target&&q.response!=='pasif'){
+   var ease=naturalSwing((clock-(st.quietStart??(st.sceneStart+st.ready)))/.62);
+   var rest=load*ease;
+   if(q.v){P.s1+=2.25*rest;P.s2-=2.25*rest}
+   else{P.ua-=2.4*rest;P.ub+=1.8*rest}
+   P.ht-=1.35*rest;
+  }
  }
  P.hip+=shift;
  if(bow){
@@ -19063,6 +19109,28 @@ function performanceBeat(sc,q,P,t,g,style){
 // Keep all contact-driven chains under their existing solvers.
 // Use source time only. A pivot transfers support twice, in the same
 // order as plantedPivot. Do not disturb authored contacts or held items.
+// Short accents use the authored cue clock. Ignore background loops, muted
+// cues and active hand contacts. Nearby hits share a single response.
+var BODY_SOUND_GAIN={petir:1,klakson_mobil:.83,klakson_motor:.7,ketuk_pintu:.54};
+function soundReflex(sc,q,t,P){
+ if(RM||!sc.sfx||!sc.sfx.length||!$('sfxEnabled').checked||q.response==='pasif'||
+    !fixedStance(q)||!livingIdleEligible(q)||q.target)return;
+ var seed=movementSeed(q.id),delay=.082+.087*hs(seed+33),clock=t+(sc.segmentOffset||0);
+ var start=0,release=0;
+ sc.sfx.forEach(function(cue){
+  var gain=(BODY_SOUND_GAIN[cue.id]||0)*cue.volume;
+  if(!gain||cue.loop)return;
+  var age=clock-cue.at-delay;
+  start=Math.max(start,gain*motionEasePulse(age/.32));
+  release=Math.max(release,gain*motionEasePulse((age-.19)/.63));
+ });
+ if(!start&&!release)return;
+ var side=seed%2?1:-1;
+ P.shrug+=5.4*start-1.5*release;
+ P.ht+=(-4.5*start+2*release)*(q.v?side:1);
+ if(q.v){P.tl-=side*2.6*start;P.e1+=8*start;P.e2+=6*start}
+ else{P.ph-=4.1*start;P.fa+=8*start;P.fb+=6*start}
+}
 function bodyImpulse(q,P,t){
  var st=q.stage,m=st.move,turn=st.turn;
  if(RM||q.v||q.p||q.use||q.petAnimal||q.gesture||st.activity||st.partner||st.handover||
@@ -19093,7 +19161,10 @@ function bodyImpulse(q,P,t){
   var late=motionEasePulse((u-.29)/.71)*power;
   P.fa+=5.4*late;P.fb+=3.8*late;
   P.ph+=2.8*settle*sign;P.ht-=1.9*settle*sign;
+  var settleArm=motionEasePulse((u-.46)/.54)*power;
+  P.ua-=3.8*settleArm*sign;P.ub+=2.1*settleArm*sign;
   P.shrug-=1.4*late;
+  P.twist-=.046*late*sign;
   P.ua+=5.7*settle*sign;P.ub+=4.4*settle*sign;P.shrug-=1.45*settle;
  }
 }
@@ -19101,10 +19172,15 @@ function coupleGaitShoulders(q,P,t){
  var st=q.stage;
  if(RM||!st.move||st.move.precision||st.partner||st.activity||st.support||st.turn||st.viewTurn||
     st.handover||st.ride||q.p||q.use||q.target||q.gesture||!(naturalGait(q)||usesFrontGroundGait(q)))return;
- var weight=motionSample(q,t).weight,span=q.v?P.s1-P.s2:P.ua-P.ub,
+ var sample=motionSample(q,t),weight=sample.weight,span=q.v?P.s1-P.s2:P.ua-P.ub,
   swing=clamp(span/72,-1,1)*weight;
- P.twist=clamp(P.twist+.105*swing,-.85,.85);
- P.pelvis=clamp(P.pelvis-.072*swing,-.7,.7);
+ var gait=gaitStyle(q,sample.distance),profile=gait||gaitProfile(q);
+ var phase=(gait?gait.phase:sample.distance/profile.cycle+st.stepOffset)*2*Math.PI;
+ var lag=clamp(.065*sample.speed/profile.cycle,.025,.17);
+ // Hip rotation leads the opposite shoulder rather than mirroring it rigidly.
+ var drag=(Math.sin(phase-lag)-Math.sin(phase))*weight;
+ P.twist=clamp(P.twist+.105*swing+.32*drag,-.85,.85);
+ P.pelvis=clamp(P.pelvis-.072*swing+.18*drag,-.7,.7);
  P.shrug+=.8*swing*swing;
 }
 function actorCore(sc,q,t,globalTime){
@@ -19121,6 +19197,7 @@ function actorCore(sc,q,t,globalTime){
  applyLivingIdle(q,P,t,globalTime,characterStyle,dialogue,facing);
  actingHabit(q,P,dialogue,t,globalTime,characterStyle);
  bodyImpulse(q,P,t);
+ soundReflex(sc,q,t,P);
  bodyActing(q,P,t);
  performanceBeat(sc,q,P,t,dialogue,characterStyle);
  freeArmBalance(q,P,t);
@@ -19181,7 +19258,12 @@ function actorCore(sc,q,t,globalTime){
     !st.move&&!basis.stage.move&&!q.p&&!basis.p&&!q.use&&!q.gesture&&!directed&&!st.handover&&!st.partner&&
     q.v===basis.v&&releasingArm(q,basis)){
   // Elbows trail the upper arms, with matching position and velocity at both endpoints.
-  var lag=join-.65*join*join*(1-join)*(1-join);
+  var arc=join*join*(1-join)*(1-join);
+  var lag=join-1.24*arc;
+  (q.v?['s1','s2']:['ua','ub']).forEach(function(k){
+   var span=targetPose[k]-transferred[k];
+   P[k]=mixNumber(transferred[k],targetPose[k],join+.64*arc*clamp(Math.abs(span)/80,0,1));
+  });
   (q.v?['e1','e2']:['fa','fb']).forEach(function(k){P[k]=mixNumber(transferred[k],targetPose[k],lag)});
  }
  var departureKeys=q.v?['s1','e1','s2','e2']:['ua','fa','ub','fb'],departureBefore=st.departCarry?departureKeys.map(function(k){return P[k]}):null;
@@ -23839,7 +23921,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:608,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:609,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -23913,6 +23995,7 @@ function scriptGuide(characters){
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
    ]},
+  bodyMotion:{version:1078,automatic:true,rules:['Gunakan jalan atau lari dengan arah kanan atau kiri untuk gerak samping. Pilih depan untuk melihat perpindahan beban. Langkah dan ayunan lengan mengikuti kecepatan.','Biarkan karakter diam atau berdiri dengan tangan kosong untuk gestur kecil. Memecah adegan yang berlanjut tidak memulai ulang kebiasaan karakter.','Saat efek suara aktif, ketuk_pintu, petir, klakson_mobil dan klakson_motor dapat memicu refleks singkat pada karakter diam atau berdiri. Respons pasif dan mode kurangi gerakan menonaktifkannya.'],example:'4 | kamar | siang | A:tenang:diam:depan | statis | | | sfx:ketuk_pintu@1:70'},
   characterShape:{version:1068,automatic:true,rules:['Gunakan gaya kartun dan kamera statis untuk melihat seluruh siluet, termasuk kaki dan sepatu.','Untuk mengecek gerakan tangan gunakan melambai:depan. Sudut tiga_perempat_kanan menampilkan bentuk lengan dan sepatu dari sudut miring.','Bentuk pakaian mengikuti postur dan karakter. Kain panjang tetap menutup kaki.'],example:'4 | kamar | siang | A:tenang:diam:depan | statis'},
   mobileCaptions:{version:1058,automatic:true,rules:['Untuk Shorts gunakan frasa pendek. Tandai satu frasa dengan **, misalnya **Rp 5.000**. Mesin mengusahakan nominal, satuan dan frasa penting tetap bersama.','Periksa durasi potongan tercepat di pengaturan subtitle setelah mengubah tempo. Ringkas narasi apabila teks terlalu padat.','Gunakan judul pembuka yang pendek agar tetap terbaca di layar HP.'],example:'5 | kamar | siang | A:cemas:diam:depan | reaksi:A:halus |  | Gue cuma punya uang **Rp 5.000** buat makan hari ini. | @tema: Gajian Kemarin Kok Sudah Habis?'},
   roadLighting:{version:1048,automatic:true,rules:['Pilih jalan_kota dan kamera luas agar sorot lampu taksi atau skuter terlihat. Lampu mengikuti arah kendaraan, gelap langit dan hujan.','Untuk pantulan dan percikan roda, gunakan malam,hujan dan kendaraan melaju. Lampu rem menguat saat melambat. BMX hanya memiliki efek kontak roda.'],example:'5 | jalan_kota | malam,hujan | A:tenang:duduk:naik_motor_skuter | luas | motor_skuter:kiri:sedang:lantai:melaju_kanan'},
