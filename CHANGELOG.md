@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1109–V1118 — Studio Quality 6.0, fase 6, pencahayaan dan kedalaman
+
+- V1109 Proyeksi bayangan karakter dari depan menyertakan kedua betis hingga ujung celana.
+- V1110 Bayangan benda luar ruang mengikuti arah matahari dan beralih ke lampu lokal saat cahaya meredup.
+- V1111 Bayangan melunak saat cahaya menyebar karena hujan, kabut atau beberapa lampu yang berlawanan.
+- V1112 Kemiringan bayangan berubah bertahap ketika objek melintasi pusat lampu.
+- V1113 Pantulan HP di mata mengikuti arah perangkat dalam koordinat masing-masing mata.
+- V1114 Cahaya layar pada pipi dan dagu merespons posisi HP dan tingkat terang lingkungan.
+- V1115 Terang dan luas cahaya di lantai mengikuti jangkauan lampu.
+- V1116 Cahaya jendela menyebar lembut di sekitar proyeksi bingkai pada lantai.
+- V1117 Warna dan ketinggian kabut di kejauhan mengikuti cuaca dan garis tanah. Cahaya sore menghangatkan latar jauh.
+- V1118 Panduan AI versi 613 dan database memuat lima contoh pencahayaan dalam sceneLighting.
+
+Tes khusus ada di tests/scene-lighting.cjs. Pengaturan otomatis memakai format naskah yang sudah ada.
+
 ## V1099–V1108 — Studio Quality 6.0, fase 5, kamera dan sinematografi
 
 - V1099 Kamera mendekati objek dengan mengatur jarak target ke pusat layar sesuai tingkat zoom.
