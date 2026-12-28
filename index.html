@@ -1207,7 +1207,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1128</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1138</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -1310,7 +1310,7 @@ self.onmessage=async function(event){
 <p id="fileDownloadStatus" class="mut" role="status" aria-live="polite"></p><a id="fileDownloadResult" hidden=""></a></details>
 <details id="settingsPanel" class="cd"><summary>Pengaturan tampilan</summary><div class="row" id="spd"><button data-s=".75">0.75x</button><button data-s="1" class="on">1x</button><button data-s="1.5">1.5x</button></div>
 <div class="row"><select id="tr" aria-label="Transisi"><option value="0">Transisi: potong</option><option value="1">Transisi: pudar cepat</option><option value="2" selected="">Transisi: pudar hanya saat ganti latar</option></select></div>
-<div class="row"><label><input type="checkbox" id="lt"> Mode hemat (30 fps, tanpa awan dan debu)</label></div>
+<div class="row"><label><input type="checkbox" id="lt"> Mode hemat (pratinjau 30 fps, efek ringan juga saat ekspor)</label></div>
 <div class="row"><label><input type="checkbox" id="cpn" checked=""> Tampilkan subtitle</label><select id="cpp" aria-label="Posisi narasi"><option value="bawah">Narasi: bawah</option><option value="tengah">Narasi: tengah</option><option value="atas">Narasi: atas</option></select></div>
 <div class="row"><select id="cps" aria-label="Gaya subtitle"><option value="shorts" selected="">Subtitle: Shorts</option><option value="kotak">Subtitle: kotak klasik</option></select></div>
 <p class="mut">Shorts: potongan pendek, kata kuning dan pop halus. Tandai **kata penting** di narasi untuk memilih penekanan sendiri.</p><p id="captionHint" class="mut" role="status"></p>
@@ -10803,7 +10803,13 @@ function renderHeadFacing(R,yaw,fx,fy){
  }
  viewAttrs(R,R.headSkin,{d:contour,transform:'scale(1 1)'});viewAttrs(R,R.headClipPath,{d:contour});if(R.headShade)viewAttrs(R,R.headShade,{transform:'scale('+h.sign+' 1)',opacity:.1*h.sn,'clip-path':'url(#'+R.headClipId+')'});
  if(!R.earOverlays)R.earOverlays=(R.ears||[]).map(function(ear,i){var node=ear.cloneNode(true);node.setAttribute('data-ear-overlay',i);R.hg.insertBefore(node,R.faceClip);return node});
- (R.ears||[]).forEach(function(ear,i){R.hg.insertBefore(ear,R.headSkin);var sign=i?1:-1,far=1-ex(Math.max(0,yaw*sign),.65),nearX=mixNumber(sign*24,-h.sign*10,h.u),transform='translate('+nearX+' 3) scale('+(1-.08*h.u)+')';viewAttrs(R,ear,{opacity:far,transform:transform});viewAttrs(R,R.earOverlays[i],{opacity:ex(-yaw*sign,.5),transform:transform})});
+ // Maintain ear order without detaching and reattaching both ears every frame.
+ var nextEar=R.headSkin;
+ for(var j=(R.ears||[]).length-1;j>=0;j--){
+  if(R.ears[j].nextSibling!==nextEar)R.hg.insertBefore(R.ears[j],nextEar);
+  nextEar=R.ears[j];
+ }
+ (R.ears||[]).forEach(function(ear,i){var sign=i?1:-1,far=1-ex(Math.max(0,yaw*sign),.65),nearX=mixNumber(sign*24,-h.sign*10,h.u),transform='translate('+nearX+' 3) scale('+(1-.08*h.u)+')';viewAttrs(R,ear,{opacity:far,transform:transform});viewAttrs(R,R.earOverlays[i],{opacity:ex(-yaw*sign,.5),transform:transform})});
  if(!R.headArt)R.headArt=Array.from(R.hg.children).filter(function(n){return n!==R.faceClip&&n!==R.headSkin&&n!==R.headShade&&n!==R.headHood&&n!==R.hatBrim&&n!==R.hatBrimSeam&&n!==R.cap&&n!==R.capBand&&n!==R.capPattern&&n!==R.rp&&n!==R.hj&&n!==R.sct&&n!==R.pt&&n!==R.hairFrame&&n!==R.bobBack&&n!==R.scarfDetails&&n!==R.ponyTie&&n!==R.glassesTemples&&(R.ears||[]).indexOf(n)<0&&(R.earOverlays||[]).indexOf(n)<0&&n.tagName!=='clipPath'}).map(function(n){return {node:n,base:n.transform.baseVal.numberOfItems?n.transform.baseVal.consolidate().matrix:new DOMMatrix()}});
  R.headArt.forEach(function(part){var m=new DOMMatrix().translate(h.sign*2*h.sn,0).scale((front?1:h.sign)*(1-.12*h.u),1).multiply(part.base);viewAttrs(R,part.node,{transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'})});
  if(R.cap){var half=18-5*h.u,shift=h.sign*3*h.sn,tilt=h.sign*2.5*h.sn;viewAttrs(R,R.cap,{d:'M'+(shift-half)+' '+(-18+tilt)+'L'+(shift-half+2)+' '+(-39+tilt)+'L'+(shift+half-2)+' '+(-39-tilt)+'L'+(shift+half)+' '+(-18-tilt)+'Z'});if(R.capBand)viewAttrs(R,R.capBand,{d:'M'+(shift-half+1)+' '+(-24+tilt)+'L'+(shift+half-1)+' '+(-24-tilt)+'L'+(shift+half-.6)+' '+(-21-tilt)+'L'+(shift-half+.6)+' '+(-21+tilt)+'Z'});if(R.capPattern)viewAttrs(R,R.capPattern,{transform:'translate('+shift+' 0) scale('+(half/18)+' 1)'})}
@@ -12738,6 +12744,7 @@ function balancePose(q,P,t){var st=q.stage,m=st.move;
 var unbalancedActorPose=actorPose;actorPose=function(q,t){return balancePose(q,carryPose(q,emotionalPose(q,unbalancedActorPose(q,t),t),t),t)};
 
 /* ===== SCENE ===== */
+var previewRequest=null,previewLite=false;
 var SC=[],TOT=0,CUR='jalan_kota',T=0,play=false,spd=1,last=0,armed=false;
 /* V158: functional tool poses and action/held-item compatibility. */
 var TOOL_USE=/^(memukul_palu|menggunting|bermain_gitar)$/,TOOL_DEFAULTS={memukul_palu:'palu',menggunting:'gunting',bermain_gitar:'gitar'},RESTRICTED_USE=/^(minum|membaca|duduk_membaca|pegang_hp|duduk_pegang_hp|lihat_hp|(?:duduk_)?(?:mengetik|menggulir|membaca|menurunkan)_hp|memasak|menyapu|mengetik_komputer|memukul_palu|menggunting|bermain_gitar)$/;
@@ -14846,10 +14853,11 @@ function paintRoomSeparation(sc,t,camera,A){
  var subject=weight>0&&roomSeparationSubject(sc,t,camera);
  if(!subject)weight=0;
  sa(veil,{opacity:(weight*.22).toFixed(4),'data-room-separation':weight.toFixed(4)});
+ var roomInverse=weight>0&&ROOM_DETAIL_MARKS.length?$('cam').getCTM().inverse():null;
  ROOM_DETAIL_MARKS.forEach(function(mark){
-  var a=mark.opacity,ctm=weight>0&&mark.node.getCTM();
+  var a=mark.opacity,ctm=roomInverse&&mark.node.getCTM();
   if(ctm){
-   var world=$('cam').getCTM().inverse(),box=cameraMappedBox(mark.bounds,world.multiply(ctm),1);
+   var box=cameraMappedBox(mark.bounds,roomInverse.multiply(ctm),1);
    var dx=Math.max(0,subject.left-box.right,box.left-subject.right)*camera.z;
    var dy=Math.max(0,subject.top-box.bottom,box.top-subject.bottom)*camera.z;
    a*=1-.52*weight*smoothUnit(1-Math.hypot(dx,dy)/131);
@@ -21422,22 +21430,29 @@ function carryArmLayers(R){
   (gripWeight===undefined?1:clamp(gripWeight,0,1))}:null;
  if(R.faceGestureLayers||R.socialArms)return;
  var arms=R.F?[['u1','f1','h1'],['u2','f2','h2']]:[['u','fa','h'],['bu','bfa','bh']];
- function place(key,ref){
-  var arm=R[key],part=(R.armFinish||[]).find(function(p){return p.arm===arm});
-  if(part)R.g.insertBefore(part.node,ref);
-  R.g.insertBefore(arm,ref);
-  var cuff=sleeveCuff(R,key);
-  if(cuff)R.g.insertBefore(cuff,ref);
+ // Walk backwards so that already-adjacent nodes never move. Include
+ // outlines in their final order to keep the inside elbow seam covered.
+ function place(keys,ref){
+  function before(n){
+   if(!n)return;
+   if(n.parentNode!==R.g||n.nextSibling!==ref)R.g.insertBefore(n,ref);
+   ref=n;
+  }
+  for(var j=keys.length-1;j>=0;j--){
+   var key=keys[j],arm=R[key],part=(R.armFinish||[]).find(function(p){return p.arm===arm});
+   before(sleeveCuff(R,key));before(arm);
+   if(!part)continue;
+   before(part.node);
+   if(active&&part===R.armFinish[R.nearArm])before(R.armFinish[2+R.nearArm].outline);
+   if(active&&part!==R.armFinish[2+R.nearArm])before(part.outline);
+  }
  }
  if(!active){
-  arms[1].forEach(function(key){place(key,R.to)});
-  arms[0].forEach(function(key){place(key,R.hg)});
-  return;
+  place(arms[1],R.to);place(arms[0],R.hg);return;
  }
  var far=arms[1-R.nearArm],near=arms[R.nearArm];
- // Preserve the far shoulder's seam at the torso while the wrist is in front of the chest.
- place(far[0],R.to);
- [far[1],far[2]].concat(near).forEach(function(key){place(key,R.hg)});
+ place([far[0]],R.to);
+ place([far[1],far[2]].concat(near),R.hg);
 }
 function paintArmOverlap(R){
  if(!R.K||!R.armFinish)return;
@@ -21539,13 +21554,14 @@ function finishArmVolume(R,state,zoom){
   arm.style.strokeOpacity='0';
   if(arm.tw)arm.tw.style.strokeOpacity='0';
   if(arm.previousSibling!==part.node)arm.parentNode.insertBefore(part.node,arm);
+  if(R.armDepth&&part.outline.parentNode===R.g)return;
   if(R.faceGestureLayers&&part.fore||R.armDepth||R.sipArmProjectionWeight>0&&(part.key===(R.F?'u1':'u')||part.key===(R.F?'f1':'fa')))R.g.insertBefore(part.outline,part.node);
   else if(part.outline.parentNode!==R.og)R.og.insertBefore(part.outline,arm.tw?arm.tw.nextSibling:null);
  });
  if(R.armDepth){
   var nearUpper=R.armFinish[R.nearArm],nearFore=R.armFinish[2+R.nearArm];
   // Paint both outside borders first. The upper sleeve fills the inner elbow seam.
-  R.g.insertBefore(nearFore.outline,nearUpper.node);
+  if(nearFore.outline.nextSibling!==nearUpper.node)R.g.insertBefore(nearFore.outline,nearUpper.node);
  }
  paintArmOverlap(R);
 }
@@ -21651,7 +21667,7 @@ function finishSipElbow(q,R,t){R.sipArmProjectionWeight=0;var front=R.projectedV
 /* Resolve empty-hand face contact after view projection, against the same head used on screen. */
 function renderedFaceGestureTarget(q,R,t,i){var head=viewWorld(R,R.hg),f=R.headFacing||{},features=headFeatures(f.yaw||0,f.fx||0,f.fy||0,R.faceIdentity),span=Math.cos(features.u*Math.PI/2),profile=faceGestureProfile(q,t),state=R.renderState,owner=R.F?(state.P.handDir<0?-1:1):state.dir*(head.a<0?-1:1),point=[features.eyeX+(i?-1:1)*owner*profile[0]*span,profile[1]+(f.fy||0)];return viewPoint(head,point)}
 function finishFaceGesture(q,R,t){R.faceGestureProjectionWeight=0;var weight=q.p||q.stage.activity||q.stage.partner||q.stage.handover||q.stage.selfTransfer||R.socialArms?0:faceGestureWeight(q,t);if(weight<=0||Number(R.g.style.opacity||1)<.5)return;var world=viewWorld(R),inv=world.inverse(),scale=Math.max(.001,Math.hypot(world.a,world.b)),head=viewWorld(R,R.hg),body=[viewPoint(world,[+R.to.getAttribute('x1'),+R.to.getAttribute('y1')]),viewPoint(world,[+R.to.getAttribute('x2'),+R.to.getAttribute('y2')])];[0,1].forEach(function(i){var upper=R.F?(i?R.u2:R.u1):(i?R.bu:R.u),fore=R.F?(i?R.f2:R.f1):(i?R.bfa:R.fa),hand=R.F?(i?R.h2:R.h1):(i?R.bh:R.h),S=viewPoint(world,[+upper.getAttribute('x1'),+upper.getAttribute('y1')]),E=viewPoint(world,[+fore.getAttribute('x1'),+fore.getAttribute('y1')]),hm=viewWorld(R,hand),goal=renderedFaceGestureTarget(q,R,t,i),W=[mixNumber(hm.e,goal[0],weight),mixNumber(hm.f,goal[1],weight)],side=clamp((S[0]-(body[0][0]+body[1][0])*.5)/(16*scale),-1,1),target=projectedElbow([(E[0]-S[0])/scale,(E[1]-S[1])/scale],[(goal[0]-S[0])/scale,(goal[1]-S[1])/scale],side),next=[mixNumber(E[0],S[0]+target[0]*scale,weight),mixNumber(E[1],S[1]+target[1]*scale,weight)],angle=Math.atan2(-head.d,-head.c)-Math.atan2(hm.d,hm.c);angle=Math.atan2(Math.sin(angle),Math.cos(angle))*weight;LN(upper,viewPoint(inv,S),viewPoint(inv,next));LN(fore,viewPoint(inv,next),viewPoint(inv,W));hm.e=W[0];hm.f=W[1];var turn=new DOMMatrix().translate(W[0],W[1]).rotate(angle*180/Math.PI).translate(-W[0],-W[1]);viewMatrix(hand,inv.multiply(turn).multiply(hm))});R.faceGestureProjectionWeight=weight;renderSleeveDetails(R)}
-function frontFaceLayers(R){var active=R.faceGestureProjectionWeight>0;if(R.socialArms){R.faceGestureLayers=false;return}if(!R.F&&!active&&!R.faceGestureLayers)return;var primary=R.F?[R.f1,R.h1]:[R.fa,R.h],back=R.F?[R.f2,R.h2]:[R.bfa,R.bh];R.faceGestureLayers=active;function move(n,ref){if(ref)R.g.insertBefore(n,ref);else R.g.appendChild(n);var cuff=(R.sleeveCuffs||[]).find(function(c){return c.arm===n});if(cuff)R.g.insertBefore(cuff.node,n)}if(active)primary.concat(back).forEach(function(n){move(n)});else{primary.forEach(function(n){move(n,R.hg)});if(!R.F)back.forEach(function(n){move(n,R.to)})}}
+function frontFaceLayers(R){var active=R.faceGestureProjectionWeight>0;if(R.socialArms){R.faceGestureLayers=false;return}if(!active&&!R.faceGestureLayers)return;var primary=R.F?[R.f1,R.h1]:[R.fa,R.h],back=R.F?[R.f2,R.h2]:[R.bfa,R.bh];R.faceGestureLayers=active;function move(n,ref){if(ref)R.g.insertBefore(n,ref);else R.g.appendChild(n);var cuff=(R.sleeveCuffs||[]).find(function(c){return c.arm===n});if(cuff)R.g.insertBefore(cuff.node,n)}if(active)primary.concat(back).forEach(function(n){move(n)});else{primary.forEach(function(n){move(n,R.hg)});if(!R.F)back.forEach(function(n){move(n,R.to)})}}
 function finishCarrySupportGrip(R){var q=R.renderSpec,state=R.renderState,support=state&&state.carrySupport,load=q&&carryLoad(q);if(!support||!(load&&load.two||q.stage.widePickup)||!R.gp2||R.gp2.style.display==='none')return;var back=R.F?R.h2:R.bh,hand=viewWorld(R,back),goal=viewPoint(viewWorld(R,R.pr),support.anchor),gap=Math.hypot(hand.e-goal[0],hand.f-goal[1])/Math.max(.001,state.scale),contact=1-smoothRelease((gap-.2)/1.5),opacity=smoothUnit((support.weight-.65)/.35)*contact;R.gp2.style.opacity=String(opacity);if(R.palms&&R.palms[1])R.palms[1].style.opacity=String(opacity);sa(back,{opacity:1-opacity});}
 /* Deform below the knot in the final torso projection. */
 function finishTieDrape(R,force){
@@ -23389,7 +23405,7 @@ function scenicPlanes(sc,camera,A){
   // Only grade the distant scenery. Keep the walkable plane and actors clear.
   var air=mk('radialGradient',{id:'sky-scatter',gradientUnits:'userSpaceOnUse',cx:0,cy:0,r:1},$('sv').querySelector('defs'));
   [1,.61,0].forEach(function(o,i){mk('stop',{offset:i*.5,'stop-opacity':o},air)});
-  veil.scatter=mk('rect',{x:-700,y:-400,width:1900,height:1400,fill:'url(#sky-scatter)','pointer-events':'none'},cam);
+  veil.scatter=mk('rect',{id:'sky-scatter-plane',x:-700,y:-400,width:1900,height:1400,fill:'url(#sky-scatter)','pointer-events':'none'},cam);
   cam.insertBefore(veil.scatter,$('near'));
   edge=mk('g',{id:'frame-edge','pointer-events':'none'},cam);
   var garden=mk('g',{'data-near':'garden'},edge);
@@ -23627,8 +23643,17 @@ function exportCuts(fps,count){
 }
 
 function projectFrameTime(index,fps){return Math.min(TOT,index/fps)}
+// Auto quality is scoped to this preview frame. Manual settings still
+// apply to paused frames, project files, screen recordings and MP4 export.
 function frame(T){
-$('sl').value=T>=TOT?$('sl').max:Math.max(0,Math.round(T*TIMELINE_FPS));
+ var automatic=play&&previewLite&&!LITE&&!document.body.classList.contains('rec');
+ if(!automatic)return drawSceneFrame(T);
+ LITE=true;
+ try{return drawSceneFrame(T)}finally{LITE=false}
+}
+function drawSceneFrame(T){
+ var slider=$('sl'),position=T>=TOT?slider.max:String(Math.max(0,Math.floor(T*TIMELINE_FPS+1e-7)));
+ if(slider.value!==position)slider.value=position;
 var videoTime=T,ix=atT(T),sc=SC[ix],A,i;
 if(sc&&T>=0)T=sourceAt(sc,T);
 var t=sc?T-sc.s:0,tt=Math.max(0,t);
@@ -23705,9 +23730,32 @@ if(!SC.length)$('exportCaptionStatus').hidden=true;
 /* info */
 T=videoTime;
 if(sc){var pace=sc.pace,rate=pace.speed(T-pace.start),paceText=pace.active?' · '+(rate===0?'Jeda':pace.label+' '+Number(rate.toFixed(2))+'×'):'';var ifs=T.toFixed(1)+'|'+paceText+'|'+ix+'|'+editScenes().length+'|'+TOT;if(ifs!==IFS){IFS=ifs;$('info').textContent='Scene '+(authoredIndex+1)+'/'+editScenes().length+' · '+T.toFixed(1)+' / '+TOT.toFixed(1)+' dtk'+paceText;$('js').value=authoredIndex}}
-var placementInfo=$('placementInfo');if(placementInfo){var placementText=sc?(sc.placementNotes||[]).join(' '):'';placementInfo.hidden=!placementText;if(placementInfo.textContent!==placementText)placementInfo.textContent=placementText}var shotInfo=$('shotInfo');if(shotInfo){var shotText=cameraReadout(sc,t,camera);shotInfo.hidden=!shotText;if(shotInfo.textContent!==shotText)shotInfo.textContent=shotText}SpeechTrack.sync(T,play,spd);SoundEffects.sync(T,play,spd);var pt=play?'Jeda':'Putar';if($('pp').textContent!==pt)$('pp').textContent=pt}
-function tick(ts){if(!play)return;var dt=Math.min(.1,(ts-last)/1000);if(LITE&&dt<.03){requestAnimationFrame(tick);return}if(!LITE){if(dt>.03)SLOW++;else if(SLOW>0)SLOW--;if(SLOW>45){LITE=true;$('lt').checked=true;$('err').textContent='HP terasa berat, Mode hemat dinyalakan otomatis.'}}last=ts;T=Math.min(TOT,T+dt*spd);if(T>=TOT)play=false;frame(T);if(play)requestAnimationFrame(tick)}
-function start(){SpeechTrack.unlock();if(!SC.length&&!load())return;if(T>=TOT)T=0;play=true;last=performance.now();requestAnimationFrame(tick)}
+var placementInfo=$('placementInfo');if(placementInfo){var placementText=sc?(sc.placementNotes||[]).join(' '):'';placementInfo.hidden=!placementText;if(placementInfo.textContent!==placementText)placementInfo.textContent=placementText}var shotInfo=$('shotInfo');if(shotInfo){var shotText=cameraReadout(sc,t,camera);if(play&&previewLite&&LITE&&!document.body.classList.contains('rec'))shotText+=(shotText?' · ':'')+'Pratinjau hemat otomatis';shotInfo.hidden=!shotText;if(shotInfo.textContent!==shotText)shotInfo.textContent=shotText}SpeechTrack.sync(T,play,spd);SoundEffects.sync(T,play,spd);var pt=play?'Jeda':'Putar';if($('pp').textContent!==pt)$('pp').textContent=pt}
+// A rapid pause/restart reuses the single pending browser callback.
+function queuePreview(){
+ if(previewRequest===null)previewRequest=requestAnimationFrame(tick);
+}
+function tick(ts){
+ previewRequest=null;
+ if(!play)return;
+ var elapsed=(ts-last)/1000,recording=document.body.classList.contains('rec');
+ if(elapsed<=0||((LITE||previewLite&&!recording)&&elapsed<.03)){queuePreview();return}
+ if(!LITE&&!previewLite&&!recording){
+  SLOW=elapsed>.03?SLOW+1:Math.max(0,SLOW-1);
+  if(SLOW>45)previewLite=true;
+ }
+ last=ts;
+ T=Math.min(TOT,T+Math.min(.1,elapsed)*spd);
+ if(T>=TOT)play=false;
+ frame(T);
+ if(play)queuePreview();
+}
+function start(){
+ SpeechTrack.unlock();
+ if(!SC.length&&!load())return;
+ if(T>=TOT)T=0;
+ play=true;last=performance.now();queuePreview();
+}
 function qualityTimes(sc){
  var times=[0,sc.d*.25,sc.d*.5,sc.d*.75,sc.d];
  if(sc.pace&&sc.pace.hold)times.push(sc.pace.point-(sc.segmentOffset||0));
@@ -23845,7 +23893,7 @@ $('qualityCheck').onclick=function(){
 };
 function load(){SoundEffects.stop();if(window.StickmanRecovery)StickmanRecovery.save();var r=parse($('tx').value);if(r.er.length){$('err').textContent=r.er.slice(0,6).join('\n')+(r.er.length>6?'\n…dan '+(r.er.length-6)+' error lain':'');return false}
 if(!r.S.length){$('err').textContent='Belum ada scene. Tulis minimal satu baris.';return false}
-try{if(!r.planned)planScenes(r.runtime||r.S)}catch(e){if(!e.assetValidation)throw e;$('err').textContent=e.message;return false}$('err').textContent='';SC=r.runtime||r.S;SOURCE_SC=r.S;TOT=r.tot;$('sl').max=projectFrameCount(TIMELINE_FPS);T=0;play=false;OBi=-1;CAi=-1;
+try{if(!r.planned)planScenes(r.runtime||r.S)}catch(e){if(!e.assetValidation)throw e;$('err').textContent=e.message;return false}$('err').textContent='';SC=r.runtime||r.S;SOURCE_SC=r.S;TOT=r.tot;$('sl').max=projectFrameCount(TIMELINE_FPS);T=0;play=false;OBi=-1;CAi=-1;IFS='';SLOW=0;previewLite=false;
 $('js').innerHTML=SOURCE_SC.map(function(s,i){return'<option value="'+i+'">Scene '+(i+1)+' ('+Number(s.pace.duration.toFixed(2))+' dtk)</option>'}).join('');updateCaptionStatus();cards();frame(0);resetQuality();return true}
 $('ld').onclick=load;
 
@@ -24002,7 +24050,7 @@ SCRIPT_EXAMPLES.acting=function(){var ids=Object.keys(CH);if(ids.length<2){$('er
 
 var UND='',CT=0;
 $('pst').onclick=function(){function fb(){$('tx').focus();$('tx').select();$('err').textContent='Browser tidak mengizinkan tempel otomatis. Tahan kotak teks, lalu pilih Tempel.'}function ok(t){if(!t||!t.trim()){$('err').textContent='Clipboard kosong. Salin naskahnya dulu.';return}UND=$('tx').value;$('tx').value=t.replace(/\r\n?/g,'\n').trim();$('und').style.display=UND?'':'none';load()}try{navigator.clipboard.readText().then(ok,fb)}catch(e){fb()}};
-$('clr').onclick=function(){var b=$('clr');if(!CT){CT=1;b.textContent='Yakin hapus? Ketuk lagi';setTimeout(function(){CT=0;b.textContent='Hapus naskah'},3000);return}CT=0;b.textContent='Hapus naskah';UND=$('tx').value;$('tx').value='';SC=[];TOT=0;T=0;play=false;OBi=-1;CAi=-1;IFS='';OBB.innerHTML='';OBF.innerHTML='';$('js').innerHTML='';$('err').textContent='';$('sl').max=0;$('info').textContent='Belum ada scene';$('und').style.display=UND?'':'none';cards();frame(0)};
+$('clr').onclick=function(){var b=$('clr');if(!CT){CT=1;b.textContent='Yakin hapus? Ketuk lagi';setTimeout(function(){CT=0;b.textContent='Hapus naskah'},3000);return}CT=0;b.textContent='Hapus naskah';UND=$('tx').value;$('tx').value='';SC=[];TOT=0;T=0;play=false;OBi=-1;CAi=-1;IFS='';SLOW=0;previewLite=false;IFS='';OBB.innerHTML='';OBF.innerHTML='';$('js').innerHTML='';$('err').textContent='';$('sl').max=0;$('info').textContent='Belum ada scene';$('und').style.display=UND?'':'none';cards();frame(0)};
 $('und').onclick=function(){if(!UND)return;$('tx').value=UND;UND='';this.style.display='none';load()};
 /* proyek */
 var PK='stk_proj',PR={};
@@ -24125,7 +24173,7 @@ function updateCaptionStatus(){
 $('exportCaptionSettings').onclick=function(){$('settingsPanel').open=true;requestAnimationFrame(function(){$('cpn').focus()})};
 $('cpn').onchange=function(){updateCaptionStatus();CAPTION_PLAN=null;frame(T)};
 $('cpp').onchange=$('cps').onchange=function(){CAPTION_PLAN=null;frame(T)};
-$('lt').onchange=function(){LITE=this.checked;SLOW=0;frame(T)};
+$('lt').onchange=function(){LITE=this.checked;SLOW=0;previewLite=false;frame(T)};
 $('sty').onchange=function(){STY=this.value;for(var k in RC){RC[k].g.parentNode.removeChild(RC[k].g)}RC={};if(SC.length)refreshCharacterAnimation();else frame(T)};
 $('sceneEditor').addEventListener('toggle',function(){cards()});
 $('cds').onclick=function(e){var b=e.target.closest('button[data-a]');if(b)edl(+b.getAttribute('data-k'),b.getAttribute('data-a'))};
@@ -24309,7 +24357,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:614,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:615,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -24383,14 +24431,24 @@ function scriptGuide(characters){
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
    ]},
+  productionReview:{version:1138,automatic:true,rules:[
+   'Gunakan satu baris per adegan. Pertahankan ID karakter dan benda ketika berpindah kamera. Periksa perpindahan kamera, subtitle dan waktu notifikasi sebelum ekspor.',
+   'Pilih halus untuk gerak mendekat dan cut untuk potongan langsung. Beri waktu membaca setelah pesan muncul.',
+   'Penghematan otomatis hanya selama pemutaran. Centang Mode hemat secara manual jika efek ringan juga diinginkan saat ekspor.'
+  ],examples:[
+   '3 | kamar | malam,lampu_hangat | A:curiga:membaca_hp:depan | dekati_objek:A.hp:halus | | Ternyata Ibu. | sfx:notifikasi@1:27 | @isi: A.hp=Pulang ya, Nak',
+   '3 | kafe | siang | A:tenang:diam:tanpa_properti | makro_objek:kopi_besar:cut | meja_kopi:kanan:besar, kopi_besar:kanan:sedang:meja',
+   '3 | taman | sore,angin_sedang,angin_kanan | A:senang:jalan:depan | statis',
+   '3 | jalan_kota | malam,hujan | A:sedih:jalan:kanan | statis'
+  ]},
   environmentMaterials:{version:1128,automatic:true,rules:[
    'Gunakan fokus_objek:meja_kopi untuk melihat serat kayu dan makro_objek:kopi_besar untuk detail minuman. Letakkan kopi_besar pada meja.',
    'Pertahankan lokasi serta posisi cangkir agar waktu pendinginan berlanjut. Uap mengikuti aliran udara dan sisa isi cangkir.',
    'Untuk taman, gunakan angin_sedang atau angin_kencang bersama angin_kanan atau angin_kiri. Gerak daun dibatasi saat kamera mendekat.',
    'Mode ringan membatasi tekstur tambahan. Kurangi gerakan menghentikan animasi uap dan daun.'
   ],examples:[
-   '3 | kafe | siang | A:tenang:diam | fokus_objek:meja_kopi:cut | meja_kopi:tengah:besar, kopi_besar:tengah:kecil:meja',
-   '3 | kafe | siang | A:tenang:diam | makro_objek:kopi_besar:cut | meja_kopi:tengah:besar, kopi_besar:tengah:kecil:meja',
+   '3 | kafe | siang | A:tenang:diam | fokus_objek:meja_kopi:cut | meja_kopi:kanan:besar, kopi_besar:kanan:sedang:meja',
+   '3 | kafe | siang | A:tenang:diam:tanpa_properti | makro_objek:kopi_besar:cut | meja_kopi:kanan:besar, kopi_besar:kanan:sedang:meja',
    '3 | kamar | siang | A:tenang:diam:depan | statis',
    '3 | taman | sore,angin_sedang,angin_kanan | A:senang:diam:depan | statis',
    '3 | jalan_kota | siang | A:tenang:diam:depan | statis'
@@ -24909,10 +24967,10 @@ compat.onclick=function(){if(running||!recorderFormats.length)return;select.valu
 document.addEventListener('visibilitychange',function(){if(running&&document.hidden){cancelled=true;cancelReason='hidden'}});
 window.addEventListener('pagehide',function(){if(running){cancelled=true;cancelReason='hidden'}});
 share.onclick=async function(){if(!resultFile||!navigator.share)return;share.disabled=true;try{await navigator.share({files:[resultFile],title:'Video Stickman'})}catch(e){if(e.name!=='AbortError')status.textContent='Menu berbagi belum bisa dibuka. Gunakan tombol unduh atau Buka video.'}finally{share.disabled=false}};
-// Move a radial gradient's translate/scale to its rectangle in the HD export clone.
-// This keeps the ellipse in user space without rasterizing two full-size temporary patterns.
+// Move a radial gradient's translate/scale to its rectangle in the canvas export clone.
+// This keeps the ellipse in user space without rasterizing full-size temporary patterns.
 function exportFocusGradients(svg){
- [['room-subject-gradient','room-subject-veil'],['depth-focus-gradient','depth-focus-wash']].forEach(function(ids){
+ [['room-subject-gradient','room-subject-veil'],['depth-focus-gradient','depth-focus-wash'],['sky-scatter','sky-scatter-plane']].forEach(function(ids){
   var rect=svg.querySelector('#'+ids[1]),gradient=svg.querySelector('#'+ids[0]);
   if(!rect||!gradient)return;
   if(rect.getAttribute('opacity')==='0'){rect.remove();return}
@@ -25008,7 +25066,7 @@ function captureStage(source){
 }
 async function draw(t){
 checkCancel();T=t;try{frame(t)}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}var svg=captureStage($('sv'));svg.querySelectorAll('[style*="display: none"]').forEach(function(n){n.remove()});svg.setAttribute('xmlns',NS);svg.setAttribute('width',canvas.width);svg.setAttribute('height',canvas.height);
-if(directCanvas){if(canvas.width>=720)exportFocusGradients(svg);if(!window.StickmanCanvasRenderer)throw failure('Pustaka ekspor HP belum termuat. Muat ulang saat online.','render');try{await StickmanCanvasRenderer.render(ctx,svg)}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}checkCancel();return}
+if(directCanvas){exportFocusGradients(svg);if(!window.StickmanCanvasRenderer)throw failure('Pustaka ekspor HP belum termuat. Muat ulang saat online.','render');try{await StickmanCanvasRenderer.render(ctx,svg)}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}checkCancel();return}
 if(!renderImage)renderImage=new Image();var url=URL.createObjectURL(new Blob([serializer.serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}));
 try{await controlled(new Promise(function(resolve,reject){renderImage.onload=resolve;renderImage.onerror=function(){reject(failure('Gagal menggambar scene ke video.','render'))};renderImage.src=url}),10000,'Browser terlalu lama menggambar frame video.');checkCancel();ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(renderImage,0,0,canvas.width,canvas.height)}finally{renderImage.onload=null;renderImage.onerror=null;renderImage.src='';URL.revokeObjectURL(url)}
 }

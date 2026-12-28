@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1129–V1138 — Studio Quality 6.0, fase 8, finalisasi produksi
+
+- V1129 Tombol Ulang memakai satu antrean pemutaran meski diketuk berkali-kali.
+- V1130 Waktu dari frame sebelum pemutaran dimulai diabaikan agar adegan tidak mundur.
+- V1131 Penghematan otomatis hanya berlaku selama pratinjau berjalan. Jeda, rekam layar dan ekspor mengikuti pilihan manual.
+- V1132 Indikator pemutar membedakan mode otomatis. Memuat naskah baru mereset pengukuran kinerja.
+- V1133 Penggeser waktu mengikuti frame aktif dan hanya diperbarui saat nilainya berubah.
+- V1134 Lapisan telinga dipindahkan hanya jika urutannya berubah.
+- V1135 Lengan, manset dan garis tepi mempertahankan urutan gambar selama pose stabil.
+- V1136 Perhitungan kedalaman detail ruangan menggunakan satu invers matriks kamera per frame.
+- V1137 Ekspor Canvas langsung mempertahankan bentuk gradasi langit dan fokus, termasuk pada lebar 360 piksel.
+- V1138 Panduan AI versi 615 dan database aset menyertakan empat contoh productionReview.
+
+Tes pemutaran ada di tests/playback.cjs. Format naskah tetap sama.
+
 ## V1119–V1128 — Studio Quality 6.0, fase 7, material dan gerak lingkungan
 
 - V1119 Serat kayu mengikuti bentuk bidang meja persegi dan oval. Garis besar di permukaan meja kopi diperhalus.
