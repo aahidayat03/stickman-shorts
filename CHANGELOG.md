@@ -1,5 +1,13 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1220 — Siluet leher, bahu dan lengan
+
+- Gaya kartun memakai garis bahu yang menurun dari kerah agar bagian atas baju tidak menutupi leher saat kepala menunduk. Bentuk ini juga dipakai dalam mode hemat.
+- Tepi leher mengikuti kemiringan kepala dan kerah mengikuti sumbu badan. Bayangan di bawah dagu melembut saat ada pantulan layar.
+- Garis lengan atas menguat saat lengan berada di depan badan dan memudar saat bahu terbuka. Lebar lengan, posisi kepala dan titik genggam tetap sama.
+
+Format naskah dan panduan AI 624 tetap berlaku. Tes di tests/neckline.cjs memeriksa tampilan depan dan samping, posisi kerah, mode hemat dan pengulangan pose saat memegang HP.
+
 ## V1210–V1219 — Studio Quality 7.0, fase 8, audit dan ekspor
 
 - V1210 Tombol −1f dan +1f serta penggeser mengikuti pilihan 30 atau 60 fps untuk MP4 per frame. Mode rekam dan iPhone/iPad tetap 30 fps.

@@ -1212,7 +1212,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1219</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1220</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -10248,7 +10248,7 @@ function placeJewelry(R){
  var m=new DOMMatrix().translate(x,y).rotate(Math.atan2(+arm.getAttribute('x1')-x,y-Number(arm.getAttribute('y1')))*180/Math.PI);
  var tr=arm.transform.baseVal.consolidate();viewMatrix(R.jewelry,tr?tr.matrix.multiply(m):m);
 }
-function setupClothing(R,c,id){R.look=c;R.longSkirt=(c.acc||[]).indexOf('hijab')>=0&&(c.acc||[]).indexOf('rok')>=0;var key='clothes-'+R.rigKey+'-'+(R.F?'front':'side'),defs=mk('defs',{},R.g),clip=mk('clipPath',{id:key},defs);mk('rect',{x:-23,y:-23,width:46,height:124,rx:23},clip);R.wardrobe=mk('g',{'data-character-part':'clothing-details','clip-path':'url(#'+key+')'},R.g);R.wardrobe.innerHTML='<g data-material-detail="cloth"><rect x="-23" y="-23" width="46" height="124" rx="23" fill="url(#cloth-finish)"/></g>'+clothingArtwork(c,id);dressDetails(R,c);R.clothingMarks=Array.from(R.wardrobe.children).filter(function(n){return !n.hasAttribute('data-material-detail')&&n.tagName.toLowerCase()!=='defs'}).map(function(n){return {node:n,opacity:n.hasAttribute('opacity')?Number(n.getAttribute('opacity')):1}});R.g.insertBefore(R.wardrobe,R.nk);R.shoeDetails=mk('g',{'data-character-part':'shoe-details',fill:'none',stroke:sh(c.sepatu||'#26313d',.55),'stroke-width':1.15,'stroke-linecap':'round'},R.g);R.shoeStyle=(c.acc||[]).some(function(a){return /^(rok|gamis)$/.test(a)})?'simple':(c.acc||[]).indexOf('kemeja')>=0?'formal':'casual';if(c.alas&&c.alas!=='otomatis')R.shoeStyle=c.alas==='pantofel'?'formal':c.alas==='bot'?'boot':'casual';R.shoeDetails.setAttribute('data-shoe-style',R.shoeStyle);R.shoeDetails.setAttribute('stroke',sh(c.sepatu||'#26313d',.38));R.soleParts=(R.F?[R.s1,R.s2]:[R.f,R.bf]).map(function(foot){var n=mk('path',{'data-character-part':'shoe-finish',fill:'none',stroke:sh(c.sepatu||'#26313d',.38),'stroke-width':1.15,'stroke-linecap':'round'},R.g);R.g.insertBefore(n,foot.nextSibling);return n});setupSleeveDetails(R,c);setupTrouserDetails(R,c,defs)}
+function setupClothing(R,c,id){R.look=c;R.longSkirt=(c.acc||[]).indexOf('hijab')>=0&&(c.acc||[]).indexOf('rok')>=0;var key='clothes-'+R.rigKey+'-'+(R.F?'front':'side'),defs=mk('defs',{},R.g),clip=mk('clipPath',{id:key},defs);if(STY==='kartun')mk('path',{d:'M-23 16Q-21 1 0 1Q21 1 23 16V78C23 108.48 -23 108.48 -23 78Z'},clip);else mk('rect',{x:-23,y:-23,width:46,height:124,rx:23},clip);R.wardrobe=mk('g',{'data-character-part':'clothing-details','clip-path':'url(#'+key+')'},R.g);R.wardrobe.innerHTML='<g data-material-detail="cloth"><rect x="-23" y="-23" width="46" height="124" rx="23" fill="url(#cloth-finish)"/></g>'+clothingArtwork(c,id);dressDetails(R,c);R.clothingMarks=Array.from(R.wardrobe.children).filter(function(n){return !n.hasAttribute('data-material-detail')&&n.tagName.toLowerCase()!=='defs'}).map(function(n){return {node:n,opacity:n.hasAttribute('opacity')?Number(n.getAttribute('opacity')):1}});R.g.insertBefore(R.wardrobe,R.nk);R.shoeDetails=mk('g',{'data-character-part':'shoe-details',fill:'none',stroke:sh(c.sepatu||'#26313d',.55),'stroke-width':1.15,'stroke-linecap':'round'},R.g);R.shoeStyle=(c.acc||[]).some(function(a){return /^(rok|gamis)$/.test(a)})?'simple':(c.acc||[]).indexOf('kemeja')>=0?'formal':'casual';if(c.alas&&c.alas!=='otomatis')R.shoeStyle=c.alas==='pantofel'?'formal':c.alas==='bot'?'boot':'casual';R.shoeDetails.setAttribute('data-shoe-style',R.shoeStyle);R.shoeDetails.setAttribute('stroke',sh(c.sepatu||'#26313d',.38));R.soleParts=(R.F?[R.s1,R.s2]:[R.f,R.bf]).map(function(foot){var n=mk('path',{'data-character-part':'shoe-finish',fill:'none',stroke:sh(c.sepatu||'#26313d',.38),'stroke-width':1.15,'stroke-linecap':'round'},R.g);R.g.insertBefore(n,foot.nextSibling);return n});setupSleeveDetails(R,c);setupTrouserDetails(R,c,defs)}
 function renderRearClothing(R){
  var back=R.angleView?R.angleView.back*R.angleView.mix:0;
  if(!back&&!R.backSeam)return;
@@ -10289,6 +10289,12 @@ function tailorBody(R,m,half){
  if(shortHem)taper+=fit.taper;
  R.tailor.forEach(function(part){
   var n=part.node;
+  // Lite uses the original clothing clip and a single shortened stroke.
+  // Preserve the full axis for the shoulder and hand solvers.
+  if(STY==='kartun'&&part.kind!==2){
+   if(LITE)n.setAttribute('stroke-dasharray',Math.max(1,78*Math.hypot(m.c,m.d)-half-1)+' 200');
+   else if(n.hasAttribute('stroke-dasharray'))n.removeAttribute('stroke-dasharray');
+  }
   if(LITE){
    if(part.original)n.setAttribute('clip-path',part.original);else n.removeAttribute('clip-path');
    return;
@@ -10302,6 +10308,13 @@ function tailorBody(R,m,half){
     'C'+pt(side*waist,level+10)+' '+pt(side*w,66)+' '+pt(side*w,78);
   }
   var top=local?'M-23 0C-23 -30.48 23 -30.48 23 0':'M'+pt(-w,-60)+'L'+pt(w,-60);
+  // Fit the shoulder slope to the existing arm joint, not the top of
+  // the round stroke cap. Use the same edge on shirt, ink and fabric.
+  if(STY==='kartun'){
+   var ink=part.kind===1?CHARACTER_INK:0;
+   var neck=Math.min(w*.72,anatomy(c).neck*.5*23/half),h=(R.F?1:2)-ink;
+   top='M'+pt(-w,12)+'Q'+pt(-w,h+3)+' '+pt(-neck,h)+'Q'+pt(0,h-2)+' '+pt(neck,h)+'Q'+pt(w,h+3)+' '+pt(w,12);
+  }
   var end=local?'C23 108.48 -23 108.48 -23 78':'L'+pt(w,138)+'L'+pt(-w,138)+'L'+pt(-w,78);
   if(shortHem){
    var hem=78+fit.hem+(part.kind===1?CHARACTER_INK:0);
@@ -11710,7 +11723,8 @@ function drawShoulderYoke(R,g){
  var x=g.N[0],y=g.N[1],d='';
  [[g.x1,g.sy1],[g.x2,g.sy2]].forEach(function(p){
   var dx=p[0]-x,side=Math.sign(dx),end=p[0],sy=p[1];
-  d+='M'+x+' '+(y-10)+' Q'+(x+dx*.4)+' '+(y-9)+' '+(end-side*2)+' '+(sy-10)+
+  var collar=STY==='kartun'?y-2.5:y-10;
+  d+='M'+x+' '+collar+' Q'+(x+dx*.4)+' '+(collar+1)+' '+(end-side*2)+' '+(sy-10)+
    ' Q'+(end+side*8)+' '+(sy-8)+' '+end+' '+(sy+7)+
    ' Q'+(x+dx*.67)+' '+(sy+10)+' '+(x+dx*.56)+' '+(sy+22)+' L'+x+' '+(sy+22)+'Z';
  });
@@ -21709,6 +21723,30 @@ function finishNeckVolume(R,light){
  var part=R.neckFinish;
  part.skin.style.display=LITE||length<.01||half<.01?'none':'';
  if(part.throat)part.throat.style.display=part.skin.style.display;
+ if(STY==='kartun'&&R.wardrobe&&length>.01&&half>.01){
+  if(!part.trim){
+   part.trim=mk('g',{'data-neckline':'','stroke-linecap':'round',fill:'none'});
+   part.skin.after(part.trim);
+   part.shade=mk('path',{fill:'#402032'},part.trim);
+   part.edge=mk('path',{},part.trim);
+   part.band=mk('path',{},part.trim);
+   part.stitch=mk('path',{},part.trim);
+  }
+  var body=R.wardrobe.transform.baseVal.consolidate().matrix;
+  var width=Math.hypot(body.a,body.b)||1;
+  var axis=new DOMMatrix([body.a/width,body.b/width,body.c,body.d,body.e,body.f]);
+  viewMatrix(part.trim,axis);
+  var shade=R.to.getAttribute('stroke'),a=half+.45;
+  var offset=clamp((dx*body.a+dy*body.b)/width,-half*.83,half*.83);
+  var band='M'+(-a)+' 2Q0 15 '+a+' 2';
+  var reach=half*.9;
+  sa(part.shade,{d:'M'+(-reach)+' 1Q0 5 '+reach+' 1L'+(offset+reach)+' -8L'+(offset-reach)+' -8Z',
+   opacity:LITE?0:.19*(1-screenBounce(R)*.7)});
+  sa(part.edge,{d:'M'+(-a)+' 2L'+(offset-half)+' -9M'+a+' 2L'+(offset+half)+' -9',
+   stroke:viewColor(neck.getAttribute('stroke'),'#201725',.67),'stroke-width':.94,opacity:OUT?.86:.4});
+  sa(part.band,{d:band,stroke:viewColor(shade,'#141824',.58),'stroke-width':3.6});
+  sa(part.stitch,{d:band,stroke:viewColor(shade,'#fff4de',.15),'stroke-width':1.65});
+ }
  if(part.skin.style.display)return;
  var m=new DOMMatrix([dy/length,-dx/length,dx/length,dy/length,x,y]),color=R.skinBase||neck.getAttribute('stroke');
  if(neck.transform.baseVal.numberOfItems)m=neck.transform.baseVal.consolidate().matrix.multiply(m);
@@ -21960,7 +21998,7 @@ function shoulderContour(R,m,h,len){
  var across=(m.a*body.a+m.b*body.b)/(width*(Math.hypot(m.a,m.b)||1));
  var outward=clamp(lateral/19,-1,1)*across;
  // Keep the full collar span, but never extend beyond the sleeve edges.
- var top=h*(1.08+.065*front),peak=-outward*h*.48;
+ var top=h*(1.08+.065*front-(STY==='kartun'?.26*(1-front):0)),peak=-outward*h*.48;
  var end=h*garmentFit(R).sleeve,tip=len+end*.86;
  var d='M'+peak+' '+(-top)+
   'Q'+h+' '+(-top*.96)+' '+h+' 0'+
@@ -22010,6 +22048,15 @@ function finishArmVolume(R,state,zoom){
   sa(part.outline,{d:d,'stroke-width':2*CHARACTER_INK});
   if(!LITE)lightGradient(part.gradient,viewWorld(R).multiply(m),0,len*.5,Math.max(half*2,len*.55),color,0,phoneEmitter(R));
   sa(part.shape,{d:d,fill:LITE?color:'url(#'+part.gradient.id+')'});
+  // The silhouette outline sits behind the torso. Trace the near sleeve
+  // locally as well so a matching shirt colour doesn't hide the upper arm.
+  if(!part.fore&&STY==='kartun'){
+   var body=R.wardrobe.transform.baseVal.consolidate().matrix;
+   var lateral=Math.abs((m.e-body.e)*body.a+(m.f-body.f)*body.b)/(Math.hypot(body.a,body.b)||1);
+   var overlap=1-smoothUnit((lateral-4)/18);
+   sa(part.shape,{stroke:viewColor(color,'#121a24',.76),'stroke-width':.95,
+    'stroke-opacity':(OUT?.78:.46)*overlap});
+  }
   if(part.fore){
    if(!part.wrist)part.wrist=mk('path',{'data-wrist-fold':part.key,fill:'none','stroke-width':.68,'stroke-linecap':'round'},part.node);
    var wristWidth=half*.48,wristY=len-2.45;
