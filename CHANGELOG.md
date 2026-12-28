@@ -1,5 +1,21 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1210–V1219 — Studio Quality 7.0, fase 8, audit dan ekspor
+
+- V1210 Tombol −1f dan +1f serta penggeser mengikuti pilihan 30 atau 60 fps untuk MP4 per frame. Mode rekam dan iPhone/iPad tetap 30 fps.
+- V1211 Pemeriksaan memakai frame pertama dan terakhir yang masuk ke setiap potongan video. Perhitungan batas waktu menoleransi galat pembulatan.
+- V1212 Sampel di tengah aksi mengikuti waktu tayang setelah perubahan tempo, termasuk aksi berantai.
+- V1213 Setelah Cek kualitas, pilih momen dan tekan Lihat untuk menuju titik pemeriksaan di pratinjau.
+- V1214 Penanda memuat awal halaman subtitle dan akhir judul yang masih berada dalam adegan.
+- V1215 Efek suara aktif ditandai pada frame pertama sejak waktu bunyi setelah penyesuaian tempo.
+- V1216 Awal dan akhir freeze ditandai terpisah. Catatan pemeriksaan visual menuju frame yang diperiksa.
+- V1217 Kontak benda dan serah terima ikut diperiksa saat subtitle dimatikan.
+- V1218 Ekspor hanya memperbarui panggung dan status ekspor. Penggeser dan kontrol pratinjau kembali ke posisi semula saat selesai.
+- V1219 Kedua jalur ekspor MP4 per frame memakai ulang gambar selama freeze bila judul sudah selesai. Jumlah frame dan jalur audio dipertahankan. Log mencatat jumlah pemakaian ulang.
+
+Panduan AI 624 dan database aset memuat finalReview. Format naskah tetap sama.
+Tes di tests/final-review.cjs memeriksa penanda, pilihan fps, batas adegan, perubahan tempo, efek suara, tombol navigasi dan ekspor MP4 60 fps.
+
 ## V1200–V1209 — Studio Quality 7.0, fase 7, respons permukaan terhadap langkah
 
 - V1200 Mesin menghitung waktu pijakan dari fase langkah yang menggerakkan kaki, termasuk saat kecepatan berubah.
