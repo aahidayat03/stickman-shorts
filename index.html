@@ -1207,7 +1207,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1078</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1088</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -10539,33 +10539,45 @@ function setupEyeDetails(R){
  });
 }
 
+// Project the iris through the existing lid clip. Keep its radius and
+// fixation independent of the narrowing aperture during a blink.
+function eyelidPose(p,e,bk,sign,lift,asymmetry,pupil,look){
+ var rest=clamp(e.op,0,1.55)*(1-clamp(e.sq,0,1)*.62);
+ var h=Math.max(.5,p.eyeRY*rest*(1+sign*(asymmetry+(e.lidBias||0))-lift*.16));
+ var gaze=eyePupilGeometry(p,h,pupil,look,e.lookY);
+ var follow=clamp(e.lookY||0,-1,1)*Math.min(.72,h*.21);
+ var center=p.eyeY-lift*.46+follow,drop=bk*h*.34;
+ var joy=clamp(lift,0,1)*smoothUnit((e.c+.3)/2.3);
+ return {top:center-h,y:center+drop,h:Math.max(.5,h*(1-bk)),irisY:center+gaze.dy,
+  gaze:gaze,arc:1.35-3.9*joy-.58*clamp(e.sq,0,1)};
+}
 function faceExpression(R,e,t,bk,fx,fy){
  setupEyeDetails(R);
  var cheek=clamp(e.cheek||0,-.3,1.3),arch=clamp(e.browArch||0,-.7,3),bias=clamp(e.browBias||0,-2,2);
- var p=R.faceIdentity||FACE_PROFILES.oval,F=!!R.F,eyes=F?R.fs:R.sc,pupils=F?R.fp:R.pp,tears=F?R.ft:R.te,brows=F?R.fb:R.br,X=F?[-9,9]:[2,14],open=clamp(e.op,0,1.55)*(1-bk),height=Math.max(.5,p.eyeRY*open*(1-clamp(e.sq,0,1)*.62)),pupil=clamp(e.pu,.45,1.45),browY=p.eyeY-9+clamp(e.by,-5,4),tilt=clamp(e.ba,-5.5,5.5)*.46,eyeAlpha=ex(open,.2),asymmetry=clamp((e.bz||0)*.019+e.lk*e.sq*.10,-.14,.14);
+ var p=R.faceIdentity||FACE_PROFILES.oval,F=!!R.F,eyes=F?R.fs:R.sc,pupils=F?R.fp:R.pp,tears=F?R.ft:R.te,brows=F?R.fb:R.br,X=F?[-9,9]:[2,14],open=clamp(e.op,0,1.55)*(1-bk),pupil=clamp(e.pu,.45,1.45),browY=p.eyeY-9+clamp(e.by,-5,4),tilt=clamp(e.ba,-5.5,5.5)*.46,eyeAlpha=ex(open,.2),asymmetry=clamp((e.bz||0)*.019+e.lk*e.sq*.10,-.14,.14);
  R.worldGaze=e.worldGaze;
  sa(R.ff,{transform:'translate('+fx+' '+(fy||0)+')'});
  for(var i=0;i<2;i++){
-  var x=X[i],sign=i?1:-1,lift=cheek*(i?1.04:.96),eyeY=p.eyeY-lift*.46;
-  var eyeHeight=Math.max(.5,height*(1+sign*(asymmetry+(e.lidBias||0))-lift*.16));
-  // Closing lids descend over the pupil instead of contracting about a fixed centre.
-  eyeY+=bk*p.eyeRY*.19;
-  var gaze=eyePupilGeometry(p,eyeHeight,pupil,e.lk*(e.worldGaze?(R.headMirror||1):1),e.lookY);
+  var x=X[i],sign=i?1:-1,lift=cheek*(i?1.04:.96);
+  var lid=eyelidPose(p,e,bk,sign,lift,asymmetry,pupil,e.lk*(e.worldGaze?(R.headMirror||1):1));
+  var eyeHeight=lid.h,eyeY=lid.y,gaze=lid.gaze;
   sa(eyes[i],{cx:x,cy:eyeY,rx:p.eyeRX,ry:eyeHeight,'fill-opacity':eyeAlpha});
   sa(R.eyeClips[i],{cx:x,cy:eyeY,rx:p.eyeRX,ry:eyeHeight});
-  sa(pupils[i],{cx:x+gaze.dx,cy:eyeY+gaze.dy,rx:gaze.rx,ry:gaze.ry,'fill-opacity':eyeAlpha});
+  sa(pupils[i],{cx:x+gaze.dx,cy:lid.irisY,rx:gaze.rx,ry:gaze.ry,'fill-opacity':eyeAlpha});
   var glint=Math.min(.95,gaze.rx*.36,gaze.ry*.5);
   if(!R.reflections)R.reflections=[];
-  R.reflections[i]={x:x+gaze.dx,y:eyeY+gaze.dy,rx:gaze.rx,ry:gaze.ry,r:glint};
-  sa(R.eyeLights[i],{cx:x+gaze.dx-gaze.rx*.22,cy:eyeY+gaze.dy-gaze.ry*.3,r:glint,
+  R.reflections[i]={x:x+gaze.dx,y:lid.irisY,rx:gaze.rx,ry:gaze.ry,r:glint};
+  sa(R.eyeLights[i],{cx:x+gaze.dx-gaze.rx*.22,cy:lid.irisY-gaze.ry*.3,r:glint,
    'fill-opacity':R.K&&!LITE?eyeAlpha*smoothUnit((eyeHeight-1.4)/2):0});
   var lidArc='M'+(x-p.eyeRX*.84)+' '+(eyeY-eyeHeight*.47)+'Q'+x+' '+(eyeY-eyeHeight*1.57)+' '+(x+p.eyeRX*.84)+' '+(eyeY-eyeHeight*.47);
   var heavy=clamp((1-e.op)*1.05+e.sq*.54,0,.85);
   sa(R.eyeContours[i],{d:lidArc,'stroke-opacity':R.K&&!LITE?eyeAlpha*(.15+heavy*.72):0});
-  sa(R.lids[i],{d:'M'+(x-p.eyeRX*.85)+' '+eyeY+'Q'+x+' '+(eyeY+1.3)+' '+(x+p.eyeRX*.85)+' '+eyeY,'stroke-opacity':1-eyeAlpha});
+  sa(R.lids[i],{d:'M'+(x-p.eyeRX*.85)+' '+eyeY+'Q'+x+' '+(eyeY+lid.arc)+' '+(x+p.eyeRX*.85)+' '+eyeY,'stroke-opacity':1-eyeAlpha});
   sa(tears[i],{cx:x,cy:eyeY+eyeHeight*.62,rx:p.eyeRX*.8,ry:2*e.te,'fill-opacity':Math.min(1,e.te*1.2)*.75});
   tearTrack(R,i,e,x,eyeY,eyeHeight,sign);
-  var outer=x+sign*p.span,inner=x-sign*p.span*.88,y=browY+(i?e.bz:0)+sign*bias;
+  var outer=x+sign*p.span,inner=x-sign*(p.span*.88+(e.browPull||0)),y=browY+(i?e.bz:0)+sign*bias;
+  // Preserve the white space above a wide eye even with an angled brow.
+  y=Math.min(lid.top-p.brow*.65-Math.abs(tilt)*.48,p.eyeY-7.15+(y-p.eyeY+9)*.65);
   sa(brows[i],{d:'M'+outer+' '+(y-tilt)+'Q'+(x+sign*p.span*.22)+' '+(y-arch-(p.baseArch||0)-(i?0:bias*.16))+' '+inner+' '+(y+tilt),'stroke-width':p.brow});
   var lower=eyeY+eyeHeight*.72+2;
   sa(R.cheekContours[i],{d:'M'+(x+sign*.7)+' '+(lower+1.1)+'Q'+(x+sign*p.eyeRX*.8)+' '+(lower+1.5-lift*2.1)+' '+(x+sign*(p.eyeRX+1.7))+' '+(lower-1.25),
@@ -20068,6 +20080,53 @@ function expressiveActing(q,t,state,e,v){
  e.o=clamp(e.o*(1-clamp(.53*v.breath+.8*v.press+.93*v.restrain,0,1))+
   .63*v.laugh+.26*v.sag+.34*v.doze+.18*v.realize,0,1);
 }
+// Use the scene event clock, never the previous rendered frame. Accents
+// carry through cuts and fade when a newer emotion interrupts them.
+function facialAccents(q,t,e){
+ if(RM||q.inner||q.response==='pasif'||q.m==='tidur')return;
+ var style=characterTemperament(q.id),side=movementSeed(q.id)%2?1:-1;
+ var silent=!q.b&&!SpeechTrack.has()&&!q.p&&!q.stage.activity&&/^(diam|berdiri|duduk|menangis)$/.test(q.m);
+ visitExpressionEvents(q,t,3.2,.27,function(event,age,weight){
+  var u=age/clamp(style.settle,.8,1.15),power=weight*event.power,name=event.name;
+  function beat(start,duration){return power*motionEasePulse((u-start)/duration)}
+  if(/^(marah|kesal|curiga)$/.test(name)){
+   var focus=beat(.02,.73)+.48*beat(.52,1.78);
+   e.browPull=(e.browPull||0)+1.25*focus;
+   e.sq+=.21*beat(.15,1.08);
+   if(silent)e.w*=1-.16*beat(.23,1.21);
+  }else if(/^(sedih|kecewa|tahan_tangis|putus_asa)$/.test(name)){
+   var ache=beat(.13,1.83);
+   e.browPull=(e.browPull||0)+.82*ache;
+   e.ba-=1.84*ache;
+   if(silent){
+    var falter=beat(.43,1.44);
+    e.cornerOffset=(e.cornerOffset||0)+side*falter*(.52+.32*Math.sin(u*19));
+    e.c-=.88*falter;
+   }
+  }else if(name==='senyum_terpaksa'){
+   var mask=beat(.15,1.78);
+   if(silent)e.cornerOffset=(e.cornerOffset||0)+side*.91*mask;
+   e.ba-=1.27*mask;e.cheek-=.18*mask;
+  }else if(/^(senang|lega|bangga|ngakak)$/.test(name)){
+   var smile=beat(.21,1.34)+.44*beat(1.24,1.46);
+   e.cheek+=.38*smile;e.sq+=.12*smile;
+   e.bl+=.22*beat(.44,1.78);
+   if(name==='lega')e.blink=Math.max(e.blink,.77*beat(.29,.49));
+  }else if(/^(kaget|takjub|panik|takut)$/.test(name)){
+   e.by-=1.46*beat(0,.42);
+   e.pu-=.14*beat(.06,.48);
+   e.op+=.16*beat(.03,.39)-.09*beat(.62,.86);
+  }else if(/^(ragu|bingung|heran|gugup)$/.test(name)){
+   var doubt=beat(.09,.93)-.36*beat(1.08,1.18);
+   e.browBias+=side*1.21*doubt;
+   e.lidBias=(e.lidBias||0)-side*.085*doubt;
+  }
+ });
+ e.browPull=clamp(e.browPull||0,0,1.4);
+ e.browBias=clamp(e.browBias||0,-2,2);e.lidBias=clamp(e.lidBias||0,-.16,.16);
+ e.op=clamp(e.op,0,1.55);e.pu=clamp(e.pu,.45,1.45);
+ e.sq=clamp(e.sq,0,1);e.blink=clamp(e.blink,0,1);
+}
 function expressionFor(sc,q,t,state,baseOnly){
  var e=exAt(q,t);e.lookY=0;e.speechJaw=e.speechRound=e.speechTeeth=0;
  if(!q.inner&&q.m!=='tidur'){
@@ -20133,7 +20192,7 @@ function expressionFor(sc,q,t,state,baseOnly){
   e.lidBias=.043*feel.shrink+.032*feel.exhale;
   expressiveActing(q,t,state,e,feel);
  }
- freeGestureEyes(q,state,t,e);quietFaceDetail(q,t,state,e);facialPerformance(q,t,state,e);
+ freeGestureEyes(q,state,t,e);quietFaceDetail(q,t,state,e);facialPerformance(q,t,state,e);facialAccents(q,t,e);
  e.worldGaze=true;return e;
 }
 function applyReactionGaze(q,t,e,silent,share){
@@ -23921,7 +23980,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:609,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:610,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -23995,6 +24054,11 @@ function scriptGuide(characters){
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
    ]},
+  facialActing:{version:1088,automatic:true,rules:[
+   'Gunakan satu perubahan emosi saat tokoh memahami sesuatu. Angka setelah @ adalah detik sejak awal scene.',
+   'Beri jeda agar reaksi terbaca. Untuk senyum tulus gunakan senang, untuk menyembunyikan kecewa gunakan senyum_terpaksa.',
+   'Mata, alis dan pipi merespons otomatis. Tambahkan bicara hanya pada pembicara. Jangan pecah scene untuk mengatur kedipan.'
+  ],example:'5 | kamar | siang | A:cemas@2>lega:diam:depan | reaksi:A:halus |  | Ternyata dia selamat.'},
   bodyMotion:{version:1078,automatic:true,rules:['Gunakan jalan atau lari dengan arah kanan atau kiri untuk gerak samping. Pilih depan untuk melihat perpindahan beban. Langkah dan ayunan lengan mengikuti kecepatan.','Biarkan karakter diam atau berdiri dengan tangan kosong untuk gestur kecil. Memecah adegan yang berlanjut tidak memulai ulang kebiasaan karakter.','Saat efek suara aktif, ketuk_pintu, petir, klakson_mobil dan klakson_motor dapat memicu refleks singkat pada karakter diam atau berdiri. Respons pasif dan mode kurangi gerakan menonaktifkannya.'],example:'4 | kamar | siang | A:tenang:diam:depan | statis | | | sfx:ketuk_pintu@1:70'},
   characterShape:{version:1068,automatic:true,rules:['Gunakan gaya kartun dan kamera statis untuk melihat seluruh siluet, termasuk kaki dan sepatu.','Untuk mengecek gerakan tangan gunakan melambai:depan. Sudut tiga_perempat_kanan menampilkan bentuk lengan dan sepatu dari sudut miring.','Bentuk pakaian mengikuti postur dan karakter. Kain panjang tetap menutup kaki.'],example:'4 | kamar | siang | A:tenang:diam:depan | statis'},
   mobileCaptions:{version:1058,automatic:true,rules:['Untuk Shorts gunakan frasa pendek. Tandai satu frasa dengan **, misalnya **Rp 5.000**. Mesin mengusahakan nominal, satuan dan frasa penting tetap bersama.','Periksa durasi potongan tercepat di pengaturan subtitle setelah mengubah tempo. Ringkas narasi apabila teks terlalu padat.','Gunakan judul pembuka yang pendek agar tetap terbaca di layar HP.'],example:'5 | kamar | siang | A:cemas:diam:depan | reaksi:A:halus |  | Gue cuma punya uang **Rp 5.000** buat makan hari ini. | @tema: Gajian Kemarin Kok Sudah Habis?'},

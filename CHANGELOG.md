@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1079–V1088 — Studio Quality 6.0, fase 3, ekspresi wajah
+
+- V1079 Kelopak menutup di depan pupil saat berkedip tanpa memipihkan pupil.
+- V1080 Kelopak mengikuti arah pandangan vertikal dengan batas sesuai ukuran mata.
+- V1081 Lengkung mata tertutup merespons senyum dan angkatan pipi.
+- V1082 Alis lebih mudah terlihat di bawah poni. Jarak ke mata mengikuti bukaan mata saat tidak berkedip.
+- V1083 Alis merapat sebelum mata menyipit saat marah atau curiga.
+- V1084 Saat sedih, ujung alis naik dan sudut bibir bergetar ringan ketika diam.
+- V1085 Senyum terpaksa menahan gerak pipi dan mengangkat satu sisi bibir lebih dahulu.
+- V1086 Pipi dan rona wajah menyusul senyum. Rasa lega diikuti satu kedipan lembut.
+- V1087 Saat kaget, alis dan pupil bereaksi cepat lalu mata kembali rileks.
+- V1088 Keraguan mengangkat satu alis lalu melunak. Aksen mengikuti waktu emosi lintas scene.
+
+Panduan AI versi 610 dan database aset menyertakan facialActing beserta contoh cemas ke lega. Naskah lama tetap didukung. Tes khusus ada di tests/facial-acting.cjs.
+
 ## V1069–V1078 — Studio Quality 6.0, fase 2, gerakan tubuh
 
 - V1069 Pinggul bergeser ke kaki penopang saat karakter menghadap depan.
