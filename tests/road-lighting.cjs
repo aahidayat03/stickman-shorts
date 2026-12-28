@@ -19,7 +19,7 @@ const path = require('node:path');
         frame(.65);
       }
 
-      check(guide.appVersion==='V1048'&&guide.guideVersion===606,'versions');
+      check(guide.roadLighting.version===1048&&guide.guideVersion>=606,'versions');
       play(guide.roadLighting.example);
       const host=$('vehicle-lighting');
       let checks=0;

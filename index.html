@@ -1207,7 +1207,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1048</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1058</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -3814,6 +3814,47 @@ function screenLetters(text){
 function wrapScore(a,b,tail){
  return Math.abs(a-b)+(/^(dan|di|ke|dari|yang|atau|tapi|untuk|sama|dengan)$/i.test(tail)?44:0);
 }
+// Break weak phrases before the connector, but keep units and emphasis attached.
+function captionBreakCost(left,right){
+ if(!left||!right)return 0;
+ var a=left.text,b=right.text;
+ if(left.marked&&right.marked)return 215;
+ if(/^(?:rp\.?|idr|usd|jam|pukul|no\.?|ke-)$/i.test(a)&&/^\d/.test(b))return 260;
+ if(/\d$/.test(a)&&/^(?:ribu|juta|miliar|rupiah|wib|wita|wit|kg|km|menit|detik|tahun|hari|persen)\b/i.test(b))return 235;
+ if(/^(?:dan|di|ke|dari|yang|atau|tapi|untuk|sama|dengan|karena|kalau|nggak|gak|ga|tak|bukan|belum|buat|tanpa|lebih)$/i.test(a))return 75;
+ return 0;
+}
+function captionStop(word){
+ return !/^(?:rp|no|dr|prof|sdr|jl|tgl)\.$/i.test(word)&&/[.!?;,…][”’"')]*$/.test(word);
+}
+// Search at most five words ahead. Cache measurements per cue, never per frame.
+function shortsBreaks(words,ctx,spec){
+ var breaks=new Set(),scores=[],ends=[],length=words.length,cache=new Map();
+ function fits(s){
+  if(!cache.has(s))cache.set(s,ctx.measureText(s).width<=spec.width);
+  return cache.get(s);
+ }
+ scores[length]=0;
+ for(var i=length-1;i>=0;i--){
+  var lines=1,line='',best=Infinity;
+  for(var j=i;j<Math.min(length,i+spec.maxWords);j++){
+   var w=words[j],trial=line?line+' '+w.text:w.text;
+   if(!fits(trial)){lines++;line=w.text}else line=trial;
+   if(lines>2)break;
+   var count=j-i+1,stop=captionStop(w.text),next=words[j+1];
+   var penalty=100+(spec.maxWords-count)**2*2;
+   if(count===1&&length>1)penalty+=105;
+   if(next&&!stop)penalty+=captionBreakCost(w,next);
+   if(stop)penalty-=20;
+   var score=penalty+scores[j+1];
+   if(score<=best){best=score;ends[i]=j+1}
+   if(stop&&(count>=2||i>0&&!captionStop(words[i-1].text)))break;
+  }
+  scores[i]=best;
+ }
+ for(var at=ends[0];at<length;at=ends[at])breaks.add(at);
+ return breaks;
+}
 function balanceCaption(lines,ctx,width){
  if(lines.length!==2)return;
  var words=lines[0].concat(lines[1]),best=Infinity,split=lines[0].length;
@@ -3824,15 +3865,17 @@ function balanceCaption(lines,ctx,width){
   if(Math.max(a,b)>width)continue;
   var cost=wrapScore(a,b,words[i-1].text);
   if(words.length>=4&&(i===1||i===words.length-1))cost+=52;
-  if(words[i-1].marked&&words[i].marked)cost+=45;
+  cost+=captionBreakCost(words[i-1],words[i]);
   if(cost<best){best=cost;split=i}
  }
  lines[0]=words.slice(0,split);lines[1]=words.slice(split);
 }
 function captionPages(raw,style){style=style||captionStyle();var spec=CAPTION_STYLES[style],ctx=captionMeasure(style),tokens=captionTokens(raw).words,pieces=[];tokens.forEach(function(word){if(ctx.measureText(word.text).width<=spec.width){pieces.push(word);return}var chunk='';screenLetters(word.text).forEach(function(ch){if(chunk&&ctx.measureText(chunk+ch).width>spec.width){pieces.push({text:chunk,marked:word.marked,id:word.id});chunk=''}chunk+=ch});if(chunk)pieces.push({text:chunk,marked:word.marked,id:word.id})});var pages=[],lines=[],line=[],count=0,lastId=-1;
  function flushLine(){if(line.length){lines.push(line);line=[]}}
- function flushPage(){flushLine();if(!lines.length)return;balanceCaption(lines,ctx,spec.width);var words=[].concat.apply([],lines),unique=[];words.forEach(function(w){if(unique.indexOf(w.id)<0)unique.push(w.id)});var text=words.map(function(w){return w.text}).join(' '),weight=Math.max(1,Array.from(text).length+unique.length*2+(text.match(/[.!?;,]/g)||[]).length*4),marked=words.some(function(w){return w.marked}),key=style==='shorts'&&!marked?captionKeyword(words):-1;words=words.map(function(w,i){return {text:w.text,marked:w.marked,id:w.id,highlight:style==='shorts'&&(w.marked||i===key)}});var offset=0,wordLines=lines.map(function(l){var out=words.slice(offset,offset+l.length);offset+=l.length;return out});pages.push({lines:wordLines.map(function(l){return l.map(function(w){return w.text}).join(' ')}),wordLines:wordLines,words:words,wordCount:unique.length,weight:weight,start:0,end:0});lines=[];count=0;lastId=-1}
- pieces.forEach(function(word){if(style==='shorts'&&count>=spec.maxWords&&word.id!==lastId)flushPage();var trial=line.concat([word]).map(function(w){return w.text}).join(' ');if(line.length&&ctx.measureText(trial).width>spec.width){flushLine();if(lines.length===2)flushPage()}line.push(word);if(word.id!==lastId){count++;lastId=word.id}if(style==='shorts'&&count>=2&&/[.!?;,…]$/.test(word.text))flushPage()});flushPage();var total=pages.reduce(function(sum,p){return sum+p.weight},0),used=0;pages.forEach(function(p){p.start=used/Math.max(1,total);used+=p.weight;p.end=used/Math.max(1,total)});return pages;
+ function flushPage(){flushLine();if(!lines.length)return;balanceCaption(lines,ctx,spec.width);var words=[].concat.apply([],lines),unique=[];words.forEach(function(w){if(unique.indexOf(w.id)<0)unique.push(w.id)});var text=words.map(function(w){return w.text}).join(' '),weight=Math.max(1,screenLetters(text).length+unique.length*2+(text.match(/[.!?;,](?![0-9])/g)||[]).length*4),marked=words.some(function(w){return w.marked}),key=style==='shorts'&&!marked?captionKeyword(words):-1;words=words.map(function(w,i){return {text:w.text,marked:w.marked,id:w.id,highlight:style==='shorts'&&(w.marked||i===key)}});var offset=0,wordLines=lines.map(function(l){var out=words.slice(offset,offset+l.length);offset+=l.length;return out});pages.push({lines:wordLines.map(function(l){return l.map(function(w){return w.text}).join(' ')}),wordLines:wordLines,words:words,wordCount:unique.length,weight:weight,start:0,end:0});lines=[];count=0;lastId=-1}
+ var breaks=style==='shorts'&&tokens.length===pieces.length?shortsBreaks(tokens,ctx,spec):null;
+ pieces.forEach(function(word){
+  if(breaks?breaks.has(word.id):style==='shorts'&&count>=spec.maxWords&&word.id!==lastId)flushPage();var trial=line.concat([word]).map(function(w){return w.text}).join(' ');if(line.length&&ctx.measureText(trial).width>spec.width){flushLine();if(lines.length===2)flushPage()}line.push(word);if(word.id!==lastId){count++;lastId=word.id}if(!breaks&&style==='shorts'&&count>=2&&captionStop(word.text))flushPage()});flushPage();var total=pages.reduce(function(sum,p){return sum+p.weight},0),used=0;pages.forEach(function(p){p.start=used/Math.max(1,total);used+=p.weight;p.end=used/Math.max(1,total)});return pages;
 }
 function captionPop(age){if(RM||LITE)return 1;return age<.1?mixNumber(.95,1.025,smoothUnit(age/.1)):age<.24?mixNumber(1.025,1,smoothUnit((age-.1)/.14)):1}
 function captionAnchor(position,style){return position==='atas'?(style==='shorts'?94:90):position==='tengah'?320:style==='shorts'?502:510}
@@ -3855,13 +3898,13 @@ function captionPlacement(sc,position,style,pages,title){
  segments.forEach(function(s){
   var times=[0,.2,.55,1,s.d*.25,s.d*.5,s.d*.75,s.d];
   if(title){
-   var end=Math.min(SCENE_THEME_SECONDS,s.pace.duration);
+   var end=themeSeconds(s);
    for(var n=1;n<=8;n++)times.push(sourceAt(s,s.pace.start+end*n/8-.001)-s.s);
   }
   times.push.apply(times,qualityTimes(s));
   s.cs.forEach(function(q){if(q.stage.activity||q.stage.handover)times.push(Math.max(q.stage.ready,0)+.45)});
   Array.from(new Set(times.map(function(t){return clamp(t,0,s.d)}))).forEach(function(t){
-   if(title&&outputAt(s,s.s+t)-s.pace.start>=SCENE_THEME_SECONDS)return;
+   if(title&&outputAt(s,s.s+t)-s.pace.start>=themeSeconds(s))return;
    var camera=cameraFor(s,t),areas=[];
    function protect(b,weight){
     var x=180+(b.left-camera.x)*camera.z,y=320+(b.top-camera.y)*camera.z;
@@ -3871,6 +3914,13 @@ function captionPlacement(sc,position,style,pages,title){
    }
    s.cs.forEach(function(q){
     var a=actorState(s,q,t,s.s+t),r=24*characterHeadScale(CH[q.id])*a.scale;
+    // Match the pre-export face clearance test, including shots with a moving camera.
+    if(!title){
+     var radius=headEnvelope(q,a.scale)*.83*camera.z;
+     var cx=180+(a.head[0]-camera.x)*camera.z,cy=320+(a.head[1]-camera.y)*camera.z;
+     if(cx+radius>18&&cx-radius<312&&cy+radius>0&&cy-radius<640)
+      areas.push({y:cy-radius,h:2*radius,weight:12,face:true});
+    }
     var hair=title?2.06:1.74;
     protect({left:a.head[0]-r*1.4,right:a.head[0]+r*1.4,top:a.head[1]-r*hair,bottom:a.head[1]+r*(title?1.6:1.28)},title?15:5);
     var gesture=cameraGestureBounds(q,a);if(gesture)protect(gesture,q.p||q.stage.handover?4:3);
@@ -3896,12 +3946,17 @@ function captionPlacement(sc,position,style,pages,title){
  });
  var best=preferred,min=Infinity;
  var choices=[preferred,90,132,174,216,258,300,342,366,384,426,450,468,510,528];
+ if(!title)choices.push(40+padding,550-padding);
  if(title)for(var at=40+padding;at+padding<=550;at+=8)choices.push(at);
  choices.forEach(function(y){
+  if(!title&&(y-padding<40||y+padding>550))return;
   if(title&&(y-padding<40||y+padding>550||Math.abs(y-title.caption)<padding+45))return;
   var total=0,peak=0;
   samples.forEach(function(areas){
-   var overlap=0;areas.forEach(function(a){overlap+=a.weight*Math.max(0,Math.min(y+padding,a.y+a.h)-Math.max(y-padding,a.y))/a.h});
+   var overlap=0;areas.forEach(function(a){
+    var amount=Math.min(y+padding,a.y+a.h)-Math.max(y-padding,a.y);
+    if(amount>0)overlap+=(a.face?30:0)+a.weight*amount/a.h;
+   });
    peak=Math.max(peak,overlap);total+=overlap;
   });
   var cost=Math.abs(y-preferred)*.004+peak*.82+total/Math.max(1,samples.length);
@@ -3983,6 +4038,26 @@ function dialoguePages(root,pages,duration){
   return pace?pace.source(last>stop?last+hold:last):last;
  });
 }
+// Keep narrations readable in playback seconds without retiming speech or holds.
+function readableStarts(root,starts,duration){
+ var pace=root.pace;
+ if(starts.length<2||!pace)return starts;
+ var hold=pace.hold||0,end=pace.duration-hold,stop=hold?pace.output(pace.point):Infinity;
+ var gap=Math.min(.65,end/starts.length),previous=0;
+ return starts.map(function(at,i){
+  if(!i)return at;
+  var out=pace.output(at);
+  if(out>stop)out-=hold;
+  previous=clamp(out,previous+gap,end-(starts.length-i)*gap);
+  return pace.source(previous>stop?previous+hold:previous);
+ });
+}
+function captionReadingTimes(root,starts){
+ var p=root.pace;
+ return starts.map(function(at,i){
+  return (i+1<starts.length?p.output(starts[i+1]):p.duration)-p.output(at);
+ });
+}
 function captionStartTimes(sc,pages){
  var root=cameraRoot(sc),duration=root.sourceDuration||root.d,
   segments=root.sourceIndex===undefined?[root]:SC.filter(function(s){return s.sourceIndex===root.sourceIndex}),
@@ -4003,6 +4078,7 @@ function captionStartTimes(sc,pages){
   return starts;
  }
  if(starts.length<2)return starts;
+ starts=readableStarts(root,starts,duration);
  var scene=segments.find(function(s){return (s.assetActions||[]).some(tableItemAction)});
  if(!scene)return starts;
  var q=scene.assetActions.find(tableItemAction),
@@ -4011,12 +4087,20 @@ function captionStartTimes(sc,pages){
  for(var i=2;i<starts.length;i++)if(Math.abs(starts[i]-contact)<Math.abs(starts[closest]-contact))closest=i;
  if(Math.abs(starts[closest]-contact)<=.55){
   var lower=starts[closest-1]+.42,upper=(starts[closest+1]||duration)-.42;
-  if(lower<=upper)starts[closest]=clamp(contact,lower,upper);
+  if(lower<=upper){
+   var candidate=starts.slice();candidate[closest]=clamp(contact,lower,upper);
+   var times=captionReadingTimes(root,candidate);
+   if(Math.min(times[closest-1],times[closest])>=.65)starts=candidate;
+  }
  }
  return starts;
 }
-function renderCaption(sc,authoredIndex,sceneTime,atmosphere){var text=$('cap'),plate=$('caption-plate'),group=$('caption-group'),hint=$('captionHint');if(!captionEnabled(sc)){CAi=-1;sa(text,{opacity:0});sa(plate,{opacity:0});sa(group,{transform:'matrix(1 0 0 1 0 0)'});if(hint)hint.textContent='';return}var position=$('cpp').value||'bawah',style=captionStyle(),spec=CAPTION_STYLES[style];if(CAi!==authoredIndex||CAp!==position||!CAPTION_PLAN||CAPTION_PLAN.text!==sc.nar||CAPTION_PLAN.scenes!==SC||CAPTION_PLAN.style!==style){CAi=authoredIndex;CAp=position;var pages=captionLayout(sc,style).pages;CAPTION_PLAN={text:sc.nar,scenes:SC,style:style,pages:pages,starts:captionStartTimes(sc,pages),y:captionPlacement(sc,position,style,pages),page:-1};sa(text,{'aria-label':captionTokens(sc.nar).text,'font-size':spec.size,'font-weight':spec.weight,stroke:'#101116','stroke-width':spec.stroke,'paint-order':'stroke','stroke-linecap':'round','stroke-linejoin':'round','data-caption-style':style});if(hint){var duration=sc.pace.duration,pages=CAPTION_PLAN.pages.length,average=duration/Math.max(1,pages);hint.textContent=(style==='shorts'?'Shorts':'Kotak')+' · '+pages+' potongan · rata-rata '+average.toFixed(1)+' detik.'+(average<.65?' Teks padat; tambah durasi scene atau ringkas narasi.':'')}}var plan=CAPTION_PLAN,index=plan.starts.findIndex(function(start){return sceneTime+1e-7<start});index=index<0?plan.pages.length-1:index-1;var page=plan.pages[index];if(!page){sa(text,{opacity:0});sa(plate,{opacity:0});return}if(index!==plan.page){plan.page=index;var start=plan.y-(page.lines.length-1)*spec.lineHeight/2+(style==='shorts'?8.5:7),ctx=captionMeasure(style),space=ctx.measureText(' ').width;text.innerHTML=page.wordLines.map(function(words,i){var y=start+i*spec.lineHeight;if(style==='kotak')return '<tspan data-caption-line="'+(i+1)+'" x="165" y="'+y+'">'+esc(page.lines[i])+'</tspan>';var width=words.reduce(function(sum,w){return sum+ctx.measureText(w.text).width},0)+space*Math.max(0,words.length-1),x=165-width/2;return '<tspan data-caption-line="'+(i+1)+'" x="165" y="'+y+'">'+words.map(function(w,j){var at=x;x+=ctx.measureText(w.text).width+space;return '<tspan data-caption-word="'+(j+1)+'" data-highlight="'+(w.highlight?'1':'0')+'" text-anchor="start" x="'+at+'" y="'+y+'" fill="'+(w.highlight?'#ffd84a':'#ffffff')+'">'+esc(w.text)+(j<words.length-1?' ':'')+'</tspan>'}).join('')+'</tspan>'}).join('');sa(text,{'data-caption-page':index+1,'data-caption-pages':plan.pages.length});var half=captionHalfHeight(page.lines.length),width=style==='kotak'?294:clamp(Math.max.apply(null,page.lines.map(function(line){return ctx.measureText(line).width}))+32,68,294);
- sa(plate,{x:165-width/2,width:width,y:plan.y-half,height:half*2})}var elapsed=Math.max(0,sceneTime-plan.starts[0]),alpha=style==='shorts'?1:ex(elapsed,.25),age=Math.max(0,sceneTime-plan.starts[index]),scale=style==='shorts'?captionPop(age):1;var shade=atmosphere?smoothUnit((atmosphere.oa+atmosphere.rain*.16-.2)/.31):0;
+function renderCaption(sc,authoredIndex,sceneTime,atmosphere){var text=$('cap'),plate=$('caption-plate'),group=$('caption-group'),hint=$('captionHint');if(!captionEnabled(sc)){CAi=-1;sa(text,{opacity:0});sa(plate,{opacity:0});sa(group,{transform:'matrix(1 0 0 1 0 0)'});if(hint)hint.textContent='';return}var position=$('cpp').value||'bawah',style=captionStyle(),spec=CAPTION_STYLES[style];if(CAi!==authoredIndex||CAp!==position||!CAPTION_PLAN||CAPTION_PLAN.text!==sc.nar||CAPTION_PLAN.scenes!==SC||CAPTION_PLAN.style!==style){CAi=authoredIndex;CAp=position;var pages=captionLayout(sc,style).pages;CAPTION_PLAN={text:sc.nar,scenes:SC,style:style,pages:pages,starts:captionStartTimes(sc,pages),y:captionPlacement(sc,position,style,pages),page:-1};CAPTION_PLAN.reading=captionReadingTimes(cameraRoot(sc),CAPTION_PLAN.starts);sa(text,{'aria-label':captionTokens(sc.nar).text,'font-size':spec.size,'font-weight':spec.weight,stroke:'#101116','stroke-width':spec.stroke,'paint-order':'stroke','stroke-linecap':'round','stroke-linejoin':'round','data-caption-style':style});if(hint){var times=CAPTION_PLAN.reading,fastest=Math.min.apply(null,times),
+ dense=times.some(function(seconds,i){return seconds<.65-1e-6||screenLetters(CAPTION_PLAN.pages[i].lines.join(' ')).length>seconds*22});
+ hint.textContent=times.length?(style==='shorts'?'Shorts':'Kotak')+' · '+times.length+' potongan · tercepat '+fastest.toFixed(2)+' detik.'+(dense?' Teks padat. Tambah durasi atau ringkas narasi.':''):''}}var plan=CAPTION_PLAN,index=plan.starts.findIndex(function(start){return sceneTime+1e-7<start});index=index<0?plan.pages.length-1:index-1;var page=plan.pages[index];if(!page){sa(text,{opacity:0});sa(plate,{opacity:0});return}if(index!==plan.page){plan.page=index;var start=plan.y-(page.lines.length-1)*spec.lineHeight/2+(style==='shorts'?8.5:7),ctx=captionMeasure(style),space=ctx.measureText(' ').width;text.innerHTML=page.wordLines.map(function(words,i){var y=start+i*spec.lineHeight;if(style==='kotak')return '<tspan data-caption-line="'+(i+1)+'" x="165" y="'+y+'">'+esc(page.lines[i])+'</tspan>';var width=words.reduce(function(sum,w){return sum+ctx.measureText(w.text).width},0)+space*Math.max(0,words.length-1),x=165-width/2;return '<tspan data-caption-line="'+(i+1)+'" x="165" y="'+y+'">'+words.map(function(w,j){var at=x;x+=ctx.measureText(w.text).width+space;return '<tspan data-caption-word="'+(j+1)+'" data-highlight="'+(w.highlight?'1':'0')+'" text-anchor="start" x="'+at+'" y="'+y+'" fill="'+(w.highlight?'#ffd84a':'#ffffff')+'">'+esc(w.text)+(j<words.length-1?' ':'')+'</tspan>'}).join('')+'</tspan>'}).join('');sa(text,{'data-caption-page':index+1,'data-caption-pages':plan.pages.length});var half=captionHalfHeight(page.lines.length),width=style==='kotak'?294:clamp(Math.max.apply(null,page.lines.map(function(line){return ctx.measureText(line).width}))+32,68,294);
+ sa(plate,{x:165-width/2,width:width,y:plan.y-half,height:half*2})}var pace=cameraRoot(sc).pace,now=pace.output(sceneTime),elapsed=Math.max(0,now-pace.output(plan.starts[0])),
+ alpha=style==='shorts'||RM?1:ex(elapsed,Math.min(.18,plan.reading[0]*.24)),
+ age=Math.max(0,now-pace.output(plan.starts[index])),scale=style==='shorts'&&plan.reading[index]>=.55?captionPop(age):1;var shade=atmosphere?smoothUnit((atmosphere.oa+atmosphere.rain*.16-.2)/.31):0;
  sa(text,{opacity:alpha});
  sa(plate,{opacity:style==='kotak'?alpha:shade*.67});sa(group,{'data-caption-pop':scale,transform:scale===1?'matrix(1 0 0 1 0 0)':'translate(165 '+plan.y+') scale('+scale+') translate(-165 '+(-plan.y)+')'});
 }
@@ -4033,6 +4117,11 @@ function sceneThemeLayout(text){
   var widths=lines.map(measure),width=Math.max.apply(null,widths);
   var size=Math.min(34,Math.floor(34*maxWidth/Math.max(1,width)));
   var score=size-(lines.length-1)*3;
+  for(var k=1;k<lines.length;k++){
+   var tail=lines[k-1].split(' ').pop(),head=lines[k].split(' ')[0];
+   score-=captionBreakCost({text:tail},{text:head})*.032;
+   if(captionStop(tail))score+=1.8;
+  }
   for(var i=1;i<lines.length;i++)score-=wrapScore(widths[i-1],widths[i],lines[i-1].split(' ').pop())*.012;
   if(!best||best.score<score)best={score:score,text:text,lines:lines,fontSize:size,width:width*size/34+38,height:Math.max(58,lines.length*size*1.12+24)};
  }
@@ -4050,15 +4139,22 @@ function sceneThemeLayout(text){
    line+=ch;
   });
   if(line)lines.push(line);
-  consider(lines);
+  consider(lines.map(function(line){return line.trim()}).filter(Boolean));
  }
  return best;
 }
 function themePosition(root,plan,cap){
  return captionPlacement(root,'atas','kotak',[],{y:cap<245&&cap>0?415:158,width:plan.width,height:plan.height,caption:cap});
 }
+// Use playback time so a fast scene still has room for the message insert.
+function themeSeconds(sc){
+ var root=cameraRoot(sc),duration=root.pace.duration;
+ var phone=root.cameraTarget&&root.cameraTarget.type==='held'&&/^hp/.test(root.cameraTarget.id);
+ var message=phone&&(root.itemText&&root.itemText.kind==='hp'||(root.sfx||[]).some(function(c){return c.id==='uang_masuk'&&/Rp\s*\d/i.test(root.nar)}));
+ return Math.min(SCENE_THEME_SECONDS,message?duration-Math.min(1.25,duration*.5):duration);
+}
 function renderSceneTheme(sc,sceneTime){
- var layer=$('scene-theme'),text=sc&&sc.theme,duration=text?Math.min(sc.pace.duration,SCENE_THEME_SECONDS):0;
+ var layer=$('scene-theme'),text=sc&&sc.theme,duration=text?themeSeconds(sc):0;
  if(!duration||sceneTime<0||sceneTime>=duration-1e-7){layer.setAttribute('display','none');return}
  var label=$('scene-theme-text'),plate=$('scene-theme-plate');
  if(!SCENE_THEME_PLAN||SCENE_THEME_PLAN.text!==text){
@@ -23129,13 +23225,13 @@ function inspectScene(sc,report){
    starts.forEach(function(start,i){
     var seconds=root.pace.output(i+1<starts.length?starts[i+1]:duration)-root.pace.output(start);
     var length=screenLetters(layout.pages[i].lines.join(' ')).length;
-    if(seconds<.65)flag(start,'Subtitle terlalu cepat');
+    if(seconds<.65-1e-6)flag(start,'Subtitle terlalu cepat');
     else if(length>seconds*22)flag(start,'Subtitle padat · ringkas kalimat atau tambah durasi');
    });
   }else y=report.captions.get(root);
  }
  if(sc===root&&sc.theme){
-  var title=sceneThemeLayout(sc.theme),time=Math.min(root.pace.duration,SCENE_THEME_SECONDS);
+  var title=sceneThemeLayout(sc.theme),time=themeSeconds(root);
   if(title.fontSize<18)flag(0,'Judul terlalu kecil · pendekkan kata panjang');
   if(screenLetters(sc.theme).length>time*20)flag(0,'Judul padat · ringkas pembuka');
   if(sc.itemText&&sc.cameraTarget&&sc.cameraTarget.type==='held'&&/^hp/.test(sc.cameraTarget.id)&&time>=root.pace.duration)
@@ -23673,7 +23769,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:606,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:607,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -23747,6 +23843,7 @@ function scriptGuide(characters){
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
    ]},
+  mobileCaptions:{version:1058,automatic:true,rules:['Untuk Shorts gunakan frasa pendek. Tandai satu frasa dengan **, misalnya **Rp 5.000**. Mesin mengusahakan nominal, satuan dan frasa penting tetap bersama.','Periksa durasi potongan tercepat di pengaturan subtitle setelah mengubah tempo. Ringkas narasi apabila teks terlalu padat.','Gunakan judul pembuka yang pendek agar tetap terbaca di layar HP.'],example:'5 | kamar | siang | A:cemas:diam:depan | reaksi:A:halus |  | Gue cuma punya uang **Rp 5.000** buat makan hari ini. | @tema: Gajian Kemarin Kok Sudah Habis?'},
   roadLighting:{version:1048,automatic:true,rules:['Pilih jalan_kota dan kamera luas agar sorot lampu taksi atau skuter terlihat. Lampu mengikuti arah kendaraan, gelap langit dan hujan.','Untuk pantulan dan percikan roda, gunakan malam,hujan dan kendaraan melaju. Lampu rem menguat saat melambat. BMX hanya memiliki efek kontak roda.'],example:'5 | jalan_kota | malam,hujan | A:tenang:duduk:naik_motor_skuter | luas | motor_skuter:kiri:sedang:lantai:melaju_kanan'},
   expressiveActing:{version:1038,automatic:true,rules:['Untuk memperjelas reaksi, gunakan diam, berdiri atau duduk. Sisakan sekitar dua detik setelah perubahan emosi agar wajah dan bahu sempat merespons.','Pilih marah untuk desakan ke depan, kesal untuk menahan emosi, jijik untuk menjauh, lelah untuk bahu turun, ngantuk untuk mata terpejam sesaat.','Gunakan ide untuk momen sadar, terharu untuk menahan senyum, nakal untuk senyum miring, dan ngakak untuk tawa beruntun. Untuk ikut mengangkat lengan, tulis A:ngakak:tertawa. Saat bicara, bentuk mulut tetap mengikuti ucapan. Pendengar tenang atau netral bisa ikut bereaksi.'],example:'4 | kamar | siang | A:lelah@1.5>ide:diam:depan | reaksi:A:halus'},
   physicalMotion:{version:1028,automatic:true,rules:['Biarkan gerakan jalan dan lari selesai agar badan sempat melambat. Saat duduk, karakter menyesuaikan beban dengan jenis kursi.','Gunakan mengambil dan meletakkan dengan pakai_ untuk meraih benda. Tangan bebas membantu keseimbangan. Dua karakter bersalaman mengikuti irama bersama.','Untuk mengayuh, gunakan duduk:naik_sepeda_bmx dengan sepeda_bmx di lantai yang melaju. Saat sepeda diam, kaki tetap di pedal. Gunakan ukuran sedang. Rangka menyesuaikan jangkauan pengendara yang lebih pendek.'],example:'5 | jalan_kota | siang | A:tenang:duduk:naik_sepeda_bmx | luas | sepeda_bmx:kiri:sedang:lantai:melaju_kanan'},
@@ -23760,8 +23857,8 @@ function scriptGuide(characters){
    'Sisakan waktu untuk membaca. Cek kualitas menandai teks padat berdasarkan durasi tayang sesudah perubahan tempo.',
    'Saat detail HP penting, pisahkan pembuka dan fokus HP agar pesan tidak tertunda oleh judul. Tinjau catatan kualitas sebelum ekspor.'
   ]},
-  openingTheme:{version:992,syntax:'| @tema: TEKS TEMA',maximumCharacters:SCENE_THEME_LIMIT,seconds:SCENE_THEME_SECONDS,
-   rules:['Untuk naskah video lengkap, buat satu judul dan salin persis ke @tema: di scene pertama, kecuali diminta tanpa judul. Jangan tulis label Judul di layar.','Tambahkan @tema: di akhir baris scene yang ingin diberi teks pembuka, sesudah SFX dan @isi jika ada. Untuk judul video, pakai di baris pertama saja.','Tulis frasa yang ingin dibaca penonton setelah @tema:. Teks akan tampil sekitar 2,2 detik atau sampai scene berakhir. Narasi tetap untuk subtitle.','Pilih 3–7 kata yang menyebut detail konkret dari cerita dan menimbulkan rasa penasaran. Simpan jawaban atau kejutan untuk adegannya.'],
+  openingTheme:{version:1058,syntax:'| @tema: TEKS TEMA',maximumCharacters:SCENE_THEME_LIMIT,seconds:SCENE_THEME_SECONDS,
+   rules:['Untuk naskah video lengkap, buat satu judul dan salin persis ke @tema: di scene pertama, kecuali diminta tanpa judul. Jangan tulis label Judul di layar.','Tambahkan @tema: di akhir baris scene yang ingin diberi teks pembuka, sesudah SFX dan @isi jika ada. Untuk judul video, pakai di baris pertama saja.','Tulis frasa yang ingin dibaca penonton setelah @tema:. Teks tampil hingga 2,2 detik. Pada sorotan HP dengan pesan, waktu judul dipersingkat bila perlu agar pesan sempat terlihat. Narasi tetap untuk subtitle.','Pilih 3–7 kata yang menyebut detail konkret dari cerita dan menimbulkan rasa penasaran. Simpan jawaban atau kejutan untuk adegannya.'],
    formulas:[
     {formula:'Detail spesifik + frasa kontras',example:'Tujuh Belas Ribu Doang'},
     {formula:'Kejadian sehari-hari + akibat yang bikin penasaran',example:'Titip Kopi, Jadi Utang'},

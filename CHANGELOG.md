@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1049–V1058 — Studio Quality 5.0, fase 6, keterbacaan dan finalisasi
+
+- V1049 Menyeimbangkan potongan Shorts agar satu kata tidak tertinggal sendirian jika masih bisa digabung.
+- V1050 Mempertahankan frasa bertanda ** dalam satu potongan dan baris jika ruang cukup.
+- V1051 Mendekatkan nominal, mata uang, jam dan satuan pada angka terkait.
+- V1052 Memperhitungkan kata penghubung, tanda kutip dan singkatan saat memilih jeda.
+- V1053 Menghitung bobot baca berdasarkan karakter utuh. Pemisah angka tidak dihitung sebagai jeda kalimat.
+- V1054 Meratakan durasi minimum narasi menurut tempo keluaran, termasuk jeda gambar. Waktu suara tetap diprioritaskan.
+- V1055 Menampilkan durasi potongan tercepat dan mengingatkan saat teks padat.
+- V1056 Mengurangi animasi pada potongan cepat dan menyesuaikan kemunculan subtitle kotak.
+- V1057 Menyesuaikan posisi teks dengan batas layar dan wajah. Judul mempertimbangkan pemisahan frasa.
+- V1058 Menyisihkan waktu untuk pesan HP setelah pembuka singkat. Panduan AI dan database versi 607.
+
 ## V1039–V1048 — Studio Quality 5.0, fase 5, pencahayaan kendaraan dan jalan basah
 
 - V1039 Lampu depan taksi mengikuti arah laju. Papan TAKSI terbaca dari kedua arah.
