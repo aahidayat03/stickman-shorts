@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1231–V1240 — Studio Identity 1.0, fase 2, gaya ilustrasi
+
+- V1231 — Palet madu dan nila mengikuti waktu, cuaca serta lampu ruangan pada gaya kartun.
+- V1232 — Gradasi latar memisahkan bidang terang dari bayangan tanpa melapisi tokoh atau teks.
+- V1233 — Sapuan tipis mengikuti koordinat latar sehingga pola tetap sama saat adegan diulang.
+- V1234 — Cahaya di cakrawala menghangat saat matahari rendah.
+- V1235 — Berkas cahaya sore meredup saat hujan dan tidak muncul di dalam ruangan.
+- V1236 — Warna terang dan gelap pada wajah serta pakaian mengikuti palet adegan. Warna dasar tetap terlihat di tengah gradasi.
+- V1237 — Garis cahaya di tepi wajah mengikuti sumber cahaya dan melemah saat layar HP menyala.
+- V1238 — Arsiran pada baju mengikuti lipatan badan.
+- V1239 — Warna tepi gambar mengikuti warna bayangan. Mode hemat menonaktifkan sapuan tambahan.
+- V1240 — Panduan AI 626 dan database aset memuat signatureArt serta empat contoh adegan. Pengujian otomatis ada di tests/signature-art.cjs.
+
+Tidak ada perubahan format naskah.
+
 ## V1221–V1230 — Studio Identity 1.0, fase 1, desain karakter
 
 - V1221 — Proporsi pipi dan dagu mengikuti profil wajah. Titik sambung kepala dan leher tetap seperti V1220.

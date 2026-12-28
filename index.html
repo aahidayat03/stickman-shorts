@@ -1181,7 +1181,7 @@ self.onmessage=async function(event){
 <pattern id="pf" width="120" height="900" patternUnits="userSpaceOnUse"></pattern>
 <filter id="ol" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="2" result="d"></feMorphology><feFlood flood-color="#101018"></feFlood><feComposite in2="d" operator="in" result="o"></feComposite><feMerge><feMergeNode in="o"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter>
 </defs>
-<g id="cam"><rect x="-2000" y="-2000" width="4000" height="5000" fill="url(#sk-world)"></rect><rect id="bg-world-wall" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-mid" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-ground" x="-2000" width="4000" height="3000" fill="none" style="display:none"></rect><g id="bg-world-paths"></g><g id="mid"></g><g id="far-plane"><rect x="-120" y="0" width="720" height="620" fill="url(#pf)"></rect></g><g id="near"></g><rect id="room-subject-veil" fill="url(#room-subject-gradient)" opacity="0" pointer-events="none"></rect><g id="floor-reflections" pointer-events="none"></g><g id="chars"></g><g id="room-front" pointer-events="none"></g></g>
+<g id="cam"><rect x="-2000" y="-2000" width="4000" height="5000" fill="url(#sk-world)"></rect><rect id="bg-world-wall" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-mid" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-ground" x="-2000" width="4000" height="3000" fill="none" style="display:none"></rect><g id="bg-world-paths"></g><g id="mid"></g><g id="far-plane"><rect x="-120" y="0" width="720" height="620" fill="url(#pf)"></rect></g><g id="near"></g><rect id="room-subject-veil" fill="url(#room-subject-gradient)" opacity="0" pointer-events="none"></rect><g id="studio-paper" opacity="0" pointer-events="none"></g><g id="floor-reflections" pointer-events="none"></g><g id="chars"></g><g id="room-front" pointer-events="none"></g></g>
 <rect id="ov" width="360" height="640" fill="#000" opacity="0"></rect>
 <rect id="depth-focus-wash" width="360" height="640" fill="url(#depth-focus-gradient)" opacity="0" pointer-events="none"></rect>
 <rect id="emotion-wash" width="360" height="640" opacity="0" pointer-events="none"/>
@@ -1212,7 +1212,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1230</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1240</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -15541,9 +15541,10 @@ function shotLight(A,indoor){
  var key=skyKey(A),night=smoothUnit((A.oa-.16)/.37);
  var warm=indoor?clamp(A.lamp,0,1):key.low*A.daylight;
  var power=clamp((1-2*A.sil)*(1-.78*A.sp)*(1-.72*(A.roomDark||0))*key.strength,0,1);
- return {power:power,night:night,warm:warm,sky:indoor?0:power*smoothUnit(A.daylight/.55),shadeSlope:key.shade,
-  bright:viewColor('#d2ebff','#ffca82',warm),
-  shade:viewColor('#33324b','#132c50',night),
+ var art=STY==='kartun'?studioPalette(A,indoor):null;
+ return {art:art,power:power,night:night,warm:warm,sky:indoor?0:power*smoothUnit(A.daylight/.55),shadeSlope:key.shade,
+  bright:art?art.light:viewColor('#d2ebff','#ffca82',warm),
+  shade:art?art.ink:viewColor('#33324b','#132c50',night),
   contrast:power*(.46+.33*warm+.21*night)};
 }
 function updateLocalLighting(A,T,indoor,sc){
@@ -15616,7 +15617,51 @@ function bloomSources(camera,A,sc){
  });
  for(var i=count;i<bloom.children.length;i++)sa(bloom.children[i],{opacity:0});
 }
+// A single daylight model for the paper, cloth and face. No frame history.
+function studioPalette(A,indoor){
+ var key=skyKey(A),night=smoothUnit((A.oa-.15)/.38);
+ var honey=clamp(indoor?A.lamp:smoothUnit(key.low/.6)*smoothUnit(A.daylight/.32),0,1);
+ var wet=clamp(A.rain*.78+A.fog*.55,0,1);
+ var sun=viewColor('#ffebae','#ff984a',honey);
+ return {light:viewColor(sun,'#93dafa',clamp(night*.82+wet*.4,0,1)*(1-honey)),
+  ink:viewColor(viewColor('#37476c','#522e58',honey),'#102e57',night*.8),
+  air:viewColor(viewColor('#80cccc','#ffb778',honey),'#5282b2',night*.75+wet*.23),
+  honey:honey,night:night,wet:wet,power:key.strength*(1-A.sil)*(1-A.sp)*(1-.8*(A.roomDark||0))};
+}
+function paintStudioPaper(A,indoor,camera){
+ var layer=$('studio-paper');
+ if(!camera||STY!=='kartun'||LITE||A.sil>=.5){sa(layer,{opacity:0});return}
+ if(!layer.wash){
+  var defs=$('sv').querySelector('defs');
+  var wash=layer.wash=mk('linearGradient',{id:'studio-wash',gradientUnits:'userSpaceOnUse',x1:55,y1:80,x2:280,y2:565},defs);
+  [0,.36,.57,1].forEach(function(offset){mk('stop',{offset:offset},wash)});
+  mk('rect',{x:-2000,y:-2000,width:4000,height:5000,fill:'url(#studio-wash)'},layer);
+  // Two tapered shafts share the sky direction and fade before ground contact.
+  var sun=mk('linearGradient',{id:'studio-sun',gradientUnits:'userSpaceOnUse',x1:0,x2:0,y1:0,y2:465},defs);
+  [0,.38,1].forEach(function(offset,i){mk('stop',{offset:offset,'stop-color':'#fff0b0','stop-opacity':[0,1,0][i]},sun)});
+  layer.sun=mk('path',{d:'M-90 0L-30 0L30 465L-132 465Z M-22 0L-15 0L86 465L50 465Z',fill:'url(#studio-sun)'},layer);
+  // Broken dry-brush marks in world coordinates stay attached during a pan.
+  layer.marks=[0,1].map(function(side){
+   var d='';
+   for(var i=0;i<155;i++){
+    var k=1000+7*i+side*1200,x=Math.round(hs(k)*920-280),y=Math.round(hs(k+1)*880-120);
+    var w=5+Math.round(hs(k+2)*32),h=1+Math.round(hs(k+3)*3);
+    d+='M'+x+' '+y+'l'+w+' -3 -'+Math.round(w*.72)+' '+h+'Z';
+   }
+   return mk('path',{d:d},layer);
+  });
+ }
+ var p=SHOT_LIGHT&&SHOT_LIGHT.art||studioPalette(A,indoor);
+ sa(layer,{opacity:p.power});
+ sa(layer.sun,{transform:'skewX('+(18+24*p.honey)+')',opacity:indoor?0:p.honey*.21*(1-p.wet)});
+ sa(layer.wash,{x2:260+p.honey*170,y2:565-175*p.honey});
+ var colors=[p.light,p.light,p.air,p.ink],alpha=[.25+.16*p.honey,.06+.06*p.honey,.09+.12*p.wet,.27+.12*p.night];
+ Array.from(layer.wash.children).forEach(function(n,i){sa(n,{'stop-color':colors[i],'stop-opacity':alpha[i]})});
+ sa(layer.marks[0],{fill:'#fff5d4',opacity:.095});
+ sa(layer.marks[1],{fill:p.ink,opacity:.055});
+}
 function renderMoodGrade(A,camera,indoor,T,sc){
+ paintStudioPaper(A,indoor,camera);
  var z=camera?camera.z:1,lamp=camera?indoorFillLamp(indoor,sc):null;
  var strength=clamp(A.oa*.21+A.rain*.05,0,.17)*(1-A.sil)*(1-A.sp)*(1-.6*A.vg);
  var warm=clamp((A.s1[0]-A.s1[2])/150,0,1),source=lamp&&A.lamp>.005;
@@ -15632,7 +15677,7 @@ function renderMoodGrade(A,camera,indoor,T,sc){
   strength+=ramp*(.145*mood.tense+.047*mood.sad);
  }else sa(wash,{opacity:0});
  sa($('mood-grade'),{opacity:LITE||!camera?0:strength.toFixed(4)});
- sa($('mood-edge'),{'stop-color':viewColor('#101b37','#593349',warm)});
+ sa($('mood-edge'),{'stop-color':STY==='kartun'&&SHOT_LIGHT&&SHOT_LIGHT.art?SHOT_LIGHT.shade:viewColor('#101b37','#593349',warm)});
  sa($('lamp'),{cx:source?180+(lamp.x-camera.x)*z:105,cy:source?320+(lamp.y-camera.y)*z:185,
   r:source?220*z:250,
   opacity:(BG_LOCAL_LIGHTS.length?0:A.lamp*(source?.29:.26))*(1-A.flk*.35*hs(Math.floor(T*13)))});
@@ -21657,6 +21702,12 @@ function lightGradient(g,m,cx,cy,span,color,screen,sourceLight){
   colors[2]=viewColor(colors[2],grade.shade,weight*(face?.25:.34));
   rim=clamp(rim+weight*(face?.13:.22),0,.62);
  }
+ // Leave the base pigment intact in the middle and deepen the turning edge.
+ if(grade&&grade.art){
+  colors[0]=viewColor(colors[0],grade.bright,weight*(face?.11:.19));
+  colors[2]=viewColor(colors[2],grade.shade,weight*(face?.19:.3));
+  rim+=weight*.13;
+ }
  if(screen)colors[2]=viewColor(colors[2],'#92dafa',screen*.39);
  colors.unshift(viewColor(colors[0],light&&light.keyColor||'#ffedd3',rim));
  var middle=colors[2];
@@ -21724,6 +21775,11 @@ function finishWardrobeLighting(R,lag){
   var pleats=mk('path',{'data-pose-folds':'',fill:'none','stroke-linecap':'round','stroke-width':1.35},detail);
   var stitch=mk('path',{'data-collar-stitch':'',fill:'none','stroke-width':.82,'stroke-linecap':'round'},detail);
   var dart=mk('path',{'data-compression-fold':'',stroke:'none'},detail);
+  if(STY==='kartun'){
+   var hatch='';
+   for(var j=0;j<9;j++)hatch+='M'+(-17+j*.43)+' '+(45+j*2.5)+'l'+(4+j%4)+' -3';
+   R.weave=mk('path',{d:hatch,fill:'none','stroke-width':.74,'stroke-linecap':'round'},detail);
+  }
   R.clothLight={stitch:stitch,dart:dart,gradient:gradient,overlay:overlay,shoulders:shoulders,collar:collar,pleats:pleats};
  }
  var part=R.clothLight,color=R.to.getAttribute('stroke');
@@ -21735,6 +21791,8 @@ function finishWardrobeLighting(R,lag){
  y+=clamp(pulling,-1,1)*3;
  sa(part.pleats,{d:'M-18 '+y+'Q-9 '+(y+6*fold)+' 6 '+(y-2)+'M-16 '+(y+6)+'q6 2 14 0M18 12Q9 '+(15+raise*8)+' 0 '+(16+raise*12)+'M-18 18Q-11 '+(17+raise*9)+' '+(twist*9)+' '+(22+raise*12)+'M-16 70Q0 '+(77-fold*6)+' 16 70',
   stroke:viewColor(color,'#241c2b',.52),opacity:LITE?0:.06+.33*Math.max(fold,raise)});
+ if(R.weave)sa(R.weave,{stroke:viewColor(color,'#211535',.66),opacity:LITE?0:.19+.12*fold,
+  transform:'translate(0 '+(-fold*6)+')'});
  clothTension(part,detail,P,color,fold,twist,lag||0);
  var seam='',offset=twist*3;
  for(var i=-6;i<=6;i++){
@@ -21930,6 +21988,11 @@ function portraitLight(r,A,indoor,wet){
  sa(r.bounceArc,{fill:viewColor(indoor?'#ffc991':'#91cbdc',color,.28+.45*direct),
   opacity:clamp(.12+.23*direct+.08*wet-.09*night,0,.36)*(1-screen)*(1-(r.angleView?r.angleView.back:0))});
  var edge=SHOT_LIGHT?SHOT_LIGHT.contrast*(1-screen*.68):0;
+ if(STY==='kartun'){
+  if(!r.brushRim)r.brushRim=mk('path',{d:'M17 -13Q25 -4 20 10Q28 -3 17 -13M18 12L14 17L18 14Z'},r.edgeLight);
+  sa(r.brushRim,{transform:'rotate('+local+')',fill:viewColor('#fff2cb',color,.46),
+   opacity:axis.contrast*clamp(edge*.57+direct*.34,0,.65)*(1-screen*.65)});
+ }
  sa(r.rimArc,{d:'M14 -18A23 23 0 0 1 14 18',stroke:viewColor(color,SHOT_LIGHT?SHOT_LIGHT.bright:color,edge),
   'stroke-width':1.65+edge*.85,transform:'rotate('+local+')',opacity:axis.contrast*clamp(.065+night*.19+direct*.85+edge*.24,0,.62)});
  // Orient the pool on the chin in head coordinates, including mirrored rigs.
@@ -24064,6 +24127,7 @@ function scenicPlanes(sc,camera,A){
   var glow=$('sky-scatter'),warm=key.low,altitude=ground-375+warm*175;
   var daylight=smoothUnit(A.daylight/.34),intensity=daylight*key.strength*(1-A.sil);
   var tint=viewColor('#fffbe4','#ffaf61',warm);
+  if(STY==='kartun')tint=viewColor(tint,'#ff9d42',smoothUnit(warm/.56)*.68);
   sa(glow,{gradientTransform:'translate('+(93-85*warm)+' '+altitude+') scale(445 288)'});
   Array.from(glow.children).forEach(function(stop,i){
    sa(stop,{'stop-color':viewColor(tint,sky,i*.17)});
@@ -25081,7 +25145,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:625,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:626,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -25155,6 +25219,15 @@ function scriptGuide(characters){
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
    ]},
+  signatureArt:{version:1240,style:'kartun',automatic:true,rules:[
+   'Warna madu pada cahaya dan nila pada bayangan mengikuti waktu serta cuaca. Pertahankan kondisi yang sama untuk sambungan adegan di satu tempat.',
+   'Pilih siang untuk warna terang, sore untuk cahaya keemasan atau malam,lampu_hangat untuk ruangan. Gerimis melembutkan cahaya. Tekstur latar dan kain disederhanakan dalam mode hemat.'
+  ],examples:[
+   '3 | kamar | siang | A:senang:diam:depan | reaksi:A:halus | | Hari ini gue mau minta maaf.',
+   '3 | taman | sore | A:curiga:jalan | statis | | Dari siang gue nyusun kata.',
+   '3 | trotoar | malam,gerimis | A:sedih:lihat_hp | sutradara:A:halus | | Terus Ibu kirim pesan.',
+   '3 | kafe | malam,lampu_hangat,gerimis | A:lega:diam:depan | reaksi:A:halus | | Ibu udah pesenin nasi. Sini.'
+  ]},
   signatureCharacter:{version:1230,automatic:true,style:'kartun',rules:[
    'Pertahankan ID tokoh sepanjang cerita agar bentuk wajah, usia, rambut dan potongan baju konsisten. Gunakan characterCatalog untuk memilih pemeran.',
    'Gunakan depan untuk ekspresi, tiga_perempat_kanan untuk reaksi atau lihat_hp untuk profil. Detail mata, alis dan kerah mengikuti gerakan otomatis. Naskah lama tetap berlaku.'
