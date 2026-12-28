@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1059–V1068 — Studio Quality 6.0, fase 1, anatomi dan desain karakter
+
+- V1059 Menyesuaikan proporsi kepala normal dan remaja serta kontur leher saat menoleh.
+- V1060 Menurunkan puncak lengan baju sambil menjaga tepi bahu tetap rata.
+- V1061 Membentuk lipatan siku dan peralihan lebar paha ke betis sesuai tekukan lutut.
+- V1062 Memperjelas ibu jari, ruas dan ujung jari pada tangan santai serta kepalan.
+- V1063 Pergelangan tangan bebas mengimbangi putaran lengan bawah. Titik genggam dipertahankan.
+- V1064 Memendekkan bagian bawah kaus dan mengikuti garis pinggul saat berdiri atau duduk.
+- V1065 Memisahkan siluet paha dan betis tampak depan tanpa menggeser telapak.
+- V1066 Mengubah arah ujung sepatu dan lengkung tali mengikuti sudut pandang.
+- V1067 Menyesuaikan lipatan bahu dengan gerak lengan dan menyambung ujung kain saat tertiup angin.
+- V1068 Memvariasikan potongan pinggang, panjang kaus, lengan dan ujung celana secara konsisten per karakter. Panduan AI dan database versi 608.
+
 ## V1049–V1058 — Studio Quality 5.0, fase 6, keterbacaan dan finalisasi
 
 - V1049 Menyeimbangkan potongan Shorts agar satu kata tidak tertinggal sendirian jika masih bisa digabung.
