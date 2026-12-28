@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1099–V1108 — Studio Quality 6.0, fase 5, kamera dan sinematografi
+
+- V1099 Kamera mendekati objek dengan mengatur jarak target ke pusat layar sesuai tingkat zoom.
+- V1100 Bingkai HP stabil ketika jempol mengetik atau menggulir layar.
+- V1101 Kamera menyisakan ruang untuk gerak jari saat membalik buku dan menggunakan waktu halaman ketika scene berlanjut.
+- V1102 Gerak mendekati buku memakai percepatan dan pengereman bertahap seperti HP.
+- V1103 Bidikan reaksi satu tokoh memperhitungkan perubahan posisi gelas, tangan dan wajah saat minum.
+- V1104 Kamera tetap memeriksa batas objek setiap frame agar tangan yang menjangkau keluar dari bingkai bisa diikuti.
+- V1105 Peralihan fokus dari wajah ke benda selesai menjelang akhir gerak mendekat.
+- V1106 Peralihan dua bidikan dekat melebar bertahap mengikuti jarak kedua subjek.
+- V1107 Bingkai menyediakan ruang untuk pesan HP sebelum notifikasi. Kartu pesan berada di bawah perangkat, kecuali jika subtitle berada di tengah.
+- V1108 Panduan AI versi 612 dan database aset menyertakan tiga contoh kamera untuk HP, buku dan minuman.
+
+Tes kamera ada di tests/camera-continuity.cjs. Format naskah tetap sama.
+
 ## V1089–V1098 — Studio Quality 6.0, fase 4, tangan dan properti
 
 - V1089 Jumlah ketukan dan pembaruan layar HP mengikuti jadwal yang sama, termasuk saat scene disambung.

@@ -1207,7 +1207,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1098</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1108</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -12477,11 +12477,8 @@ function updateMessageInsert(sc,t,camera,layer){
  var notice=storyNotice(sc,t),item=notice||sc.itemText;
  if(!item||item.target!==q.id+'.hp'||!notice&&sc.sfx.some(function(c){return /^(uang_masuk|notifikasi)$/.test(c.id)}))return;
  var lines=layer.label===item.text?layer.messageLines:itemLines(item.text),height=lines.length*21+18;
- var cap=captionEnabled(sc)&&CAPTION_PLAN?CAPTION_PLAN.y:-500;
- var y=cap<220&&cap>0?420:78;
- if(y+height>555)y=555-height;
- if(cap>0&&y<cap+43&&y+height>cap-43)y=cap>300?48:555-height;
- sa(layer,{display:'inline',transform:'translate(32 '+y+')',opacity:RM?1:smoothUnit((camera.z-2)/.6)});
+ var y=messageCardY(sc,height);
+ sa(layer,{display:'inline',transform:'translate(32 '+y+')',opacity:RM?1:smoothUnit((camera.z-2)/1.5)});
  if(layer.label===item.text)return true;
  layer.messageLines=lines;
  layer.label=item.text;layer.replaceChildren();
@@ -21722,7 +21719,27 @@ function cameraSafeBand(sc){
  var clearance=captionLayout(sc,style).halfHeight+25;
  return position==='atas'?{top:anchor+clearance,bottom:540}:{top:65,bottom:anchor-clearance};
 }
-function cameraFitTarget(box,ceiling,sc){var band=cameraSafeBand(sc),z=Math.min(ceiling,302/Math.max(1,box.right-box.left),(band.bottom-band.top-20)/Math.max(1,box.bottom-box.top));z=Math.max(.04,z);return {x:(box.left+box.right)/2,y:(box.top+box.bottom)/2-((band.top+band.bottom)/2-320)/z,z:z}}
+function messageCardY(sc,height){
+ if(captionEnabled(sc)&&$('cpp').value==='tengah')return 64;
+ return Math.min(438,cameraSafeBand(sc).bottom-height-6);
+}
+// Reserve the same space before and after the notification, so that the
+// device doesn't jump when its text appears. A middle caption needs room below.
+function insertBand(sc,target,q){
+ var band=cameraSafeBand(sc);
+ if(!/^hp/.test(target.id)||personalPropId(q)!=='hp_pegang_d'||q.carriedAsset)return band;
+ var item=sc.itemText||storyNotice(sc,sc.d);
+ if(!item||item.target!==q.id+'.hp')return band;
+ var height=itemLines(item.text).length*21+18,y=messageCardY(sc,height);
+ if(captionEnabled(sc)&&$('cpp').value==='tengah'){
+  var below=320+captionLayout(sc,captionStyle()).halfHeight+25;
+  return {top:below,bottom:586};
+ }
+ if(y>64)band.bottom=Math.min(band.bottom,y-12);
+ else band.top=Math.max(band.top,y+height+12);
+ return band;
+}
+function cameraFitTarget(box,ceiling,sc,band){band=band||cameraSafeBand(sc);var z=Math.min(ceiling,302/Math.max(1,box.right-box.left),(band.bottom-band.top-20)/Math.max(1,box.bottom-box.top));z=Math.max(.04,z);return {x:(box.left+box.right)/2,y:(box.top+box.bottom)/2-((band.top+band.bottom)/2-320)/z,z:z}}
 function roomCropDetails(sc){
  var details=roomForegroundBounds(sc.bg),builtin=ROOM_BUILTINS[sc.bg];
  if(builtin&&builtin.role==='table'&&sc.replacedFurniture!==builtin.solid){
@@ -21797,8 +21814,9 @@ function cameraHandoverBounds(sc,h,t){
  });
  return box;
 }
-function keepActionInFrame(camera,box,sc){
- var band=cameraSafeBand(sc),fit=cameraFitTarget(box,camera.z,sc),z=fit.z;
+function keepActionInFrame(camera,box,sc,band){
+ band=band||cameraSafeBand(sc);
+ var fit=cameraFitTarget(box,camera.z,sc,band),z=fit.z;
  return {z:z,x:clamp(camera.x,box.right-152/z,box.left+152/z),
   y:clamp(camera.y,box.bottom-(band.bottom-320)/z,box.top-(band.top-320)/z)};
 }
@@ -21938,6 +21956,59 @@ function cameraPortraitLook(q,state,at,peer){
  return q.v?0:state.dir;
 }
 function cameraEstablish(sc){var b=cameraUnion(sc.cameraFrame,{left:8,right:352,top:35,bottom:580});return cameraFitTarget(b,1,sc)}
+// Measure a reusable frame from authored action times, never from the
+// preceding render. Seeking, preview and offline export use identical anchors.
+var steadyShots=new WeakMap(),steadyPortraits=new WeakMap();
+function steadyAction(q){
+ var st=q.stage;
+ if(!q.p||st.move||st.turn||st.viewTurn||st.activity||st.handover||st.selfTransfer||
+    st.ride||st.partner||st.preparationOnly||st.seatRise)return '';
+ if(/^(duduk_)?(membaca|mengetik|menggulir|pegang|lihat)_hp$/.test(q.m))return 'phone';
+ if(/^(duduk_)?membaca$/.test(q.m))return 'book';
+ return q.m==='minum'?'drink':'';
+}
+function steadyBounds(sc,q,kind,portrait){
+ var shots=portrait?steadyPortraits:steadyShots;
+ var cached=shots.get(q),key=[RM,LITE,STY,sc.d,q.stage.scale].join('/');
+ if(cached&&cached.key===key)return cached;
+ var ready=kind==='phone'?phoneReady(q):personalReady(q);
+ var times=kind==='book'?[1.4,3,3.35,3.72]:kind==='drink'?[.3,1.5,2.8]:[1.35];
+ // A continued page turn can start halfway through a scene. Sample in
+ // the item's own clock, including accelerated sips in short scenes.
+ if(kind!=='phone'){
+  var cycle=kind==='book'?6.4:4,offset=personalUseClock(q,ready)%cycle;
+  var speed=personalUseClock(q,ready+1)-personalUseClock(q,ready);
+  times=times.map(function(time){return ((time-offset+cycle)%cycle)/speed});
+  if(offset>.001)times.push(0);
+  times.sort(function(a,b){return a-b});
+ }
+ var box=null,eye=0,look=0,last=-1;
+ times.forEach(function(time,i){
+  var at=clamp(ready+time,0,sc.d);
+  if(at===last)return;
+  last=at;
+  if(portrait){
+   var state=actorState(sc,q,at,sc.s+at);
+   if(!i){eye=state.head[1];look=cameraPortraitLook(q,state,at)*17*state.scale}
+   box=cameraUnion(box,cameraPortraitBounds(q,state,86));
+  }else box=cameraUnion(box,cameraObjectBounds(sc,sc.cameraTarget,at));
+ });
+ if(!box)return null;
+ var pad=(portrait?2:kind==='phone'?2.3:3)*q.stage.scale;
+ var result={key:key,eye:eye,look:look,box:{left:box.left-pad,right:box.right+pad,top:box.top-pad,bottom:box.bottom+pad}};
+ shots.set(q,result);
+ return result;
+}
+function steadyInsert(sc,box){
+ var target=sc.cameraTarget;
+ if(target.type!=='held'||sc.cam==='makro_objek')return null;
+ var q=sc.cs.find(function(a){return a.id===target.owner}),kind=q&&steadyAction(q);
+ if(!kind)return null;
+ var anchor=steadyBounds(sc,q,kind,false);
+ if(!anchor)return null;
+ var band=insertBand(sc,target,q),shot=cameraFitTarget(anchor.box,10,sc,band);
+ return keepActionInFrame(cameraRoomCrop(sc,shot,anchor.box),box,sc,band);
+}
 function cameraReaction(sc,t,id){
  var root=cameraRoot(sc);
  if(root!==sc&&cameraRunContinues(root,sc))return cameraReaction(root,t+(sc.segmentOffset||0),id);
@@ -21947,6 +22018,11 @@ function cameraReaction(sc,t,id){
   q.stage.partner||q.stage.seatRise&&t<q.stage.seatRise.duration||q.stage.move&&t<q.stage.arrive)at=t;
  var state=actorState(sc,q,at,sc.s+at),look=cameraPortraitLook(q,state,at);
  var box=cameraPortraitBounds(q,state,86),peer=cameraListener(sc,q);
+ var kind=sc.cs.length===1&&steadyAction(q);
+ if(kind){
+  var anchor=steadyBounds(sc,q,kind,true);
+  if(anchor)return keepActionInFrame(cameraPortraitFit(anchor.box,sc,2.95,anchor.eye,anchor.look),box,sc);
+ }
  var shot=cameraPortraitFit(box,sc,2.95,state.head[1],look*17*state.scale);
  return directorPair(sc,peer,at,box,shot,false).camera;
 }
@@ -22462,16 +22538,25 @@ function directorFocus(amount,zoom){
 function approachProgress(sc,clock,duration){
  if(RM||sc.cameraSpec.cut)return 1;
  var u=clamp(clock/Math.min(2.2,duration*.62),0,1);
- if(!sc.cameraTarget||!/^hp/.test(sc.cameraTarget.id))return cameraEase(u);
+ if(!sc.cameraTarget||! /^(hp|buku)/.test(sc.cameraTarget.id))return cameraEase(u);
  var ramp=.25,v=Math.min(u,1-u),x=v/ramp;
  var d=(v<ramp?ramp*x*x*x*(1-.5*x):v-ramp*.5)/(1-ramp);
  return u>.5?1-d:d;
+}
+// Interpolate the subject's screen position instead of carrying a wide
+// world-space offset into a tenfold zoom. Preserve the arc between tight shots.
+function approachCamera(from,to,w){
+ if(w<=0)return {x:from.x,y:from.y,z:from.z};
+ if(w>=1)return to;
+ if(to.z<=from.z||from.z>1.8)return blendDialogueCamera(from,to,w);
+ var z=cameraZoom(from.z,to.z,w),remaining=(1-w)*from.z/z;
+ return {x:to.x+(from.x-to.x)*remaining,y:to.y+(from.y-to.y)*remaining,z:z};
 }
 function directedCamera(sc,t){
  var spec=sc.cameraSpec,wide=cameraEstablish(sc);if(sc.cam==='sutradara'){
   var shot=directorShot(sc,t,wide);return Object.assign(shot.camera,{shot:shot.kind,focus:shot.focus,rack:shot.amount,cover:shot.cover,reactionFocus:shot.reactionFocus,reactionMix:shot.reactionMix,pairShot:shot.pairShot});
  }if(sc.cam==='establishing_tinggi')return cameraHighEstablish(sc,t);if(sc.cam==='sejajar_mata')return cameraEyeLevel(sc,t,spec);if(sc.cam==='luas')return wide;if(sc.cam==='reaksi')return cameraReaction(sc,t,spec.actor);
- var box=cameraObjectFraming(sc,sc.cameraTarget,t);if(!box)return wide;var focus=cameraRoomCrop(sc,cameraFitTarget(box,10,sc),box);
+ var box=cameraObjectFraming(sc,sc.cameraTarget,t);if(!box)return wide;var focus=steadyInsert(sc,box)||cameraRoomCrop(sc,cameraFitTarget(box,10,sc),box);
  if(sc.cam==='dekati_objek'){
   var duration=sc.sourceDuration||sc.d,clock=t+(sc.segmentOffset||0),progress=approachProgress(sc,clock,duration);
   // A settled shot does not depend on any earlier shot.
@@ -22480,7 +22565,7 @@ function directedCamera(sc,t){
   if(sc.cameraTarget.type==='handover'){
    return cameraExchange(sc,sc.handovers[sc.cameraTarget.index],t,box,start,4.05,progress,RM||spec.cut);
   }
-  return blendDialogueCamera(start,focus,progress);
+  return approachCamera(start,focus,progress);
  }
  if(sc.cam==='makro_objek'){
   var detail=spec.detail==='utuh'?box:cameraMacroDetail(sc,sc.cameraTarget,t,spec.detail);
@@ -22513,7 +22598,8 @@ function lensSubject(sc,t,camera){
  var face=state&&cameraRect([state.head],41*state.scale);
  var object=target&&cameraObjectBounds(sc,target,t);
  if(mode==='dekati_objek'&&object){
-  return {box:blendFocusBox(face||object,object,progress),amount:.36+.51*progress,kind:progress<.5?'wajah':'objek'};
+  var rack=smoothUnit(progress/.88);
+  return {box:blendFocusBox(face||object,object,rack),amount:.36+.51*rack,kind:rack<.5?'wajah':'objek'};
  }
  if(/^(makro_objek|fokus_objek)$/.test(mode)&&object)return {box:object,amount:.8,kind:'objek'};
  if(mode==='cerita_objek'&&object){
@@ -22659,7 +22745,13 @@ function faceCameraBounds(sc,t){
  var current=framingBounds(sc,t),weight=cameraRamp(clock-at+.5,.5);if(!weight)return current;
  return Object.assign({},current,{heads:current.heads.map(function(h,i){return h.map(function(value,k){return mixNumber(value,cache.bounds.heads[i][k],weight)})})});
 }
-function blendDialogueCamera(from,to,w){var arc=from.z>1.8&&to.z>1.8&&(Math.abs(to.x-from.x)>45||Math.abs(to.y-from.y)>45)?Math.sin(Math.PI*w)**2:0,z=cameraZoom(from.z,to.z,w),wide=Math.min(z,300/(Math.abs(to.x-from.x)+90),470/(Math.abs(to.y-from.y)+155));return {z:cameraZoom(z,wide,arc),x:mixNumber(from.x,to.x,w),y:mixNumber(from.y,to.y,w)}}
+function blendDialogueCamera(from,to,w){
+ var dx=Math.abs(to.x-from.x),dy=Math.abs(to.y-from.y),z=cameraZoom(from.z,to.z,w);
+ // Feather the old binary threshold to avoid a zoom jump when a speaker leans.
+ var strength=smoothUnit((Math.min(from.z,to.z)-1.56)/.48)*smoothUnit((Math.max(dx,dy)-25)/40);
+ var arc=strength*Math.sin(Math.PI*w)**2,wide=Math.min(z,300/(dx+90),470/(dy+155));
+ return {z:cameraZoom(z,wide,arc),x:mixNumber(from.x,to.x,w),y:mixNumber(from.y,to.y,w)};
+}
 /* Keep the same stationary face on a continuous screen path through a change in zoom. */
 function joinShot(sc,previous,t,from,to,w,camera){
  if(w===0||w===1||sc.cs.length!==1||previous.cs.length!==1||sc.cameraTarget||previous.cameraTarget)return camera;
@@ -24032,7 +24124,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:611,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:612,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -24106,6 +24198,16 @@ function scriptGuide(characters){
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
    ]},
+  cameraContinuity:{version:1108,automatic:true,rules:[
+   'Pilih dekati_objek dengan halus untuk mendekati benda secara bertahap. Pilih fokus_objek dengan cut untuk langsung memperlihatkan detail.',
+   'Saat membaca, gunakan tampak samping untuk menampilkan halaman. Tampak depan memperlihatkan sampul dan reaksi wajah.',
+   'Untuk isi pesan di atas HP gunakan membaca_hp:depan dan @isi. Beri waktu untuk membaca setelah notifikasi.',
+   'Gunakan reaksi saat minum agar wajah dan gelas terlihat bersama. Untuk dialog pilih sutradara dengan ID pembicara dan halus.'
+  ],examples:[
+   '4 | kamar | siang | A:tenang:membaca_hp:depan | dekati_objek:A.hp:halus | | Pesan dari Ibu. | sfx:notifikasi@1:27 | @isi: A.hp=Pulang ya, Nak',
+   '5 | kamar | siang | A:tenang:membaca:buku_baca | dekati_objek:A.buku_baca:halus',
+   '4 | kafe | siang | A:lega:minum:gelas:depan | reaksi:A:halus'
+  ]},
   handProps:{version:1098,automatic:true,rules:[
    'Gunakan mengetik_hp untuk mengetik dan menggulir_hp untuk membaca sambil menggeser layar. Jempol dan respons layar mengikuti waktu aksi.',
    'Untuk memperlihatkan halaman dibalik, beri membaca setidaknya 5 detik setelah tokoh siap. Untuk minum, beri 4 detik agar gelas kembali turun.',
