@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1089–V1098 — Studio Quality 6.0, fase 4, tangan dan properti
+
+- V1089 Jumlah ketukan dan pembaruan layar HP mengikuti jadwal yang sama, termasuk saat scene disambung.
+- V1090 Dua jempol bergantian dengan jeda antarkelompok ketukan.
+- V1091 Jempol terangkat sebelum menekan dan kembali ke posisi istirahat setelahnya.
+- V1092 Jarak sentuhan bervariasi di area pengetikan sesuai sisi tangan.
+- V1093 Isi layar meluncur sebentar setelah jempol terlepas saat menggulir.
+- V1094 Titik jepit pada buku_baca mengikuti ketinggian tepi halaman.
+- V1095 Bayangan lembar bergerak mengikuti arah halaman saat dibalik.
+- V1096 Pantulan pada lengkungan kertas memudar saat lembar kembali rata.
+- V1097 Jari tengah dan ibu jari mengencangkan genggaman saat minum tanpa menggeser titik kontak bibir.
+- V1098 Panduan AI versi 611 dan database menyertakan empat contoh interaksi tangan. Aturan gerak tubuh dan ekspresi lama digabung agar tidak menimpa versi terbaru.
+
+Tes khusus ada di tests/hand-props.cjs. Format naskah tetap sama.
+
 ## V1079–V1088 — Studio Quality 6.0, fase 3, ekspresi wajah
 
 - V1079 Kelopak menutup di depan pupil saat berkedip tanpa memipihkan pupil.

@@ -1207,7 +1207,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1088</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1098</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
@@ -11025,9 +11025,17 @@ function gripKind(profile,fallback){
  return profile.kind;
 }
 function gripForm(kind){return GRIP_FORMS[kind]||(/^(drink|bottle)$/.test(kind)?GRIP_FORMS.glass:GRIP_FORMS.handle)}
-function paintArticulatedGrip(node,kind,amount,press,swipe,lift,pinch){
+function thumbLift(motion,i){
+ if(!motion)return 0;
+ if(motion.keyPose&&motion.keyPose.hand===i)return motion.keyPose.lift;
+ return i===0?motion.lift:0;
+}
+function paintArticulatedGrip(node,kind,amount,press,swipe,lift,pinch,load){
+ load=RM?0:clamp(load||0,0,1);
  var form=gripForm(kind),curl=clamp(amount,0,1),fingers=node.querySelector('[data-grip-fingers]'),thumb=node.querySelector('[data-prop-thumb]');
  var x=form.thumb[0]+(kind==='phone'?press*1.7+lift*.55:pinch*.5),y=form.thumb[1]+(kind==='phone'?press*1.4-swipe*4:pinch*1.6);
+ // A tilted drink loads the middle fingers and thumb, not the wrist anchor.
+ x+=load*(kind==='handle'?.24:.52);y+=load*.36;
  // The thumb starts abducted, then opposes the fingers at full contact.
  if(!RM){
   var open=1-naturalSwing((curl-.14)/.86);
@@ -11041,7 +11049,9 @@ function paintArticulatedGrip(node,kind,amount,press,swipe,lift,pinch){
   if(pinch){tip+=pinch*[.55,-1.15,-1.62,-1.76][i];joint+=pinch*(i===0?-.45:-.32*i)}
   // The supporting fingers counter the thumb, with less movement toward the palm.
   var pressure=kind==='phone'?close*(.32*press-.18*lift+.12*swipe)*(1-i*.24):0;
-  joint-=pressure;tip+=pressure*.6;
+  var squeeze=load*[.45,1,.83,.5][i];
+  joint-=pressure+(i-1.5)*.21*squeeze;tip+=pressure*.6+.68*squeeze;
+  bend+=.44*squeeze;
   var arc=close*(.46+.08*i)+pressure*.4,knuckle=tip*(.49+.09*close);
   bend+=close*(1-close)*(kind==='book'?-.9:1.2);
   creases+='M'+(knuckle-.14)+' '+(joint+bend*.18-.3)+'q-.22 .29 .06 .65';
@@ -11065,13 +11075,13 @@ function paintGripThumb(node,thumb,x,y,kind,press,lift,skin){
  sa(thumb,{cx:x,cy:y,rx:(phone?1.08:1.28)+press*.18,ry:(phone?1.51:1.86)-press*.22,transform:'rotate('+(phone?-24+press*18:kind==='book'?-31:-14)+' '+x+' '+y+')',
   fill:viewColor(skin,'#f9e6d1',.13),stroke:viewColor(skin,'#4b2f26',.22),opacity:1-lift*.26});
 }
-function setGripShape(node,kind,amount,press,swipe,lift,role,pinch){
+function setGripShape(node,kind,amount,press,swipe,lift,role,pinch,load){
  if(node.gripKind!==kind||!node.querySelector('[data-thumb-joint]')){
   node.innerHTML='<path data-grip-fingers="1" fill="none" stroke-linecap="round"/><path data-thumb-joint="1" fill="none" stroke-linecap="round"/><ellipse data-prop-thumb="1" stroke-width=".33"/>';
   node.gripKind=kind;
  }
  if(role)sa(node,{'data-grip-role':role});else node.removeAttribute('data-grip-role');
- paintArticulatedGrip(node,kind,amount===undefined?1:amount,press||0,swipe||0,lift||0,pinch||0);
+ paintArticulatedGrip(node,kind,amount===undefined?1:amount,press||0,swipe||0,lift||0,pinch||0,load);
 }
 function gripBacking(R,node,i){
  if(!R.palms)R.palms=[];
@@ -11213,10 +11223,13 @@ function finishPersonalOcclusion(R,id,state){
   if(!screen||grip.gripKind!=='phone')return;
   var motion=plan.phone,press=motion?motion.taps[i]||0:0;
   var projected=inverse.multiply(phoneMatrix(screen)),inScreen=projected.inverse();
-  var left=inScreen.e<.5,lift=motion&&i===0?motion.lift:0,swipe=motion&&i===0&&motion.mode==='menggulir_hp';
+  var left=inScreen.e<.5,lift=thumbLift(motion,i),swipe=motion&&i===0&&motion.mode==='menggulir_hp';
   var rest=viewPoint(inScreen,[gripForm('phone').thumb[0],gripForm('phone').thumb[1]]),weight=smoothUnit((press-.06)/.72);
   var y=swipe?clamp(rest[1],.65,.87):clamp(rest[1],.14,.91);
-  var x=mixNumber(left?-.008:1.008,left?.20:.80,weight);
+  var typing=motion&&motion.keyPose&&motion.keyPose.hand===i;
+  var reachX=typing&&!RM?motion.keyPose.reach:.20;
+  if(typing)y=mixNumber(y,.81,weight);
+  var x=mixNumber(left?-.008:1.008,left?reachX:1-reachX,weight);
   var target=viewPoint(projected,[x,y-(swipe?motion.swipe*.28*weight:0)]);
   var reach=Math.min(1,6.2/Math.max(.001,Math.hypot(target[0]-tip[0],target[1]-tip[1])));
   paintGripThumb(grip,thumb,mixNumber(tip[0],target[0],reach),mixNumber(tip[1],target[1],reach),'phone',press,lift,skin);
@@ -11867,15 +11880,43 @@ function planPhoneRuns(sc){
   st.phoneRunOffset=(old.stage.phoneRunOffset||0)+Math.max(0,old.stage.duration-phoneReady(old));
  });
 }
+// Contact times, operating thumb and inward reach. Count and pose use
+// the same timeline, including when a scene starts halfway through a tap.
+var PHONE_KEYS=[
+ [.68,0,.21],[.89,1,.26],[1.08,0,.31],[1.32,0,.18],
+ [1.73,1,.22],[1.94,0,.28],[2.16,1,.31],[2.39,0,.25],[2.66,1,.19]
+];
+function phoneKeyCount(time){
+ var n=Math.floor(time/4.8)*PHONE_KEYS.length,age=time%4.8;
+ for(var i=0;i<PHONE_KEYS.length&&age+1e-9>=PHONE_KEYS[i][0];i++)n++;
+ return n;
+}
+function phoneKeyPose(age){
+ for(var i=0;i<PHONE_KEYS.length;i++){
+  var key=PHONE_KEYS[i],dt=age-key[0];
+  if(dt<-.09)break;
+  if(dt<.10)return {hand:key[1],reach:key[2],
+   press:smoothUnit((dt+.085)/.085)*(1-smoothUnit((dt-.012)/.088)),
+   lift:RM?0:motionEasePulse((dt+.09)/.076)};
+ }
+ return null;
+}
+function scrollDistance(age){
+ // The last part of the travel continues after the thumb releases.
+ return RM?ex(age-.55,.75):.84*ex(age-.55,.75)+.16*ex(age-1.18,.55);
+}
 function phoneMotion(q,t){if(!PHONE_ACTION.test(q.m)){if(q.transferVisual&&q.transferVisual.phoneCarry&&(/^(diam|berdiri|duduk)$/.test(q.m)||workingBack(q)))return {mode:'menurunkan_hp',phase:'turun',clock:t,taps:[0,0],typed:0,travel:0,swipe:0,lift:0,lower:1,backWeight:0,eyeX:0,eyeY:0};return null;}var ready=phoneReady(q),offset=q.stage.phoneRunOffset||0,clock=offset+Math.max(0,t-ready),mode=q.m.replace(/^duduk_/,''),age=clock%(mode==='menggulir_hp'?3.8:4.8),left=0,right=0,swipe=0,lift=0,phase='baca',lower=0,gate=ex(clock,.3);
- if(mode==='mengetik_hp'){var work=ex(age-.55,.22)*(1-ex(age-2.65,.25)),tick=Math.max(0,age-.55)*4.2,key=Math.floor(tick),u=tick-key,press=Math.sin(Math.PI*u)**2*work*gate;if(key%4===2)left=press;else right=press;if(work>.01&&gate>.01)phase='ketik'}
+ var keyPose=mode==='mengetik_hp'?phoneKeyPose(age):null;
+ if(keyPose){
+  if(keyPose.hand)left=keyPose.press;else right=keyPose.press;
+  if(left+right>.01)phase='ketik';
+ }
  else if(mode==='menggulir_hp'){swipe=ex(age-.55,.75)*(1-ex(age-1.3,.35));lift=ex(age-1.3,.1)*(1-ex(age-1.65,.15));right=(1-lift)*ex(age-.55,.15)*(1-ex(age-1.3,.05))*gate;if(age>.55&&age<1.8&&gate>.01)phase=lift>.1?'angkat_jempol':'gulir'}
  else if(mode==='menurunkan_hp'){lower=ex(clock-.08,Math.max(.001,Math.min(.8,q.stage.duration-ready-.08)));phase=lower>.98?'turun':'menurunkan'}
- function keyCount(time){return Math.floor(time/4.8)*9+clamp(Math.floor((time%4.8-.55)*4.2+.5),0,9)}
- function scrollTravel(time){return Math.floor(time/3.8)+ex(time%3.8-.55,.75)}
- var typed=mode==='mengetik_hp'?keyCount(clock)-keyCount(offset):0;
+ function scrollTravel(time){return Math.floor(time/3.8)+scrollDistance(time%3.8)}
+ var typed=mode==='mengetik_hp'?phoneKeyCount(clock)-phoneKeyCount(offset):0;
  var travel=mode==='menggulir_hp'?scrollTravel(clock)-scrollTravel(offset):0;
- return {mode:mode,phase:phase,clock:clock,taps:[right,left],typed:typed,travel:travel,swipe:swipe*gate,lift:lift*gate,lower:lower,backWeight:1-ex(lower-.18,.45),eyeX:Math.sin(clock*.9)*.16,eyeY:mode==='menggulir_hp'?-.2*swipe:Math.sin(clock*.65)*.08};}
+ return {mode:mode,phase:phase,clock:clock,keyPose:keyPose,taps:[right,left],typed:typed,travel:travel,swipe:swipe*gate,lift:lift*gate,lower:lower,backWeight:1-ex(lower-.18,.45),eyeX:Math.sin(clock*.9)*.16,eyeY:mode==='menggulir_hp'?-.2*swipe:Math.sin(clock*.65)*.08};}
 function rememberLoweredPhones(sc,held){sc.cs.forEach(function(q){if(!/^(duduk_)?menurunkan_hp$/.test(q.m))return;var state=actorState(sc,q,sc.d,sc.s+sc.d),plan=state.heldPlan,p=personalPropProfile(q);if(!plan||!p||p.kind!=='phone')return;var grab=(plan.foreSide>0?p.right:p.left).slice(),flipped=q.transferVisual&&(q.transferVisual.flipX||1)*(q.v?1:state.dir)<0;if(flipped)grab[0]=-grab[0];var visual={type:q.carriedAsset?'asset':'prop',id:q.carriedAsset?q.carriedAsset.id:personalPropId(q),prop:q.p,sx:Math.hypot(plan.matrix.a,plan.matrix.b)*state.scale,sy:Math.hypot(plan.matrix.c,plan.matrix.d)*state.scale,flipX:q.transferVisual?q.transferVisual.flipX||1:q.v?1:state.dir,sourceGrip:grab.slice(),angle:0,kind:'phone',phoneCarry:true};held[q.id]={prop:q.p,asset:q.carriedAsset||null,visual:visual,grip:grab}})}
 function heldTaskGaze(sc,q,t,attention){
  var st=q.stage,previous=st.previous,lower=/^(duduk_)?menurunkan_hp$/.test(q.m);
@@ -11941,7 +11982,7 @@ function bookMaterialId(q){return q.carriedAsset?q.carriedAsset.id:personalPropI
 function bookLeaf(id,u){if(id==='buku_terbuka'){var x=-80*Math.cos(Math.PI*u);return {points:[[0,-112],[x,-112-3*Math.sin(Math.PI*u)],[x,-18],[0,-18]],tip:[x,-28]}}
  if(id==='buku_baca_d'){var x=-19*Math.cos(Math.PI*u);return {points:[[0,-32.8],[x,-32.8],[x,-29.2],[0,-29.2]],tip:[x,-31]}}
  if(id==='buku'){var x=2+11*Math.cos(Math.PI*u);return {points:[[2,-10],[x,-10],[x,-2],[2,-2]],tip:[x,-7]}}
- var x=7-14*Math.cos(Math.PI*u);return {points:[[7,-25],[x,-20-5*u],[x,9-5*u],[7,4]],tip:[x,-19]}}
+ var x=7-14*Math.cos(Math.PI*u);return {points:[[7,-25],[x,-20-5*u],[x,9-5*u],[7,4]],tip:[x,-19-5*u]}}
 function bookOtherGrip(q,profile,grip,t){var turn=bookTurnAt(q,t),id=bookMaterialId(q),leaf=bookLeaf(id,turn.progress),factor=q.carriedAsset?1:PROP_SIZE_INFO[id].factor,flip=q.transferVisual&&(q.transferVisual.flipX||1)*(q.v?1:q.stage.dir)<0?-1:1,target=[leaf.tip[0]*factor*flip,leaf.tip[1]*factor];return grip.map(function(v,i){return mixNumber(v,target[i],turn.weight)})}
 function rememberPersonalResponses(sc,held){sc.cs.forEach(function(q){if(!PERSONAL_USE.test(q.m)&&! /^(pegang_hp|lihat_hp|duduk_pegang_hp)$/.test(q.m)&&(!PHONE_ACTION.test(q.m)||/menurunkan_hp$/.test(q.m)))return;var state=actorState(sc,q,sc.d,sc.s+sc.d),p=state.heldPlan;if(!p)return;var profile=personalPropProfile(q),grab=(profile.kind==='drink'?profile.grip:p.foreSide>0?profile.right:profile.left).slice(),flip=q.transferVisual?q.transferVisual.flipX||1:q.v?1:state.dir;if(q.transferVisual&&(q.transferVisual.flipX||1)*(q.v?1:state.dir)<0)grab[0]=-grab[0];var exit=personalExitMotion(sc,q,state),content=personalStateAt(q,sc.d),asset=q.carriedAsset?Object.assign({},q.carriedAsset,{personalState:content}):null,visual=Object.assign({},q.transferVisual||{},{type:asset?'asset':'prop',id:asset?asset.id:personalPropId(q),prop:q.p,sx:Math.hypot(p.matrix.a,p.matrix.b)*state.scale,sy:Math.hypot(p.matrix.c,p.matrix.d)*state.scale,flipX:flip,sourceGrip:grab.slice(),angle:exit.angle,workSourceAngle:exit.angle,workSourceTime:sc.s+sc.d,workSourceDuration:exit.duration,workSourceVelocity:exit.velocity,kind:profile.handle?'handle':profile.kind==='drink'?'glass':profile.kind==='phone'?'phone':'book',phoneCarry:false,personalState:content});held[q.id]={prop:q.p,asset:asset,visual:visual,grip:grab}})}
 function polygonArea(p){var area=0;p.forEach(function(v,i){var w=p[(i+1)%p.length];area+=v[0]*w[1]-v[1]*w[0]});return Math.abs(area)/2}
@@ -11962,7 +12003,9 @@ function materialCache(node,id){var cache=node._personalMaterial;if(cache&&cache
   cache.layer=mk('g',{'data-book-response':id,stroke:'none','clip-path':'url(#'+key+')'},root);
   var clip=mk('clipPath',{id:key,clipPathUnits:'userSpaceOnUse'},cache.layer);
   mk('rect',{x:bounds[0],y:bounds[1],width:bounds[2],height:bounds[3]},clip);
+  cache.cast=mk('path',{'data-page-shadow':'',fill:'#58391d',stroke:'none'},cache.layer);
   cache.leaf=mk('path',{'data-turning-page':'',fill:'#fff9df',stroke:'#aab2ad','stroke-width':id==='buku_terbuka'?1:.45,'stroke-linejoin':'round'},cache.layer);
+  cache.ridge=mk('path',{'data-page-ridge':'',fill:'none',stroke:'#fffdf4','stroke-linecap':'round'},cache.layer);
   cache.fold=mk('path',{fill:'none',stroke:'#bdc7c0','stroke-width':id==='buku_terbuka'?1:.35},cache.layer);
   cache.numbers=Array.from(root.querySelectorAll('text')).filter(function(n){return id==='buku_terbuka'&&/^[12]$/.test(n.textContent)});
  }
@@ -12125,6 +12168,14 @@ function paintBookMaterial(cache,id,content,turn){
  var a=leaf.points[0],b=leaf.points[1],c=leaf.points[2],d=leaf.points[3],height=Math.abs(d[1]-a[1]);
  var curve=RM?0:Math.sin(Math.PI*u),bow=curve*Math.min(height*.22,9);
  var top=[(a[0]+b[0])/2,(a[1]+b[1])/2-bow],bottom=[(c[0]+d[0])/2,(c[1]+d[1])/2-bow*.6];
+ // Keep the spine pinned. Shadow and highlight follow the same curved edge
+ // as the moving sheet, fading as the hand returns to the cover.
+ var width=b[0]-a[0],shade=curve*smoothUnit(Math.abs(width)/Math.max(1,height*.24));
+ var spread=height*.095*curve;
+ sa(cache.cast,{d:active?'M'+a.join(' ')+'L'+(b[0]+spread)+' '+(b[1]+spread)+'L'+(c[0]+spread)+' '+(c[1]+spread)+'L'+d.join(' ')+'Z':'',
+  opacity:LITE?0:shade*.28});
+ sa(cache.ridge,{d:active?'M'+(b[0]-width*.13)+' '+(b[1]+height*.09)+'Q'+(b[0]-width*.26)+' '+((b[1]+c[1])*.5-bow*.48)+' '+(c[0]-width*.13)+' '+(c[1]-height*.08):'',
+  'stroke-width':Math.max(.24,height*.036),opacity:LITE?0:shade*.82});
  sa(cache.layer,{'data-page':content.page,'data-turn':u,'data-page-curl':bow});
  sa(cache.leaf,{d:active?'M'+a.join(' ')+'Q'+top.join(' ')+' '+b.join(' ')+'L'+c.join(' ')+'Q'+bottom.join(' ')+' '+d.join(' ')+'Z':'',
   fill:viewColor('#fff9df','#ddcfab',curve*.38)});
@@ -12540,10 +12591,11 @@ function renderPersonalProp(q,R,state,t){var plan=state.heldPlan;if(!plan)return
   if(entry<.999){hand.curl=entry;drawHandForm(hand,6)}
   sa(hand,{opacity:1-weight});node.style.opacity=String(weight);
   sa(node,{fill:skin,stroke:skin,'data-grip-kind':kind,transform:'translate('+point.x+' '+point.y+') rotate('+plan.angle+') scale('+(inward*scale)+' '+scale+')'});
-  var press=plan.phone?plan.phone.taps[i]||0:0,swipe=plan.phone&&i===0?plan.phone.swipe:0,lift=plan.phone&&i===0?plan.phone.lift:0;
+  var press=plan.phone?plan.phone.taps[i]||0:0,swipe=plan.phone&&i===0?plan.phone.swipe:0,lift=thumbLift(plan.phone,i);
   var operating=press>.01||swipe>.01||lift>.01,pinch=plan.pageTurn&&i===1?plan.pageTurn.weight:0;
   var role=kind==='phone'?(operating?'pengoperasi':'penopang'):kind==='book'?(pinch>.05?'pembalik':'penahan'):'';
-  setGripShape(node,kind,weight,press,swipe,lift,role,pinch);
+  var load=plan.kind==='drink'?weight*smoothUnit(plan.sip):0;
+  setGripShape(node,kind,weight,press,swipe,lift,role,pinch,load);
   var thumb=node.querySelector('[data-prop-thumb]');
   ['data-phone-action','data-phone-phase','data-phone-press','data-phone-swipe'].forEach(function(k){thumb.removeAttribute(k)});
   if(plan.phone)sa(thumb,{'data-phone-action':plan.phone.mode,'data-phone-phase':plan.phone.phase,'data-phone-press':press,'data-phone-swipe':swipe});
@@ -23980,7 +24032,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:610,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:611,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -24054,12 +24106,33 @@ function scriptGuide(characters){
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
    ]},
+  handProps:{version:1098,automatic:true,rules:[
+   'Gunakan mengetik_hp untuk mengetik dan menggulir_hp untuk membaca sambil menggeser layar. Jempol dan respons layar mengikuti waktu aksi.',
+   'Untuk memperlihatkan halaman dibalik, beri membaca setidaknya 5 detik setelah tokoh siap. Untuk minum, beri 4 detik agar gelas kembali turun.',
+   'Pertahankan karakter, properti dan arah yang sama saat melanjutkan aksi. Tidak perlu menulis ketukan atau posisi jari.'
+  ],examples:[
+   '5 | kamar | siang | A:tenang:mengetik_hp | dekati_objek:A.hp:halus',
+   '5 | kamar | siang | A:tenang:menggulir_hp | dekati_objek:A.hp:halus',
+   '6 | kafe | siang | A:tenang:membaca:buku_baca:depan | reaksi:A:halus',
+   '4 | kafe | siang | A:tenang:minum:gelas:depan | reaksi:A:halus'
+  ]},
   facialActing:{version:1088,automatic:true,rules:[
+   'Pilih tahan_tangis untuk mata menggenang dan bibir menegang tanpa air mata mengalir. Untuk menangis terbuka gunakan nangis atau gerak menangis.',
+   'Pilih senyum_terpaksa untuk senyum tertahan dengan mata tegang, atau senang untuk senyum lepas. senang+sedih juga memberi nuansa tertahan.',
+   'Gunakan mengelak bila tokoh sengaja menghindari jawaban. Gugup atau ragu saja tidak menentukan kebohongan.',
+   'Mata mendahului gerak menoleh. Arah melirik manual dan tatapan ke benda diprioritaskan.',
+   'Gunakan bicara dan tanda baca untuk jeda. Tanpa audio, bentuk mulut mengikuti perkiraan bunyi per frasa. Untuk reaksi otomatis gunakan pendengar netral atau tenang.',
    'Gunakan satu perubahan emosi saat tokoh memahami sesuatu. Angka setelah @ adalah detik sejak awal scene.',
    'Beri jeda agar reaksi terbaca. Untuk senyum tulus gunakan senang, untuk menyembunyikan kecewa gunakan senyum_terpaksa.',
    'Mata, alis dan pipi merespons otomatis. Tambahkan bicara hanya pada pembicara. Jangan pecah scene untuk mengatur kedipan.'
+  ],examples:[
+   '4 | kafe | sore | D:tahan_tangis@2>senyum_terpaksa:diam:depan | zoom_wajah',
+   '4 | kafe | sore | D:mengelak:diam:depan:bicara | zoom_wajah | | Gue cuma lewat, kok.'
   ],example:'5 | kamar | siang | A:cemas@2>lega:diam:depan | reaksi:A:halus |  | Ternyata dia selamat.'},
-  bodyMotion:{version:1078,automatic:true,rules:['Gunakan jalan atau lari dengan arah kanan atau kiri untuk gerak samping. Pilih depan untuk melihat perpindahan beban. Langkah dan ayunan lengan mengikuti kecepatan.','Biarkan karakter diam atau berdiri dengan tangan kosong untuk gestur kecil. Memecah adegan yang berlanjut tidak memulai ulang kebiasaan karakter.','Saat efek suara aktif, ketuk_pintu, petir, klakson_mobil dan klakson_motor dapat memicu refleks singkat pada karakter diam atau berdiri. Respons pasif dan mode kurangi gerakan menonaktifkannya.'],example:'4 | kamar | siang | A:tenang:diam:depan | statis | | | sfx:ketuk_pintu@1:70'},
+  bodyMotion:{version:1078,automatic:true,rules:[
+   'Untuk memperlihatkan tumpuan dan napas, tahan diam atau berdiri beberapa detik. Ritme tiap ID karakter berbeda.',
+   'Rangkai diam, jalan:kanan, lari:kiri lalu diam di lokasi yang sama. Mesin mengatur persiapan, perpindahan tumpuan dan pengereman sesuai ruang gerak.',
+   'Gunakan melambai atau menunjuk lalu diam untuk melihat bahu mengikuti lengan. Kontak benda dan pasangan diprioritaskan. Tidak perlu token baru.','Gunakan jalan atau lari dengan arah kanan atau kiri untuk gerak samping. Pilih depan untuk melihat perpindahan beban. Langkah dan ayunan lengan mengikuti kecepatan.','Biarkan karakter diam atau berdiri dengan tangan kosong untuk gestur kecil. Memecah adegan yang berlanjut tidak memulai ulang kebiasaan karakter.','Saat efek suara aktif, ketuk_pintu, petir, klakson_mobil dan klakson_motor dapat memicu refleks singkat pada karakter diam atau berdiri. Respons pasif dan mode kurangi gerakan menonaktifkannya.'],example:'4 | kamar | siang | A:tenang:diam:depan | statis | | | sfx:ketuk_pintu@1:70'},
   characterShape:{version:1068,automatic:true,rules:['Gunakan gaya kartun dan kamera statis untuk melihat seluruh siluet, termasuk kaki dan sepatu.','Untuk mengecek gerakan tangan gunakan melambai:depan. Sudut tiga_perempat_kanan menampilkan bentuk lengan dan sepatu dari sudut miring.','Bentuk pakaian mengikuti postur dan karakter. Kain panjang tetap menutup kaki.'],example:'4 | kamar | siang | A:tenang:diam:depan | statis'},
   mobileCaptions:{version:1058,automatic:true,rules:['Untuk Shorts gunakan frasa pendek. Tandai satu frasa dengan **, misalnya **Rp 5.000**. Mesin mengusahakan nominal, satuan dan frasa penting tetap bersama.','Periksa durasi potongan tercepat di pengaturan subtitle setelah mengubah tempo. Ringkas narasi apabila teks terlalu padat.','Gunakan judul pembuka yang pendek agar tetap terbaca di layar HP.'],example:'5 | kamar | siang | A:cemas:diam:depan | reaksi:A:halus |  | Gue cuma punya uang **Rp 5.000** buat makan hari ini. | @tema: Gajian Kemarin Kok Sudah Habis?'},
   roadLighting:{version:1048,automatic:true,rules:['Pilih jalan_kota dan kamera luas agar sorot lampu taksi atau skuter terlihat. Lampu mengikuti arah kendaraan, gelap langit dan hujan.','Untuk pantulan dan percikan roda, gunakan malam,hujan dan kendaraan melaju. Lampu rem menguat saat melambat. BMX hanya memiliki efek kontak roda.'],example:'5 | jalan_kota | malam,hujan | A:tenang:duduk:naik_motor_skuter | luas | motor_skuter:kiri:sedang:lantai:melaju_kanan'},
@@ -24344,21 +24417,8 @@ function scriptGuide(characters){
    'Untuk serah terima pasangkan memberikan dan menerima dalam baris yang sama. Tunggu penerima menggenggam sebelum mengubah aksinya.',
    'Pilih kursi sesuai ukuran tokoh. Posisi kaki mengikuti lebar dudukan, tinggi kaki dan pijakan kursi bar.'
   ],example:'5 | taman | siang | A:netral:mengambil:pakai_kotak_pendingin:depan | statis | kotak_pendingin:kanan:sedang:lantai'},
-  facialActing:{version:902,automatic:true,rules:[
-   'Pilih tahan_tangis untuk mata menggenang dan bibir menegang tanpa air mata mengalir. Untuk menangis terbuka gunakan nangis atau gerak menangis.',
-   'Pilih senyum_terpaksa untuk senyum tertahan dengan mata tegang, atau senang untuk senyum lepas. senang+sedih juga memberi nuansa tertahan.',
-   'Gunakan mengelak bila tokoh sengaja menghindari jawaban. Gugup atau ragu saja tidak menentukan kebohongan.',
-   'Mata mendahului gerak menoleh. Arah melirik manual dan tatapan ke benda diprioritaskan.',
-   'Gunakan bicara dan tanda baca untuk jeda. Tanpa audio, bentuk mulut mengikuti perkiraan bunyi per frasa. Untuk reaksi otomatis gunakan pendengar netral atau tenang.'
-  ],examples:[
-   '4 | kafe | sore | D:tahan_tangis@2>senyum_terpaksa:diam:depan | zoom_wajah',
-   '4 | kafe | sore | D:mengelak:diam:depan:bicara | zoom_wajah | | Gue cuma lewat, kok.'
-  ]},
-  bodyMotion:{version:892,automatic:true,rules:[
-   'Untuk memperlihatkan tumpuan dan napas, tahan diam atau berdiri beberapa detik. Ritme tiap ID karakter berbeda.',
-   'Rangkai diam, jalan:kanan, lari:kiri lalu diam di lokasi yang sama. Mesin mengatur persiapan, perpindahan tumpuan dan pengereman sesuai ruang gerak.',
-   'Gunakan melambai atau menunjuk lalu diam untuk melihat bahu mengikuti lengan. Kontak benda dan pasangan diprioritaskan. Tidak perlu token baru.'
-  ]},
+
+
   weatherContinuity:{version:882,automatic:true,rules:[
    'Gunakan hujan atau gerimis di lokasi yang sama lalu hilangkan tag hujan untuk memperlihatkan sisa air di jalan atau kaca.',
    'Di jalan_kota pada malam hari, pantulan lampu memudar ketika aspal mengering. Riak akibat hujan mereda lebih dahulu.',
