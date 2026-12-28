@@ -1,5 +1,21 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1180–V1189 — Studio Quality 7.0, fase 5, penyutradaraan kamera
+
+- V1180 Kamera sutradara untuk tokoh tunggal yang diam atau berdiri memakai titik acuan tetap agar anggukan tidak ikut menggeser latar.
+- V1181 Komposisi awal memberi ruang sesuai arah pandang dan tinggi mata tokoh.
+- V1182 Kamera mempertahankan jarak dekat saat monolog tokoh yang sama berlanjut di tempat dan posisi yang sama.
+- V1183 Kamera menghitung waktu untuk mendekat sesuai tempo pemutaran dan menahan komposisi selama freeze.
+- V1184 Adegan pendek langsung memakai bingkai sedang jika waktu untuk mendekat terlalu singkat.
+- V1185 Kamera memberi ruang untuk tema pembuka sebelum mendekat pada monolog.
+- V1186 Penekanan kata pada dialog utama dapat memicu gerak mendekat yang halus. Jika bertepatan dengan reaksi, mesin mengambil dorongan terbesar.
+- V1187 Kamera memakai acuan benda dan wajah terpisah untuk menstabilkan detail HP atau buku sebelum reaksi.
+- V1188 Transisi dari monolog ke detail benda yang memicu reaksi tidak mengulang pengambilan gambar lebar. Batas bingkai benda berlaku setelah kamera tiba.
+- V1189 Durasi perpindahan dari benda ke wajah menyesuaikan waktu perubahan ekspresi. Pilihan cut dan mode pengurangan gerak tetap tersedia.
+
+Panduan AI 621 dan database aset memuat empat contoh cinematicDirection yang membentuk satu cerita 14 detik. Format naskah tetap sama.
+Tes di tests/cinematic-direction.cjs memeriksa sambungan kamera, batas subtitle, tempo, pergantian lokasi, halaman buku dan pengulangan frame.
+
 ## V1170–V1179 — Studio Quality 7.0, fase 4, kepribadian gerak
 
 - V1170 Ayunan lengan, tinggi angkatan kaki dan pantulan badan mengikuti profil gerak. Rute dan durasi langkah tetap sama.
