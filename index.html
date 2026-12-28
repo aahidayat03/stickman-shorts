@@ -1212,7 +1212,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1220</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1230</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -9964,6 +9964,12 @@ function setupCharacterHair(R,c,hg,hijab,hood){
  R.hairMass=mk('path',{fill:R.hairColor,stroke:sh(R.hairColor,-.2),'stroke-width':.7,'stroke-linejoin':'round'},R.hairLayer);R.hairFringe=mk('path',{fill:R.hairColor},R.hairLayer);R.hairTexture=mk('path',{fill:'none',stroke:sh(R.hairColor,.3),'stroke-width':1.15,'stroke-linecap':'round',opacity:.65,style:''});
  if(R.hairStyle==='keriting'||R.hairStyle==='ikal'){R.curls=[-20,-11,0,11,20].map(function(x,i){return mk('circle',{cx:x,cy:-24-Math.sin(i/4*Math.PI)*6,r:R.hairStyle==='keriting'?6:4.6,fill:R.hairColor,stroke:sh(R.hairColor,.12),'stroke-width':.7},R.hairLayer)})}
  var marksKey='hair-marks-'+R.rigKey+'-'+(R.F?'front':'side'),clip=mk('clipPath',{id:marksKey,clipPathUnits:'userSpaceOnUse'},R.hairLayer);R.hairMarkMass=mk('path',{d:''},clip);R.hairMarkFringe=mk('path',{d:'',transform:'matrix(1 0 0 1 0 0)'},clip);R.hairMarkCurls=(R.curls||[]).map(function(){return mk('circle',{cx:0,cy:0,r:0},clip)});R.hairMarks=mk('g',{'data-character-part':'hair-strands','clip-path':'url(#'+marksKey+')'},R.hairLayer);R.hairShine=mk('path',{'data-hair-sheen':'1',fill:'none','stroke-linecap':'round'},R.hairMarks);R.hairMarks.appendChild(R.hairTexture);
+ if(STY==='kartun'&&!R.hairCovered&&!R.hairHood&&R.hairStyle!=='cepak'){
+  var wave=R.hairStyle==='ikal'||R.hairStyle==='keriting';
+  R.hairRibbon=mk('path',{fill:'#ffddb0',opacity:.17,d:wave?
+   'M-18 -18Q-15 -27 -9 -21Q-14 -23 -18 -18M-8 -21Q-4 -29 2 -22Q-3 -25 -8 -21':
+   'M-18 -16Q-12 -28 3 -26Q-9 -24 -18 -16M-12 -16Q-8 -22 0 -23Q-7 -20 -12 -16'},R.hairMarks);
+ }
  var fibers='';
  for(var j=0;j<13;j++){
   var x=j*3.3-20,root=-28+Math.abs(x)*.33,end=-15-hs(j+17)*5;
@@ -9996,12 +10002,17 @@ function renderCharacterHair(R,h){if(!R.hairFrame)return;
  var u=ease(h.u),sign=h.sign,short=R.hairStyle==='cepak',profile=R.faceIdentity;
  var shape=R.hairCovered||R.hairHood?1:mixNumber(1,profile.crown,.72),lift=R.hairCovered||R.hairHood?0:profile.hairLift+(R.cut[1]||0);
  var top=(short?-27:R.hairStyle==='keriting'?-34:-32)-lift,front=[[-24,-3],[-28,-22],[-17,top],[0,top],[17,top],[28,-22],[24,-3],[19,2],[18,-8],[18,-13],[13,-17],[6,-14],[-6,-14],[-13,-17],[-18,-13],[-18,-8],[-19,2],[-24,-3]],side=[[-23,0],[-28,-20],[-18,top],[-4,top],[10,top],[22,-24],[19,-13],[15,-10],[15,-17],[14,-18],[10,-18],[1,-16],[-4,-17],[-9,-13],[-11,-10],[-11,-2],[-12,4],[-23,0]],d='';
+ if(R.hairRibbon){
+  var sweep=R.hairStyle==='belah_samping'?4:R.hairStyle==='poni'?1:2.25;
+  front[2][1]-=sweep;front[3][0]-=sweep;side[2][1]-=sweep*.75;
+ }
  // Solid scalp and temples remain visible below hats; the face stays unobstructed.
  front.forEach(function(p,i){var x=mixNumber(p[0],side[i][0],u)*sign*shape,y=mixNumber(p[1],side[i][1],u);d+=(i===0?'M':i===7?'L':i===17?'L':i===1||i===4||i===8||i===11||i===14?'C':' ')+x+' '+y});d+='Z';viewAttrs(R,R.hairMass,{d:d});
  var style=R.hairStyle,fringe=style==='belah_samping'?'M-20 -15Q-11 -31 12 -27Q20 -24 22 -16Q9 -23-4 -13L-9 -10Q-7 -17-6 -20Q-14 -15-20 -15Z':style==='poni'?'M-22 -18Q0 -26 22 -18L20 -12L12 -14L7 -11L0 -14L-7 -11L-13 -14L-21 -12Z':style==='ikal'?'M-23 -18Q-14 -29-7 -21Q1 -29 9 -22Q18 -28 23 -16Q16 -10 10 -16Q2 -8-4 -15Q-13 -7-23 -18Z':style==='bob'?'M-23 -17Q-8 -30 14 -25L22 -16L16 -12L7 -17L-1 -12L-10 -16L-20 -10Z':short?'M-22 -18Q0 -25 22 -18L20 -15Q0 -21-20 -15Z':'M-23 -18Q-11 -30 6 -26L21 -20L22 -15L11 -18L4 -14L-4 -17L-13 -12L-20 -10Z',m=new DOMMatrix().translate(roots.front*shape,-lift*.36-1.15*roots.depth).scale(roots.mirror*shape*roots.width,1);
  if(R.cut[2]&&!R.hairCovered&&!R.hairHood)fringe=R.cut[2];
  R.hairFringeBase=fringe;
  viewAttrs(R,R.hairFringe,{d:fringe,transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'});var fringeTransform=R.hairFringe.getAttribute('transform');
+ if(R.hairRibbon)viewAttrs(R,R.hairRibbon,{transform:fringeTransform,opacity:LITE?0:.23});
  viewAttrs(R,R.hairTexture,{d:hairStrands(style),transform:fringeTransform});
  var sheen=short?'M-19 -20Q-12 -24-4 -24M1 -24Q9 -24 16 -21':
   style==='belah_samping'?'M-17 -20Q-14 -25-10 -26M-4 -27Q6 -29 15 -23':
@@ -10268,7 +10279,7 @@ function garmentFit(R){
  if(R.garmentFit)return R.garmentFit;
  var c=R.look||CH[R.characterId],seed=movementSeed(R.characterId),variant=(seed%7-3)/3;
  var cut=({anak:2,remaja:.6,gemuk:1.4,kurus:-.7,atletis:-1.3,kekar:-.8,tua:1.1})[c.badan]||0;
- return R.garmentFit={taper:variant*.68,hem:5+cut+((seed*3)%5)*.62,
+ return R.garmentFit={taper:variant*.68+(STY==='kartun'?cut*.48:0),hem:5+cut*(STY==='kartun'?1.4:1)+((seed*3)%5)*.62,
   sleeve:.82+.035*variant,ankle:.7+.035*((seed%3)-1)};
 }
 function tailorBody(R,m,half){
@@ -10526,9 +10537,23 @@ function cheekMarks(R,eyes){
   sa(R.marks[i],{opacity:eye.alpha*(mark==='tahi_lalat'?(i?.92:0):mark==='rona'?.39:.58)});
  });
 }
-function characterFace(c,id){var key=FACE_SHAPES.indexOf(c.wajah)>0?c.wajah:c.badan==='anak'?'anak':c.badan==='tua'?'lansia':c.badan==='gemuk'?'bulat':c.badan==='kurus'?'ramping':({A:'oval',B:'bulat',C:'tegas',D:'ramping',E:'lembut',F:'tegas',G:'oval',H:'tegas',I:'lembut',N:'bulat',O:'ramping'}[id]||'oval');var p=Object.assign({key:key},FACE_PROFILES[key]);if(STY==='chibi'){p.width=1+(p.width-1)*.6;p.jaw=1+(p.jaw-1)*.45;p.chin=1+(p.chin-1)*.45;p.crown=1+(p.crown-1)*.6;p.cheeks=1+(p.cheeks-1)*.7;p.hairLift*=.64;p.eyeRX*=1.08;p.eyeRY*=1.16;p.nose*=.75}return portrait(p,c)}
+// Apply the studio proportions before user-selected facial features.
+function studioPortrait(p,c){
+ var child=c.badan==='anak',older=c.badan==='tua';
+ var form=({bulat:[1.04,1.035,.98],tegas:[.99,1.075,1.018],ramping:[.98,.935,1.013],
+  lembut:[1.025,.97,.99],anak:[1.045,.98,.96],lansia:[.98,1.035,1.01]})[p.key];
+ if(form){p.cheeks*=form[0];p.jaw*=form[1];p.chin*=form[2]}
+ p.eyeRX*=child?1.08:1.035;
+ p.eyeRY*=child?1.1:older?.92:1.035;
+ p.eyeY+=child?.52:older?.25:0;
+ p.span+=child?.2:.55;
+ p.baseArch+=p.key==='tegas'?.18:.58;
+ p.nose*=child?.88:older?1.09:1;
+ p.mouth*=child?.95:1.035;
+}
+function characterFace(c,id){var key=FACE_SHAPES.indexOf(c.wajah)>0?c.wajah:c.badan==='anak'?'anak':c.badan==='tua'?'lansia':c.badan==='gemuk'?'bulat':c.badan==='kurus'?'ramping':({A:'oval',B:'bulat',C:'tegas',D:'ramping',E:'lembut',F:'tegas',G:'oval',H:'tegas',I:'lembut',N:'bulat',O:'ramping'}[id]||'oval');var p=Object.assign({key:key},FACE_PROFILES[key]);if(STY==='chibi'){p.width=1+(p.width-1)*.6;p.jaw=1+(p.jaw-1)*.45;p.chin=1+(p.chin-1)*.45;p.crown=1+(p.crown-1)*.6;p.cheeks=1+(p.cheeks-1)*.7;p.hairLift*=.64;p.eyeRX*=1.08;p.eyeRY*=1.16;p.nose*=.75}if(STY==='kartun')studioPortrait(p,c);return portrait(p,c)}
 /* Keep gaze inside each eye, including large pupils, squints and blink transitions. */
-function eyePupilGeometry(profile,height,pupil,lookX,lookY){var rx=Math.min(profile.eyeRX*(STY==='chibi'?.72:.59),(STY==='chibi'?3.2:2.2)*pupil),ry=Math.min((STY==='chibi'?3.5:2.4)*pupil,height*.78),dx=clamp(lookX||0,-1,1)*1.65,dy=clamp(lookY||0,-1,1)*Math.min(1.4,height*.34),budget=Math.max(0,1-Math.max(rx/profile.eyeRX,ry/height)-.025),distance=Math.hypot(dx/profile.eyeRX,dy/height),weight=distance>budget?budget/distance:1;return {rx:rx,ry:ry,dx:dx*weight,dy:dy*weight}}
+function eyePupilGeometry(profile,height,pupil,lookX,lookY){var rx=Math.min(profile.eyeRX*(STY==='chibi'?.72:STY==='kartun'?.67:.59),(STY==='chibi'?3.2:STY==='kartun'?2.62:2.2)*pupil),ry=Math.min((STY==='chibi'?3.5:STY==='kartun'?2.8:2.4)*pupil,height*.78),dx=clamp(lookX||0,-1,1)*1.65,dy=clamp(lookY||0,-1,1)*Math.min(1.4,height*.34),budget=Math.max(0,1-Math.max(rx/profile.eyeRX,ry/height)-.025),distance=Math.hypot(dx/profile.eyeRX,dy/height),weight=distance>budget?budget/distance:1;return {rx:rx,ry:ry,dx:dx*weight,dy:dy*weight}}
 // Keep each tear in the eye projection so it follows turns and far-eye occlusion.
 function tearTrack(R,i,e,x,eyeY,eyeHeight,sign){
  if(!R.tearTracks)return;
@@ -10552,6 +10577,7 @@ function tearTrack(R,i,e,x,eyeY,eyeHeight,sign){
 function setupEyeDetails(R){
  if(R.eyeClips)return;
  var pupils=R.F?R.fp:R.pp;
+ if(STY==='kartun')R.irisBands=[];
  R.tearTracks=[];R.eyeClips=[];R.lids=[];R.eyeLights=[];R.eyeContours=[];R.cheekContours=[];
  pupils.forEach(function(pupil,i){
   var id='eye-window-'+R.rigKey+'-'+(R.F?'front':'side')+'-'+i,clip=mk('clipPath',{id:id,clipPathUnits:'userSpaceOnUse'},R.ff);
@@ -10559,6 +10585,10 @@ function setupEyeDetails(R){
   sa(pupil,{'clip-path':'url(#'+id+')'});
   var light=mk('circle',{'data-eye-light':i,fill:'#fff5df','clip-path':'url(#'+id+')'},R.ff);
   R.ff.insertBefore(light,pupil.nextSibling);R.eyeLights.push(light);
+  if(R.irisBands){
+   var band=mk('path',{'data-iris-band':i,fill:'#da9455','clip-path':'url(#'+id+')'},R.ff);
+   R.ff.insertBefore(band,light);R.irisBands.push(band);
+  }
   var contour=mk('path',{'data-eye-contour':i,fill:'none',stroke:'#62423b','stroke-width':.9,'stroke-linecap':'round'},R.ff);
   R.ff.insertBefore(contour,light.nextSibling);R.eyeContours.push(contour);
   var trail=mk('g',{'data-tear-side':i},R.ff);
@@ -10596,6 +10626,11 @@ function faceExpression(R,e,t,bk,fx,fy){
   sa(eyes[i],{cx:x,cy:eyeY,rx:p.eyeRX,ry:eyeHeight,'fill-opacity':eyeAlpha});
   sa(R.eyeClips[i],{cx:x,cy:eyeY,rx:p.eyeRX,ry:eyeHeight});
   sa(pupils[i],{cx:x+gaze.dx,cy:lid.irisY,rx:gaze.rx,ry:gaze.ry,'fill-opacity':eyeAlpha});
+  if(R.irisBands){
+   var px=x+gaze.dx,py=lid.irisY,rx=gaze.rx*.86,ry=gaze.ry;
+   sa(R.irisBands[i],{d:'M'+(px-rx)+' '+(py+.1*ry)+'q'+rx+' '+(1.56*ry)+' '+(2*rx)+' 0q'+(-rx)+' '+(.54*ry)+' '+(-2*rx)+' 0Z',
+    'fill-opacity':LITE?0:.86*eyeAlpha});
+  }
   var glint=Math.min(.95,gaze.rx*.36,gaze.ry*.5);
   if(!R.reflections)R.reflections=[];
   R.reflections[i]={x:x+gaze.dx,y:lid.irisY,rx:gaze.rx,ry:gaze.ry,r:glint};
@@ -10603,14 +10638,22 @@ function faceExpression(R,e,t,bk,fx,fy){
    'fill-opacity':R.K&&!LITE?eyeAlpha*smoothUnit((eyeHeight-1.4)/2):0});
   var lidArc='M'+(x-p.eyeRX*.84)+' '+(eyeY-eyeHeight*.47)+'Q'+x+' '+(eyeY-eyeHeight*1.57)+' '+(x+p.eyeRX*.84)+' '+(eyeY-eyeHeight*.47);
   var heavy=clamp((1-e.op)*1.05+e.sq*.54,0,.85);
-  sa(R.eyeContours[i],{d:lidArc,'stroke-opacity':R.K&&!LITE?eyeAlpha*(.15+heavy*.72):0});
+  sa(R.eyeContours[i],{d:lidArc,'stroke-opacity':R.K&&!LITE?eyeAlpha*(R.irisBands?.64+heavy*.37:.15+heavy*.72):0});
   sa(R.lids[i],{d:'M'+(x-p.eyeRX*.85)+' '+eyeY+'Q'+x+' '+(eyeY+lid.arc)+' '+(x+p.eyeRX*.85)+' '+eyeY,'stroke-opacity':1-eyeAlpha});
   sa(tears[i],{cx:x,cy:eyeY+eyeHeight*.62,rx:p.eyeRX*.8,ry:2*e.te,'fill-opacity':Math.min(1,e.te*1.2)*.75});
   tearTrack(R,i,e,x,eyeY,eyeHeight,sign);
   var outer=x+sign*p.span,inner=x-sign*(p.span*.88+(e.browPull||0)),y=browY+(i?e.bz:0)+sign*bias;
   // Preserve the white space above a wide eye even with an angled brow.
   y=Math.min(lid.top-p.brow*.65-Math.abs(tilt)*.48,p.eyeY-7.15+(y-p.eyeY+9)*.65);
-  sa(brows[i],{d:'M'+outer+' '+(y-tilt)+'Q'+(x+sign*p.span*.22)+' '+(y-arch-(p.baseArch||0)-(i?0:bias*.16))+' '+inner+' '+(y+tilt),'stroke-width':p.brow});
+  if(!R.irisBands)sa(brows[i],{d:'M'+outer+' '+(y-tilt)+'Q'+(x+sign*p.span*.22)+' '+(y-arch-(p.baseArch||0)-(i?0:bias*.16))+' '+inner+' '+(y+tilt),'stroke-width':p.brow});
+  if(R.irisBands){
+   // One tapered outline follows the same anchors as the animated brow.
+   var peak=x+sign*p.span*.3,high=y-arch-p.baseArch-(i?0:bias*.16),thick=clamp(p.brow*.74,1,2.42);
+   var brow=brows[i];
+   sa(brow,{d:'M'+outer+' '+(y-tilt)+'Q'+peak+' '+(high-thick*.93)+' '+inner+' '+(y+tilt-thick*.44)+
+    'l'+(sign*.28)+' '+(thick*.9)+'Q'+peak+' '+(high+thick*.62)+' '+outer+' '+(y-tilt)+'Z',
+    fill:brow.getAttribute('stroke')||'#33242a','stroke-width':.42});
+  }
   var lower=eyeY+eyeHeight*.72+2;
   sa(R.cheekContours[i],{d:'M'+(x+sign*.7)+' '+(lower+1.1)+'Q'+(x+sign*p.eyeRX*.8)+' '+(lower+1.5-lift*2.1)+' '+(x+sign*(p.eyeRX+1.7))+' '+(lower-1.25),
    'stroke-opacity':R.K&&!LITE?Math.max(0,lift)*.52:0});
@@ -10625,7 +10668,7 @@ function faceExpression(R,e,t,bk,fx,fy){
  lead+=clamp(e.cornerOffset||0,-.95,.95)*(1-opening);
  var leftY=cy-curve*.2+j+lead*.38+.92*tension,rightY=cy-curve*.2-j-lead*.62+1.38*tension;
  var top=cy+curve-opening*(5.2+round*1.6),bottom=cy+curve+opening*(8.5+round*1.4)+jaw*.85;
- var shoulder=w*(.47-.29*round),d='M'+(cx-w)+' '+leftY+'C'+(cx-shoulder)+' '+top+' '+(cx+shoulder)+' '+top+' '+(cx+w)+' '+rightY+
+ var shoulder=w*((R.irisBands?.54:.47)-.29*round),d='M'+(cx-w)+' '+leftY+'C'+(cx-shoulder)+' '+top+' '+(cx+shoulder)+' '+top+' '+(cx+w)+' '+rightY+
   'C'+(cx+shoulder)+' '+bottom+' '+(cx-shoulder)+' '+bottom+' '+(cx-w)+' '+leftY+'Z';
  var teeth=smoothUnit((opening-.19)/.24)*(1-round*.86);
  teeth=clamp(teeth+clamp(e.speechTeeth||0,0,1)*smoothUnit(opening/.21)*.32,0,1);
@@ -10799,7 +10842,7 @@ function renderHeadFacing(R,yaw,fx,fy){
  viewMatrix(R.ff,new DOMMatrix().translate(faceX,fy).scale(scale,1));viewAttrs(R,R.mouthGroup,{transform:'matrix('+[mm.a,mm.b,mm.c,mm.d,mm.e,mm.f].join(' ')+')'});
  var p=R.faceIdentity,eyes=projectFacialEyes(h,p,front,faceX,scale);
  var pairs=front?[R.fs,R.fp,R.ft,R.fb,R.lids,R.eyeLights,R.eyeContours,R.cheekContours]:[R.sc,R.pp,R.te,R.br,R.lids,R.eyeLights,R.eyeContours,R.cheekContours];
- pairs.push(R.tearTracks);
+ pairs.push(R.tearTracks);if(R.irisBands)pairs.push(R.irisBands);
  pairs.forEach(function(pair){pair.forEach(function(node,i){
   var eye=eyes[i],m=eye.matrix;
   viewAttrs(R,node,{opacity:eye.alpha,transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'});
@@ -10830,6 +10873,7 @@ function renderHeadFacing(R,yaw,fx,fy){
   var center=h.sign*h.sn*(15.4+p.nose*1.05)+fx,shift=h.sign*h.sn;
   var start=(center-shift*1.6-faceX)/scale,tip=(center+shift*2.4-faceX)/scale,end=(center-shift*1.15-faceX)/scale;
   var bridge=-.65+2.65*h.u,wing=(.85+.43*p.nose)*(1-h.u)/scale;
+  if(R.irisBands){tip+=wing*.64;wing*=1.17}
   portraitPlanes(R,h,p,tip,end,bridge,wing);
   viewAttrs(R,R.nose,{d:'M'+start+' '+bridge+'Q'+start+' 2.45 '+tip+' 5.25Q'+tip+' 6.4 '+end+' 6.95q'+(-wing)+' .47 '+(-1.65*wing)+' -.18',
    opacity:.86-.58*smoothUnit(h.u),'stroke-width':1.17,'stroke':viewColor(R.skinBase,'#342730',.52),'data-nose-projection':h.u.toFixed(4)});
@@ -21738,7 +21782,8 @@ function finishNeckVolume(R,light){
   viewMatrix(part.trim,axis);
   var shade=R.to.getAttribute('stroke'),a=half+.45;
   var offset=clamp((dx*body.a+dy*body.b)/width,-half*.83,half*.83);
-  var band='M'+(-a)+' 2Q0 15 '+a+' 2';
+  var depth=STY==='kartun'?clamp(14+garmentFit(R).taper,12,16):15;
+  var band='M'+(-a)+' 2Q0 '+depth+' '+a+' 2';
   var reach=half*.9;
   sa(part.shade,{d:'M'+(-reach)+' 1Q0 5 '+reach+' 1L'+(offset+reach)+' -8L'+(offset-reach)+' -8Z',
    opacity:LITE?0:.19*(1-screenBounce(R)*.7)});
@@ -22148,13 +22193,13 @@ function finishCharacterInk(R,state,zoom){
    weights.set(R.hairTexture,.72);
    weights.set(R.ageLines,.66);
    weights.set(R.smileCorners,.8);
-   (R.eyeContours||[]).forEach(function(n){weights.set(n,.92)});
+   (R.eyeContours||[]).forEach(function(n){weights.set(n,R.irisBands?1.18:.92)});
    (R.lensGlints||[]).forEach(function(n){weights.set(n,.7)});
    weights.set(R.hatBrimSeam,.75);
    weights.set(R.glassesBridge,1.1);
    (R.lenses||[]).forEach(function(n){weights.set(n,1.22)});
    (R.lids||[]).forEach(function(n){weights.set(n,1.55)});
-   (R.F?R.fb:R.br).forEach(function(n){weights.set(n,clamp(R.faceIdentity.brow*.89,1.55,2.4))});
+   (R.F?R.fb:R.br).forEach(function(n){weights.set(n,R.irisBands?.42:clamp(R.faceIdentity.brow*.89,1.55,2.4))});
    (R.ears||[]).concat(R.earOverlays||[]).forEach(function(ear){
     weights.set(ear.firstElementChild,1.45);weights.set(ear.lastElementChild,.74);
    });
@@ -25036,7 +25081,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:624,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:625,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -25110,6 +25155,15 @@ function scriptGuide(characters){
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
    ]},
+  signatureCharacter:{version:1230,automatic:true,style:'kartun',rules:[
+   'Pertahankan ID tokoh sepanjang cerita agar bentuk wajah, usia, rambut dan potongan baju konsisten. Gunakan characterCatalog untuk memilih pemeran.',
+   'Gunakan depan untuk ekspresi, tiga_perempat_kanan untuk reaksi atau lihat_hp untuk profil. Detail mata, alis dan kerah mengikuti gerakan otomatis. Naskah lama tetap berlaku.'
+  ],examples:[
+   '3 | kamar | siang | A:sedih:lihat_hp | reaksi:A:halus | | Gue kira mereka lupa.',
+   '3 | kamar | siang | D:curiga:diam:tiga_perempat_kanan | reaksi:D:halus | | Udah boleh masuk belum?',
+   '3 | kamar | siang | J:senang:diam:depan | reaksi:J:halus | | Selamat ulang tahun, Kak!',
+   '3 | kamar | siang | A:kaget@1.2>senang:diam:depan | reaksi:A:halus | | Pantesan grup sepi banget.'
+  ]},
   finalReview:{version:1219,automatic:true,rules:[
    'Tekan Cek kualitas lalu pilih momen dan Lihat untuk meninjau gambar sebelum ekspor. Gunakan tombol satu frame untuk memeriksa kedua sisi potongan.',
    'Periksa awal subtitle, efek suara, judul dan freeze di waktu tayang. Efek suara ditandai jika aktif. Gunakan Putar untuk mendengarnya.',

@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1221–V1230 — Studio Identity 1.0, fase 1, desain karakter
+
+- V1221 — Proporsi pipi dan dagu mengikuti profil wajah. Titik sambung kepala dan leher tetap seperti V1220.
+- V1222 — Potongan pinggang dan panjang baju mengikuti postur.
+- V1223 — Mata mendapat pantulan warna madu dan alis meruncing yang mengikuti ekspresi. Pantulan ikut berkedip dan tersembunyi saat mata membelakangi kamera.
+- V1224 — Ujung hidung lebih melengkung dan mulut lebih lebar di bagian tengah saat tersenyum atau berbicara.
+- V1225 — Wajah bulat, tegas, ramping dan lembut dibedakan lewat perbandingan pipi dan rahang.
+- V1226 — Garis kelopak dan tepi alis memakai ketebalan berbeda dengan koreksi skala kamera.
+- V1227 — Lengkung kerah menyesuaikan potongan baju tanpa melebarkan pundak.
+- V1228 — Ukuran mata, hidung dan dagu memperjelas perbedaan anak dan lansia.
+- V1229 — Beberapa gaya rambut punya siluet asimetris dan pantulan yang mengikuti poni.
+- V1230 — Panduan AI 625 dan database aset memuat signatureCharacter dengan empat contoh adegan. Tes tests/signature-character.cjs memeriksa seluruh pemeran dari depan dan samping, mode hemat dan pengulangan pose.
+
+Berlaku otomatis pada gaya kartun. Naskah lama dan pengaturan wajah khusus tetap bisa dipakai.
+
 ## V1220 — Siluet leher, bahu dan lengan
 
 - Gaya kartun memakai garis bahu yang menurun dari kerah agar bagian atas baju tidak menutupi leher saat kepala menunduk. Bentuk ini juga dipakai dalam mode hemat.
