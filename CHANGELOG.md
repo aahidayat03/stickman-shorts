@@ -1,5 +1,21 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1200–V1209 — Studio Quality 7.0, fase 7, respons permukaan terhadap langkah
+
+- V1200 Mesin menghitung waktu pijakan dari fase langkah yang menggerakkan kaki, termasuk saat kecepatan berubah.
+- V1201 Posisi awal efek memakai telapak kiri atau kanan pada saat mendarat, baik dari depan maupun samping.
+- V1202 Saat berhenti, efek mengikuti urutan kaki yang menapak dan tetap mereda setelah tokoh diam.
+- V1203 Riak air melebar dari titik pijak. Warna riak mengikuti lampu lokal.
+- V1204 Tetesan air mengikuti lintasan melengkung. Besar percikan menyesuaikan kekuatan langkah dan skala tubuh.
+- V1205 Di salju, bekas tumit dan bagian depan sepatu meredup dalam 1,65 detik.
+- V1206 Butiran salju yang terangkat jatuh kembali lebih cepat daripada bekas pijakan memudar.
+- V1207 Debu membubung dan melebar. Angin menggeser debu, butiran salju dan tetesan air.
+- V1208 Jejak yang masih aktif diteruskan di lokasi yang sama. Lokasi lain memulai permukaan sendiri.
+- V1209 Mesin menyimpan titik kontak per langkah untuk pemutaran ulang dan membatasi jumlah efek. Mode ringan mengurangi detail dan mode pengurangan gerak meniadakan efek langkah.
+
+Panduan AI 623 dan database aset menyertakan empat contoh groundFootsteps. Format naskah tetap sama.
+Tes di tests/ground-footsteps.cjs memeriksa titik pijak, lintasan pelari dalam bingkai, angin, lokasi, sisa jejak, pemutaran mundur dan mode ringan.
+
 ## V1190–V1199 — Studio Quality 7.0, fase 6, pencahayaan karakter
 
 - V1190 Mesin memadukan arah cahaya sebagai vektor agar sisi terang tidak berbalik mendadak saat melewati batas sudut.
