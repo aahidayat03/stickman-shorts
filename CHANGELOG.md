@@ -1,5 +1,21 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1170–V1179 — Studio Quality 7.0, fase 4, kepribadian gerak
+
+- V1170 Ayunan lengan, tinggi angkatan kaki dan pantulan badan mengikuti profil gerak. Rute dan durasi langkah tetap sama.
+- V1171 Postur dan jarak lengan bebas dari badan mengikuti pembawaan karakter.
+- V1172 Kebiasaan saat diam bisa berlanjut ke baris berikutnya selama aksi masih cocok.
+- V1173 Jeda respons saat mendengarkan atau bereaksi terhadap suara mengikuti profil tokoh.
+- V1174 Tinggi dan jarak HP dari badan menyesuaikan karakter sebelum mesin menghitung posisi kedua tangan.
+- V1175 Gestur tokoh pemalu lebih rapat, tokoh percaya diri lebih terbuka. Saat gugup, siku ikut merapat.
+- V1176 Tipe tubuh anak, remaja dan lansia memengaruhi pantulan langkah, gestur dan kecepatan respons.
+- V1177 Gerak susulan rambut mempertimbangkan panjang rambut dan perubahan kecepatan.
+- V1178 Ujung baju mengikuti langkah dengan kelenturan berbeda untuk baju longgar, hoodie dan jaket.
+- V1179 Profil gerak memakai ID lengkap, tipe tubuh dan pembawaan agar konsisten saat berpindah adegan dan memutar ulang.
+
+Panduan AI 620 dan database aset memuat deskripsi gerak karakter dan empat contoh characterPersonality. Format naskah tetap sama.
+Tes di tests/character-personality.cjs memeriksa katalog, kelanjutan gestur, posisi tangan pada HP dan konsistensi saat menggeser waktu.
+
 ## V1160–V1169 — Studio Quality 7.0, fase 3, interaksi fisik
 
 - V1160 Jari memberi tekanan berbeda pada gagang, botol, gelas dan HP. Tekanan mengikuti seberapa rapat jari menggenggam.
