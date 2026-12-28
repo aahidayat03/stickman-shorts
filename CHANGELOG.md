@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1119–V1128 — Studio Quality 6.0, fase 7, material dan gerak lingkungan
+
+- V1119 Serat kayu mengikuti bentuk bidang meja persegi dan oval. Garis besar di permukaan meja kopi diperhalus.
+- V1120 Jahitan pada pelapis kursi dan sofa mengikuti ukuran bidang.
+- V1121 Lipatan pada selimut kamar mendapat bayangan dan garis terang.
+- V1122 Bangku taman mendapat serat papan dan kepala baut.
+- V1123 Busa di permukaan kopi_besar mengikuti batas dan sisa cairan.
+- V1124 Uap statis ganda dihilangkan. Uap animasi mengikuti aliran udara, waktu pendinginan dan isi cangkir.
+- V1125 Tatakan kopi mendapat tepi dalam dan bayangan kontak.
+- V1126 Sambungan beton, butiran permukaan dan kisi drainase mengikuti posisi trotoar jalan_kota. Kilapnya merespons hujan.
+- V1127 Rumput dan bunga merespons angin. Daun melayang mengikuti perpindahan udara dan meredup saat kamera mendekat.
+- V1128 Panduan AI versi 614 dan database aset menyertakan lima contoh environmentMaterials.
+
+Tes khusus ada di tests/environment-materials.cjs. Format naskah tetap sama.
+
 ## V1109–V1118 — Studio Quality 6.0, fase 6, pencahayaan dan kedalaman
 
 - V1109 Proyeksi bayangan karakter dari depan menyertakan kedua betis hingga ujung celana.
