@@ -1,5 +1,21 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1160–V1169 — Studio Quality 7.0, fase 3, interaksi fisik
+
+- V1160 Jari memberi tekanan berbeda pada gagang, botol, gelas dan HP. Tekanan mengikuti seberapa rapat jari menggenggam.
+- V1161 Bahu, badan dan kepala meredam beban bawaan mengikuti irama langkah.
+- V1162 Saat mencari posisi berdiri di meja, mesin menguji jangkauan pada waktu kontak yang sesuai untuk mengambil atau menaruh. Tekanan bahu mengikuti bobot benda.
+- V1163 Saat satu jempol mengetik atau menggulir, tangan di sisi seberang memperkuat pegangan HP.
+- V1164 Tangan penerima tiba sebelum jari menutup. Tekanan genggaman berpindah secara bertahap selama serah terima.
+- V1165 Sudut tuang gelas dan botol merespons isi dan waktu menelan dengan bibir sebagai titik putar. Sedotan tetap memakai sudut kecil.
+- V1166 Gerak panel pintu, pergelangan dan tatapan memakai satu perhitungan. Posisi berdiri memperhitungkan seluruh lintasan gagang. Tangan mengikuti gagang sampai panel selesai bergerak, lalu melepaskannya.
+- V1167 Saat memilih posisi siku dekat meja, mesin memperhitungkan jarak lengan bawah dari dada, kepala dan tepi meja.
+- V1168 Setelah meletakkan benda, tangan terangkat sebelum mundur. Jeda mengikuti tinggi benda.
+- V1169 Gerak kecil HP dan buku memakai waktu aksi berkelanjutan. Kelanjutan membaca dan minum mempertimbangkan identitas benda serta tangan. Saat membaca berlanjut, gerak kepala mengikuti halaman tanpa menggeser buku di awal adegan.
+
+Panduan AI 619 dan database aset menyertakan tiga rangkaian physicalInteraction. Format naskah tetap sama.
+Tes khusus di tests/physical-interaction.cjs mencakup posisi gagang dan tangan di layar, kontak bibir, pelepasan cangkir dan serah terima HP.
+
 ## V1150–V1159 — Studio Quality 7.0, fase 2, ekspresi wajah
 
 - V1150 Mata mempertahankan fokus saat menoleh sampai rotasi kepala menyusul. Tatapan manual tetap diutamakan.
