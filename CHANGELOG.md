@@ -1,5 +1,21 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1140–V1149 — Studio Quality 7.0, fase 1, mekanika tubuh
+
+- V1140 Saat berjalan tampak depan, berat badan bergeser ke kaki penopang ketika tumit sebelahnya mulai naik.
+- V1141 Setelah langkah terakhir mencapai posisi netral, telapak langsung memakai titik tumpuan yang sama saat diam. Menoleh tanpa interaksi juga mempertahankan tumpuan.
+- V1142 Bahu sisi lengan yang melambai atau menunjuk naik bertahap mengikuti sudut lengan.
+- V1143 Pinggul dan lutut tampak depan mengikuti perubahan tumpuan tanpa menggeser pergelangan kaki.
+- V1144 Gerak bebas melambai dan menunjuk diawali sedikit penurunan bahu dan gerak badan berlawanan arah.
+- V1145 Siku dan bahu menerima sisa momentum dari perubahan kecepatan langkah.
+- V1146 Pinggul mundur saat membungkuk tampak samping. Leher mengimbangi sudut badan.
+- V1147 Dada condong sebelum bangkit dan kembali tegak setelah duduk sesuai jenis kursi.
+- V1148 Saat menoleh bebas, bahu menyusul kepala dan pinggul ikut berputar lebih sedikit.
+- V1149 Saat kembali dari menoleh ke pose diam tampak depan, kepala mulai kembali lebih cepat daripada badan.
+
+Panduan AI 617 dan database aset memuat enam contoh bodyMechanics. Format lama dan kontrol per frame V1139 tetap tersedia.
+Tes di tests/body-mechanics.cjs memeriksa tumpuan setelah berjalan, membungkuk dan menoleh, gerak bahu, perpindahan beban, bangkit dari kursi dan pengulangan dari waktu yang sama.
+
 ## V1139 — Studio Quality 7.0, pemeriksaan per frame
 
 - Tombol −1f dan +1f menjeda pratinjau dan melangkah satu frame pada timeline 30 fps, termasuk saat melewati pergantian scene.
