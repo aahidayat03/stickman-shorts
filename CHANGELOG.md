@@ -1,5 +1,21 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1150–V1159 — Studio Quality 7.0, fase 2, ekspresi wajah
+
+- V1150 Mata mempertahankan fokus saat menoleh sampai rotasi kepala menyusul. Tatapan manual tetap diutamakan.
+- V1151 Jeda setelah kedipan berlanjut antarinterval. Kedipan saat menahan tangis sedikit lebih lama.
+- V1152 Kedua pipi bisa terangkat dengan intensitas berbeda sesuai sisi dominan karakter.
+- V1153 Mata, kelopak dan pipi berubah bertahap saat senyum muncul atau tokoh menahan tangis.
+- V1154 Rahang mengikuti perubahan bukaan mulut dengan sedikit jeda saat dialog tanpa audio.
+- V1155 Bibir bersiap membulat sebelum vokal O dan U sambil menjaga penutupan M, B dan P.
+- V1156 Saat menahan tangis, bibir mengencang dan mata berkaca-kaca tanpa tetesan baru.
+- V1157 Senyum terpaksa melemah di tengah ekspresi. Senyum tulus menyebar dari pipi ke kelopak.
+- V1158 Tatapan vertikal mengikuti posisi kepala lawan bicara termasuk saat duduk, tanpa koreksi tinggi ganda.
+- V1159 Pendengar netral merespons ucapan hangat lewat pipi dan sudut mulut. Respons lain menekankan alis.
+
+Panduan AI 618 dan database aset menyertakan empat contoh facialPerformance. Format naskah lama tetap berlaku.
+Tes tambahan ada di tests/facial-performance.cjs.
+
 ## V1140–V1149 — Studio Quality 7.0, fase 1, mekanika tubuh
 
 - V1140 Saat berjalan tampak depan, berat badan bergeser ke kaki penopang ketika tumit sebelahnya mulai naik.

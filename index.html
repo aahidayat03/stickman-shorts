@@ -1212,7 +1212,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1149</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1159</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -10566,7 +10566,7 @@ function faceExpression(R,e,t,bk,fx,fy){
  R.worldGaze=e.worldGaze;
  sa(R.ff,{transform:'translate('+fx+' '+(fy||0)+')'});
  for(var i=0;i<2;i++){
-  var x=X[i],sign=i?1:-1,lift=cheek*(i?1.04:.96);
+  var x=X[i],sign=i?1:-1,lift=clamp(cheek*(i?1.04:.96)+sign*(e.cheekBias||0),-.3,1.3);
   var lid=eyelidPose(p,e,bk,sign,lift,asymmetry,pupil,e.lk*(e.worldGaze?(R.headMirror||1):1));
   var eyeHeight=lid.h,eyeY=lid.y,gaze=lid.gaze;
   sa(eyes[i],{cx:x,cy:eyeY,rx:p.eyeRX,ry:eyeHeight,'fill-opacity':eyeAlpha});
@@ -10593,7 +10593,7 @@ function faceExpression(R,e,t,bk,fx,fy){
   if(F)sa(R.fl[i],{'fill-opacity':clamp(e.bl,0,1)*.48});
  }
  var mouth=F?R.fm:R.mo,mask=F?R.fmc:R.mc,tooth=F?R.ftt:R.tt,tongue=F?R.ftg:R.tg,cx=F?0:10,cy=F?14:11;
- var opening=clamp(e.o,0,1),round=clamp(e.speechRound||0,0,1),jaw=clamp(e.speechJaw||0,0,1)*smoothUnit(opening/.28);
+ var opening=clamp(e.o,0,1),round=clamp(e.speechRound||0,0,1),jaw=clamp(e.speechJaw||0,0,1)*smoothUnit(opening/.19);
  var w=clamp(e.w*p.mouth*(1-.34*round),2,7.4),curve=clamp(e.c*.58,-2.7,2.7);
  var j=Math.sin(t*25)*e.mg*.18,lead=clamp(e.smileLead||0,0,1.4)*(1-opening*.6)*(movementSeed(R.characterId)%2?1:-1);
  var tension=e.lipTension||0;
@@ -19749,7 +19749,7 @@ function actorExpression(sc,q,t,state,e){
   return e;
  }
  var response=state.dialogue&&state.dialogue.response;if(response){e.by+=response.brow;e.op*=1+.02*response.weight*response.neutral}
- if(attention.target){var peer=positionedCore(sc,attention.target,t,sc.s+t),direction=q.v?1:state.dir,h=heldHead(q,state.P),dx=(peer.head[0]-state.head[0])/(state.scale*direction),dy=(peer.head[1]-state.head[1])/state.scale,c=Math.cos(h.angle),sn=Math.sin(h.angle),look=clamp((dx*c+dy*sn)/75,-1,1),focus=attention.handoff?1:attention.weight;e.lk=mixNumber(e.lk,look,focus);e.lookY=clamp((-dx*sn+dy*c)/Math.max(75,Math.abs(dx)*.75),-1,1)*focus}
+ if(attention.target){var peer=positionedCore(sc,attention.target,t,sc.s+t),direction=q.v?1:state.dir,h=heldHead(q,state.P),dx=(peer.head[0]-state.head[0])/(state.scale*direction),dy=(peer.head[1]-state.head[1])/state.scale,c=Math.cos(h.angle),sn=Math.sin(h.angle),look=clamp((dx*c+dy*sn)/75,-1,1),focus=attention.handoff?1:attention.weight;e.lk=mixNumber(e.lk,look,focus);e.peerLookY=clamp((-dx*sn+dy*c)/Math.max(75,Math.abs(dx)*.75),-1,1);e.lookY=e.peerLookY*focus}
  else if(isLocomotion(q))e.lk=mixNumber(e.lk,q.v&&q.m==='langkah_samping'?mDirection(q.stage)*.65:.65,ex(t,.35));
  return e;
 }
@@ -19763,6 +19763,8 @@ function faceFieldDuration(key,name){
  }
  if(!RM&&/^(tahan_tangis|senyum_terpaksa)$/.test(name)){
   if(key==='te')return .85;
+  if(key==='sq'||key==='op')return .32;
+  if(key==='cheek'||key==='bl')return .73;
   if(/^(c|smileLead|w)$/.test(key))return .62;
   if(key==='by'||key==='ba')return .42;
  }
@@ -19771,6 +19773,7 @@ function faceFieldDuration(key,name){
   if(/^(c|w|o|cheek)$/.test(key))return .63;
  }
  if(!RM&&/^(senang|lega|malu|bangga)$/.test(name)){
+  if(key==='sq'||key==='op')return .46;
   if(key==='smileLead')return .27;
   if(key==='c'||key==='w')return .56;
   if(key==='cheek'||key==='bl')return .64;
@@ -19799,31 +19802,39 @@ function contextualBlink(sc,q,t,state,carry){
  var name=q.e[seg(q,Math.min(t,sc.d))[0]];
  if(name==='tidur'||q.m==='tidur')return 0;
  var clock=sc.s+t,k=Math.floor(clock/2.3),seed=q.id.charCodeAt(0)+(Number(q.id[1])||0)*31,st=q.stage;
- var idle=!RM&&!state.dialogue&&!state.facing&&!st.move&&livingIdleEligible(q);
- var variety=idle?hs(k*29+seed*41):0,start=k*2.3+(idle?.26+hs(k*17+seed*37)*1.48:hs(k+seed)*2);
- var eventTime=start-sc.s,cue=seg(q,eventTime),eventName=q.e[cue[0]],initial=Object.assign({},q,{e:[q.e[0]],tb:[]});
- var age=cue[0]?eventTime+(q.expressionOffset||0)-cue[1]:expressionAge(sc,initial,eventTime);
- var focus=!!(state.heldPlan||st.activity||st.handover||/^(serius|menyipit|curiga)$/.test(eventName));
- var style=idle?characterTemperament(q.id):null;
- var duration=idle?clamp((.135+.07*variety)*style.settle,.115,.24):.19;
- var doubleChance=idle?clamp(.18+(style.breath-1)*.58+style.delay*.32,.09,.38):0;
- if(!RM){
-  if(/^(lelah|sedih|ngantuk)$/.test(eventName))duration*=1.32;
-  if(/^(panik|gugup|takut|cemas)$/.test(eventName)){
-   duration*=.79;
-   if(idle)doubleChance=Math.min(.62,doubleChance+.22);
+ var initial=Object.assign({},q,{e:[q.e[0]],tb:[]}),rest=carry||{ready:-Infinity};
+ function blinkInSlot(k){
+  var idle=!RM&&!state.dialogue&&!state.facing&&!st.move&&livingIdleEligible(q);
+  var variety=idle?hs(k*29+seed*41):0,start=k*2.3+(idle?.26+hs(k*17+seed*37)*1.48:hs(k+seed)*2);
+  if(start<sc.s-1e-8||start>=sc.s+sc.d-1e-8||start>clock)return 0;
+  var eventTime=start-sc.s,cue=seg(q,eventTime),eventName=q.e[cue[0]];
+  var age=cue[0]?eventTime+(q.expressionOffset||0)-cue[1]:expressionAge(sc,initial,eventTime);
+  var focus=!!(state.heldPlan||st.activity||st.handover||/^(serius|menyipit|curiga)$/.test(eventName));
+  var style=idle?characterTemperament(q.id):null;
+  var duration=idle?clamp((.135+.07*variety)*style.settle,.115,.24):.19;
+  var doubleChance=idle?clamp(.18+(style.breath-1)*.58+style.delay*.32,.09,.38):0;
+  if(!RM){
+   if(/^(lelah|sedih|ngantuk)$/.test(eventName))duration*=1.32;
+   if(/^(panik|gugup|takut|cemas)$/.test(eventName)){
+    duration*=.79;
+    if(idle)doubleChance=Math.min(.62,doubleChance+.22);
+   }
+   if(eventName==="tahan_tangis")duration*=1.24;
+   if(/^(lega|tenang)$/.test(eventName))duration*=1.12;
   }
-  if(/^(lega|tenang)$/.test(eventName))duration*=1.12;
+  // A double blink is one event. Its second closure may land after a cut.
+  var allowed=(!focus||(k+seed)%3===0)&&!(/^(kaget|takjub|heran)$/.test(eventName)&&age<.5);
+  var twice=idle&&!focus&&variety<doubleChance,blink=0;
+  if(allowed&&start>=rest.ready){
+   blink=blinkPulse(clock-start,duration);
+   if(twice)blink=Math.max(blink,.86*blinkPulse(clock-start-duration-.055,.14));
+   rest.ready=start+duration+(twice?.195:0)+.18;
+  }
+  return blink;
  }
- // A double blink is one event. Its second closure may land after a cut.
- var owns=start>=sc.s-1e-8&&start<sc.s+sc.d-1e-8;
- var allowed=owns&&(!focus||(k+seed)%3===0)&&!(/^(kaget|takjub|heran)$/.test(eventName)&&age<.5);
- var twice=idle&&!focus&&variety<doubleChance,blink=0;
- if(allowed&&(!carry||start>=carry.ready)){
-  blink=blinkPulse(clock-start,duration);
-  if(twice)blink=Math.max(blink,.86*blinkPulse(clock-start-duration-.055,.14));
-  if(carry)carry.ready=start+duration+(twice?.195:0)+.18;
- }
+ // Carry the rest after a late blink across the 2.3 s slot boundary.
+ var blink=clock-k*2.3<.65?blinkInSlot(k-1):0;
+ blink=Math.max(blink,blinkInSlot(k));
  q.e.forEach(function(n,i){
   if(!/^(kaget|takjub|heran)$/.test(n)||i&&n===q.e[i-1])return;
   var age=i?t+(q.expressionOffset||0)-q.tb[i-1]:expressionAge(sc,initial,t);
@@ -20005,6 +20016,12 @@ function faceSubtext(sc,q,t,state,e){
    if(beat){
     var follow=motionEasePulse((beat.age-.06)/.44)*state.attention.weight;
     e.browBias+=.85*follow;e.pu-=.067*follow;
+    var response=motionEasePulse((beat.age-.19)/.76)*state.attention.weight;
+    if(beat.tone==='warm'){
+     e.cheek+=.29*response;e.sq+=.09*response;e.c+=.86*response;
+    }else{
+     e.op+=.09*follow;e.browArch+=.46*response;
+    }
     e.lookY+=.17*motionEasePulse((beat.age-.35)/.69)*state.attention.weight;
    }
   }
@@ -20023,11 +20040,11 @@ function faceSubtext(sc,q,t,state,e){
  if(free&&state.facing&&state.attention.target){
   var eyes=state.facing,lead=motionEasePulse((t-.025)/.32)*(1-eyes.look);
   e.lk=mixNumber(e.lk,eyes.dir*.86,lead*.76);
-  var peer=state.attention.target,align=state.attention.weight*eyes.look;
-  if(peer.stage&&!q.gesture&&Number.isFinite(align)){
-   var dy=(state.scale-peer.stage.scale*(CH[peer.id].tinggi||1))*185+
-    (peer.m==='duduk'?52:0)-(q.m==='duduk'?52:0);
-   e.lookY=mixNumber(e.lookY,clamp(dy/110,-.65,.65),align*.34);
+  var align=state.attention.weight*eyes.look;
+  // actorExpression already projected the peer's head into the local
+  // eye plane. Preserve that angle instead of adding a second seat offset.
+  if(!q.gesture&&Number.isFinite(align)&&Number.isFinite(e.peerLookY)){
+   e.lookY=mixNumber(e.lookY,e.peerLookY,align*.34);
   }
   var g=state.dialogue,reply=g&&g.role==='listener'&&g.response;
   if(reply&&reply.neutral){
@@ -20039,7 +20056,9 @@ function faceSubtext(sc,q,t,state,e){
  }
  if(free&&q.m==='menoleh'&&!state.attention.target&&!q.target&&!state.directedGesture){
   var start=actionClock(q,t),side=q.v?1:-state.dir;
-  var lead=naturalSwing(start/.075)*(1-naturalSwing((start-.13)/.36));
+  // Keep the fixation until the head actually catches up.
+  var catchup=naturalSwing((Math.abs(state.P.yaw||0)-.08)/.84);
+  var lead=naturalSwing(start/.075)*(1-catchup)*(1-naturalSwing((start-.34)/.22));
   e.lk=mixNumber(e.lk,side*.92,lead);
   e.bz+=side*.58*motionEasePulse((start-.06)/.37);
   e.sq+=.07*motionEasePulse((start-.28)/.33);
@@ -20079,11 +20098,21 @@ function expressionOnset(q,t,e){
  return e;
 }
 function applyScriptMouth(sc,q,t,e){
- var timing=scoredDialogueTiming(sc,q,t),strength,open,width,round,teeth;
+ var timing=scoredDialogueTiming(sc,q,t),strength,open,width,round,teeth,jaw;
  if(timing){
   var score=dialogueScore(sc,q),beat=score.beats[timing.cycle],u=clamp(timing.u,0,1);
   strength=smoothUnit(u/.12)*(1-smoothUnit((u-.84)/.16));
   var shape=mouthSample(beat.mouth,u);
+  if(!RM){
+   // Anticipate round vowels with the lips. The heavier jaw trails
+   // by at most 38 ms. Keep M/B/P closures at their scripted time.
+   var step=Math.min(.038,.25/beat.mouth.shapes.length)/Math.max(.001,beat.duration);
+   var ahead=mouthSample(beat.mouth,u+Math.min(step,.34/beat.mouth.shapes.length));
+   var behind=mouthSample(beat.mouth,u-Math.min(step,.34/beat.mouth.shapes.length));
+   var purse=Math.max(0,ahead[2]-shape[2])*smoothUnit(shape[0]/.23);
+   shape[2]+=.57*purse;shape[1]-=.08*purse;
+   jaw=mixNumber(shape[0],behind[0],.57)*(.78+.22*beat.energy);
+  }
   open=shape[0]*(.78+.22*beat.energy);width=shape[1];round=shape[2];teeth=shape[3];
  }else{
   var fade=Math.min(.21,sc.d*.25);
@@ -20091,7 +20120,7 @@ function applyScriptMouth(sc,q,t,e){
   open=.22+.44*Math.pow(Math.sin((sc.s+t)*12.2),2);width=1.04;round=.24;teeth=.23;
  }
  e.o=mixNumber(e.o,open,strength);e.w*=mixNumber(1,width,strength);
- e.speechRound=round*strength;e.speechJaw=open*strength;e.speechTeeth=teeth*strength;
+ e.speechRound=round*strength;e.speechJaw=(jaw===undefined?open:jaw)*strength;e.speechTeeth=teeth*strength;
 }
 function freeGestureEyes(q,state,t,e){
  var st=q.stage;
@@ -20273,13 +20302,30 @@ function facialAccents(q,t,e){
     e.cornerOffset=(e.cornerOffset||0)+side*falter*(.52+.32*Math.sin(u*19));
     e.c-=.88*falter;
    }
+   if(name==='tahan_tangis'){
+    // Swallow, press the lips and retain the tear along the lower lid.
+    var swallow=beat(.54,.68),hold=beat(.16,2.28);
+    e.te=clamp(e.te+.17*hold,0,1);
+    e.sq+=.16*swallow;
+    if(silent){
+     e.lipTension=(e.lipTension||0)+.46*swallow;
+     e.w*=1-.11*swallow;
+     e.o*=1-.82*swallow;
+    }
+   }
   }else if(name==='senyum_terpaksa'){
    var mask=beat(.15,1.78);
    if(silent)e.cornerOffset=(e.cornerOffset||0)+side*.91*mask;
    e.ba-=1.27*mask;e.cheek-=.18*mask;
+   e.cheekBias=side*.23*mask;
+   e.lidBias=(e.lidBias||0)+side*.08*mask;
+   if(silent)e.c-=1.02*beat(.95,.78);
   }else if(/^(senang|lega|bangga|ngakak)$/.test(name)){
    var smile=beat(.21,1.34)+.44*beat(1.24,1.46);
    e.cheek+=.38*smile;e.sq+=.12*smile;
+   // A spontaneous smile spreads from the leading cheek to both eyes.
+   e.cheekBias=side*.17*beat(.08,.62);
+   e.sq+=.11*beat(.41,1.37);
    e.bl+=.22*beat(.44,1.78);
    if(name==='lega')e.blink=Math.max(e.blink,.77*beat(.29,.49));
   }else if(/^(kaget|takjub|panik|takut)$/.test(name)){
@@ -24453,7 +24499,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:617,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:618,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -24527,6 +24573,18 @@ function scriptGuide(characters){
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
    ]},
+  facialPerformance:{version:1159,automatic:true,rules:[
+   'Untuk menoleh, biarkan mata mencari arah lebih dulu. Gunakan melirik_kiri atau melirik_kanan hanya untuk tatapan sengaja.',
+   'Pertahankan satu perubahan utama per reaksi. Beri jeda agar mata dan pipi menyusul perubahan senyum.',
+   'Gunakan tahan_tangis untuk bibir menegang dan mata berkaca-kaca. Gunakan senyum_terpaksa untuk senyum canggung, senang untuk senyum tulus.',
+   'Pada dialog dua orang, arahkan tokoh satu sama lain. Beri bicara hanya pada pembicara dan gunakan netral pada pendengar untuk respons otomatis.',
+   'Tanpa audio, gerak bibir dan rahang memperkirakan bunyi dari teks. Gunakan tanda baca untuk jeda.'
+  ],examples:[
+   '2 | kafe | sore | D:curiga:menoleh:depan | zoom_wajah',
+   '3 | kafe | sore | D:tahan_tangis@1.5>senyum_terpaksa:diam:depan | zoom_wajah',
+   '4 | kafe | sore | A:senang:diam:bicara:ke_D, D:netral:diam:ke_A | statis | | Gue bangga sama lo!',
+   '3 | kafe | sore | D:lega@1>senang:diam:depan | zoom_wajah'
+  ]},
   bodyMechanics:{version:1149,automatic:true,rules:[
    'Gunakan kamera statis untuk mengecek kaki. Pertahankan lokasi, ID dan arah tampilan saat menyambung gerakan.',
    'Beri waktu untuk persiapan dan pemulihan gerak. Pertahankan kursi pada posisi dan ukuran yang sama saat berdiri. Tidak perlu kode tambahan.'
