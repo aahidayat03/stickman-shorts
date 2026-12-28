@@ -1212,7 +1212,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1189</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1199</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -21431,7 +21431,52 @@ function finishSmallDetails(r,state,zoom){
 /* Render-only contours retain the solved bone endpoints and contact anchors. */
 function resetArmFinish(R){(R.armFinish||[]).forEach(function(part){part.arm.style.strokeOpacity='';if(part.arm.tw)part.arm.tw.style.strokeOpacity='';part.node.style.display='none';part.outline.style.display='none'})}
 function finishGradient(R,key){if(!R.finishDefs)R.finishDefs=mk('defs',{},R.g);var id='finish-'+R.rigKey+'-'+(R.F?'front':'side')+'-'+key,g=mk('linearGradient',{id:id,gradientUnits:'userSpaceOnUse'},R.finishDefs);[0,.092,.48,1].forEach(function(offset){mk('stop',{offset:offset},g)});return {node:g,id:id}}
-function lightGradient(g,m,cx,cy,span,color,screen){var det=m.a*m.d-m.b*m.c;if(Math.abs(det)<.000001)return;var light=localLightAt(m.a*cx+m.c*cy+m.e,m.b*cx+m.d*cy+m.f),dx=-.66,dy=-.75,key=color,colors;if(light&&light.amount>.002){var len=Math.hypot(light.x,light.y)||1,amount=Number(light.amount.toFixed(3)),w=clamp(light.amount*2*(light.direction===undefined?1:light.direction),0,.75);var angle=Math.atan2(dy,dx),target=Math.atan2(light.y,light.x),turn=Math.atan2(Math.sin(target-angle),Math.cos(target-angle));dx=Math.cos(angle+turn*w);dy=Math.sin(angle+turn*w);key=color+'|'+light.color+'|'+amount.toFixed(3)+'|'+light.direct.toFixed(3)+'|'+light.keyColor;colors=[viewColor(viewColor(color,'#fff5df',.16),viewColor(color,light.color,.28+amount*.3),clamp(amount*2,0,.9)),viewColor(color,light.color,amount*.31),viewColor(viewColor(color,'#302537',.2),light.color,amount*.11)]}var lx=(dx*m.d-dy*m.c)/det,ly=(dy*m.a-dx*m.b)/det,len=Math.hypot(lx,ly)||1;lx/=len;ly/=len;sa(g.node,{x1:cx+lx*span,y1:cy+ly*span,x2:cx-lx*span,y2:cy-ly*span});var grade=light&&SHOT_LIGHT;
+// Blend vectors rather than interpolating angles across the +/- pi seam.
+// If two sources cancel, flatten the shading before the bright side changes.
+function surfaceKey(light){
+ var x=-.66,y=-.75,coherence=1;
+ if(light){
+  var magnitude=Math.hypot(light.x,light.y),share=clamp(light.amount*2,0,.82);
+  coherence=clamp(light.direction,0,1);
+  var gain=share*coherence/Math.max(.001,magnitude);
+  x=x*(1-share)+light.x*gain;y=y*(1-share)+light.y*gain;
+ }
+ var len=Math.hypot(x,y);
+ return {x:len>.00001?x/len:0,y:len>.00001?y/len:-1,
+  contrast:smoothUnit(len/.42)*(.48+.52*coherence),coherence:coherence};
+}
+function phoneEmitter(r){
+ var st=r.renderState,plan=st&&st.heldPlan;
+ if(LITE||!plan||plan.kind!=='phone'||!plan.focus||!st.scale||!SHOT_LIGHT)return null;
+ var point=heldWorld(r.renderSpec,st,plan.focus);
+ return {x:point.x,y:point.y,range:st.scale*89,
+  power:(.31+.69*SHOT_LIGHT.night)*(1-(plan.phone&&plan.phone.lower||0))};
+}
+function spillStops(source,m,cx,cy,lx,ly,span){
+ // Sample the same four locations as the SVG gradient, in stage coordinates.
+ return [1,.816,.04,-1].map(function(k){
+  var x=cx+k*span*lx,y=cy+k*span*ly;
+  var d=Math.hypot(m.a*x+m.c*y+m.e-source.x,m.b*x+m.d*y+m.f-source.y);
+  return Math.round(1000*source.power*(1-smoothUnit(d/source.range)))/1000;
+ });
+}
+function lightGradient(g,m,cx,cy,span,color,screen,sourceLight){
+ if(Math.abs(m.a*m.d-m.b*m.c)<.000001)return;
+ var light=localLightAt(m.a*cx+m.c*cy+m.e,m.b*cx+m.d*cy+m.f),axis=surfaceKey(light);
+ var key=color+'|'+axis.contrast.toFixed(3),colors;
+ if(light&&light.amount>.002){
+  var amount=Number(light.amount.toFixed(3));
+  key+='|'+light.color+'|'+amount+'|'+light.direct.toFixed(3)+'|'+light.keyColor;
+  colors=[viewColor(viewColor(color,'#fff5df',.16),viewColor(color,light.color,.28+amount*.3),clamp(amount*2,0,.9)),
+   viewColor(color,light.color,amount*.31),viewColor(viewColor(color,'#302537',.2),light.color,amount*.11)];
+ }
+ // A gradient is a plane of equal brightness. Transform its normal with
+ // the transpose so mirrored and non-uniformly stretched limbs agree.
+ var lx=m.a*axis.x+m.b*axis.y,ly=m.c*axis.x+m.d*axis.y,len=Math.hypot(lx,ly)||1;
+ lx/=len;ly/=len;
+ sa(g.node,{x1:cx+lx*span,y1:cy+ly*span,x2:cx-lx*span,y2:cy-ly*span});
+ var grade=light&&SHOT_LIGHT,spill=sourceLight&&spillStops(sourceLight,m,cx,cy,lx,ly,span);
+ if(spill)key+='|spill:'+spill.join(',');
  if(screen)key+='|screen:'+screen.toFixed(3);
  if(grade)key+='|'+grade.bright+grade.shade+grade.contrast.toFixed(3);
  if(g.color!==key){g.color=key;colors=colors||[viewColor(color,'#fff5df',.16),color,viewColor(color,'#302537',.2)];var rim=light?clamp(.08+light.direct*.78+light.amount*.2,.08,.45):.07;
@@ -21445,7 +21490,14 @@ function lightGradient(g,m,cx,cy,span,color,screen){var det=m.a*m.d-m.b*m.c;if(M
  }
  if(screen)colors[2]=viewColor(colors[2],'#92dafa',screen*.39);
  colors.unshift(viewColor(colors[0],light&&light.keyColor||'#ffedd3',rim));
- Array.from(g.node.children).forEach(function(stop,i){sa(stop,{'stop-color':colors[i]})})}}
+ var middle=colors[2];
+ Array.from(g.node.children).forEach(function(stop,i){
+  var value=axis.contrast<.999?viewColor(middle,colors[i],axis.contrast):colors[i];
+  if(spill&&spill[i])value=viewColor(value,'#a5e4ff',spill[i]*.32);
+  sa(stop,{'stop-color':value});
+ });
+ }}
+
 function phoneLightRay(r,m){
  var st=r.renderState,plan=st&&st.heldPlan;
  if(!plan||plan.kind!=='phone'||!plan.focus)return null;
@@ -21526,12 +21578,12 @@ function finishWardrobeLighting(R,lag){
  sa(part.dart,{transform:'scale('+side+' 1)',fill:viewColor(color,'#161224',.62),opacity:LITE?0:.37*pressure,
   d:'M19 30Q10 '+(33+pressure*7)+' '+(10-24*pressure)+' '+(36+pressure*10)+'Q12 41 19 34Z'});
  var glow=screenBounce(R);
- if(glow)color=viewColor(color,'#b4ebff',.29*glow);
+ if(glow)color=viewColor(color,'#b4ebff',.065*glow);
  part.overlay.setAttribute('opacity',LITE?0:.31+.14*glow);
  sa(part.collar,{'data-screen-bounce':glow.toFixed(3)});
  sa(part.shoulders,{fill:viewColor(color,'#fff1d9',.27),opacity:LITE?0:.32});
  sa(part.collar,{fill:viewColor(color,'#221b29',.55),opacity:LITE?0:.4});
- if(!LITE)lightGradient(part.gradient,viewWorld(R,R.wardrobe),0,28,48,color);
+ if(!LITE)lightGradient(part.gradient,viewWorld(R,R.wardrobe),0,28,48,color,0,phoneEmitter(R));
 }
 function finishNeckVolume(R,light){
  if(!R.K)return;
@@ -21564,7 +21616,7 @@ function finishNeckVolume(R,light){
  sa(part.throat,{opacity:swallow*.78});
  viewMatrix(part.throat,m.translate(0,length*(.25+.48*swallow)));
  viewMatrix(part.skin,m);
- lightGradient(part.gradient,viewWorld(R).multiply(m),0,length*.5,half*1.3,color);
+ lightGradient(part.gradient,viewWorld(R).multiply(m),0,length*.5,half*1.3,color,0,phoneEmitter(R));
  var turn=Math.abs(R.headFacing&&R.headFacing.yaw||0),base=half*1.06,top=half*(.87-.12*clamp(turn,0,1));
  sa(part.skin,{d:'M'+(-base)+' 0Q'+(-base)+' '+(-half*.65)+' 0 '+(-half*.65)+'Q'+base+' '+(-half*.65)+' '+base+' 0Q'+top+' '+(length*.36)+' '+top+' '+length+'Q0 '+(length+half*.65)+' '+(-top)+' '+length+'Q'+(-top)+' '+(length*.36)+' '+(-base)+' 0Z'});
 }
@@ -21616,11 +21668,11 @@ function finishReadableHands(R,A,state,zoom,updateGrip,t){
 }
 // Key and screen light share the final head transform, including mirrored shots.
 // Transform world light into each projected eye, including mirrored heads.
-function eyeReflections(r,dx,dy,color,screen,direct,ray){
+function eyeReflections(r,dx,dy,color,screen,direct,ray,contrast=1){
  if(!r.reflections)return;
  r.reflections.forEach(function(p,i){
   var n=r.eyeLights[i],m=headSurfaceWorld(r,n),x=m.a*dx+m.b*dy,y=m.c*dx+m.d*dy,
-   length=Math.max(.001,Math.hypot(x,y)),nx=x/length,ny=y/length;
+   length=Math.max(.001,Math.hypot(x,y)),nx=x/length*contrast,ny=y/length*contrast;
   if(ray){
    var sx=m.a*ray.x+m.b*ray.y,sy=m.c*ray.x+m.d*ray.y,span=Math.max(.001,Math.hypot(sx,sy));
    nx=mixNumber(nx,sx/span,screen);ny=mixNumber(ny,sy/span,screen);
@@ -21663,27 +21715,32 @@ function portraitLight(r,A,indoor,wet){
   r.hg.insertBefore(r.edgeLight,r.faceClip);
   r.rimArc=mk('path',{'stroke-width':1.85},r.edgeLight);
   r.bounceArc=mk('path',{'data-cheek-bounce':'',d:'M-19 7Q0 32 19 7Q0 39 -19 7Z'},r.edgeLight);
-  r.screenArc=mk('path',{d:'M-15 15Q0 27 15 15',stroke:'#b1edff','stroke-width':3},r.edgeLight);
+  var poolId='chin-glow-'+r.rigKey+'-'+(r.F?'front':'side');
+  var pool=mk('radialGradient',{id:poolId},mk('defs',{},r.edgeLight));
+  [1,.68,0].forEach(function(alpha,i){
+   mk('stop',{offset:i*.5,'stop-color':'#b1edff','stop-opacity':alpha},pool);
+  });
+  r.screenArc=mk('ellipse',{cx:0,cy:15,rx:17,ry:8,fill:'url(#'+poolId+')'},r.edgeLight);
   r.rainCloth=mk('path',{d:'M-22 9Q-20 -7 -9 -8L-5 2L-1 0L7 8L13 -7Q23 -3 22 19L14 13L9 21L2 15L-6 19L-13 12L-21 23Z',fill:'#0c2942'},r.wardrobe);
  }
  var night=smoothUnit((A.oa-.17)/.4),direct=light?light.direct:0;
  if(!indoor)direct+=night*(1-direct)*.21;
- var angle=Math.atan2(light?light.y:-1,light?light.x:-.6);
- var dx=Math.cos(angle),dy=Math.sin(angle);
+ var axis=surfaceKey(light),dx=axis.x,dy=axis.y;
+ direct*=.45+.55*axis.coherence;
  var local=Math.atan2(m.c*dx+m.d*dy,m.a*dx+m.b*dy)*180/Math.PI;
  var color=light&&light.keyColor||(!indoor&&A.s1[0]>A.s1[2]?'#ffe3a2':'#c7eaff');
- chinShadow(r,m,dx,dy,night,direct,screen);
+ chinShadow(r,m,dx*axis.contrast,dy*axis.contrast,night,direct,screen);
  var ray=screen?phoneLightRay(r,m):null;
- eyeReflections(r,dx,dy,color,screen,direct,ray);
+ eyeReflections(r,dx,dy,color,screen,direct,ray,axis.contrast);
  sa(r.edgeLight,{opacity:1-A.sil});
  sa(r.bounceArc,{fill:viewColor(indoor?'#ffc991':'#91cbdc',color,.28+.45*direct),
   opacity:clamp(.12+.23*direct+.08*wet-.09*night,0,.36)*(1-screen)*(1-(r.angleView?r.angleView.back:0))});
  var edge=SHOT_LIGHT?SHOT_LIGHT.contrast*(1-screen*.68):0;
  sa(r.rimArc,{d:'M14 -18A23 23 0 0 1 14 18',stroke:viewColor(color,SHOT_LIGHT?SHOT_LIGHT.bright:color,edge),
-  'stroke-width':1.65+edge*.85,transform:'rotate('+local+')',opacity:clamp(.065+night*.19+direct*.85+edge*.24,0,.62)});
+  'stroke-width':1.65+edge*.85,transform:'rotate('+local+')',opacity:axis.contrast*clamp(.065+night*.19+direct*.85+edge*.24,0,.62)});
  // Orient the pool on the chin in head coordinates, including mirrored rigs.
  var tilt=ray?Math.atan2(-(m.a*ray.x+m.b*ray.y),m.c*ray.x+m.d*ray.y)*180/Math.PI:0;
- sa(r.screenArc,{transform:'rotate('+clamp(tilt,-56,56)+')',opacity:screen*.43*(1-(r.angleView?r.angleView.back:0))});
+ sa(r.screenArc,{transform:'rotate('+clamp(tilt,-56,56)+')',opacity:screen*.32*(1-(r.angleView?r.angleView.back:0))});
  sa(r.rainCloth,{opacity:indoor?0:wet*.32});
 }
 function finishSkinVolume(R,light){
@@ -21710,7 +21767,7 @@ function finishHeadMaterials(R,state,zoom){if(!R.K||!R.hg)return;if(!R.headMater
   R.hairTexture.style.display=R.hairShine.style.display=LITE?'none':'';
   var color=R.hairColor,world=headSurfaceWorld(R,R.hairFringe),light=localLightAt(world.e,world.f);
   var tint=light?viewColor('#fff0d9',light.color,clamp(light.amount,0,.55)):'#fff0d9';
-  sa(R.hairShine,{stroke:viewColor(color,tint,.31),'stroke-width':R.hairStyle==='cepak'?2.45:3.3,opacity:(.42+.32*detail)*(1-.24*R.headFacing.profile)});
+  sa(R.hairShine,{stroke:viewColor(color,tint,.31),'stroke-width':R.hairStyle==='cepak'?2.45:3.3,opacity:(.42+.32*detail)*(1-.24*R.headFacing.profile)*(.48+.52*surfaceKey(light).contrast)});
   sa(R.hairTexture,{stroke:viewColor(color,tint,.51),opacity:.19+.46*detail});
  }
 }
@@ -21840,7 +21897,7 @@ function finishArmVolume(R,state,zoom){
   var fold=smoothUnit((bend-.36)/1.1),d=part.fore?armContour(half,len,long,fold,inside):shoulderContour(R,m,half,len);
   viewMatrix(part.node,m);viewMatrix(part.outline,m);
   sa(part.outline,{d:d,'stroke-width':2*CHARACTER_INK});
-  if(!LITE)lightGradient(part.gradient,viewWorld(R).multiply(m),0,len*.5,Math.max(half*2,len*.55),color);
+  if(!LITE)lightGradient(part.gradient,viewWorld(R).multiply(m),0,len*.5,Math.max(half*2,len*.55),color,0,phoneEmitter(R));
   sa(part.shape,{d:d,fill:LITE?color:'url(#'+part.gradient.id+')'});
   if(part.fore){
    if(!part.wrist)part.wrist=mk('path',{'data-wrist-fold':part.key,fill:'none','stroke-width':.68,'stroke-linecap':'round'},part.node);
@@ -24743,7 +24800,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:621,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:622,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -24817,6 +24874,16 @@ function scriptGuide(characters){
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
    ]},
+  portraitLighting:{version:1199,automatic:true,rules:[
+   'Untuk menonjolkan ekspresi, gunakan reaksi:ID:halus. Cahaya wajah, rambut dan bayangan dagu mengikuti sumber cahaya di latar.',
+   'Untuk menampilkan pantulan HP pada lengan dan pakaian, pilih membaca_hp atau mengetik_hp di malam hari. Jarak layar memengaruhi intensitas.',
+   'Gunakan cuaca dan lampu yang sudah tersedia. Tidak perlu menulis arah cahaya, warna pantulan atau kolom tambahan.'
+  ],examples:[
+   '3 | kamar | siang | A:tenang:membaca_hp:depan | reaksi:A:halus',
+   '3 | kamar | malam,lampu_hangat | A:curiga:mengetik_hp:depan | reaksi:A:halus',
+   '3 | kamar | malam,lampu_hangat | A:curiga@1.5>lega:membaca_hp:depan | reaksi:A:halus',
+   '3 | taman | sore,angin_sedang | A:senang:diam:depan:tanpa_properti | sutradara:A:halus'
+  ]},
   cinematicDirection:{version:1189,automatic:true,rules:[
    'Untuk satu tokoh diam atau berdiri, pakai sutradara:ID:halus. Kamera memberi ruang pandang dan menahan komposisi selama kepala bergerak.',
    'Gunakan ID dan latar yang sama untuk menyambung monolog. Sisakan waktu setelah @tema untuk mendekat. Pada shot singkat kamera memilih bingkai sedang.',

@@ -1,5 +1,21 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1190–V1199 — Studio Quality 7.0, fase 6, pencahayaan karakter
+
+- V1190 Mesin memadukan arah cahaya sebagai vektor agar sisi terang tidak berbalik mendadak saat melewati batas sudut.
+- V1191 Gradasi melembut saat cahaya dari dua arah saling mengimbangi.
+- V1192 Gradasi mengikuti arah sumber dalam koordinat panggung saat bagian tubuh dicerminkan atau diregangkan.
+- V1193 Cahaya tepi wajah mengikuti arah yang sama dengan gradasi kulit dan meredup saat cahaya menyebar.
+- V1194 Jarak pantulan dari pusat mata mengecil saat arah cahaya kurang jelas. Pantulan layar tetap mengikuti HP.
+- V1195 Pantulan HP di dagu memudar ke tepi. Bayangan dagu kembali mendekati tengah kerah ketika cahaya datang dari arah berlawanan.
+- V1196 Kilau rambut melembut ketika arah pencahayaan menyebar.
+- V1197 Warna pantulan pada baju mengikuti jarak empat titik gradasi ke layar HP.
+- V1198 Pantulan layar juga mencapai leher dan kedua lengan sesuai posisi dan skala tubuh.
+- V1199 Intensitas pantulan pada tubuh mengikuti terang lingkungan dan posisi HP yang diturunkan. Mode ringan melewati perhitungan tambahan.
+
+Panduan AI 622 dan database aset menyertakan empat contoh portraitLighting. Format naskah tetap sama.
+Tes di tests/portrait-lighting.cjs memeriksa arah gradasi, jarak, pencerminan, perbedaan siang dan malam, pelepasan HP, pemutaran ulang dan mode ringan.
+
 ## V1180–V1189 — Studio Quality 7.0, fase 5, penyutradaraan kamera
 
 - V1180 Kamera sutradara untuk tokoh tunggal yang diam atau berdiri memakai titik acuan tetap agar anggukan tidak ikut menggeser latar.
