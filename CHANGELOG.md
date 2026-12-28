@@ -1,5 +1,19 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1139 — Studio Quality 7.0, pemeriksaan per frame
+
+- Tombol −1f dan +1f menjeda pratinjau dan melangkah satu frame pada timeline 30 fps, termasuk saat melewati pergantian scene.
+- Nomor frame dimulai dari 1. Akhir menandai batas durasi setelah frame terakhir.
+- Panduan AI 616 di unduhan panduan dan database aset menjelaskan kontrol ini. Format naskah dan ID aset tetap.
+- Tes regresi pemutaran ada di tests/playback.cjs.
+
+Rencana berikutnya, sesuai hasil pemeriksaan animasi
+
+1. Uji dan kurangi pergeseran kaki saat mulai berjalan, berbelok dan berhenti.
+2. Periksa sambungan pose dan arah pandang antaradegan.
+3. Stabilkan titik genggam saat benda berpindah tangan.
+4. Bandingkan frame pratinjau dan ekspor pada waktu yang sama, termasuk subtitle dan suara.
+
 ## V1129–V1138 — Studio Quality 6.0, fase 8, finalisasi produksi
 
 - V1129 Tombol Ulang memakai satu antrean pemutaran meski diketuk berkali-kali.

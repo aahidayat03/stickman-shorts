@@ -30,7 +30,12 @@ button.p{background:var(--ac);border-color:var(--ac);color:#0d1a08}button.on{out
 #exportResult[hidden]{display:none}
 select,input[type=text]{background:var(--bt);border:1px solid var(--bd);border-radius:12px;padding:11px;min-height:46px;flex:1;min-width:0}
 textarea{width:100%;min-height:150px;background:var(--bt);border:1px solid var(--bd);border-radius:12px;padding:10px;font:500 13px/1.45 ui-monospace,Menlo,monospace}
-input[type=range]{width:100%}input[type=color]{width:46px;height:40px;padding:2px;border:1px solid var(--bd);border-radius:8px;background:var(--bt)}label{display:flex;align-items:center;gap:6px;font-size:13px}.cd{border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:var(--bt)}.ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ca{margin-left:auto;display:flex;gap:4px}.ca button{padding:6px 10px;min-height:38px}.cr{font:500 11px/1.4 ui-monospace,monospace;color:var(--mut);margin-top:4px;word-break:break-all}.ss{flex:1;min-width:0;min-height:38px;padding:4px 6px;font-size:13px}.dd{width:70px;min-height:38px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);padding:4px 6px}
+input[type=range]{width:100%}
+#frameNav{display:flex;align-items:center;gap:8px;margin:6px 0}
+#frameNav button{padding:0;width:48px;touch-action:manipulation}
+#frameNav button:disabled{opacity:.45}
+#frameNav label{flex:1;min-width:0;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+#frameNav input{display:block;margin:0;height:26px}input[type=color]{width:46px;height:40px;padding:2px;border:1px solid var(--bd);border-radius:8px;background:var(--bt)}label{display:flex;align-items:center;gap:6px;font-size:13px}.cd{border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:var(--bt)}.ch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ca{margin-left:auto;display:flex;gap:4px}.ca button{padding:6px 10px;min-height:38px}.cr{font:500 11px/1.4 ui-monospace,monospace;color:var(--mut);margin-top:4px;word-break:break-all}.ss{flex:1;min-width:0;min-height:38px;padding:4px 6px;font-size:13px}.dd{width:70px;min-height:38px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);padding:4px 6px}
 #playbackMeta{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.app-version{font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--tx);background:var(--bt);border:1px solid var(--bd);border-radius:7px;padding:2px 8px;white-space:nowrap}
 #info,.mut{color:var(--mut);font-size:13px;font-weight:500;text-align:center}
 #err{color:#d6453a;font-size:13px;font-weight:700;white-space:pre-wrap}
@@ -1207,8 +1212,12 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1138</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
-<input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline">
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1139</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="frameNav" role="group" aria-label="Periksa frame">
+<button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
+<label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
+<button id="frameNext" aria-label="Maju satu frame" disabled>+1f</button>
+</div>
 <div class="row"><button id="pp" class="p" style="flex:2">Putar</button><button id="rs" style="flex:1">Ulang</button><a id="exportShortcut" class="export-link" href="#exportPanel">Ekspor video</a></div>
 <div class="row"><select id="js" aria-label="Lompat ke scene"></select></div>
 <section id="scriptPanel" class="cd" aria-labelledby="scriptTitle">
@@ -23654,6 +23663,14 @@ function frame(T){
 function drawSceneFrame(T){
  var slider=$('sl'),position=T>=TOT?slider.max:String(Math.max(0,Math.floor(T*TIMELINE_FPS+1e-7)));
  if(slider.value!==position)slider.value=position;
+ if(slider.dataset.shown!==position+'/'+slider.max){
+  slider.dataset.shown=position+'/'+slider.max;
+  $('frameBack').disabled=+position===0;
+  $('frameNext').disabled=+position>=+slider.max;
+  var label=+slider.max===0?'30 fps':position===slider.max?'Akhir · '+slider.max+' frame':'Frame '+(+position+1)+' / '+slider.max;
+  $('frameCount').textContent=label;
+  slider.setAttribute('aria-valuetext',label);
+ }
 var videoTime=T,ix=atT(T),sc=SC[ix],A,i;
 if(sc&&T>=0)T=sourceAt(sc,T);
 var t=sc?T-sc.s:0,tt=Math.max(0,t);
@@ -23902,7 +23919,15 @@ $('ld').onclick=load;
 
 $('pp').onclick=function(){if(play){play=false;frame(T)}else start()};
 $('rs').onclick=function(){if(!SC.length&&!load())return;T=0;play=false;start()};
-$('sl').oninput=function(){if(!SC.length)return;play=false;T=projectFrameTime(Number(this.value),TIMELINE_FPS);frame(T)};
+function seekPreviewFrame(index){
+ if(!SC.length)return;
+ play=false;
+ T=projectFrameTime(clamp(index,0,+$('sl').max),TIMELINE_FPS);
+ frame(T);
+}
+$('sl').oninput=function(){seekPreviewFrame(+this.value)};
+$('frameBack').onclick=function(){seekPreviewFrame(+$('sl').value-1)};
+$('frameNext').onclick=function(){seekPreviewFrame(+$('sl').value+1)};
 $('js').onchange=function(){if(!SC.length)return;play=false;T=editScenes()[+this.value].pace.start;frame(T)};
 $('tr').onchange=function(){frame(T)};
 Array.prototype.forEach.call(document.querySelectorAll('[data-s]'),function(b){b.onclick=function(){spd=parseFloat(b.getAttribute('data-s'));Array.prototype.forEach.call(document.querySelectorAll('[data-s]'),function(x){x.classList.toggle('on',x==b)})}});
@@ -24357,7 +24382,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:615,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:616,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -24431,7 +24456,8 @@ function scriptGuide(characters){
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
    ]},
-  productionReview:{version:1138,automatic:true,rules:[
+  productionReview:{version:1139,automatic:true,rules:[
+   'Gunakan −1f dan +1f untuk menjeda dan memeriksa kontak kaki, tangan atau potongan kamera per frame pada timeline 30 fps. Akhir menandai batas durasi.',
    'Gunakan satu baris per adegan. Pertahankan ID karakter dan benda ketika berpindah kamera. Periksa perpindahan kamera, subtitle dan waktu notifikasi sebelum ekspor.',
    'Pilih halus untuk gerak mendekat dan cut untuk potongan langsung. Beri waktu membaca setelah pesan muncul.',
    'Penghematan otomatis hanya selama pemutaran. Centang Mode hemat secara manual jika efek ringan juga diinginkan saat ekspor.'
