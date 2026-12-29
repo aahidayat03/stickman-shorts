@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1302–V1311 — Stickman Studio 2.0, fase 1, Anatomy 2.0
+
+- V1302 — Rasio kepala untuk delapan bentuk tubuh gaya kartun disesuaikan. Anak tetap memiliki proporsi kepala lebih besar.
+- V1303 — Titik kepala dan panjang leher mengikuti profil tubuh pada kerangka depan dan samping.
+- V1304 — Garis leher melengkung dari kerah ke bawah rahang mengikuti arah kepala.
+- V1305 — Puncak lengan baju lebih rendah dan sambungan bahu mengikuti lebar lengan.
+- V1306 — Kontur dada menyempit bertahap di bawah rusuk. Lebar depan dan belakang mengikuti putaran badan.
+- V1307 — Lengkung pinggang ke pinggul menyesuaikan bentuk tubuh. Ujung kaus menutupi pangkal celana samping saat berdiri.
+- V1308 — Potongan paha dan betis bertemu pada lengkung lutut yang sama. Tumpuan kaki tetap memakai sendi lama.
+- V1309 — Lengan bawah mengecil menuju pergelangan dan celana menyempit menuju sepatu.
+- V1310 — Kontur kaki berlaku juga dari samping. Mode hemat memulihkan batas pinggang bawaan.
+- V1311 — Tes anatomy-2.cjs mencakup enam pose per karakter. Panduan AI 634 dan database aset memuat profil serta contoh naskah anatomy2.
+
+Perubahan otomatis untuk gaya kartun. Mode hemat tetap memakai bentuk pakaian sederhana. Rok, gamis dan sarung mempertahankan potongan khusus.
+
 ## V1301 — Judul sebelum narasi
 
 - Setiap @tema menambah pembuka 2,2 detik. Gambar awal tetap terlihat dan subtitle baru muncul saat isi adegan dimulai.
