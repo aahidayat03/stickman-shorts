@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1241–V1250 — Studio Identity 1.0, fase 3, ciri gerakan
+
+- V1241 — Tempo gerakan memakai pembawaan, usia dan profil gerak yang sudah ada.
+- V1242 — Anggukan punya ancang-ancang, tekanan dan anggukan kedua yang lebih kecil. Kepala kemudian kembali tenang.
+- V1243 — Gelengan memutar kepala bersama rambut, dengan jangkauan yang lebih pendek saat menyamping.
+- V1244 — Mata mendahului gelengan bebas. Arah pandang manual tetap diutamakan.
+- V1245 — Kedua tangan terangkat dengan selisih waktu, tekukan siku dan pemulihan bahu.
+- V1246 — Tinggi lambaian, tekukan siku dan ayunan pergelangan mengikuti pembawaan. Balasan sapaan juga mengikuti profil penerima.
+- V1247 — Dua pemeran berdekatan yang sama-sama melambai bebas ke depan memilih tangan luar agar tidak bersilangan.
+- V1248 — Bahu dan kepala mengikuti fase langkah saat berjalan atau berlari bebas. Lintasan dan titik pijak tidak diubah.
+- V1249 — Rangkaian respons yang berlanjut melewati potongan memakai durasi bersama. Tes tests/signature-movement.cjs memeriksa jeda, sambungan, pengulangan pose, mode pengurangan gerak dan pemeran.
+- V1250 — Panduan AI 627 dan database aset memuat signatureMovement dengan contoh dua pemeran.
+
+Berlaku otomatis pada gaya kartun. Format naskah tetap sama. Sisipkan diam sebelum mengulang anggukan atau gelengan.
+
 ## V1231–V1240 — Studio Identity 1.0, fase 2, gaya ilustrasi
 
 - V1231 — Palet madu dan nila mengikuti waktu, cuaca serta lampu ruangan pada gaya kartun.
