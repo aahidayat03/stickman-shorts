@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1382–V1391 — Stickman Studio 2.0, fase 9, Acting Intelligence
+
+- V1382 — Tujuh pola dialog bahasa Indonesia mengenali bantahan, sindiran, keraguan, upaya meyakinkan, keheranan, pertanyaan dan penyesalan per frasa.
+- V1383 — Empat pose lengan baru melengkapi pose percakapan untuk karakter kartun bertangan kosong.
+- V1384 — Kemiringan badan dan kepala mengikuti maksud ucapan serta emosi pembicara.
+- V1385 — Aksen mengikuti perkiraan letak suku kata pada jalur baca. Penanda `**kata**` tetap diutamakan.
+- V1386 — Pandangan bisa turun saat ragu atau menyesal dan beralih sejenak saat menyindir. Arahan lirikan manual tetap berlaku.
+- V1387 — Pendengar netral merespons frasa yang sudah selesai, termasuk menahan anggukan saat mendengar bantahan.
+- V1388 — Lebar ayunan, sikap tubuh dan temperamen mengatur kekuatan gestur tiap karakter.
+- V1389 — Isyarat ragu memicu napas persiapan bila jeda cukup, lalu bahu dan siku mengendur.
+- V1390 — Sisa pose lengan diteruskan melalui sambungan adegan untuk dialog berurutan dengan latar, arah dan lawan bicara yang sama.
+- V1391 — Tes 40 karakter, urutan respons, penggeseran waktu, gerak dikurangi dan arahan manual. Panduan AI 642 dan database aset memuat aturan serta empat contoh percakapan.
+
 ## V1372–V1381 — Stickman Studio 2.0, fase 8, Hand Interaction
 
 - V1372 — Kontur telapak gaya kartun menyatu dengan pangkal jari dan mengikuti pergelangan.
