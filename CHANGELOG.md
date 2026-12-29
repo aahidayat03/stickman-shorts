@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1271–V1280 — Studio Identity 1.0, fase 6, efek emosi
+
+- V1271 — Aksen visual di belakang pemeran memakai waktu perubahan ekspresi yang sama dengan gerakan wajah.
+- V1272 — Garis menyebar singkat saat tokoh kaget atau panik.
+- V1273 — Sapuan tajam berwarna hangat menandai marah dan kesal.
+- V1274 — Lengkung dingin merapat saat tokoh curiga, bingung, cemas atau takut.
+- V1275 — Garis biru turun perlahan untuk sedih, kecewa dan tangis.
+- V1276 — Cahaya hangat melebar saat lega atau terharu.
+- V1277 — Kilau terangkat saat senang, bangga, takjub atau mendapat ide.
+- V1278 — Satu pemeran mendapat aksen pada satu waktu berdasarkan fokus kamera, peran bicara dan intensitas ekspresi.
+- V1279 — Efek tambahan dinonaktifkan untuk detail objek, kartu pesan, judul, mode hemat dan pengurangan gerak. Tes tests/emotional-effects.cjs memeriksa waktu, intensitas dan pengulangan gambar.
+- V1280 — Panduan AI 630 dan database aset memuat emotionalEffects dengan tiga contoh adegan.
+
+Berlaku otomatis pada gaya kartun. Format naskah tetap sama.
+
 ## V1261–V1270 — Studio Identity 1.0, fase 5, sinematografi
 
 - V1261 — Pembuka sutradara memperlihatkan ciri tempat pada delapan latar Indonesia untuk satu tokoh diam atau berdiri.

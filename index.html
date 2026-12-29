@@ -1181,7 +1181,7 @@ self.onmessage=async function(event){
 <pattern id="pf" width="120" height="900" patternUnits="userSpaceOnUse"></pattern>
 <filter id="ol" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="2" result="d"></feMorphology><feFlood flood-color="#101018"></feFlood><feComposite in2="d" operator="in" result="o"></feComposite><feMerge><feMergeNode in="o"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter>
 </defs>
-<g id="cam"><rect x="-2000" y="-2000" width="4000" height="5000" fill="url(#sk-world)"></rect><rect id="bg-world-wall" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-mid" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-ground" x="-2000" width="4000" height="3000" fill="none" style="display:none"></rect><g id="bg-world-paths"></g><g id="mid"></g><g id="far-plane"><rect x="-120" y="0" width="720" height="620" fill="url(#pf)"></rect></g><g id="near"></g><rect id="room-subject-veil" fill="url(#room-subject-gradient)" opacity="0" pointer-events="none"></rect><g id="studio-paper" opacity="0" pointer-events="none"></g><g id="floor-reflections" pointer-events="none"></g><g id="chars"></g><g id="room-front" pointer-events="none"></g></g>
+<g id="cam"><rect x="-2000" y="-2000" width="4000" height="5000" fill="url(#sk-world)"></rect><rect id="bg-world-wall" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-mid" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-ground" x="-2000" width="4000" height="3000" fill="none" style="display:none"></rect><g id="bg-world-paths"></g><g id="mid"></g><g id="far-plane"><rect x="-120" y="0" width="720" height="620" fill="url(#pf)"></rect></g><g id="near"></g><rect id="room-subject-veil" fill="url(#room-subject-gradient)" opacity="0" pointer-events="none"></rect><g id="studio-paper" opacity="0" pointer-events="none"></g><g id="floor-reflections" pointer-events="none"></g><g id="emotion-art" pointer-events="none" aria-hidden="true"></g><g id="chars"></g><g id="room-front" pointer-events="none"></g></g>
 <rect id="ov" width="360" height="640" fill="#000" opacity="0"></rect>
 <rect id="depth-focus-wash" width="360" height="640" fill="url(#depth-focus-gradient)" opacity="0" pointer-events="none"></rect>
 <rect id="emotion-wash" width="360" height="640" opacity="0" pointer-events="none"/>
@@ -1212,7 +1212,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1270</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1280</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -24628,6 +24628,111 @@ function reactionPosition(head,side,scale,kind,rise,occupied){
  }
  return null;
 }
+// Each accent is measured from the original expression change, including split
+// shots. Draw behind the rigs so that skin, props and captions stay untouched.
+var EMOTIONAL_ART={
+ shock:{names:['kaget','panik'],ink:'#fff1b5',shade:'#49344f',rise:.16,span:.94},
+ heat:{names:['marah','kesal','cemberut'],ink:'#ff8960',shade:'#802b37',rise:.27,span:1.32},
+ doubt:{names:['curiga','bingung','cemas','takut'],ink:'#b5e5ec',shade:'#263553',rise:.36,span:1.52},
+ sorrow:{names:['sedih','kecewa','menangis','tahan_tangis','galau'],ink:'#9ac5f4',shade:'#25395e',rise:.63,span:2.28},
+ relief:{names:['lega','terharu'],ink:'#fff0ba',shade:'#ffd491',rise:.59,span:1.88},
+ joy:{names:['senang','bahagia','bangga','takjub','ide'],ink:'#fff4ad',shade:'#ffbf57',rise:.34,span:1.54}
+};
+function emotionAccent(sc,t,camera){
+ var selected=null,clock=sc.s+t;
+ sc.cs.forEach(function(q){
+  var rig=RC[q.id+(q.v?'F':'')],state=rig&&rig.renderState;
+  if(!state||rig.renderSpec!==q||q.m==='tidur'||q.response==='pasif'||rig.g.style.opacity==='0')return;
+  var events=q.stage.expressionEvents||[],i=events.length-1;
+  while(i>=0&&events[i].time>clock)i--;
+  var event=events[i];
+  if(!event||clock-event.time>2.3)return;
+  var kind=Object.keys(EMOTIONAL_ART).find(function(k){return EMOTIONAL_ART[k].names.includes(event.name)});
+  if(!kind)return;
+  var art=EMOTIONAL_ART[kind],age=clock-event.time;
+  if(age>=art.span)return;
+  var head=state.head,z=camera.z,x=180+(head[0]-camera.x)*z,y=320+(head[1]-camera.y)*z;
+  if(x<0||x>360||y<0||y>640)return;
+  // Fade before another expression takes over, without restarting at a cut.
+  var next=events[i+1],exit=next?smoothUnit((next.time-clock)/.19):1;
+  var weight=naturalSwing(age/art.rise)*(1-naturalSwing((age-art.rise)/(art.span-art.rise)))*exit;
+  var gain=event.power*(event.previous||kind==='shock'?1:.62);
+  var score=weight*gain*(q.id===camera.focus?2:isDialogueSpeaker(q)?1.42:1);
+  if(weight<.002||selected&&selected.score>=score)return;
+  selected={kind:kind,art:art,id:q.id,score:score,phase:age/art.span,weight:weight*gain,
+   head:head,radius:headEnvelope(q,state.scale)*z};
+ });
+ return selected;
+}
+function emotionShapes(kind){
+ var main='',trim='';
+ function ray(angle,r,length,width){
+  var x=Math.cos(angle),y=Math.sin(angle);
+  return 'M'+(x*r)+' '+(y*r)+'l'+(x*length-y*width)+' '+(y*length+x*width)+'l'+(2*y*width)+' '+(-2*x*width)+'Z';
+ }
+ if(kind==='shock'){
+  for(var n=0;n<26;n++){
+   var a=n*Math.PI/13+.06*Math.sin(n*4);
+   if(Math.sin(a)>.68)continue;
+   if(n%3===1)trim+=ray(a,100,67,4);
+   else main+=ray(a,86+14*Math.cos(n*5),96,2+n%4);
+  }
+ }else if(kind==='heat'){
+  main='M-132 -97L-78 -37L-101 -47L-79 -5L-124 -63L-102 -54Z M139 -92L82 -29L101 -36L80 1L128 -55L105 -44Z';
+  trim='M-132 21L-81 16L-104 27L-82 35Z M137 11L86 14L119 24L92 29Z';
+ }else if(kind==='doubt'){
+  main='M-91 -65Q-124 -25 -91 24Q-108 -26 -91 -65M91 -65Q124 -25 91 24Q108 -26 91 -65';
+  trim='M-108 -49Q-132 -12 -105 10Q-124 -15 -108 -49M108 -49Q132 -12 105 10Q124 -15 108 -49';
+ }else if(kind==='sorrow'){
+  for(var i=0;i<16;i++){
+   var x=(i%2?1:-1)*(65+i*5),y=-60+Math.round(Math.sin(i*6.8)*53);
+   var d='M'+x+' '+y+'l-2 -126h5Z';
+   if(i%3)main+=d;else trim+=d;
+  }
+ }else if(kind==='relief'){
+  main='M-152 15Q-43 125 158 13Q-40 111 -152 15M-113 -44Q-46 -131 103 -72Q-44 -122 -113 -44';
+  trim='M-160 35Q-53 127 142 38Q-58 117 -160 35';
+ }else{
+  [[-98,-39,10],[86,-58,12],[108,6,7],[-82,26,6],[-54,-94,6],[55,48,5]].forEach(function(p,i){
+   var x=p[0],y=p[1],r=p[2],d='M'+x+' '+(y-r);
+   for(var j=0;j<4;j++)d+='Q'+x+' '+y+' '+(x+Math.round(Math.cos(j*Math.PI/2)*r*.68))+' '+(y+Math.round(Math.sin(j*Math.PI/2)*r));
+   if(i%2)main+=d;else trim+=d;
+  });
+ }
+ return [main,trim];
+}
+function renderEmotionalArt(sc,t,camera,A){
+ var layer=$('emotion-art');
+ if(!sc||!camera||RM||LITE||STY!=='kartun'||A.sil>.15||A.sp>.2||A.fl||
+  /^(makro_objek|fokus_objek|dekati_objek|cerita_objek)$/.test(sc.cam)||camera.shot==='Detail benda'||
+  $('message-insert').getAttribute('display')==='inline'||$('scene-theme').getAttribute('display')==='inline'){
+  if(layer.firstChild)layer.replaceChildren();return;
+ }
+ var cue=emotionAccent(sc,t,camera);
+ if(!cue){if(layer.firstChild)layer.replaceChildren();return}
+ var kind=cue.kind,art=cue.art,g=layer.firstElementChild;
+ if(!g||g.getAttribute('data-accent')!==kind){
+  layer.replaceChildren();
+  g=mk('g',{'data-accent':kind},layer);
+  var gradient=mk('radialGradient',{id:'emotion-pool'},mk('defs',{},g));
+  [0,.42,1].forEach(function(offset,i){
+   mk('stop',{offset:offset,'stop-color':art.shade,'stop-opacity':[.54,.36,0][i]},gradient);
+  });
+  mk('ellipse',{rx:208,ry:177,fill:'url(#emotion-pool)'},g);
+  var marks=mk('g',{},g);
+  emotionShapes(kind).forEach(function(d,i){
+   mk('path',{d:d,fill:i&&kind!=='joy'&&kind!=='relief'?art.shade:art.ink,opacity:i?.63:.86},marks);
+  });
+ }
+ var u=cue.phase,expand=naturalSwing(u),size=clamp(cue.radius/62,.66,kind==='doubt'||kind==='heat'?1.38:1.54);
+ var scale=kind==='shock'?.84+.47*naturalSwing(u*1.65):kind==='doubt'?.92-.19*expand:kind==='heat'?.85+.045*expand:
+  kind==='relief'?.78+.62*expand:kind==='joy'?.86+.23*expand:1;
+ var drift=kind==='sorrow'?66*expand:kind==='joy'?-32*expand:kind==='relief'?-22*expand:0;
+ var opacity=clamp(cue.weight*(kind==='sorrow'?.72:.95),0,1)*(1-.27*A.oa)*(1-A.sil);
+ sa(g,{'data-owner':cue.id,opacity:opacity.toFixed(4),
+  transform:'translate('+cue.head[0]+' '+cue.head[1]+') scale('+(size/camera.z)+')'});
+ sa(g.lastElementChild,{transform:'translate(0 '+drift+') scale('+scale+')'});
+}
 function renderReactionCues(sc,t,camera,A){
  var layer=$('reaction-cues');
  if(!sc||A.sil>.8||/^(makro_objek|fokus_objek|dekati_objek)$/.test(sc.cam)){
@@ -24808,7 +24913,7 @@ renderMoodGrade(A,camera,indoor,T,sc);sa($('vg'),{opacity:LITE?0:A.vg*.55});
 var fl=0;if(A.fl&&!RM){var fk=Math.floor(T/3.1),fs=fk*3.1+hs(fk)*2,fd=T-fs;if(fd>0&&fd<.35)fl=fd<.08?1:fd<.15?.15:fd<.22?.9:Math.max(0,(.35-fd)/.13*.6)}
 sa($('fl'),{opacity:fl*.8});
 sa($('fd'),{opacity:T<0?-T/3:(sc?sceneFade(sc,ix,t):0)});
-var authoredIndex=sc&&sc.sourceIndex!==undefined?sc.sourceIndex:ix,sceneTime=t+(sc?sc.segmentOffset||0:0);nearShoulder(sc,tt,camera);renderCaption(sc,authoredIndex,sceneTime,A);renderSceneTheme(sc,sc?videoTime-sc.pace.start:sceneTime);renderMessageInsert(sc,tt,camera);renderReactionCues(sc,tt,camera,A);
+var authoredIndex=sc&&sc.sourceIndex!==undefined?sc.sourceIndex:ix,sceneTime=t+(sc?sc.segmentOffset||0:0);nearShoulder(sc,tt,camera);renderCaption(sc,authoredIndex,sceneTime,A);renderSceneTheme(sc,sc?videoTime-sc.pace.start:sceneTime);renderMessageInsert(sc,tt,camera);renderEmotionalArt(sc,tt,camera,A);renderReactionCues(sc,tt,camera,A);
 if(!SC.length)$('exportCaptionStatus').hidden=true;
 /* info */
 if(videoOnly)return;
@@ -25510,7 +25615,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:629,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:630,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -25584,6 +25689,15 @@ function scriptGuide(characters){
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
    ]},
+  emotionalEffects:{version:1280,style:'kartun',automatic:true,rules:[
+   'Efek di belakang karakter mengikuti perubahan ekspresi. Kaget memunculkan garis menyebar, marah memakai sapuan tajam, curiga memakai lengkung yang merapat.',
+   'Sedih memakai garis turun, lega membuka cahaya hangat dan senang memunculkan kilau. Gunakan ~halus atau ~kuat untuk mengatur intensitas ekspresi.',
+   'Beri jeda antarperubahan supaya tiap emosi terbaca. Satu tokoh mendapat aksen pada satu waktu. Efek tambahan tidak muncul saat judul, detail objek, mode hemat atau pengurangan gerak aktif.'
+  ],examples:[
+   '4 | kamar | siang | A:tenang@0.8>curiga@2.6>kaget:diam:depan | reaksi:A:halus | | Kok sepi? Mereka lupa ulang tahun gue?',
+   '4 | kamar | siang | A:kesal@1.6>sedih:diam:depan | reaksi:A:halus | | Padahal gue selalu ingat tanggal mereka.',
+   '4 | kamar | siang | A:kaget@1.2>lega@2.7>senang:diam:depan | reaksi:A:halus | | “Surprise!” Pantesan dari tadi pada ngumpet.'
+  ]},
   signatureCinema:{version:1270,automatic:true,rules:[
    'Pakai sutradara:A:halus untuk membuka lokasi dengan satu tokoh diam atau berdiri. Pada delapan latar indonesianWorld kamera memberi ruang untuk ciri tempat sebelum mendekat.',
    'Pakai reaksi:A:halus dengan perubahan ekspresi pada tokoh tunggal tanpa properti. Beri waktu sebelum dan sesudah perubahan. Kaget mendekat cepat, sedih lebih lambat, lega membuka ruang.',
