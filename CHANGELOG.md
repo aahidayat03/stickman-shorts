@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1342–V1351 — Stickman Studio 2.0, fase 5, Character Diversity
+
+- V1342 — Profil visual 40 pemeran bawaan mengikuti ID sehingga mengganti nama tidak mengubah wajah.
+- V1343 — Enam variasi kontur melengkapi bentuk dasar wajah dalam gaya kartun.
+- V1344 — Proporsi dagu, pipi dan rahang mengikuti sudut kepala. Penyesuaian untuk anak dan lansia lebih kecil.
+- V1345 — Jarak mata dan letak puncak lengkung alis berbeda antartokoh. Ekspresi tetap memakai penggerak yang sama.
+- V1346 — Pantulan iris memiliki empat pilihan warna bawaan yang mengikuti profil tokoh.
+- V1347 — Ukuran dan posisi telinga mengikuti kontur kepala saat menoleh.
+- V1348 — Bingkai bulat, oval, kotak dan trapesium mengikuti proyeksi mata. Gagang menyesuaikan lebar kepala.
+- V1349 — Pilihan wajah manual mengesampingkan profil otomatis. ID di luar daftar bawaan memakai perilaku standar.
+- V1350 — Tes character-diversity.cjs memeriksa profil, variasi kontur, perubahan nama, pilihan manual, kacamata dan pemutaran ulang.
+- V1351 — Panduan AI 638 dan database aset menyertakan portrait. Tiga contoh characterDiversity memakai Q1, Q3 dan Q7.
+
 ## V1332–V1341 — Stickman Studio 2.0, fase 4, Clothing Physics
 
 - V1332 — Angin pada kain memakai pegas teredam yang lebih lambat dari rambut. Posisi dan kecepatan berlanjut saat berganti adegan di latar yang sama.
