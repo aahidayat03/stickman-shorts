@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1352–V1361 — Stickman Studio 2.0, fase 6, distribusi berat badan dan keseimbangan
+
+- V1352 — Perkiraan pusat berat memakai sudut kepala, batang tubuh dan kedua lengan pada pose bebas.
+- V1353 — Lebar badan dan proporsi kepala anak memengaruhi perhitungan beban gaya kartun.
+- V1354 — Pinggul mengimbangi tubuh saat menunjuk, melambai dan membungkuk dengan batas koreksi bertahap.
+- V1355 — Pinggul sisi penopang naik dan bahu mengimbangi tanpa menggeser titik pijak.
+- V1356 — Lutut dihitung dari ketinggian masing-masing pinggul. Kaki yang lebih ringan bisa menekuk lebih leluasa.
+- V1357 — Tinggi panggul dibatasi jangkauan kedua kaki agar telapak tetap di lantai.
+- V1358 — Jalan dan lari tampak depan mengikuti pergantian tumpuan. Kaki terangkat kehilangan beban.
+- V1359 — Lebar dan intensitas bayangan kontak mengikuti perkiraan beban setiap telapak.
+- V1360 — Tes weight-distribution.cjs memeriksa enam karakter, jangkauan sendi, pijakan, pencerminan, pergantian tumpuan, kursi dan pengurangan gerak.
+- V1361 — Panduan AI 639 dan database aset menyertakan weightDistribution dan tiga contoh adegan.
+
 ## V1342–V1351 — Stickman Studio 2.0, fase 5, Character Diversity
 
 - V1342 — Profil visual 40 pemeran bawaan mengikuti ID sehingga mengganti nama tidak mengubah wajah.

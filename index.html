@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1351</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1361</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -18280,6 +18280,11 @@ function frontStepFrame(q,t,sample){
    naturalSwing(right.swing/.27)*(1-naturalSwing((right.swing-.27)/.52))),
   hip=(support+unloading+(RM?0:.19*(left.raise-right.raise)))*mixNumber(5.1,6.7,run)*profile.bounce*energy-3.65*prep*(1-energy),
   height=122-mixNumber(3.5,13,run)*energy+(stridePush(phase,stance,run)-strideCompression(phase,profile,sample,run))*energy-prep*(1-energy)*2.7+flight;
+ if(STY==='kartun'&&!RM&&!q.p&&!q.use){
+  // Shift towards the planted foot, attenuating lateral motion during flight.
+  var plant=smoothUnit((left.load+right.load)/.78);
+  hip+=support*plant*energy*mixNumber(1.65,.85,run);
+ }
  feet.forEach(function(foot,i){foot.x+=(i?1:-1)*foot.lift*.10*smoothUnit(foot.lift/3);foot.lift+=flight});
  var landing=st.frontLanding;
  if(landing&&t>=landing.start){
@@ -18294,9 +18299,12 @@ function frontStepFrame(q,t,sample){
  }
  return {feet:feet,hip:hip,height:height,shoulder:shoulder,run:run,arm:profile.arm,energy:energy,angle:angle};
 }
-function frontGroundLeg(P,i,x,y,lift,flare){
+function frontGroundLeg(P,i,x,y,lift,flare,tilt){
  var side=i?1:-1,n=i+1;
  P['a'+n+'x']=x;P['a'+n+'y']=y;
+ // Solve from each actual hip. frontSkeleton adds half this offset at the knee.
+ var origin=-side*(tilt||0);
+ y-=origin;
  // Project a 60:62 thigh/shin chain. Most of the knee bend is into depth.
  var hip=side*9*Math.cos(clamp(P.pelvis||0,-.7,.7)*Math.PI/2),
   dx=x-hip,d=Math.max(.01,Math.hypot(dx,y)),along=clamp((d*d+60*60-62*62)/(2*d),0,d),
@@ -18304,7 +18312,10 @@ function frontGroundLeg(P,i,x,y,lift,flare){
  // Keep the projected knee on the reachable side of both joints.
  out=side*Math.min(Math.abs(out),Math.sqrt(Math.max(0,62*62-(d-along)*(d-along))));
  P['k'+n+'x']=side*9+(along*dx+out*y)/d;
- P['k'+n+'y']=(along*y-out*dx)/d;
+ var kneeY=(along*y-out*dx)/d+origin;
+ // The lower hip also has to fit underneath the shared waistband.
+ if(origin>0)kneeY=Math.min(kneeY,Math.sqrt(Math.max(0,3600-(P['k'+n+'x']-side*9)**2)));
+ P['k'+n+'y']=kneeY-origin*.5;
 }
 // Forearms follow upper arms with a small phase lag and never bend backwards.
 function strideElbow(rest,angle,lag,energy){
@@ -18376,6 +18387,16 @@ function finishFrontGroundGait(sc,q,state,t){
  if(!usesFrontGroundGait(q)||q.stage.viewTurn&&t<q.stage.viewTurn.duration||q.stage.posturePause&&t<q.stage.move.start)return;
  var frame=frontStepFrame(q,t,motionSample(q,t)),scale=state.scale,
   x=(actorPosition(q,t)-state.x)/scale,y=(BG[sc.bg].g+state.groundDepth-state.y)/scale-(isCartoonStyle()?8:6);
+ if(STY==='kartun'&&!RM&&!q.p&&!q.use){
+  var feet=frame.feet,total=0;
+  state.footLoad=feet.map(function(f){
+   var weight=(1-smoothUnit(f.lift/2.4))*mixNumber(.5,f.load??.5,frame.energy);
+   total+=weight;return weight;
+  });
+  // At toe-off both feet may be airborne. Avoid dividing by a tiny contact.
+  var denominator=Math.max(total,.24);
+  state.footLoad=state.footLoad.map(function(value){return value/denominator});
+ }
  frame.feet.forEach(function(foot,i){
   frontGroundLeg(state.P,i,x+foot.x,y-foot.lift,foot.lift);
   state.P['shoe'+(i+1)]=foot.shoe;
@@ -19962,6 +19983,42 @@ function neutralFootExit(q){
 function freeLook(q){
  return q.m==='menoleh'&&fixedStance(Object.assign({},q,{m:'diam'}));
 }
+// Stylised segment masses in character coordinates. Positive points right
+// on screen, including the mirrored side rig. The lower legs share the
+// displacement with the feet, whose anchors stay fixed.
+function stanceMass(q,p,dir,hip){
+ var front=q.v,c=CH[q.id],r=Math.PI/180,a=(front?p.tl:p.ph)*r;
+ var sign=front?1:dir,side=front?(p.handDir<0?-1:1):dir;
+ var neck=sign*(78*Math.sin(a)+(front?2*Math.sin(clamp(p.twist||0,-.85,.85)*Math.PI/2):0));
+ var head=neck+sign*characterHeadAnchor(q.id)*Math.sin(a+p.ht*r);
+ function arm(upper,lower){return 32*Math.sin(upper*r)+10*Math.sin((upper+lower)*r)}
+ var arms=front?arm(p.s1,p.e1)-arm(p.s2,p.e2):arm(p.ua,p.fa)+arm(p.ub,p.fb);
+ var skull=c.badan==='anak'?.155:.105,torso=.43*characterBodyWidth(c),total=torso+skull+.46;
+ var moment=(torso*.53+.09)*neck+skull*head+.05*side*arms;
+ var gain=1-.16/total;
+ return {center:hip*gain+moment/total,gain:gain};
+}
+function stanceLoad(q,p,dir,hip){
+ var mass=stanceMass(q,p,dir,hip);
+ // The sole extends further towards the toes in profile.
+ var ratio=q.v?mass.center/12:(mass.center-2*dir)/10;
+ return clamp(ratio,-1,1);
+}
+function distributeStance(q,p,dir){
+ var hip=p.hip||0,mass=stanceMass(q,p,dir,hip);
+ var offset=q.v?0:2*dir,limit=q.v?10.8:8.8;
+ var relative=mass.center-offset;
+ // Soft edge leaves modest leans intact. Counter a deep reach at the hips.
+ var excess=relative-limit*Math.tanh(relative/limit);
+ var correction=clamp(-excess/mass.gain,-5,5);
+ p.hip=clamp(hip+correction,-17,17);
+ if(!q.v)return;
+ var load=stanceLoad(q,p,dir,p.hip);
+ // Loaded hip rises, free knee softens. Keep the gaze level.
+ p.roll=2.35*load;
+ p.tl-=1.8*load;p.ht+=1.45*load;
+ p.clavicle1+=.88*load;p.clavicle2-=.88*load;
+}
 function finishStance(sc,q,state,t){
  var old=q.stage.previous;
  if(RM||!(fixedStance(q)||plantedBow(q)||freeLook(q)))return;
@@ -19972,12 +20029,27 @@ function finishStance(sc,q,state,t){
  if(height<100||Math.abs(dx)>18)return;
  var half=q.v?12:Math.sin(2*Math.PI/180)*120;
  var span=Math.abs(dx)+half-(q.v?9*Math.cos(clamp(p.pelvis,-.7,.7)*Math.PI/2):0);
- var drop=Math.max(0,height-Math.sqrt((q.v?121.99:119.99)**2-span*span))*w;
+ var balanced=STY==='kartun'&&!q.target&&!q.gesture;
+ var tilt=balanced&&q.v?p.roll||0:0;
+ var ceiling=Math.sqrt((q.v?121.99:119.99)**2-span*span);
+ if(tilt){
+  var base=half-9*Math.cos(clamp(p.pelvis,-.7,.7)*Math.PI/2);
+  ceiling=Math.min(tilt+Math.sqrt(121.99**2-(dx-base)**2),
+   -tilt+Math.sqrt(121.99**2-(dx+base)**2));
+ }
+ var drop=Math.max(0,height-ceiling)*w;
+ if(balanced){
+  var load=stanceLoad(q,p,state.dir,-dx)*w;
+  // First leg is screen left from the front, forward in profile.
+  var first=.5+.5*load*(q.v?-1:state.dir);
+  state.footLoad=[first,1-first];
+ }
  state.y+=drop*scale;state.head[1]+=drop*scale;height-=drop;
  for(var i=0;i<2;i++){
   if(q.v){
    var n=i+1,x=mixNumber(p['a'+n+'x'],dx+(i?half:-half),w);
-   frontGroundLeg(p,i,x,mixNumber(p['a'+n+'y'],height,w),0,p.bend);
+   var flex=balanced?Math.max(0,(i?-1:1)*tilt)*.23:0;
+   frontGroundLeg(p,i,x,mixNumber(p['a'+n+'y'],height,w),0,(p.bend||0)+flex,tilt);
   }else{
    var foot=groundLeg(p,i),target=dx*state.dir+(i?-half:half);
    var leg=solveLimb(mixNumber(foot[0],target,w),mixNumber(foot[1],height,w),60,60,true);
@@ -19989,7 +20061,11 @@ function finishStance(sc,q,state,t){
 // Approximate the lateral moment of torso and arms around the two feet.
 // Soften the limit near the support edge, preserving the authored lean.
 function counterbalance(q,p,dir){
- if(RM||!fixedStance(q)||q.target||q.gesture)return;
+ if(RM||q.target||q.gesture)return;
+ if(STY==='kartun'&&(fixedStance(q)||plantedBow(q))){
+  distributeStance(q,p,dir);return;
+ }
+ if(!fixedStance(q))return;
  var front=q.v,r=Math.PI/180,side=front?(p.handDir<0?-1:1):dir;
  function reach(a,b){return 44*Math.sin(a*r)+20*Math.sin((a+b)*r)}
  var arms=front?reach(p.s1,p.e1)-reach(p.s2,p.e2):reach(p.ua,p.fa)+reach(p.ub,p.fb);
@@ -23114,7 +23190,8 @@ function finishActorVisuals(q,R,sc,t,state,zoom,headMotion,A){
   var sample=motionSample(q,t),profile=gaitProfile(q),scale=st.scale,phase=((sample.distance/profile.cycle+q.stage.stepOffset)%1+1)%1,plan=q.stage.nav&&q.stage.move&&!q.stage.move.virtual&&sample.weight>.1?(q.stage.move.precision?[precisionFoot(q,sample,1),precisionFoot(q,sample,2)]:routeStrideFeet(q,sample.distance,phase,profile.stance,profile.cycle,(q.m==='lari'?34:12)*profile.lift,scale)):null;
   (r.F?[r.s1,r.s2]:[r.f,r.bf]).forEach(function(foot,i){var x=+foot.getAttribute(r.F?'cx':'x1'),y=+foot.getAttribute(r.F?'cy':'y1'),sole=r.F?r.sa:r.fw,z=plan?routePoint(q.stage.nav,plan[i].param).z:st.groundDepth||0,floor=(BG[sc.bg].g+z-matrix.f)/matrix.d,contact=1-smoothUnit(Math.abs(y+sole-floor)/10),center=r.F?x:(x+(+foot.getAttribute('x2')))*.5;
    var light=localLightAt(center*matrix.a+matrix.e,BG[sc.bg].g+z-20),spill=light?light.amount*2.5:0;
-   sa(r.footContacts[i],{fill:stageCast?'url(#stage-contact-soft)':'url(#contact-soft)',cx:center,cy:floor+.7,rx:r.F?12+spill:13+spill,ry:1.9+spill*.26,opacity:contact*((stageCast ? .68 : .78)+spill*.16)})});
+   var pressure=st.footLoad?st.footLoad[i]-.5:0;
+   sa(r.footContacts[i],{fill:stageCast?'url(#stage-contact-soft)':'url(#contact-soft)',cx:center,cy:floor+.7,rx:(r.F?12:13)+spill+pressure*3,ry:1.9+spill*.26+pressure*.65,opacity:contact*clamp((stageCast ? .68 : .78)+spill*.16+pressure*.42,0,1)})});
  });
 }
 function dialogueFraming(sc){return sc.cam==='statis'&&sc.cs.length>1&&!sc.ob.length&&sc.cs.every(function(q){return /^(diam|berdiri|duduk|menoleh|mengangguk|menggeleng|tertawa)$/.test(q.m)&&!q.a})}
@@ -26134,7 +26211,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:638,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:639,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -26672,6 +26749,15 @@ function scriptGuide(characters){
   seatCarryTurn:{version:222,automatic:true,rules:['Sambungkan posisi lengan saat bangun ke posisi membawa barang sebelum putaran. Benda yang sama mempertahankan ukuran dan arah saat tampilan tubuh berganti.','Untuk scene yang terlalu singkat untuk bangun lalu berputar, karakter menyelesaikan gerak bangun hingga tersedia durasi untuk langkah berikutnya.']},
   plantedTurn:{version:221,automatic:true,rules:['Pindahkan bobot ke satu telapak sebelum kaki lain berbalik. Sol berpindah ketika kaki terangkat.','Aksi jalan setelah putaran dimulai sesudah tumpuan berganti.']},
   headProjection:{version:220,automatic:true,rules:['Sambungkan ujung leher ke kepala selama perubahan tampak. Kepala mempertahankan tinggi saat tampilan menyempit.','Hijab dan ujung sorban mengikuti sudut kepala yang sama pada tampak depan, samping, dan saat berputar.']},
+  weightDistribution:{version:1361,automatic:true,style:'kartun',rules:[
+   'Untuk memperlihatkan perpindahan berat, pakai kamera statis dengan kaki terlihat. Saat diam, melambai atau menunjuk bebas, tumpuan mengikuti posisi badan dan lengan.',
+   'Saat membungkuk dari samping, pinggul mundur untuk mengimbangi dada. Saat jalan dan lari tampak depan, tumpuan berganti sesuai kontak telapak.',
+   'Gunakan aksi biasa tanpa angka beban atau kolom tambahan. Kontak dengan kursi, pasangan dan benda tetap mengikuti gerak khususnya.'
+  ],examples:[
+   '3 | taman | sore | A:tenang:diam:depan | statis | | Coba perhatikan pijakan gue.',
+   '3 | taman | sore | A:senang:menunjuk:depan | statis | | Beratnya pindah ke sisi ini.',
+   '3 | taman | sore | A:tenang:jalan:depan | statis | | Sekarang bergantian setiap langkah.'
+  ]},
   characterDiversity:{version:1351,automatic:true,style:'kartun',rules:[
    'Bandingkan portrait di characterCatalog untuk memilih tokoh dengan kontur wajah, iris dan bingkai yang mudah dibedakan, terutama jika seragam mereka mirip.',
    'Gunakan ID yang sama dari awal sampai akhir. Detail portrait otomatis mengikuti ID dan sudut kepala. Jangan tulis nama kontur atau bingkai sebagai aksi.',
