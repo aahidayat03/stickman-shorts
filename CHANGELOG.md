@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1251–V1260 — Studio Identity 1.0, fase 4, latar Indonesia
+
+- V1251 — Gang kampung berpot mendapat rumah beratap genteng, jendela, kabel dan papan Gang Melati RT 03.
+- V1252 — Warung kopi kampung mendapat deretan sachet minuman dan papan harga.
+- V1253 — Pasar memakai los beratap belang dengan peti kayu, keranjang anyaman dan tiga jenis dagangan.
+- V1254 — Sawah menampilkan lereng gunung, pematang, rumpun padi, pohon pisang dan saung.
+- V1255 — Kelas mendapat bendera Merah Putih, jadwal piket dan contoh perkalian di papan tulis.
+- V1256 — Gerobak bakso di belakang trotoar dilengkapi etalase, panci dan roda berjari-jari.
+- V1257 — Taman mendapat saung dengan pagar kayu dan tanaman.
+- V1258 — Kafe mendapat poster pegunungan Garut.
+- V1259 — Mode hemat menyembunyikan garis detail. Tes tests/indonesian-world.cjs memeriksa lapisan, pergantian latar dan tampilan setelah pemuatan ulang.
+- V1260 — Panduan AI 628 memuat indonesianWorld dan empat contoh. Database menyertakan localDetail dan SVG lengkap pada delapan latar ini.
+
+Dekorasi merupakan bagian gambar latar. Pakai objek dari katalog untuk interaksi. Format naskah tetap sama.
+
 ## V1241–V1250 — Studio Identity 1.0, fase 3, ciri gerakan
 
 - V1241 — Tempo gerakan memakai pembawaan, usia dan profil gerak yang sudah ada.
