@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1311</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1321</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -10672,7 +10672,7 @@ function tearTrack(R,i,e,x,eyeY,eyeHeight,sign){
 function setupEyeDetails(R){
  if(R.eyeClips)return;
  var pupils=R.F?R.fp:R.pp;
- if(STY==='kartun')R.irisBands=[];
+ if(STY==='kartun'){R.irisBands=[];R.orbits=[]}
  R.tearTracks=[];R.eyeClips=[];R.lids=[];R.eyeLights=[];R.eyeContours=[];R.cheekContours=[];
  pupils.forEach(function(pupil,i){
   var id='eye-window-'+R.rigKey+'-'+(R.F?'front':'side')+'-'+i,clip=mk('clipPath',{id:id,clipPathUnits:'userSpaceOnUse'},R.ff);
@@ -10683,6 +10683,13 @@ function setupEyeDetails(R){
   if(R.irisBands){
    var band=mk('path',{'data-iris-band':i,fill:'#da9455','clip-path':'url(#'+id+')'},R.ff);
    R.ff.insertBefore(band,light);R.irisBands.push(band);
+   var orbit=mk('g',{'data-orbit':i,'pointer-events':'none'},R.ff);
+   R.ff.insertBefore(orbit,light);
+   var iris=mk('ellipse',{'clip-path':'url(#'+id+')',fill:'#171422','data-iris-core':i},orbit);
+   var shade=mk('path',{'clip-path':'url(#'+id+')',fill:'#281835'},orbit);
+   var lash=mk('path',{fill:viewColor(R.skinBase,'#191425',.82)},orbit);
+   var lower=mk('path',{fill:'none',stroke:viewColor(R.skinBase,'#341d2a',.64),'stroke-linecap':'round','stroke-width':.62},orbit);
+   R.orbits.push({node:orbit,iris:iris,shade:shade,lash:lash,lower:lower});
   }
   var contour=mk('path',{'data-eye-contour':i,fill:'none',stroke:'#62423b','stroke-width':.9,'stroke-linecap':'round'},R.ff);
   R.ff.insertBefore(contour,light.nextSibling);R.eyeContours.push(contour);
@@ -10708,6 +10715,19 @@ function eyelidPose(p,e,bk,sign,lift,asymmetry,pupil,look){
  return {top:center-h,y:center+drop,h:Math.max(.5,h*(1-bk)),irisY:center+gaze.dy,
   gaze:gaze,arc:1.35-3.9*joy-.58*clamp(e.sq,0,1)};
 }
+// Draw in the same coordinates as the animated aperture. The eye projection
+// applies the far-side foreshortening once to all four layers.
+function eyeDepth(part,p,x,y,h,sign,gaze,irisY,alpha,squint,lift){
+ var visible=LITE?0:alpha*smoothUnit((h-.52)/1.12);
+ var rx=p.eyeRX,outer=x+sign*rx,inner=x-sign*rx,peak=x+sign*rx*.2;
+ var edge=y-h*1.31,weight=clamp(.42+p.brow*.21+squint*.35,.6,1.34);
+ sa(part.iris,{cx:x+gaze.dx,cy:irisY,rx:gaze.rx*.58,ry:gaze.ry*.62,opacity:visible});
+ sa(part.shade,{d:'M'+inner+' '+y+'Q'+x+' '+(y-h*1.25)+' '+outer+' '+y+'v'+(-h-1)+'H'+inner+'Z',opacity:.22*visible});
+ sa(part.lash,{d:'M'+inner+' '+y+'C'+inner+' '+(y-h*.62)+' '+peak+' '+(edge-weight)+' '+outer+' '+(y-.24)+
+  'C'+(outer-sign*.6)+' '+(y-h*.69)+' '+(x-sign*rx*.65)+' '+(edge+.28)+' '+inner+' '+y+'Z',opacity:.78*visible});
+ sa(part.lower,{d:'M'+(x-sign*rx*.23)+' '+(y+h+.14)+'Q'+(x+sign*rx*.58)+' '+(y+h+.12-lift*.35)+' '+(outer-sign*.28)+' '+(y+h*.26),
+  opacity:visible*(.36+.14*squint)});
+}
 function faceExpression(R,e,t,bk,fx,fy){
  setupEyeDetails(R);
  var cheek=clamp(e.cheek||0,-.3,1.3),arch=clamp(e.browArch||0,-.7,3),bias=clamp(e.browBias||0,-2,2);
@@ -10726,6 +10746,7 @@ function faceExpression(R,e,t,bk,fx,fy){
    sa(R.irisBands[i],{d:'M'+(px-rx)+' '+(py+.1*ry)+'q'+rx+' '+(1.56*ry)+' '+(2*rx)+' 0q'+(-rx)+' '+(.54*ry)+' '+(-2*rx)+' 0Z',
     'fill-opacity':LITE?0:.86*eyeAlpha});
   }
+  if(R.orbits)eyeDepth(R.orbits[i],p,x,eyeY,eyeHeight,sign,gaze,lid.irisY,eyeAlpha,e.sq,lift);
   var glint=Math.min(.95,gaze.rx*.36,gaze.ry*.5);
   if(!R.reflections)R.reflections=[];
   R.reflections[i]={x:x+gaze.dx,y:lid.irisY,rx:gaze.rx,ry:gaze.ry,r:glint};
@@ -10779,6 +10800,18 @@ function faceExpression(R,e,t,bk,fx,fy){
   'stroke-opacity':R.K&&!LITE?jaw*.46:0});
  if(!R.lipLine)R.lipLine=mk('path',{'data-fine-detail':'lower-lip',stroke:viewColor(R.skinBase,'#753835',.53),fill:'none','stroke-width':.85,'stroke-linecap':'round'},R.mouthGroup);
  var lipY=cy+2.1+4*opening+clamp(e.c*.34,-.8,.85)-.48*tension;
+ if(R.orbits){
+  // Midpoint of the animated lower cubic, including the asymmetrical corners.
+  var contact=(leftY+rightY)*.125+bottom*.75;
+  lipY=contact+1.13-.2*tension;
+  if(!R.lipDepth){
+   R.lipDepth=mk('path',{'data-lip-depth':'',fill:viewColor(R.skinBase,'#93393d',.54)},R.mouthGroup);
+   R.mouthGroup.insertBefore(R.lipDepth,mouth);
+  }
+  var lipSpan=w*(.76-.18*round),curl=clamp(curve*.45,-1,1);
+  sa(R.lipDepth,{d:'M'+(cx-lipSpan)+' '+(contact-curl)+'Q'+cx+' '+(contact+3.35-.7*tension)+' '+(cx+lipSpan)+' '+(contact-curl)+
+   'Q'+cx+' '+(contact-.92)+' '+(cx-lipSpan)+' '+(contact-curl)+'Z',opacity:LITE?0:.62*(1-.34*opening)});
+ }
  sa(R.lipLine,{d:'M'+(cx-.46*w)+' '+lipY+'q'+(.46*w)+' .88 '+(.92*w)+' 0',opacity:R.K&&!LITE?.62*(1-opening):0});
  if(!R.smileCorners)R.smileCorners=mk('path',{'data-smile-corners':'',fill:'none',stroke:'#8d5951','stroke-width':.85,'stroke-linecap':'round'},R.mouthGroup);
  var smile=smoothUnit((e.c-.4)/2.3)*(1-opening*.78),left=cx-w,right=cx+w;
@@ -10788,9 +10821,13 @@ function faceExpression(R,e,t,bk,fx,fy){
  var wrinkle=F?R.fwr:R.wr,vein=F?R.fvn:R.vn,sweat=F?R.fsw:R.sw;sa(wrinkle,{'stroke-opacity':clamp(e.wr,0,1)*.65});sa(vein,{'stroke-opacity':e.vn*(.7+.3*Math.sin(t*8))});sa(sweat,{'fill-opacity':e.sw*.9,transform:'translate('+(F?22:21)+' '+(-12+(t*10)%16)+')'});if(!F)sa(R.bl,{'fill-opacity':clamp(e.bl,0,1)*.48});
 }
 
-function headEars(R,skin,hg,covered){R.ears=[];if(covered)return;[-1,1].forEach(function(sign){var ear=mk('g',{},hg);mk('circle',{r:5,fill:skin,stroke:'#1a1a1a','stroke-width':1.7},ear);mk('path',{'data-ear-bowl':'',d:'M-3 -1C-2 -5 3 -4 3 0Q2 2 0 3Q2 -2 -3 -1Z',transform:'scale('+sign+' 1)',fill:viewColor(skin,'#6b302d',.45),opacity:0},ear);mk('path',{d:'M-2 -1Q-1 -4 1 -2T1 2Q-1 4-1 1L.4 .2',transform:'scale('+sign+' 1)',fill:'none',stroke:sh(skin,-.48),'stroke-width':1,'stroke-opacity':.7,'data-fine-detail':'ear'},ear);R.ears.push(ear)})}
+function headEars(R,skin,hg,covered){R.ears=[];if(covered)return;[-1,1].forEach(function(sign){var ear=mk('g',{},hg);if(STY==='kartun'){
+ var scale=CH[R.characterId].badan==='anak'?.88:CH[R.characterId].badan==='tua'?1.05:1;
+ mk('path',{'data-ear-rim':'',d:'M-3.6 -2.7C-2 -6.3 3.9 -6.1 4.55 -2.4C5.3 .9 3.65 2.5 2.6 4.2Q.75 6.9 -2.2 4.3Q-4.8 1.5 -3.6 -2.7Z',
+  transform:'scale('+(sign*scale)+' '+scale+')',fill:skin,stroke:'#1a1a1a','stroke-width':1.45},ear);
+}else mk('circle',{r:5,fill:skin,stroke:'#1a1a1a','stroke-width':1.7},ear);mk('path',{'data-ear-bowl':'',d:'M-3 -1C-2 -5 3 -4 3 0Q2 2 0 3Q2 -2 -3 -1Z',transform:'scale('+sign+' 1)',fill:viewColor(skin,'#6b302d',.45),opacity:0},ear);mk('path',{d:'M-2 -1Q-1 -4 1 -2T1 2Q-1 4-1 1L.4 .2',transform:'scale('+sign+' 1)',fill:'none',stroke:sh(skin,-.48),'stroke-width':1,'stroke-opacity':.7,'data-fine-detail':'ear'},ear);R.ears.push(ear)})}
 
-function headFeatures(yaw,fx,fy,identity){var p=identity||FACE_PROFILES.oval;var u=clamp(Math.abs(yaw)/1.05,0,1),angle=u*Math.PI/2,sn=Math.sin(angle),cs=Math.cos(angle),sign=yaw<0?-1:1;return {u:u,sn:sn,sign:sign,eyeX:sign*13*sn+(fx||0),half:2+(p.gap-2)*cs,mouth:[sign*18*sn+(fx||0),14-3*u+(fy||0)]}}
+function headFeatures(yaw,fx,fy,identity){var p=identity||FACE_PROFILES.oval;var u=clamp(Math.abs(yaw)/1.05,0,1),angle=u*Math.PI/2,sn=Math.sin(angle),cs=Math.cos(angle),sign=yaw<0?-1:1;return {u:u,sn:sn,sign:sign,eyeX:sign*13*sn+(fx||0),half:2+(p.gap-2)*cs,mouth:[sign*(18*sn-(STY==='kartun'?2.25*Math.sin(Math.PI*u)+.82*u:0))+(fx||0),14-3*u+(fy||0)]}}
 function identityFrontWidth(y,p){
  var crown=smoothUnit((-y-4)/19),cheeks=1-smoothUnit(Math.abs(y-7)/15);
  return p.width*(1+(p.crown-1)*crown+(p.cheeks-1)*cheeks+(p.jaw-1)*smoothUnit((y-5)/18));
@@ -10820,11 +10857,30 @@ var HEAD_SIDE_POINTS=[
 ];
 function headContour(yaw,identity,jaw){
  var face=identity||FACE_PROFILES.oval,h=headFeatures(yaw),u=ease(h.u),sign=h.sign;
- return HEAD_FRONT_POINTS.map(function(p,i){
+ var points=HEAD_FRONT_POINTS.map(function(p,i){
   var side=HEAD_SIDE_POINTS[i],x=mixNumber(p[0]*identityFrontWidth(p[1],face),identityProfileX(i,side,face),u)*sign;
   var y=mixNumber(p[1]*identityHeight(p[1],face),side[1]*identityHeight(side[1],face),u)+(jaw||0)*1.75*smoothUnit((p[1]-9)/15);
-  return (i===0?'M':(i-1)%3===0?'C':' ')+x+' '+y;
- }).join(' ')+'Z';
+  // Provide cheek and chin support between the frontal and profile contours.
+  if(STY==='kartun'&&i>=7&&i<=15){
+   var turn=4*u*(1-u);
+   x+=turn*sign*[.4,1.05,1.55,1.95,2.2,1.8,1.25,.8,.35][i-7]*face.jaw;
+   y+=turn*[0,.12,.55,1.25,1.8,2.05,1.45,.65,.2][i-7];
+  }
+  return [x,y];
+ });
+ // Match tangents where the outline crosses from cheek to chin during turns.
+ // Preserve the nose tip and original profile at the two endpoints.
+ if(STY==='kartun'&&u>0&&u<1){
+  var blend=4*u*(1-u);
+  for(var k=6;k<=18;k+=3){
+   var before=points[k-1],at=points[k],after=points[k+1];
+   for(var axis=0;axis<2;axis++){
+    var adjust=(at[axis]-(before[axis]+after[axis])*.5)*blend;
+    before[axis]+=adjust;after[axis]+=adjust;
+   }
+  }
+ }
+ return points.map(function(pt,i){return (i===0?'M':(i-1)%3===0?'C':' ')+pt[0]+' '+pt[1]}).join(' ')+'Z';
 }
 function createHeadSkin(R,skin,hg){R.skinBase=skin;R.faceIdentity=characterFace(CH[R.characterId],R.characterId);sa(hg,{'data-face-profile':R.faceIdentity.key});var key='head-contour-'+R.rigKey+'-'+(R.F?'front':'side'),clip=mk('clipPath',{id:key},hg);R.headClipPath=mk('path',{d:headContour(0,R.faceIdentity)},clip);R.headClipId=key;return mk('path',{d:headContour(0,R.faceIdentity),fill:skin,stroke:'#1a1a1a','stroke-width':3},hg)}
 /* Glasses temples attach to the projected outer rim and tuck beneath hair/ears. */
@@ -10834,8 +10890,13 @@ function projectFacialEyes(h,p,front,faceX,scale){
  return [-1,1].map(function(side){
   var far=side===h.sign,retreat=far?smoothUnit((h.u-.19)/.59):0;
   var x=h.eyeX+side*h.half+h.sign*h.sn*(far?1.08:-.79);
+  if(STY==='kartun'&&far)x-=side*1.65*Math.sin(Math.PI*h.u);
   var y=p.eyeY+(far?-.58:.32)*h.sn;
   var width=(1-.16*h.u)*(1-.86*retreat),height=1-.31*retreat,alpha=1-smoothUnit((retreat-.39)/.6);
+  if(STY==='kartun'&&far){
+   width=(1-.16*h.u)*(1-.68*retreat);
+   alpha=1-smoothUnit((retreat-.47)/.32);
+  }
   var nativeX=front?side*9:8+side*6;
   return {x:x,y:y,alpha:alpha,rim:lens*width,nativeX:nativeX,
    matrix:new DOMMatrix().translate((x-faceX)/scale,y).scale(width/scale,height).translate(-nativeX,-p.eyeY)};
@@ -10933,11 +10994,11 @@ function portraitPlanes(R,h,p,tip,end,bridge,wing){
  sa(R.planes.nose,{d:'M'+(end-width)+' '+(bridge+2)+'Q'+(end-width*2)+' 7 '+end+' 7.5Q'+(tip+width)+' 7 '+tip+' 5.1Z'});
 }
 function renderHeadFacing(R,yaw,fx,fy){
- setupEyeDetails(R);R.ff.style.visibility='';if(R.angleView)yaw=mixNumber(yaw,R.angleView.yaw,R.angleView.mix);yaw=clamp(yaw,-1.1,1.1);var front=!!R.F,h=headFeatures(yaw,fx,fy,R.faceIdentity),abs=Math.abs(yaw),scale=h.half/(front?9:6),faceX=h.eyeX-(front?0:8)*scale,nativeX=front?0:10,nativeY=front?14:11,localX=(h.mouth[0]-faceX)/scale,mm=new DOMMatrix().translate(localX,h.mouth[1]-fy-nativeY).scale((1-.72*h.u)/scale,1).translate(-nativeX,0),contour=headContour(yaw,R.faceIdentity,R.speechJaw);
+ setupEyeDetails(R);R.ff.style.visibility='';if(R.angleView)yaw=mixNumber(yaw,R.angleView.yaw,R.angleView.mix);yaw=clamp(yaw,-1.1,1.1);var front=!!R.F,h=headFeatures(yaw,fx,fy,R.faceIdentity),abs=Math.abs(yaw),scale=h.half/(front?9:6),faceX=h.eyeX-(front?0:8)*scale,nativeX=front?0:10,nativeY=front?14:11,localX=(h.mouth[0]-faceX)/scale,mm=new DOMMatrix().translate(localX,h.mouth[1]-fy-nativeY).scale((1-.72*h.u)/scale,STY==='kartun'?1-.23*h.u:1).translate(-nativeX,0),contour=headContour(yaw,R.faceIdentity,R.speechJaw);
  viewMatrix(R.ff,new DOMMatrix().translate(faceX,fy).scale(scale,1));viewAttrs(R,R.mouthGroup,{transform:'matrix('+[mm.a,mm.b,mm.c,mm.d,mm.e,mm.f].join(' ')+')'});
  var p=R.faceIdentity,eyes=projectFacialEyes(h,p,front,faceX,scale);
  var pairs=front?[R.fs,R.fp,R.ft,R.fb,R.lids,R.eyeLights,R.eyeContours,R.cheekContours]:[R.sc,R.pp,R.te,R.br,R.lids,R.eyeLights,R.eyeContours,R.cheekContours];
- pairs.push(R.tearTracks);if(R.irisBands)pairs.push(R.irisBands);
+ pairs.push(R.tearTracks);if(R.irisBands)pairs.push(R.irisBands,R.orbits.map(function(part){return part.node}));
  pairs.forEach(function(pair){pair.forEach(function(node,i){
   var eye=eyes[i],m=eye.matrix;
   viewAttrs(R,node,{opacity:eye.alpha,transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'});
@@ -10968,7 +11029,22 @@ function renderHeadFacing(R,yaw,fx,fy){
   var center=h.sign*h.sn*(15.4+p.nose*1.05)+fx,shift=h.sign*h.sn;
   var start=(center-shift*1.6-faceX)/scale,tip=(center+shift*2.4-faceX)/scale,end=(center-shift*1.15-faceX)/scale;
   var bridge=-.65+2.65*h.u,wing=(.85+.43*p.nose)*(1-h.u)/scale;
-  if(R.irisBands){tip+=wing*.64;wing*=1.17}
+  if(R.irisBands){
+   // Keep bridge and nostril together as the nose turns through centre.
+   var turn=h.sign*h.sn;
+   tip+=wing*.4*(1-h.u);
+   wing*=1.12;
+   if(!R.noseRelief){
+    var nose=mk('g',{'data-nose-relief':''},R.ff);
+    R.ff.insertBefore(nose,R.nose.nextSibling);
+    R.noseRelief={node:nose,nostril:mk('path',{fill:viewColor(R.skinBase,'#341427',.76)},nose),
+     glint:mk('path',{fill:'none',stroke:viewColor(R.skinBase,'#fff2d1',.46),'stroke-linecap':'round','stroke-width':.72},nose)};
+   }
+   var span=clamp(p.nose*.98,.58,1.45)/scale,base=end-.35*turn/scale;
+   sa(R.noseRelief.nostril,{d:'M'+(base-span)+' 6.55q'+span+' -1.2 '+(span*1.65)+' -.03q'+(-span*.6)+' .43 '+(-span*1.65)+' .03Z'});
+   sa(R.noseRelief.glint,{d:'M'+(start+.48/scale)+' '+(bridge+1)+'Q'+(start+.55/scale)+' 3.3 '+(tip+.42/scale)+' 4.65'});
+   sa(R.noseRelief.node,{opacity:LITE?0:.7*(1-smoothUnit((h.u-.62)/.36))});
+  }
   portraitPlanes(R,h,p,tip,end,bridge,wing);
   viewAttrs(R,R.nose,{d:'M'+start+' '+bridge+'Q'+start+' 2.45 '+tip+' 5.25Q'+tip+' 6.4 '+end+' 6.95q'+(-wing)+' .47 '+(-1.65*wing)+' -.18',
    opacity:.86-.58*smoothUnit(h.u),'stroke-width':1.17,'stroke':viewColor(R.skinBase,'#342730',.52),'data-nose-projection':h.u.toFixed(4)});
@@ -22087,7 +22163,10 @@ function finishSmallDetails(r,state,zoom){
   var bowl=ear.querySelector('[data-ear-bowl]');if(bowl)sa(bowl,{opacity:.64*fine});
  });
  (r.eyeLights||[]).concat(r.eyeContours||[],r.lensGlints||[],r.smileCorners||[]).forEach(function(mark){
-  mark.style.opacity=String(.28+.72*detail);
+  // CSS opacity takes precedence over SVG opacity. Preserve the projected
+  // eye visibility so highlights and eyelids vanish with the far eye.
+  var visibility=mark.hasAttribute('opacity')?Number(mark.getAttribute('opacity')):1;
+  mark.style.opacity=String(visibility*(.28+.72*detail));
  });
  r.g.setAttribute('data-detail-level',detail.toFixed(3));(r.ears||[]).concat(r.earOverlays||[]).forEach(function(ear){var line=ear.querySelector('[data-fine-detail="ear"]');if(line)line.setAttribute('stroke-opacity',.2+.5*detail)});if(r.ageLines)r.ageLines.setAttribute('stroke-opacity',r.faceIdentity&&r.faceIdentity.key==='lansia'?.33*(.3+.7*detail):0);
  if(r.hairTexture)r.hairTexture.setAttribute('opacity',.2+.45*detail);if(r.hatDetails)r.hatDetails.setAttribute('opacity',.35+.65*detail);if(r.hatBrimSeam)r.hatBrimSeam.setAttribute('stroke-opacity',.4+.4*detail);(r.pantsFolds||[]).forEach(function(fold){fold.node.setAttribute('stroke-opacity',.3+.7*detail)});(r.clothingMarks||[]).forEach(function(mark){mark.node.setAttribute('opacity',mark.opacity*(.48+.52*detail))});if(r.shoeDetails)r.shoeDetails.setAttribute('stroke-opacity',.35+.65*detail);(r.soleParts||[]).forEach(function(n){n.setAttribute('stroke-opacity',.35+.65*detail)});
@@ -25793,7 +25872,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:634,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:635,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -25866,6 +25945,14 @@ function scriptGuide(characters){
     '3 | kafe | siang | '+a+':tenang:membaca_hp | dekati_objek:'+a+'.hp:cut | | Ada pesan baru. | sfx:notifikasi@0.4:27 | @isi: '+a+'.hp=Gue di depan | @tema: Siapa yang Nunggu?',
     '3 | kantor | siang | '+a+':tenang:diam | makro_objek:buku_terbuka:cut | meja_belajar:tengah:besar, buku_terbuka:tengah:sedang:meja | | @isi: buku_terbuka=Catatan kas',
     '3 | kantor | siang | '+a+':heran:diam:kertas | dekati_objek:'+a+'.kertas:cut | | @isi: '+a+'.kertas=Besok libur'
+   ]},
+  advancedFace:{version:1321,automatic:true,style:'kartun',
+   rules:['Ekspresi, kedipan, gerak mata, dan bibir mengikuti aksi dan sudut kepala otomatis. Gunakan karakter yang sama di setiap sudut.',
+    'Gunakan bicara untuk dialog. Beri jeda diam untuk reaksi. Gunakan reaksi atau zoom_wajah saat perubahan ekspresi perlu terbaca.'],
+   examples:[
+    '3 | kamar | siang | A:curiga:diam:tiga_perempat_kanan | reaksi:A:halus | | Kok tulisannya mirip?',
+    '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
+    '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
   anatomy2:{version:1311,automatic:true,style:'kartun',profiles:cartoonAnatomy,
    rules:['Gunakan karakter dan aksi yang sudah ada. Proporsi kepala, leher, bahu, pinggang, lengan dan kaki menyesuaikan bentuk tubuh otomatis.',

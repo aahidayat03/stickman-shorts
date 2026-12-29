@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1312–V1321 — Stickman Studio 2.0, fase 2, Advanced Face
+
+- V1312 — Pipi dan dagu mendapat ruang tambahan pada sudut tiga perempat sesuai bentuk rahang.
+- V1313 — Kurva kontur wajah bertemu lebih mulus saat kepala berputar.
+- V1314 — Posisi mata yang menjauh mengikuti putaran kepala dan menyempit bertahap.
+- V1315 — Bayangan kelopak dan inti iris mengikuti arah pandang serta batas kedipan.
+- V1316 — Garis kelopak mengikuti lebar mata, gerak pipi dan gerak menyipit. Kilau mata serta kacamata ikut hilang bersama mata yang tertutup profil.
+- V1317 — Aksen batang dan cuping hidung mengikuti ukuran hidung serta sudut wajah.
+- V1318 — Telinga memakai kontur daun dan lobus dengan ukuran berbeda untuk anak dan lansia.
+- V1319 — Mulut bergeser ke dalam saat menoleh. Titik kontak properti memakai acuan mulut yang sama.
+- V1320 — Bayangan bibir bawah mengikuti bukaan, lengkungan senyum, dan tegangan bibir saat berbicara.
+- V1321 — Panduan AI 635 dan database aset menyertakan advancedFace. Tes advanced-face.cjs memeriksa tiga sudut per karakter, visibilitas mata, mode hemat dan pemutaran ulang.
+
+Perubahan otomatis pada gaya kartun. Format naskah tetap sama.
+
 ## V1302–V1311 — Stickman Studio 2.0, fase 1, Anatomy 2.0
 
 - V1302 — Rasio kepala untuk delapan bentuk tubuh gaya kartun disesuaikan. Anak tetap memiliki proporsi kepala lebih besar.
