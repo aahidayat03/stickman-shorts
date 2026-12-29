@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1361</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1371</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -18290,7 +18290,7 @@ function frontStepFrame(q,t,sample){
  if(landing&&t>=landing.start){
   var progress=clamp((t-landing.start)/(landing.end-landing.start),0,1),settle=naturalSwing(progress),shift=naturalSwing(progress/.56);
   feet=landing.feet.map(function(foot,i){
-   var first=i===landing.swing,u=clamp(first?progress/.64:progress/.24,0,1),step=naturalSwing(u);
+   var first=i===landing.swing,u=clamp(first?progress/.64:progress/.24,0,1),step=transferTravel(u);
    return {x:mixNumber(foot.x,i?12:-12,step),lift:foot.lift*(1-step)+(first?landing.tap*naturalLift(u):0),shoe:foot.shoe*(1-step)};
   });
   hip=mixNumber(landing.hip,0,shift)+(landing.swing?-1:1)*landing.tap*.36*motionEasePulse(progress/.64);
@@ -18609,8 +18609,18 @@ function footTravel(u){
  // Keep the contact region still until the sole has lifted. Join the
  // existing trajectory with matching slope outside the first/last 12%.
  var edge=Math.min(u,1-u),p=edge**4*(35+edge*(-84+edge*(70-20*edge)));
- if(edge<.12)p*=naturalSwing(edge/.12);
+ if(edge<.12){
+  // Leave a short contact plateau while the heel clears the floor.
+  var hold=STY==='kartun'&&!RM?.045:0;
+  p*=naturalSwing((edge-hold)/(.12-hold));
+ }
  return u<.5?p:1-p;
+}
+// A travel fraction for short starting, stopping and pivot steps. The
+// vertical lift keeps its original clock while the sole releases first.
+function transferTravel(u){
+ if(RM||STY!=='kartun')return naturalSwing(u);
+ return naturalSwing((u-.055)/.89);
 }
 function stepEnergy(profile,sample,run){
  var cadence=sample.speed/Math.max(1,profile.cycle);
@@ -18679,7 +18689,7 @@ function finishGroundLanding(sc,q,state,t,plan){
  var u=clamp((t-plan.start)/(plan.end-plan.start),0,1),transfer=.54,
   sole=(isCartoonStyle()?6.5:4.5)*state.scale,reach=119.99*state.scale;
  var targets=plan.feet.map(function(foot,i){
-  var first=i===plan.swing,p=clamp(first?u/transfer:(u-transfer)/(1-transfer),0,1),step=naturalSwing(p),
+  var first=i===plan.swing,p=clamp(first?u/transfer:(u-transfer)/(1-transfer),0,1),step=transferTravel(p),
    anchor=first?foot.y:mixNumber(foot.y,foot.ground,naturalSwing(u/.26)),
    lift=(first?6:5)*state.scale*(q.stage.depthStepScale||1)*naturalLift(p);
   return {x:mixNumber(foot.x,foot.finish,step),y:mixNumber(anchor,plan.floor,step)-sole-lift,
@@ -18815,6 +18825,24 @@ function planTravelReversalFeet(sc,q){
   return {before:before,after:after};
  });
 }
+// Alternating planted legs share the timing of the visible turn. Shift
+// the centre of the body only; the two pivot anchors stay in world space.
+function pivotTransfer(q,state,t){
+ var turn=q.stage.turn;
+ if(RM||STY!=='kartun'||!turn||!turn.reversal||q.p||q.use)return;
+ var u=turnClock(turn,t)/turn.duration;
+ if(u<=0||u>=1)return;
+ var first=Math.sin(Math.PI*turnFootProgress(u,1)),second=Math.sin(Math.PI*turnFootProgress(u,0));
+ var load=first-second,style=motionIdentity(q);
+ var anchors=q.stage.reversal.feet;
+ if(!anchors)return;
+ // After the first step the support foot has already changed direction.
+ var offset=first*(anchors[0].before.x-state.x)+second*(anchors[1].after.x-state.x);
+ var shift=clamp(offset,-4*state.scale,4*state.scale)*.78;
+ var dip=(first+second)*state.scale*2.8*style.spring;
+ state.x+=shift;state.y+=dip;state.head[0]+=shift;state.head[1]+=dip;
+ state.footLoad=[.5+.5*load,.5-.5*load];
+}
 function settleTravelTurn(q,state,t){
  var st=q.stage,plan=st.reversal;
  if(!plan||!plan.feet||st.turn&&t<turnEnd(st.turn)||st.move&&t>st.move.start)return;
@@ -18841,10 +18869,22 @@ function finishRouteDeparture(q,state,t,passing){
  if(!plan||t<=plan.start||t>=plan.end)return;
  var u=(t-plan.start)/(plan.end-plan.start),firstStep=clamp(u/.57,0,1),secondStep=clamp((u-.57)/.43,0,1),
   lift=(q.m==='lari'?12:7)*state.scale*(q.stage.depthStepScale||1),front=routeFootPoint(state,false),back=routeFootPoint(state,true),
-  stride=naturalSwing(firstStep),release=naturalSwing(secondStep),
+  stride=transferTravel(firstStep),release=transferTravel(secondStep),
   first={x:mixNumber(plan.feet[0].x,front.x,stride),y:mixNumber(plan.feet[0].y,front.y,stride)-lift*motionEasePulse(firstStep)},
   loaded={x:mixNumber(plan.feet[1].x,back.x,release),y:mixNumber(plan.feet[1].y,back.y,release)-lift*.72*motionEasePulse(secondStep)},
   reach=119.99*state.scale;
+ // Blending joint angles from a previous standing pose can pull the
+ // planted ankle off the route. Reconstruct its horizontal contact in world space.
+ if(STY==='kartun'&&!RM&&!passing&&q.stage.previous&&state.routeStride&&q.stage.nav){
+  var sample=motionSample(q,t),profile=gaitStyle(q,sample.distance)||gaitProfile(q);
+  var phase=profile.phase??(sample.distance/profile.cycle+q.stage.stepOffset);
+  var steps=routeStrideFeet(q,sample.distance,phase,profile.stance,profile.cycle,0,state.scale);
+  [first,loaded].forEach(function(target,i){
+   if(!steps[i].planted)return;
+   var point=gaitRoutePoint(q,steps[i].param);
+   target.x=mixNumber(target.x,point.x,i?release:stride);
+  });
+ }
  // Both targets must be reachable. Lower the hip rather than dragging
  // the planted ankle towards the body when the thigh straightens.
  function hipLimit(foot){return foot.y-Math.sqrt(Math.max(1,reach*reach-(foot.x-state.x)**2))}
@@ -18874,6 +18914,13 @@ function swingPitch(q,p,stance,lift,foot,effort){
  var clearance=foot?Math.max(0,-foot.offset):lift*naturalLift(u);
  var cap=Math.atan2(clearance*.76,(isCartoonStyle()?22:16)*handScale(CH[q.id]))*180/Math.PI;
  var roll=17*motionEasePulse(u/.59)-10*motionEasePulse((u-.49)/.51);
+ if(STY==='kartun'){
+  // Heel rises first. Recover the toe earlier for a walk than for a run.
+  var style=motionIdentity(q),run=q.m==='lari'?1:0,release=.55+.10*run;
+  var push=(19+7*run)*clamp(style.spring,.8,1.18);
+  var heel=(12-5*run)*clamp(1-.1*style.reserve,.89,1.11);
+  roll=push*motionEasePulse(u/release)-heel*motionEasePulse((u-release+.08)/(1.08-release));
+ }
  // A negative pitch lowers the heel. Limit both ends after scaling the stride.
  var heelCap=Math.atan2(clearance*.76,(isCartoonStyle()?10:8)*handScale(CH[q.id]))*180/Math.PI;
  return clamp(roll*effort,-heelCap,cap);
@@ -18884,6 +18931,15 @@ function strideDrive(m,t){
  var age=t-m.start,left=m.duration-age;
  return (m.rampIn&&!m.entrySpeed?motionEasePulse(age/m.rampIn):0)-
   (m.rampOut&&!m.exitSpeed?motionEasePulse(left/m.rampOut):0);
+}
+// Use actual spacing of the two ankles rather than estimating the arm
+// reversal solely from cadence. The leading leg pairs with the trailing arm.
+function strideOpposition(q,feet,span,phase,run){
+ var id=motionIdentity(q),lag=clamp(.13+.6*(id.pause-.1)-.055*run,.055,.23);
+ var wave=Math.cos(phase-lag);
+ if(!feet)return wave;
+ var split=clamp((feet[0].x-feet[1].x)/Math.max(1,span*.8),-1,1);
+ return mixNumber(wave,split,.5-.13*run);
 }
 function stridePose(q,t,sample){
  if(q.stage.move.precision)return precisionStride(q,t,sample);
@@ -18925,6 +18981,15 @@ function stridePose(q,t,sample){
   if(!RM&&!q.p&&!q.use&&!st.activity&&!st.partner&&!st.handover&&!st.ride){
    // The pelvic rotation follows stride phase while the shoulders lag.
    var weight=effort*stepEnergy(profile,sample,runMix),reach=Math.cos(aPhase)*forward*weight;
+   if(STY==='kartun'&&forward>0){
+    var opposite=strideOpposition(q,routeFeet,span,aPhase,runMix);
+    var amplitude=armSpan*(1-.38*brake)*clamp(.83+sample.speed/cycle*.16,.83,1.09);
+    var drag=.07*amplitude*Math.sin(2*aPhase-.28);
+    walk.ua=-amplitude*opposite-drag;walk.ub=amplitude*opposite-drag;
+    reach=opposite*weight;
+    walk.twist-=.052*weight*Math.cos(aPhase-.38);
+    walk.pelvis+=.044*reach;
+   }
    // The forearm folds through recovery and opens before the next swing.
    var pump=Math.sin(aPhase-.52)*weight*mixNumber(3,8,runMix);
    walk.fa+=pump;walk.fb-=pump;
@@ -20450,6 +20515,12 @@ function coupleGaitShoulders(q,P,t){
   // Phase follows distance, so a stopped foot cannot keep pumping the shoulders.
   var id=motionIdentity(q),accent=weight*clamp(sample.speed/profile.cycle*1.8,0,1)*(q.m==='lari'?.48:1);
   var roll=Math.sin(phase-.38)*accent*id.swing;
+  if(q.v){
+   // The near shoulder travels in opposition to the advancing hip.
+   var rotation=.105*Math.cos(phase-.17)*accent*id.swing;
+   P.pelvis=clamp(P.pelvis+rotation,-.7,.7);
+   P.twist=clamp(P.twist-.82*rotation,-.85,.85);
+  }
   P.shrug+=accent*(1.3*id.spring-.72)*Math.cos(phase*2-.42);
   P.ht-=roll*(q.v?1.25:.72);
   P.twist=clamp(P.twist+.06*roll,-.85,.85);
@@ -20701,7 +20772,7 @@ function positionedCore(sc,q,t,globalTime){var state=actorCore(sc,q,t,globalTime
   return state;
  }
  restContacts(q,state,t);bedContacts(sc,q,state,t);groundActorFeet(sc,q,state);finishFrontGroundGait(sc,q,state,t);
- finishCrouchContact(sc,q,state,t);settleTravelTurn(q,state,t);finishRouteDeparture(q,state,t);finishRouteLanding(sc,q,state,t);
+ finishCrouchContact(sc,q,state,t);pivotTransfer(q,state,t);settleTravelTurn(q,state,t);finishRouteDeparture(q,state,t);finishRouteLanding(sc,q,state,t);
  var pass=q.stage.passLanding;
  if(pass&&t>pass.start&&t<=pass.end)finishGroundLanding(sc,q,state,t,pass);
  if(q.stage.passDeparture)finishRouteDeparture(q,state,t,q.stage.passDeparture);
@@ -21790,6 +21861,15 @@ function travelFollowThrough(q,P,t,amount){
  if(!q.v&&naturalGait(q)&&st.move&&!st.move.precision&&!st.turn&&!q.p){
   var acceleration=(travelVelocityAt(q,clock)-travelVelocityAt(q,clock-.07))*side;
   lean=2.8*Math.tanh(acceleration/32)*gain;
+  if(STY==='kartun'){
+   var style=motionIdentity(q),drive=strideDrive(st.move,t);
+   // A short forward catch, followed by a smaller return during braking.
+   var remaining=st.move.start+st.move.duration-t;
+   var brake=st.move.rampOut&&!st.move.exitSpeed&&!st.continueOut?
+    1-naturalSwing(remaining/st.move.rampOut):0;
+   var settle=motionEasePulse((brake-.36)/.45)-.42*motionEasePulse((brake-.76)/.24);
+   lean+=gain*(drive*1.45*style.spring+settle*(q.m==='lari'?4:2.45));
+  }
   P.ph+=lean;
  }
  // A smaller delayed return keeps the gaze steady as the chest settles.
@@ -22090,6 +22170,7 @@ function plantedPivot(q,state,turn,u){
  var feet=turn.reversal?st.reversal.feet:turn.crouch?st.crouchContact.turnFeet:null;
  if(feet)return feet.map(function(f,i){
   var step=turnFootProgress(u,i),lift=Math.sin(Math.PI*step)*(i?6:4)*state.scale;
+  if(turn.reversal&&!q.p&&!q.use)step=transferTravel(step);
   return [mixNumber(f.before.x,f.after.x,step),mixNumber(f.before.y,f.after.y,step)-lift];
  });
  return [0,1].map(function(i){
@@ -22119,7 +22200,9 @@ function projectOneBody(from,to,w,headYaw,headProgress,pivot,floor){
  ['fd','fe','kj','di','sk','skirtDetail','shirtTail','stool'].forEach(function(k){var node=R[k];if(!node)return;var local=node.transform.baseVal.numberOfItems?node.transform.baseVal.consolidate().matrix:new DOMMatrix();var m=inv.multiply(bodyWarp).multiply(s.world).multiply(local);viewAttrs(R,node,{transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'})});
  lines.forEach(function(line,i){var n=s.lines[i].node,p=viewPoint(inv,line.a),q=viewPoint(inv,line.b),width=line.width/s.scale;LN(n,p,q);viewAttrs(R,n,{stroke:line.color,'stroke-width':width});if(n.tw)viewAttrs(R,n.tw,{'stroke-width':width+2*CHARACTER_INK})});
  s.shoes.forEach(function(shoe,i){var shoeWeight=pivot?Math.sin(Math.PI*pivotProgress(pivot.u,i?'foot2':'foot1')):w,point=pivot?pivotPoint(a.shoes[i].center,b.shoes[i].center,{dir:a.dir,from:pivot.from},pivot.x,pivot.u,i?'foot2':'foot1'):viewMix(a.shoes[i].center,b.shoes[i].center,w);if(pivot&&pivot.feet){
-  var offset=a.shoes[i].center[0]-a.lines[4+i].b[0],heading=Math.cos(Math.PI*turnFootProgress(pivot.u,i));
+  var offset=a.shoes[i].center[0]-a.lines[4+i].b[0],progress=turnFootProgress(pivot.u,i);
+  if(pivot.reversal)progress=transferTravel(progress);
+  var heading=Math.cos(Math.PI*progress);
   point=[pivot.feet[i][0]+offset/a.dir*pivot.from*heading,pivot.feet[i][1]+a.shoes[i].center[1]-a.lines[4+i].b[1]];
  }else if(pivot&&i)point[1]-=3*Math.sin(Math.PI*clamp((pivot.u-.2)/.65,0,1));var radius=pivot&&pivot.feet?a.shoes[i].radius:mixNumber(a.shoes[i].radius,b.shoes[i].radius,shoeWeight),half=mixNumber(a.shoes[i].half,b.shoes[i].half,shoeWeight),n=shoe.node,angleDelta=Math.atan2(Math.sin(2*(b.shoes[i].axis-a.shoes[i].axis)),Math.cos(2*(b.shoes[i].axis-a.shoes[i].axis)))/2,axis=pivot||floor!==undefined?0:a.shoes[i].axis+angleDelta*w,dx=Math.cos(axis),dy=Math.sin(axis);
  if(floor!==undefined)point[1]=floor-radius;
@@ -22181,7 +22264,7 @@ function finishViewProjection(q,R,T){var st=q.stage,t=T-st.sceneStart,V=RC[q.id+
   yaw=mixNumber(turn.headFrom!==undefined?turn.headFrom:R.renderState.turnHeadFrom!==undefined?R.renderState.turnHeadFrom:turn.from*localYaw,
    R.renderState.dir*localYaw,ex(clock,headDuration));
  projectOneBody(R,RC[q.id+'T'],Math.pow(Math.sin(Math.PI*progress),1.4),yaw,undefined,{u:progress,from:turn.from,x:R.renderState.x,
-  feet:plantedPivot(q,R.renderState,turn,progress)});if(V)V.g.style.display='none'}}
+  reversal:turn.reversal&&!q.p&&!q.use,feet:plantedPivot(q,R.renderState,turn,progress)});if(V)V.g.style.display='none'}}
 
 function renderActor(q,R,state,E,T,main){
  if(q.stage.viewTurn&&T-q.stage.sceneStart<q.stage.viewTurn.duration){renderViewChange(q,R,state,E,T,main);return}R.turnWidth=1;
@@ -23191,6 +23274,13 @@ function finishActorVisuals(q,R,sc,t,state,zoom,headMotion,A){
   (r.F?[r.s1,r.s2]:[r.f,r.bf]).forEach(function(foot,i){var x=+foot.getAttribute(r.F?'cx':'x1'),y=+foot.getAttribute(r.F?'cy':'y1'),sole=r.F?r.sa:r.fw,z=plan?routePoint(q.stage.nav,plan[i].param).z:st.groundDepth||0,floor=(BG[sc.bg].g+z-matrix.f)/matrix.d,contact=1-smoothUnit(Math.abs(y+sole-floor)/10),center=r.F?x:(x+(+foot.getAttribute('x2')))*.5;
    var light=localLightAt(center*matrix.a+matrix.e,BG[sc.bg].g+z-20),spill=light?light.amount*2.5:0;
    var pressure=st.footLoad?st.footLoad[i]-.5:0;
+   if(!RM&&STY==='kartun'&&!r.F&&plan&&naturalGait(q)&&!q.stage.move.precision){
+    // Bias the contact patch toward the toe on release and heel on landing.
+    var pitch=st.P[i?'shoe2':'shoe1']||0;
+    var roll=clamp(pitch/12,-1,1)*contact;
+    center+=roll*5;
+    pressure=clamp(pressure-.32*Math.abs(roll),-.5,.5);
+   }
    sa(r.footContacts[i],{fill:stageCast?'url(#stage-contact-soft)':'url(#contact-soft)',cx:center,cy:floor+.7,rx:(r.F?12:13)+spill+pressure*3,ry:1.9+spill*.26+pressure*.65,opacity:contact*clamp((stageCast ? .68 : .78)+spill*.16+pressure*.42,0,1)})});
  });
 }
@@ -26211,7 +26301,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:639,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:640,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -26749,6 +26839,15 @@ function scriptGuide(characters){
   seatCarryTurn:{version:222,automatic:true,rules:['Sambungkan posisi lengan saat bangun ke posisi membawa barang sebelum putaran. Benda yang sama mempertahankan ukuran dan arah saat tampilan tubuh berganti.','Untuk scene yang terlalu singkat untuk bangun lalu berputar, karakter menyelesaikan gerak bangun hingga tersedia durasi untuk langkah berikutnya.']},
   plantedTurn:{version:221,automatic:true,rules:['Pindahkan bobot ke satu telapak sebelum kaki lain berbalik. Sol berpindah ketika kaki terangkat.','Aksi jalan setelah putaran dimulai sesudah tumpuan berganti.']},
   headProjection:{version:220,automatic:true,rules:['Sambungkan ujung leher ke kepala selama perubahan tampak. Kepala mempertahankan tinggi saat tampilan menyempit.','Hijab dan ujung sorban mengikuti sudut kepala yang sama pada tampak depan, samping, dan saat berputar.']},
+  naturalLocomotion:{version:1371,style:'kartun',automatic:true,rules:[
+   'Gunakan jalan atau lari dengan kanan, kiri atau depan. Siklus kaki, ayunan lengan dan perlambatan mengikuti jarak dan tempo karakter.',
+   'Untuk putar balik, pertahankan ID dan latar lalu ubah arah dari kanan ke kiri pada adegan berikutnya. Sisakan waktu untuk menapak dan berputar.',
+   'Akhiri dengan diam untuk melihat tubuh kembali seimbang. Gunakan kamera statis agar sepatu terlihat. Tidak perlu kolom naskah tambahan.'
+  ],examples:[
+   '3 | taman | sore | A:tenang:jalan:kanan | statis | | Gue kira tadi ada di depan.',
+   '3 | taman | sore | A:kaget:lari:kiri | statis | | Eh, dompet gue ketinggalan!',
+   '3 | taman | sore | A:lega:diam | statis | | Untung masih ada.'
+  ]},
   weightDistribution:{version:1361,automatic:true,style:'kartun',rules:[
    'Untuk memperlihatkan perpindahan berat, pakai kamera statis dengan kaki terlihat. Saat diam, melambai atau menunjuk bebas, tumpuan mengikuti posisi badan dan lengan.',
    'Saat membungkuk dari samping, pinggul mundur untuk mengimbangi dada. Saat jalan dan lari tampak depan, tumpuan berganti sesuai kontak telapak.',

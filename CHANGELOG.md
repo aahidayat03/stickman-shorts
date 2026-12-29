@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1362–V1371 — Stickman Studio 2.0, fase 7, Natural Locomotion
+
+- V1362 — Perpindahan mendatar kaki menunggu telapak mulai terangkat dan selesai sebelum menyentuh tanah.
+- V1363 — Sudut sepatu saat mengayun dan titik gelap bayangan mengikuti fase tumit dan ujung sepatu.
+- V1364 — Langkah awal dari pose sebelumnya memakai kembali titik pijak di jalur saat kaki sudah menapak.
+- V1365 — Ayunan lengan saat bergerak ke samping mengikuti jarak antara kedua pergelangan kaki dan tempo langkah.
+- V1366 — Putaran bahu dan pinggul saling mengimbangi saat berjalan dan berlari.
+- V1367 — Dorongan tubuh saat mulai bergerak dan ayunan lengan mengikuti kecepatan.
+- V1368 — Tubuh condong sesaat lalu kembali tegak saat pengereman. Langkah akhir memiliki jeda kontak.
+- V1369 — Saat putar balik, berat badan berganti kaki mengikuti urutan pijakan dan panggul merendah.
+- V1370 — Kelenturan langkah, jeda ayunan dan sudut sepatu mengikuti profil gerak karakter.
+- V1371 — Pengujian natural-locomotion.cjs serta panduan AI 640 dan database aset dengan tiga contoh naturalLocomotion.
+
 ## V1352–V1361 — Stickman Studio 2.0, fase 6, distribusi berat badan dan keseimbangan
 
 - V1352 — Perkiraan pusat berat memakai sudut kepala, batang tubuh dan kedua lengan pada pose bebas.
