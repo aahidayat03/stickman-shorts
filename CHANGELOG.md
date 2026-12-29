@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1322–V1331 — Stickman Studio 2.0, fase 3, Hair Physics
+
+- V1322 — Arah gravitasi dihitung terhadap rotasi kepala terakhir, termasuk saat tubuh dicerminkan.
+- V1323 — Respons rambut terhadap angin dihitung di waktu adegan dengan pegas teredam. Posisi dan kecepatan diteruskan di latar yang sama.
+- V1324 — Rambut terurai memakai enam ruas dengan panjang tetap. Pengaruh gerak langkah dan putaran meningkat menuju ujung.
+- V1325 — Bob, lob, shaggy dan rambut panjang memakai kontur melengkung sesuai panjang potongan, dengan helai terang mengikuti lengkungan. Ayunan ke arah leher dibatasi agar tidak menutupi leher saat terkena angin dari belakang.
+- V1326 — Kuncir biasa dan tinggi memakai pangkal serta panjang berbeda. Cahaya mengikuti bagian tengah kuncir.
+- V1327 — Kepang mengikuti arah jatuh dan ayunan sambil mempertahankan jarak antarruas. Sanggul tetap dekat kepala.
+- V1328 — Respons ujung poni disesuaikan dengan kelenturan tiap gaya dan arah cermin karakter.
+- V1329 — Rambut ikal mengikuti respons angin yang teredam. Masker ikal tetap mengikuti bentuknya. Poni di bawah penutup kepala tidak berkibar.
+- V1330 — Tes hair-physics.cjs menguji panjang ruas, perubahan arah angin, sambungan adegan, mode pengurangan gerak, freeze dan seek.
+- V1331 — Panduan AI 636 dan database aset memuat hairPhysics dan tiga contoh naskah Q7 di taman.
+
+Gerak otomatis pada gaya kartun. Format naskah tetap sama.
+
 ## V1312–V1321 — Stickman Studio 2.0, fase 2, Advanced Face
 
 - V1312 — Pipi dan dagu mendapat ruang tambahan pada sudut tiga perempat sesuai bentuk rahang.

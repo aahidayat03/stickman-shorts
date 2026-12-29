@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1321</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1331</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -10103,7 +10103,7 @@ function renderCharacterHair(R,h){if(!R.hairFrame)return;
   var y=-24-lift-6*Math.cos(phase*Math.PI/2)-far*2;
   viewAttrs(R,n,{cx:x,cy:y,r:(R.variant==='afro'?9:style==='keriting'?6:4.6)*(1-.19*Math.max(0,far))});
  });
- if(R.bobBack){
+ if(R.bobBack&&STY!=='kartun'){
   var locks=[-1,1].map(function(side){
    var far=Math.max(0,side*roots.turn),near=Math.max(0,-side*roots.turn);
    var x=side*(21-8*far)*shape-roots.turn,tip=x+side*(2-near);
@@ -10113,40 +10113,106 @@ function renderCharacterHair(R,h){if(!R.hairFrame)return;
   viewAttrs(R,R.bobBack,{d:locks.join(''),transform:'matrix(1 0 0 1 0 0)'});
  }
  sa(R.hairMarkMass,{d:d});sa(R.hairMarkFringe,{d:fringe,transform:R.hairFringe.getAttribute('transform')});R.hairMarkCurls.forEach(function(copy,i){var curl=R.curls[i];sa(copy,{cx:curl.getAttribute('cx'),cy:curl.getAttribute('cy'),r:curl.getAttribute('r')})})}
+// Each link has constant length. The first follows the cut, the last
+// follows gravity and the delayed wind. Angles point right from local down.
+function hairChain(x,y,length,root,fall,lag,count){
+ var points=[[x,y]];
+ for(var i=0;i<count;i++){
+  var u=(i+.5)/count;
+  var angle=clamp(mixNumber(root,fall,smoothUnit(u*1.48))+lag*u*u,-1.38,1.38);
+  x+=Math.sin(angle)*length/count;y+=Math.cos(angle)*length/count;
+  points.push([x,y]);
+ }
+ return points;
+}
+function hairLockPath(points,width,side,loose){
+ function pt(t,offset){
+  var i=Math.min(5,Math.floor(t)),a=points[i],b=points[i+1],u=t-i;
+  var dx=b[0]-a[0],dy=b[1]-a[1],k=offset*side*width/(Math.hypot(dx,dy)||1);
+  return (a[0]+u*dx+dy*k).toFixed(3)+' '+(a[1]+u*dy-dx*k).toFixed(3);
+ }
+ var tip=loose?'Q'+pt(5.62,.45)+' '+pt(5.91,.29)+'L'+pt(5.57,.2)+
+  'Q'+pt(5.94,.11)+' '+pt(6,-.08)+'L'+pt(5.72,-.14)+'L'+pt(5.86,-.36):
+  'Q'+pt(5.6,.34)+' '+pt(6,-.24)+'Q'+pt(5.52,-.08)+' '+pt(5.13,-.24);
+ return 'M'+pt(0,loose?.38:.14)+'Q'+pt(1,.62)+' '+pt(2,.56)+'Q'+pt(3,.54)+' '+pt(4,.44)+tip+
+  'Q'+pt(4,-.47)+' '+pt(3,-.51)+'Q'+pt(1,-.55)+' '+pt(0,loose?-.38:-.14)+'Z';
+}
+function hangingHair(R,node,roots,fall,lag,loose){
+ var length=loose?64:(R.cut[3]||29)+13,scale=R.hairCovered?1:mixNumber(1,R.faceIdentity.crown,.72);
+ var locks='',shine='',flex=clamp(length/62,.55,1.08);
+ for(var side=-1;side<=1;side+=2){
+  var far=Math.max(0,side*roots.turn),near=Math.max(0,-side*roots.turn);
+  var show=1-.92*smoothUnit(far);
+  var x=side*(19-6*far)*scale-roots.turn*1.4,y=loose?-8:-13;
+  var width=(loose?16:13)+6*near-6*far;
+  // Resist inward bends beside the neck. Limit each link angle rather than
+  // moving the tip after the solve, which would stretch the last link.
+  var inward=side*fall*flex-.11,limit=.19+.12*(1-near);
+  var bend=inward<0?limit*Math.tanh(inward/limit):inward;
+  var trail=lag*flex;
+  if(side*trail<0)trail*=.48+.52*smoothUnit((bend+.15)/.48);
+  var chain=hairChain(x,y,length*show,side*.27,side*bend,trail,6);
+  locks+=hairLockPath(chain,width,side,true);
+  if(!LITE){
+   var line=chain.map(function(point){return point[0].toFixed(2)+' '+point[1].toFixed(2)});
+   shine+='M'+line[0]+'Q'+line[1]+' '+line[2]+'Q'+line[3]+' '+line[4]+'L'+line[5];
+  }
+ }
+ if(!R.backStrands){
+  R.backStrands=mk('path',{'data-back-strands':'',fill:'none',stroke:sh(R.hairColor,.34),'stroke-width':.85,'stroke-linecap':'round',opacity:.45});
+  node.after(R.backStrands);
+ }
+ sa(node,{d:locks,transform:'matrix(1 0 0 1 0 0)'});
+ sa(R.backStrands,{d:shine});
+}
 /* Resolve loose hair in the final head coordinates, after any body projection. */
 function renderHeadFollowThrough(R,h,motion){
  var roots=hairProjection(R,h),mirror=roots.mirror,wind=motion&&motion.wind||0;
  var localWind=wind*mirror,drift=clamp((motion?motion.hair*mirror:0)+localWind*13,-22,22);
  var angle=motion?motion.angle*mirror:0,tipLag=motion?(motion.tip||0)*mirror:0;
- // Shear around fixed roots. The strand clipping geometry moves with the curls.
- if(R.bobBack){
+ var dynamic=STY==='kartun',gravity=0;
+ if(dynamic&&motion&&(R.pt||R.bobBack||R.rp)){
+  var world=viewWorld(R,R.hg);
+  gravity=Math.atan2(world.b,world.d);
+ }
+ var flow=motion&&Number.isFinite(motion.hairFlow)?motion.hairFlow*mirror:localWind;
+ var sway=clamp(gravity*.89+Math.atan(flow*.81)+angle*.022,-1.28,1.28);
+ var lag=clamp(tipLag*.056+(flow-localWind)*.32,-.58,.58);
+ if(R.bobBack&&dynamic)hangingHair(R,R.bobBack,roots,sway,lag,false);
+ else if(R.bobBack){
   var length=R.cut[3]||29;
   var lean=clamp(localWind*.16+drift*.009+tipLag*.012,-.29,.29)*Math.min(1,45/length);
   sa(R.bobBack,{transform:'matrix(1 0 '+lean+' 1 '+(13*lean)+' 0)'});
  }
  if(R.curls)R.curls.forEach(function(curl,i){
-  var lean=R.hairCovered?0:-(localWind+angle*.036)*(R.hairStyle==='ikal'?.14:.095)*(1-.08*Math.abs(i-2));
+  var lean=R.hairCovered||R.hairHood?0:-((dynamic?flow:localWind)+angle*.036)*(R.hairStyle==='ikal'?.14:.095)*(1-.08*Math.abs(i-2));
   var base=+curl.getAttribute('cy')+Number(curl.getAttribute('r'));
   var m='matrix(1 0 '+lean+' 1 '+(-base*lean)+' 0)';
   sa(curl,{transform:m});sa(R.hairMarkCurls[i],{transform:m});
  });
- if(R.hairFringeBase&&R.hairFringe&&!R.hairCovered){
+ if(R.hairFringeBase&&R.hairFringe&&!R.hairCovered&&!R.hairHood){
   var flex={cepak:.28,pendek:1.35,belah_samping:1.95,poni:3.9,ikal:2.4,keriting:1.6,bob:2.75,kuncir:1.85,
    gelombang:3.25,panjang:3,lob:2.9,kepang:1.7,comma_hair:2.6,two_block:2.25,pixie:1.35,
    messy:2.5,fade:.45,undercut:.95,afro:.75,ekor_tinggi:2,sanggul:.85,
    belah_tengah:2.2,french_crop:1.55,quiff:1.65,shaggy:3.1}[R.variant||R.hairStyle]||0;
   var limit=1.18-.6*roots.depth,fringe=motion?clamp(motion.fringe*.42,-limit,limit):0;
   // The fringe already carries the side rig's mirror in its own projection.
-  fringe+=clamp(wind*flex,-5.6,5.6)*(1-.35*roots.depth);
-  var path=Math.abs(fringe)+Math.abs(tipLag)*.18<.002?R.hairFringeBase:R.hairFringeBase.replace(/(-?\d+(?:\.\d+)?)(?:\s+|(?=-))(-?\d+(?:\.\d+)?)/g,function(pair,x,y){
+  var gust=dynamic?mixNumber(wind,flow*mirror,.36):wind;
+  fringe+=clamp(gust*flex,-5.6,5.6)*(1-.35*roots.depth);
+  var endLag=dynamic?tipLag*mirror*Math.min(1,flex/2.5):tipLag;
+  var path=Math.abs(fringe)+Math.abs(endLag)*.18<.002?R.hairFringeBase:R.hairFringeBase.replace(/(-?\d+(?:\.\d+)?)(?:\s+|(?=-))(-?\d+(?:\.\d+)?)/g,function(pair,x,y){
    var tip=smoothUnit((+y+22)/12)*(1-.42*smoothUnit((Math.abs(+x)-16)/7));
-   return ' '+(+((+x+(fringe+tipLag*.18*tip)*tip).toFixed(3)))+' '+(+((+y-Math.abs(fringe)*tip*.12).toFixed(3)));
+   return ' '+(+((+x+(fringe+endLag*.18*tip)*tip).toFixed(3)))+' '+(+((+y-Math.abs(fringe)*tip*.12).toFixed(3)));
   });
   sa(R.hairFringe,{d:path,'data-fringe-drift':+fringe.toFixed(3)});sa(R.hairMarkFringe,{d:path});
  }
  if(R.pt){
   var bun=R.variant==='sanggul',braid=R.variant==='kepang';
   var x=roots.back,y=(bun?-26:R.variant==='ekor_tinggi'?-21:-10)+2*roots.depth;
+  if(dynamic){
+   x=roots.back*(bun?.56:R.variant==='ekor_tinggi'?.75:.91);
+   if(bun)y=-23;
+  }
   sa(R.ponyTie,{cx:x,cy:y});
   sa(R.pt,{cx:x,cy:y+(bun?-4:15),rx:braid?5:bun?11:8,ry:bun?10:16,transform:'rotate('+(clamp(angle,-9,9)+23*roots.turn-clamp(localWind*24,-42,42))+' '+x+' '+y+')'});
   if(!bun&&!braid){
@@ -10154,24 +10220,37 @@ function renderHeadFollowThrough(R,h,motion){
     R.tailLock=mk('path',{'data-tail-lock':'',fill:R.hairColor,stroke:sh(R.hairColor,.19),'stroke-width':.6});
     R.hg.insertBefore(R.tailLock,R.pt);
    }
+   if(dynamic){
+    var chain=hairChain(x,y,R.variant==='ekor_tinggi'?46:39,-roots.turn*1.08,sway-roots.turn*.29,lag,6);
+    sa(R.pt,{rx:4,ry:5,cy:y+2});
+    R.tailCenter=chain[3];
+    sa(R.tailLock,{d:hairLockPath(chain,15,1,false),transform:'matrix(1 0 0 1 0 0)'});
+   }else{
    var drift=clamp(-tipLag*.91-localWind*6,-12,12);
    sa(R.tailLock,{d:'M-5 13Q-9 24 '+(drift-2)+' 35Q'+(drift+5)+' 30 6 15Z',
     transform:R.pt.getAttribute('transform')+' translate('+x+' '+y+')'});
+   }
   }
   if(braid){
    if(!R.plait)R.plait=Array.from({length:6},function(){var n=mk('ellipse',{rx:4,ry:5,fill:R.hairColor,stroke:sh(R.hairColor,.28),'stroke-width':.7},R.hg);R.hg.insertBefore(n,R.pt.nextSibling);return n});
    // Chain of fixed-length segments, always anchored at the projected tie.
    var bx=x,by=y,base=clamp(angle,-9,9)+23*roots.turn-clamp(localWind*24,-42,42);
+   var braidLinks=dynamic?hairChain(x,y,36,-roots.turn*.72,sway*.79-roots.turn*.13,lag*.82,6):null;
    R.plait.forEach(function(n,i){
     var u=(i+1)/6,turn=base+(tipLag*2.65+localWind*13)*u*u,rad=turn*Math.PI/180;
-    bx-=6*Math.sin(rad);by+=6*Math.cos(rad);
+    if(braidLinks){
+     var next=braidLinks[i+1];
+     turn=Math.atan2(bx-next[0],next[1]-by)*180/Math.PI;
+     bx=next[0];by=next[1];
+    }else{bx-=6*Math.sin(rad);by+=6*Math.cos(rad)}
     sa(n,{cx:bx+(i%2?1:-1)*.76,cy:by,rx:4.9-u*1.4,ry:5.1-u*.5,
      'data-link-angle':turn.toFixed(3),transform:'rotate('+turn+' '+bx+' '+by+')'});
    });
    sa(R.pt,{cy:y+5,ry:7});
   }
  }
- if(R.rp){
+ if(R.rp&&dynamic)hangingHair(R,R.rp,roots,sway,lag,true);
+ else if(R.rp){
   // The far lock recedes into the head as its root turns away from the viewer.
   var locks=[-1,1].map(function(side){
    var show=1-smoothUnit(Math.max(0,side*roots.turn)),
@@ -21610,7 +21689,7 @@ function secondaryMotionFor(sc,q,t,T,current,air){
  }
  var mass=q.p&&PROP_LOADS[q.p]?PROP_LOADS[q.p][1]:0,cue=secondaryTurnCue(q,clock,current);
  var hairTurn=delayedTurn(cue,.035,6.2,14)*side,clothTurn=delayedTurn(cue,.085,5.1,11)*side,bagTurn=delayedTurn(cue,.14,4.1,9)*side,
-  wind=(air||stageWind(sc,t)).flow,
+  field=air||stageWind(sc,t),wind=field.flow,
   breeze=wind*(1+.13*Math.sin(clock*4.2+seed)+.06*Math.sin(clock*7.3+seed*.43))*side;
  // A nod or a bow changes the free ends only. Roots stay in the skull transform.
  var age=actionClock(q,t),pitch=0;
@@ -21640,7 +21719,7 @@ function secondaryMotionFor(sc,q,t,T,current,air){
  }
  tip+=hairTrail;
  hair=hair*(.86+.22*length)+hairTrail*.31;
- return {step:swing*strength,tip:clamp(tip,-8,8)*strength,wind:breeze*side*strength,hair:clamp(hair,-6.8,6.8)*strength,angle:clamp(hair*1.27,-8,8)*strength,
+ return {hairFlow:(field.hairFlow??wind)*strength,step:swing*strength,tip:clamp(tip,-8,8)*strength,wind:breeze*side*strength,hair:clamp(hair,-6.8,6.8)*strength,angle:clamp(hair*1.27,-8,8)*strength,
   fringe:clamp(hair*.45+hairTurn*1.1,-3.6,3.6)*strength,
   tie:clamp(swing*2.65+trail*.82-flow*1.2-clothForce*1.25+rebound(.09,4.2,10)*3.4+clothTurn*5+breeze*4.6,-9,9)*strength,
   cloth:clamp(swing*1.8+impact*.62-flow*.72-clothForce*.7+rebound(.045,5.5,12)*1.35+clothTurn*1.9+breeze*4.8,-8,8)*strength,
@@ -21726,7 +21805,7 @@ function renderSecondaryMotion(sc,q,R,state,t,T,air){
  apply(R);
  [RC[q.id+'T'],RC[q.id+'V'],RC[q.id+'VF']].forEach(function(r){if(r&&r!==R&&Number(r.g.style.opacity||1)>0)apply(r)});
  var direction=q.v?1:q.stage.dir||1;
- return {tip:(force.tip||0)*direction,wind:force.wind||0,hair:force.hair*direction,angle:force.angle*direction,cloth:force.cloth*direction,fringe:force.fringe*direction,tie:force.tie};
+ return {hairFlow:force.hairFlow||0,tip:(force.tip||0)*direction,wind:force.wind||0,hair:force.hair*direction,angle:force.angle*direction,cloth:force.cloth*direction,fringe:force.fringe*direction,tie:force.tie};
 }
 
 function prepareActorRig(q,R,sc,tt,A,state){resetFootwear(R);resetArmFinish(R);restoreViewProjection(R);resetSocialArms(R);(R.palms||[]).forEach(function(n){n.style.display='none'});R.renderSpec=q;R.renderState=state;R.angleView=state.angleView;R.propHandAdjusted=0;R.ordinaryRigid=false;R.g.setAttribute('data-departure-momentum',q.stage.departCarry&&tt<.45?'active':'none');renderHoldingLayers(q,R);R.g.removeAttribute('data-transfer-phase');R.g.removeAttribute('data-transfer-owner');(R.F?[R.h1,R.h2]:[R.h,R.bh]).forEach(function(n){n.removeAttribute('data-seat-brace')});R.ff.style.visibility='';if(!state.heldPlan&&R.personalGrip){R.gk=R.gk2=null;R.personalGrip=false}if(!state.heldPlan){var plainHand=R.F?R.h1:R.h;[R.gp,R.gp2].forEach(function(n){if(!n)return;n.style.display='';n.removeAttribute('data-grip-kind');n.gripKind=null;sa(n,{fill:plainHand.getAttribute('fill'),stroke:plainHand.getAttribute('stroke')})})}var P=state.P;var hh=HSX[actionOf(q)]||[3,3];R.two=(/^(duduk_)?(membaca|pegang_hp)$/.test(q.m)||PHONE_ACTION.test(q.m))||q.m==='menyapu'?1:0;R.hf=q.p?0:hh[0];R.hb=R.two?0:hh[1];var press=q.stage.activity&&/^(menyalakan|mematikan)$/.test(q.m)&&tt>=q.stage.ready;var phase=objectActionPhases(q,tt);if(phase&&tt>=q.stage.ready){if(workingBack(q))R.hb=press?4:6;else R.hf=press?4:6}if(press){if(workingBack(q))R.hb=4;else R.hf=4}R.g.setAttribute('data-working-hand',workingBack(q)?'1':'0');if(q.stage.partner&&actionOf(q)==='memeluk')R.hf=R.hb=5;(R.F?[R.h1,R.h2]:[R.h,R.bh]).forEach(function(n){n.press=pressProgress(q,tt);n.curl=phase?phase.curl:0});if(!q.p&&!q.stage.activity&&!q.stage.partner&&isLocomotion(q)&&motionMoodAt(q,tt).tension>.5)R.hf=R.hb=0;if(q.stage.handover){R.hf=6;R.hb=3;var transferPhase=handoverPhases(q.stage.handover,handoverClock(sc,q.stage.handover,tt));if(!q.stage.handover.accepted&&q.stage.handover.receiver===q)R.hf=3;(R.F?R.h1:R.h).curl=q.stage.handover.giver===q?transferPhase.giver:transferPhase.receiver}if(q.stage.selfTransfer){var transfer=state.swapPlan||handSwapPlan(q,state,tt);R.hf=transfer.u>.95?3:6;R.hb=transfer.u<.18?3:6;(R.F?R.h1:R.h).curl=transfer.sourceGrip;(R.F?R.h2:R.bh).curl=transfer.destinationGrip}if(q.m==='mengetik_komputer'&&q.stage.assetTarget&&q.stage.assetTarget.profile.keyboard&&!q.p&&tt>=q.stage.ready)R.hf=R.hb=7;if(state.seatBrace&&Math.max.apply(null,state.seatBrace.weights)>.05)R.hf=R.hb=5;prepareConversationHands(q,R,state);prepareGestureHands(q,R,state,tt);R.am=1.2+(q.m=='lari'?5:q.m=='jalan'?2:0)+A.wind*3;var pn=q.transferVisual&&q.transferVisual.type==='prop'?q.transferVisual.id:q.p&&q.v&&PROP[q.p+'_d']?q.p+'_d':q.p;var flipped=!!(q.transferVisual&&state.heldPlan&&(q.transferVisual.flipX||1)*(q.v?1:state.dir)<0);var artwork=q.carriedAsset?q.carriedAsset.id:null;if(R.pk!==pn||R.carriedArtwork!==artwork||R.transferFlipped!==flipped){R.transferFlipped=flipped;R.pk=pn;R.carriedArtwork=artwork;R.pr.innerHTML=pn?'<g stroke="#101018" stroke-width="1.2" stroke-linejoin="round">'+(flipped?'<g transform="scale(-1 1)">':'')+(artwork?OD[artwork].s:heldShape(pn))+(flipped?'</g>':'')+'</g>':'';var po=[0,0],gw=16;try{if(pn&&R.pr.getBBox){var bb=R.pr.getBBox();gw=bb.width;var as=bb.width/Math.max(1,bb.height);var bn=pn.replace(/_d$/,'');po=R.two?[bb.x+bb.width/2,bb.y+bb.height/2]:/^(tas|tas_belanja|kantong_plastik|keranjang|koper_kecil|tas_punggung|ember)$/.test(bn)?[bb.x+bb.width/2,bb.y+bb.height*.12]:/^(sapu|cangkul|sabit|tongkat|pancing|bendera|obor|payung|sendok|garpu|spatula|palu|obeng|kunci_inggris|kuas|pensil|pulpen|spidol|sikat_gigi|termometer|lolipop|ranting|bunga|lilin|gitar|ukulele|seruling|stik_drum)$/.test(bn)?[bb.x+bb.width/2,bb.y+bb.height*.8]:as<.9?[bb.x+bb.width/2,bb.y+bb.height*.68]:as<1.8?[bb.x+bb.width/2,bb.y+bb.height*.62]:[bb.x+bb.width*.2,bb.y+bb.height*.5]}}catch(e){}if(pn&&!R.two)po=normalPropGrip(pn);if(pn&&pn.indexOf('@object:')===0){var carried=pn.slice(8),bounds=fullObjectBounds(carried),k=Math.min(1,18/bounds.width,26/bounds.height),grab=pickupAnchor({bounds:bounds,profile:assetProfile(carried)});po=[grab[0]*k,grab[1]*k]}R.po=po;R.gs=pn?(q.m==='menyapu'?'<ellipse cx="0" cy="-3" rx="6" ry="7" stroke="#101018" stroke-width="1"/>':GR(gw)):''}
@@ -22550,8 +22629,8 @@ function finishSkinVolume(R,light){
 /* Head paint uses the complete nested transform, including fringe projection and tail sway. */
 function headSurfaceWorld(R,node){var m=viewWorld(R,R.hg),chain=[];for(var n=node;n&&n!==R.hg;n=n.parentNode)chain.unshift(n);chain.forEach(function(part){if(part.transform&&part.transform.baseVal.numberOfItems)m=m.multiply(part.transform.baseVal.consolidate().matrix)});return m}
 function finishHeadMaterials(R,state,zoom){if(!R.K||!R.hg)return;if(!R.headMaterials){R.headMaterials=[];function add(node,key,cx,cy,span,hair){if(!node)return;var color=node.getAttribute('fill');if(!/^(#|rgb)/.test(color||''))return;R.headMaterials.push({node:node,key:key,cx:cx,cy:cy,span:span,hair:hair,color:color,gradient:finishGradient(R,'head-'+key)})}
- add(R.hairMass,'scalp',0,-17,24,true);add(R.hairFringe,'fringe',0,-18,19,true);add(R.bobBack,'bob',0,9,28,true);add(R.pt,'ponytail',0,0,20,true);add(R.rp,'long-hair',0,20,34,true);add(R.headHood,'hood',0,0,30);add(R.hj,'scarf',0,23,30);add(R.hatCrown,'crown',0,-24,25);add(R.hatBrim,'brim',0,-14,22);add(R.cap,'cap',0,-28,22);add(R.capBand,'band',0,-22,19)}
- var detail=smoothUnit((24*R.hsc*state.scale*zoom-14)/14);R.headMaterials.forEach(function(part){var cx=part.cx,cy=part.cy,span=part.span;if(part.key==='ponytail'){cx=+part.node.getAttribute('cx');cy=+part.node.getAttribute('cy')}if(part.key==='hood')cx=+part.node.getAttribute('cx');if(part.key==='brim'){cx=+part.node.getAttribute('x')+ +part.node.getAttribute('width')*.5;cy=+part.node.getAttribute('y')+ +part.node.getAttribute('height')*.5;span=Math.max(8,+part.node.getAttribute('width')*.5)}if(!LITE)lightGradient(part.gradient,headSurfaceWorld(R,part.node),cx,cy,span,part.color);sa(part.node,{fill:LITE?part.color:'url(#'+part.gradient.id+')'});if(part.key==='scalp')(R.curls||[]).forEach(function(curl){sa(curl,{fill:LITE?part.color:'url(#'+part.gradient.id+')',stroke:OUT?viewColor(part.color,'#fff5df',.2):'none','stroke-opacity':LITE?0:.12+.22*detail})})});
+ add(R.hairMass,'scalp',0,-17,24,true);add(R.hairFringe,'fringe',0,-18,19,true);add(R.bobBack,'bob',0,9,28,true);add(R.pt,'ponytail',0,0,20,true);add(R.tailLock,'tail',0,10,30,true);add(R.rp,'long-hair',0,20,34,true);add(R.headHood,'hood',0,0,30);add(R.hj,'scarf',0,23,30);add(R.hatCrown,'crown',0,-24,25);add(R.hatBrim,'brim',0,-14,22);add(R.cap,'cap',0,-28,22);add(R.capBand,'band',0,-22,19)}
+ var detail=smoothUnit((24*R.hsc*state.scale*zoom-14)/14);R.headMaterials.forEach(function(part){var cx=part.cx,cy=part.cy,span=part.span;if(part.key==='tail'&&R.tailCenter){cx=R.tailCenter[0];cy=R.tailCenter[1]}if(part.key==='ponytail'){cx=+part.node.getAttribute('cx');cy=+part.node.getAttribute('cy')}if(part.key==='hood')cx=+part.node.getAttribute('cx');if(part.key==='brim'){cx=+part.node.getAttribute('x')+ +part.node.getAttribute('width')*.5;cy=+part.node.getAttribute('y')+ +part.node.getAttribute('height')*.5;span=Math.max(8,+part.node.getAttribute('width')*.5)}if(!LITE)lightGradient(part.gradient,headSurfaceWorld(R,part.node),cx,cy,span,part.color);sa(part.node,{fill:LITE?part.color:'url(#'+part.gradient.id+')'});if(part.key==='scalp')(R.curls||[]).forEach(function(curl){sa(curl,{fill:LITE?part.color:'url(#'+part.gradient.id+')',stroke:OUT?viewColor(part.color,'#fff5df',.2):'none','stroke-opacity':LITE?0:.12+.22*detail})})});
  if(R.hairMass)sa(R.hairMass,{stroke:OUT?viewColor(R.hairColor,'#15121c',.4):'none'});
  if(R.hairTexture){
   R.hairTexture.style.display=R.hairShine.style.display=LITE?'none':'';
@@ -24820,22 +24899,34 @@ function windTrack(sc,previous){
   return base*fade*(.86+.105*Math.sin(clock*2.35)+.055*Math.sin(clock*4.71+.4)+.74*gust);
  }
  var end=A.calm?0:goal,offset=same?previous.offset:0;
- if(!start&&!goal)return {bg:sc.bg,end:0,offset:offset,at:function(){return {flow:0,travel:offset}}};
+ // Precompute a damped response in source time. Inherit position and
+ // velocity at a continuous cut, never the previous playback frame.
+ var rest=same&&previous.hairEnd||[force(0),0];
+ if(!start&&!goal&&Math.abs(rest[0])+Math.abs(rest[1])<.0001)
+  return {bg:sc.bg,end:0,offset:offset,at:function(){return {flow:0,hairFlow:0,travel:offset}}};
  var n=Math.max(1,Math.ceil(d*16)),dt=d/n,values=new Float64Array(n+1),distance=new Float64Array(n+1);
- values[0]=force(0);distance[0]=offset;
+ var lag=new Float64Array(n+1),velocity=rest[1];
+ lag[0]=rest[0];values[0]=force(0);distance[0]=offset;
  for(var i=1;i<=n;i++){
   values[i]=force(i*dt);
+  var displacement=lag[i-1],step=dt/4;
+  for(var j=1;j<=4;j++){
+   var target=mixNumber(values[i-1],values[i],j/4);
+   velocity+=(126*(target-displacement)-15*velocity)*step;
+   displacement+=velocity*step;
+  }
+  lag[i]=displacement;
   distance[i]=distance[i-1]+dt*(values[i-1]+values[i])*.5;
  }
- return {bg:sc.bg,end:end,offset:distance[n],at:function(time){
+ return {bg:sc.bg,end:end,offset:distance[n],hairEnd:[lag[n],velocity],at:function(time){
   var k=clamp(time/d,0,1)*n,j=Math.min(n-1,Math.floor(k)),v=k-j;
   var flow=mixNumber(values[j],values[j+1],v);
-  return {flow:flow,travel:distance[j]+dt*v*(values[j]+flow)*.5};
+  return {flow:flow,hairFlow:mixNumber(lag[j],lag[j+1],v),travel:distance[j]+dt*v*(values[j]+flow)*.5};
  }};
 }
 function stageWind(sc,t){
  var air=sc.air.at(t+(sc.segmentOffset||0));
- return {wind:Math.abs(air.flow),flow:air.flow,travel:air.travel};
+ return {wind:Math.abs(air.flow),flow:air.flow,hairFlow:air.hairFlow,travel:air.travel};
 }
 function sceneAtmosphere(scene,index,time){var entry=atmosphereEntry(index),previous=entry&&entry.previous;if(!previous||previous.bg!==scene.bg)return scene.A;var clock=Math.max(0,time+(scene.segmentOffset||0)),duration=Math.min(.8,(scene.sourceDuration||scene.d)*.45);return clock>=duration?scene.A:lA(previous.A,scene.A,cameraEase(clock/duration))}
 function sceneFade(scene,index,time){if(scene.cameraSpec&&scene.cameraSpec.cut)return 0;var entry=atmosphereEntry(index),previous=entry&&entry.previous,mode=$('tr').value;if(!previous||mode==='0'||mode==='2'&&previous.bg===scene.bg)return 0;var clock=Math.max(0,time+(scene.segmentOffset||0)),duration=Math.min(.25,(scene.sourceDuration||scene.d)*.4);return 1-ex(clock,duration)}
@@ -25872,7 +25963,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:635,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:636,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -26410,7 +26501,16 @@ function scriptGuide(characters){
   seatCarryTurn:{version:222,automatic:true,rules:['Sambungkan posisi lengan saat bangun ke posisi membawa barang sebelum putaran. Benda yang sama mempertahankan ukuran dan arah saat tampilan tubuh berganti.','Untuk scene yang terlalu singkat untuk bangun lalu berputar, karakter menyelesaikan gerak bangun hingga tersedia durasi untuk langkah berikutnya.']},
   plantedTurn:{version:221,automatic:true,rules:['Pindahkan bobot ke satu telapak sebelum kaki lain berbalik. Sol berpindah ketika kaki terangkat.','Aksi jalan setelah putaran dimulai sesudah tumpuan berganti.']},
   headProjection:{version:220,automatic:true,rules:['Sambungkan ujung leher ke kepala selama perubahan tampak. Kepala mempertahankan tinggi saat tampilan menyempit.','Hijab dan ujung sorban mengikuti sudut kepala yang sama pada tampak depan, samping, dan saat berputar.']},
-  hairMotion:{version:219,automatic:true,rules:['Poni dan rambut panjang mengikuti sudut kepala. Ikat kuncir tetap di pangkal saat ujung rambut berayun.','Perubahan tampak depan dan samping memakai posisi rambut yang sama pada pratinjau, timeline, dan ekspor.']},
+  hairPhysics:{version:1331,automatic:true,style:'kartun',rules:[
+   'Gunakan angin_sepoi, angin_sedang, angin_kencang atau badai di kolom suasana. Pilih satu arah angin_kiri atau angin_kanan.',
+   'Gabungkan hembusan_angin untuk dorongan sementara atau angin_mereda untuk akhir yang tenang. Gunakan latar yang sama untuk meneruskan aliran angin.',
+   'Gerak ujung rambut mengikuti jenis rambut, kemiringan kepala, langkah dan perubahan arah. Tidak perlu menulis gerakan rambut manual.'
+  ],examples:[
+   '3 | taman | siang,angin_sepoi,angin_kanan | Q7:tenang:jalan | statis | | Tadi masih cerah.',
+   '3 | taman | mendung,angin_kencang,angin_kiri,hembusan_angin | Q7:curiga:menoleh | reaksi:Q7:halus | | Itu suara apa?',
+   '3 | taman | mendung,angin_sedang,angin_kiri,angin_mereda | Q7:lega:diam:tiga_perempat_kanan | reaksi:Q7:halus | | Cuma angin.'
+  ]},
+  hairMotion:{version:1331,automatic:true,rules:['Poni dan rambut panjang mengikuti sudut kepala. Ikat kuncir tetap di pangkal saat ujung rambut berayun.','Perubahan tampak depan dan samping memakai posisi rambut yang sama pada pratinjau, timeline, dan ekspor.']},
   timelineSampling:{version:218,automatic:true,rules:['Timeline memilih waktu dalam langkah 1/30 detik. Titik paling kanan menampilkan akhir naskah, termasuk scene yang berakhir di antara frame MP4.','Pratinjau, timeline, dan ekspor memakai gerak dan kontak dari waktu proyek yang sama.']},
   weightTransitions:{version:217,automatic:true,rules:['Sambungkan persiapan, kontak, dan pemulihan saat jatuh. Tangan menahan di permukaan, lalu tubuh melanjutkan pose tanpa dorongan ke atas dari perubahan sudut siku.','Untuk penyesuaian kedalaman kecil sebelum tidur, gunakan langkah pendek sebelum duduk dan berbaring.']},
   weightedSupport:{version:216,automatic:true,rules:['Saat bangun dari lantai, pindahkan beban dari tangan ke kaki. Saat memakai kursi tinggi, gunakan pijakan kaki yang terjangkau sebelum turun.','Saat turun dari kasur, turunkan kaki ke lantai sebelum berdiri. Penyesuaian ukuran ketika berbaring mereda saat bangun.']},
