@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1372–V1381 — Stickman Studio 2.0, fase 8, Hand Interaction
+
+- V1372 — Kontur telapak gaya kartun menyatu dengan pangkal jari dan mengikuti pergelangan.
+- V1373 — Jari membuka bertahap saat melambai. Telunjuk mempertahankan jangkauan saat menunjuk.
+- V1374 — Pergelangan mengikuti ayunan langkah saat jalan dan lari, termasuk saat menggeser waktu pratinjau.
+- V1375 — Bukaan genggaman menyesuaikan lebar buku, botol dan gelas.
+- V1376 — Tepi dan bayangan jari mengikuti transformasi serta batas potong benda, termasuk saat serah terima.
+- V1377 — Ibu jari bergulir saat terangkat dari layar HP dan kembali ke titik sentuh.
+- V1378 — Siku dan bahu merespons beban benda bertangkai yang dibawa satu tangan.
+- V1379 — Tekanan mengikuti penutupan genggaman saat mengambil dan meletakkan. Saat serah terima, tekanan berpindah setelah penerima menggenggam. Jika ditolak, pemberi tetap menahan beban.
+- V1380 — Lipatan ruas, kuku ibu jari dan bayangan kontak memperjelas bentuk tangan pada gambar dekat.
+- V1381 — Uji lambaian 40 karakter dari depan dan samping, perpindahan tekanan, mode ringan dan pengurangan gerak. Panduan AI 641 dan database memuat contoh interaksi tangan serta daftar gerak langkah yang digabungkan.
+
 ## V1362–V1371 — Stickman Studio 2.0, fase 7, Natural Locomotion
 
 - V1362 — Perpindahan mendatar kaki menunggu telapak mulai terangkat dan selesai sebelum menyentuh tanah.

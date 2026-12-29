@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1371</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1381</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -11493,6 +11493,20 @@ function paintArticulatedGrip(node,kind,amount,press,swipe,lift,pinch,load){
   return 'M-2.4 '+joint+'Q'+(knuckle*.24)+' '+(joint-arc)+' '+knuckle+' '+(joint+bend*.18)+'Q'+(tip+.23*curl)+' '+(joint+bend*.54)+' '+tip+' '+(joint+bend);
  });
  sa(fingers,{d:paths.join(' '),'stroke-width':form.width});
+ // Render the contact edge behind the pads. Never expand the hit area.
+ if(STY==='kartun'&&!LITE){
+  var edge=node.querySelector('[data-finger-shadow]');
+  if(!edge){
+   edge=mk('path',{'data-finger-shadow':'',fill:'none','stroke-linecap':'round'},node);
+   node.insertBefore(edge,fingers);
+  }
+  sa(edge,{d:fingers.getAttribute('d'),stroke:viewColor(node.getAttribute('fill')||'#f0b88e','#361e24',.68),
+   'stroke-width':form.width+.48,opacity:.48+.28*curl});
+  edge.style.display='';
+ }else{
+  var oldEdge=node.querySelector('[data-finger-shadow]');
+  if(oldEdge)oldEdge.style.display='none';
+ }
  var lines=node.querySelector('[data-knuckle-lines]');
  if(!lines){
   lines=mk('path',{'data-knuckle-lines':'',fill:'none','stroke-width':.32,'stroke-linecap':'round'},node);
@@ -11501,13 +11515,24 @@ function paintArticulatedGrip(node,kind,amount,press,swipe,lift,pinch,load){
  sa(lines,{d:creases,stroke:viewColor(node.getAttribute('fill')||'#f0b88e','#582d24',.54),opacity:LITE?0:.28+.51*curl});
  var skin=node.getAttribute('fill')||'#f0b88e';
  paintGripThumb(node,thumb,x,y,kind,press,lift,skin);
- sa(node,{'data-grip-curl':curl});
+ sa(node,{'data-grip-curl':curl,'data-grip-pressure':load.toFixed(4)});
 }
 function paintGripThumb(node,thumb,x,y,kind,press,lift,skin){
  var phone=kind==='phone';
+ // Keep pad and nail on one axis. The thumb rolls off the screen before returning.
+ var thumbAngle=phone?-24+press*18:kind==='book'?-31:-14;
+ if(phone&&STY==='kartun'&&!RM)thumbAngle-=lift*14;
+ var nail=node.querySelector('[data-thumb-nail]');
+ if(STY==='kartun'&&!LITE){
+  if(!nail)nail=mk('ellipse',{'data-thumb-nail':'','pointer-events':'none'},node);
+  var angle=thumbAngle;
+  sa(nail,{cx:x,cy:y+.36,rx:(phone?.63:.81)+press*.08,ry:(phone?.78:.98)-press*.13,
+   transform:'rotate('+angle+' '+x+' '+y+')',fill:viewColor(skin,'#ffe7d2',.48),opacity:.86-.19*lift,stroke:'none'});
+  nail.style.display='';
+ }else if(nail)nail.style.display='none';
  sa(node.querySelector('[data-thumb-joint]'),{d:'M-.1 '+(phone?-1.72:-2.2)+'Q'+(x*.68)+' '+(y-(phone?1.57:2.05))+' '+x+' '+y,
   'stroke-width':(phone?2.25:2.95)-press*.32,opacity:1-lift*.26});
- sa(thumb,{cx:x,cy:y,rx:(phone?1.08:1.28)+press*.18,ry:(phone?1.51:1.86)-press*.22,transform:'rotate('+(phone?-24+press*18:kind==='book'?-31:-14)+' '+x+' '+y+')',
+ sa(thumb,{cx:x,cy:y,rx:(phone?1.08:1.28)+press*.18,ry:(phone?1.51:1.86)-press*.22,transform:'rotate('+thumbAngle+' '+x+' '+y+')',
   fill:viewColor(skin,'#f9e6d1',.13),stroke:viewColor(skin,'#4b2f26',.22),opacity:1-lift*.26});
 }
 function setGripShape(node,kind,amount,press,swipe,lift,role,pinch,load){
@@ -11555,16 +11580,26 @@ function placeGripWindow(shape,item,hand,prop,phone){
  return true;
 }
 /* The back palm stays under the prop. Near fingers are trimmed in the prop's projected space. */
+function alignGripLayers(grip,fingers){
+ grip.querySelectorAll('[data-knuckle-lines],[data-finger-shadow]').forEach(function(layer){
+  ['transform','clip-path'].forEach(function(key){
+   if(fingers.hasAttribute(key))layer.setAttribute(key,fingers.getAttribute(key));else layer.removeAttribute(key);
+  });
+ });
+}
 function alignFingerDetail(R){
  [R.gp,R.gp2].forEach(function(grip){
   var lines=grip&&grip.querySelector('[data-knuckle-lines]');
   if(!lines)return;
   var fingers=grip.querySelector('[data-grip-fingers]');
-  ['transform','clip-path'].forEach(function(key){
-   if(fingers.hasAttribute(key))lines.setAttribute(key,fingers.getAttribute(key));else lines.removeAttribute(key);
-  });
+  alignGripLayers(grip,fingers);
   lines.style.display=LITE?'none':'';
  });
+}
+function gripSpan(kind,width){
+ if(kind==='book')return clamp(.76+width*.006,.89,1.13);
+ if(kind==='bottle')return clamp(.71+width*.021,.79,1.12);
+ return clamp(.79+.014*width,.86,1.16);
 }
 function finishGripContact(R){
  var q=R.renderSpec,nodes=[R.gp,R.gp2];
@@ -11582,14 +11617,15 @@ function finishGripContact(R){
   var contact=grip.querySelector('[data-grip-overlap]');
   if(contact)sa(contact,{display:'none'});
   grip.querySelector('[data-prop-thumb]').removeAttribute('data-screen-contact');
-  if(!item||!item.width||!item.height||grip.style.display==='none'||!/^(phone|book|glass|drink)$/.test(grip.gripKind||'')){
+  var adaptive=STY==='kartun'&&/^(book|bottle)$/.test(grip.gripKind);
+  if(!item||!item.width||!item.height||grip.style.display==='none'||(!adaptive&&!/^(phone|book|glass|drink)$/.test(grip.gripKind||''))){
    fingers.removeAttribute('clip-path');
    return;
   }
-  if(/^(glass|drink)$/.test(grip.gripKind)){
+  if(adaptive||/^(glass|drink)$/.test(grip.gripKind)){
    var axis=viewWorld(R,R.pr),palm=viewWorld(R,grip);
    var diameter=item.width*Math.hypot(axis.a,axis.b)/Math.max(.001,Math.hypot(palm.a,palm.b));
-   var span=clamp(.79+.014*diameter,.86,1.16);
+   var span=gripSpan(grip.gripKind,diameter);
    sa(fingers,{transform:'translate(-2.4 0) scale('+span+' 1) translate(2.4 0)'});
   }
   calibratePhoneGrip(R,grip,i,item);
@@ -11665,6 +11701,12 @@ function finishPersonalOcclusion(R,id,state){
   var reachX=typing&&!RM?motion.keyPose.reach:.20;
   if(typing)y=mixNumber(y,.81,weight);
   var x=mixNumber(left?-.008:1.008,left?reachX:1-reachX,weight);
+  // Lift away from the glass in screen coordinates. Preserve the key position at full pressure.
+  if(!RM&&STY==='kartun'){
+   var release=lift*(1-weight);
+   x+=(left?-1:1)*.048*release;
+   y-=.032*release;
+  }
   var target=viewPoint(projected,[x,y-(swipe?motion.swipe*.28*weight:0)]);
   var reach=Math.min(1,6.2/Math.max(.001,Math.hypot(target[0]-tip[0],target[1]-tip[1])));
   paintGripThumb(grip,thumb,mixNumber(tip[0],target[0],reach),mixNumber(tip[1],target[1],reach),'phone',press,lift,skin);
@@ -11720,7 +11762,44 @@ var GRIP=GR(16);
 var HSX={membaca:[0,0],duduk_membaca:[0,0],pegang_hp:[0,0],duduk_pegang_hp:[0,0],menunjuk:[2,3],melambai:[1,3],angkat_tangan:[1,1],tutup_wajah:[1,1],memeluk:[1,1],bersalaman:[0,3],minum:[0,3],lihat_hp:[0,3],menangis:[1,1],tertawa:[0,0]};
 /* Hand silhouettes retain the wrist origin; their ink follows the current near/far skin color. */
 function styleHandDetails(e){var skin=e.getAttribute('fill')||'#f0b88e';if(e.handInk===skin+'|'+OUT)return;e.handInk=skin+'|'+OUT;if(e.handSilhouette)sa(e.handSilhouette,{stroke:OUT?viewColor(skin,'#251d18',.28):'none'});(e.handCreases||[]).forEach(function(n){sa(n,{stroke:viewColor(skin,'#251d18',.42)})})}
-function drawHandForm(e,s){if(e.k!==s){e.k=s;e.innerHTML=HSH[s];e.handSilhouette=e.querySelector('[data-hand-silhouette]');e.handCreases=Array.from(e.querySelectorAll('[data-hand-crease]'));e.handInk=null}styleHandDetails(e);sa(e,{'data-finger-curl':s===6?clamp(e.curl||0,0,1):'none'});shapeReachFingers(e)}
+// Wrist stays at (0,0). The webbing and fingertips share one continuous
+// contour so fingers cannot separate from the palm during a wave.
+function palmFan(e,open,trail){
+ var u=clamp(open,0,1),lag=trail*u;
+ var thumb=mixNumber(5.8,8.15,u);
+ var d='M-3.4 0Q0-1.3 3.4 0L3.9 2.8Q'+(thumb+1.6)+' 5 '+thumb+' 6.8Q'+(thumb-.7)+' 7.6 4 5.8';
+ var folds='M3.7 5.8Q2.1 5 2.1 3.5M-2 4.2Q0 3.5 1.6 4.2';
+ for(var i=0;i<4;i++){
+  var f=smoothUnit((u-.075*i)/.775),base=3-i*2;
+  var x=base+f*[1.8,.82,-.62,-1.94][i]-lag*(.32+.13*i);
+  var y=mixNumber([10.1,11.1,10.7,9.5][i],[13.2,15.3,14.6,12.3][i],f);
+  var web=base-1,root=i===3?6.2:mixNumber(8,7.1,f);
+  d+='L'+(x+.96)+' '+(y-1.24)+'Q'+(x+1)+' '+y+' '+x+' '+y+
+   'Q'+(x-1)+' '+y+' '+(x-.96)+' '+(y-1.24)+'L'+web+' '+root;
+  if(i<3)folds+='M'+web+' '+root+'l.16 -1.22';
+ }
+ sa(e.handSilhouette,{d:d+'Q-4.6 3-3.4 0Z','data-open':u.toFixed(4)});
+ sa(e.handCreases[0],{d:folds});
+}
+function pointingPalm(e){
+ var u=clamp(e.pointExtension??1,0,1),tip=9+6*u;
+ // Keep the end on the old index axis, with the same round-cap reach.
+ sa(e.handSilhouette,{d:'M-3.5 0Q0-1.3 3.5 0Q6.7 2.7 5.1 5.2Q4.5 6.2 3.3 5.7Q3.4 8.1 1.52 8.5L1.36 '+tip+
+  'Q1.36 '+(tip+1.5)+' 0 '+(tip+1.5)+'Q-1.36 '+(tip+1.5)+' -1.36 '+tip+
+  'L-1.5 9Q-3 9.3-3.4 7.8Q-4.9 7.3-4.4 5.4Q-5 3.8-3.5 0Z'});
+ sa(e.handCreases[0],{d:'M3.3 5.7Q1.4 5.2 1.4 3.4M-3.4 7.8Q-1 7.5-.8 6.4M-4.2 5.6Q-2.2 5.6-1.3 4.6M-.78 '+(tip-1.7*u)+'q.8 .32 1.5 0'});
+}
+function drawHandForm(e,s){
+ var custom=STY==='kartun'&&!LITE&&(s===1||s===2||s===3);
+ if(e.k!==s||e.customPalm!==custom){
+  e.k=s;e.customPalm=custom;
+  e.innerHTML=custom?'<path data-hand-silhouette="'+(['','open','point','relaxed'][s])+'" stroke-linejoin="round" stroke-width=".78"/><path data-hand-crease="" fill="none" stroke-width=".54" stroke-linecap="round"/>':HSH[s];e.handSilhouette=e.querySelector('[data-hand-silhouette]');e.handCreases=Array.from(e.querySelectorAll('[data-hand-crease]'));e.handInk=null;
+ }
+ if(custom){
+  if(s===2)pointingPalm(e);
+  else palmFan(e,s===1?(e.fan?.open??1):0,e.fan?.trail||0);
+ }
+ styleHandDetails(e);sa(e,{'data-finger-curl':s===6?clamp(e.curl||0,0,1):'none'});shapeReachFingers(e)}
 function hand(e,W,ang,s){drawHandForm(e,s);var finger=e.querySelector('[data-contact-finger]');if(finger)sa(finger,{d:'M0 3V'+(2.5+10*(e.press===undefined?1:e.press))});
  var point=e.querySelector('[data-point-finger]');
  if(point)sa(point,{d:'M0 5V'+(9+6*(e.pointExtension===undefined?1:e.pointExtension))});
@@ -12219,6 +12298,16 @@ function carryPose(q,P,t){var c=carryLoad(q);
  if(!c&&q.stage.widePickup&&q.m==='meletakkan'&&activityTime(q,t)<.3)c={kind:'wide',load:.5,two:true};
  if(!c)return P;var sample=motionSample(q,t),gait=gaitStyle(q,sample.distance),clock=(gait?gait.phase:(q.stage.stepOffset||0)+sample.distance/Math.max(1,gaitProfile(q).cycle))*Math.PI*2,wave=Math.sin(clock),sway=(c.kind==='fragile'?.55:c.kind==='handle'?1.8:1.1)*sample.weight,heavy=c.load;
  if(!c.two)sway*=1-.42*heavy;
+ // The handle hangs below a slightly extended elbow. Flex during each
+ // landing, then ease out under load. Keep constrained hands on their IK path.
+ var handleFlex=0;
+ if(!RM&&STY==='kartun'&&c.kind==='handle'&&!c.two&&!q.stage.activity&&!q.stage.partner&&
+    !q.stage.selfTransfer&&!q.stage.handover&&!q.stage.support&&!q.stage.ride&&!q.stage.seatRise){
+  var shock=sample.weight*(1-Math.cos(clock*2-.64))*.5;
+  handleFlex=heavy*(-8+5.8*shock);
+  if(q.v)P.clavicle1-=heavy*(2.8-1.3*shock);
+  else P.shrug-=heavy*(2.3-shock);
+ }
  if(!RM&&!q.stage.support&&!q.stage.ride&&!q.stage.activity&&!q.stage.seatRise){
   var effort=heavy*(.64+.36*sample.weight),loadPulse=effort*sample.weight*Math.sin(clock*2-.42);
   // The chest absorbs a heavy step slightly after the legs compress.
@@ -12241,7 +12330,7 @@ function carryPose(q,P,t){var c=carryLoad(q);
   var load=strideCompression(clock/(Math.PI*2),profile,sample,run)*sample.weight;
   level=Math.min(5,load*.84);
  }
- if(q.v){var pose=c.kind==='handle'?[15,20]:[8,20];if(c.two){var a=q.carriedAsset,b=fullObjectBounds(a.id),grab=carriedAnchor(q),flip=q.transferVisual?q.transferVisual.flipX||1:a.flipX||1,scale=q.stage.scale*(CH[q.id].tinggi||1),g=frontSkeleton(q.id,P),side=P.handDir<0?-1:1,x=-(b.x+b.width*.5-grab[0])*a.sx*flip/scale,y=-24+wave*sway*.35;pose=solveLimb((x-g.x1)*side,y-g.sy1,44,40,true)}P.s1=pose[0]+(c.two?0:wave*sway);P.e1=pose[1]+level*1.55-(c.two?0:wave*sway*.4);P.s1-=level*.5;if(!c.two)P.s2*=1-heavy*.25;P.tl-=q.stage.dir*heavy*2.2;P.ht+=q.stage.dir*heavy*1.2}
+ if(q.v){var pose=c.kind==='handle'?[15,20]:[8,20];if(c.two){var a=q.carriedAsset,b=fullObjectBounds(a.id),grab=carriedAnchor(q),flip=q.transferVisual?q.transferVisual.flipX||1:a.flipX||1,scale=q.stage.scale*(CH[q.id].tinggi||1),g=frontSkeleton(q.id,P),side=P.handDir<0?-1:1,x=-(b.x+b.width*.5-grab[0])*a.sx*flip/scale,y=-24+wave*sway*.35;pose=solveLimb((x-g.x1)*side,y-g.sy1,44,40,true)}P.s1=pose[0]+(c.two?0:wave*sway);P.e1=pose[1]+level*1.55-(c.two?0:wave*sway*.4);P.s1-=level*.5+handleFlex*.34;P.e1+=handleFlex;if(!c.two)P.s2*=1-heavy*.25;P.tl-=q.stage.dir*heavy*2.2;P.ht+=q.stage.dir*heavy*1.2}
  else{
   var pose=c.kind==='handle'?[18,22]:c.two?[12,62]:[18,38];
   P.ph-=heavy*3;P.ht+=heavy*2;
@@ -12251,6 +12340,7 @@ function carryPose(q,P,t){var c=carryLoad(q);
    pose=solveLimb(x-shoulder[0],y-shoulder[1],44,40,false);
   }
   P.ua=pose[0]+wave*sway-level*.46;P.fa=pose[1]-wave*sway*.4+level*1.42;
+  P.fa+=handleFlex;P.ua-=handleFlex*.34;
   if(!c.two)P.ub*=1-heavy*.25;
   if(heldHand(q)){P.ua=-P.ua;P.fa=-P.fa}
  }
@@ -13084,7 +13174,9 @@ function personalPropPlan(q,state,t){
  return {weight:previous&&(!personalPropProfile(previous)||previous.stage.handover||previous.stage.selfTransfer)&&!contact?ex(t,Math.min(profile.kind==='drink'?.25:.35,q.stage.duration*(profile.kind==='drink'?.12:.25))):1,
   joinsCarry:joinsCarry,foreSide:side,matrix:matrix,a:heldPoint(matrix,gripA),b:gripB?heldPoint(matrix,gripB):null,two:!!gripB&&(!phone||phone.backWeight>.001),backWeight:phone?phone.backWeight:1,phone:phone,pageTurn:profile.kind==='book'?bookTurnAt(q,t):null,sourceGrip:gripA,otherGrip:gripB,kind:profile.kind,focus:heldPoint(matrix,profile.kind==='drink'?profile.rim:profile.center),rim:profile.rim?heldPoint(matrix,profile.rim):null,lip:lip,contact:contact,sip:sip,angle:angle};
 }
-function renderCarriedProp(q,R,state,t){var carried=q.carriedAsset,visual=q.transferVisual;if((!carried&&!visual)||state.heldPlan||q.stage.handover||q.stage.selfTransfer)return;var hand=R.F?R.h1:R.h,m=rigHandMatrix(R,hand),grab=carried?carriedAnchor(q):q.heldGrip||visual.sourceGrip,world=viewWorld(R),w=new DOMPoint(m.e,m.f).matrixTransform(world),sx=carried?carried.sx:visual.sx,sy=carried?carried.sy:visual.sy,shape=new DOMMatrix().translate(w.x,w.y).rotate(carriedAngle(q,t)).scale(sx*(visual?visual.flipX||1:carried.flipX||1),sy).translate(-grab[0],-grab[1]);viewMatrix(R.pr,world.inverse().multiply(shape));R.gp.style.display='';if(R.gp2)R.gp2.style.display='none';var profile=carried?CARRIED_PERSONAL_PROPS[carried.id]:PERSONAL_PROPS[visual.id],kind=visual?visual.kind:gripKind(profile,assetProfile(carried.id).grab?'handle':'glass');R.gk=null;sa(R.gp,{'data-grip-kind':kind,fill:hand.getAttribute('fill'),stroke:hand.getAttribute('fill'),transform:'translate('+m.e+' '+m.f+') scale('+(hand.sc||1)+')'});var closure=propertyOpacity(q,t);setGripShape(R.gp,kind,closure);sa(hand,{opacity:1-closure});gripBacking(R,R.gp,0);var support=state.carrySupport;if(support&&R.gp2){var back=R.F?R.h2:R.bh,bm=rigHandMatrix(R,back),opacity=smoothUnit((support.weight-.65)/.35);R.gp2.style.display='';R.gp2.style.opacity=String(opacity);R.gk2=null;sa(R.gp2,{'data-grip-kind':'support',fill:back.getAttribute('fill'),stroke:back.getAttribute('fill'),transform:'translate('+bm.e+' '+bm.f+') scale('+(back.sc||1)+')'});sa(back,{opacity:1-opacity});setGripShape(R.gp2,'glass',opacity);gripBacking(R,R.gp2,1)}
+function renderCarriedProp(q,R,state,t){var carried=q.carriedAsset,visual=q.transferVisual;if((!carried&&!visual)||state.heldPlan||q.stage.handover||q.stage.selfTransfer)return;var hand=R.F?R.h1:R.h,m=rigHandMatrix(R,hand),grab=carried?carriedAnchor(q):q.heldGrip||visual.sourceGrip,world=viewWorld(R),w=new DOMPoint(m.e,m.f).matrixTransform(world),sx=carried?carried.sx:visual.sx,sy=carried?carried.sy:visual.sy,shape=new DOMMatrix().translate(w.x,w.y).rotate(carriedAngle(q,t)).scale(sx*(visual?visual.flipX||1:carried.flipX||1),sy).translate(-grab[0],-grab[1]);viewMatrix(R.pr,world.inverse().multiply(shape));R.gp.style.display='';if(R.gp2)R.gp2.style.display='none';var profile=carried?CARRIED_PERSONAL_PROPS[carried.id]:PERSONAL_PROPS[visual.id],kind=visual?visual.kind:gripKind(profile,assetProfile(carried.id).grab?'handle':'glass');R.gk=null;sa(R.gp,{'data-grip-kind':kind,fill:hand.getAttribute('fill'),stroke:hand.getAttribute('fill'),transform:'translate('+m.e+' '+m.f+') scale('+(hand.sc||1)+')'});var closure=propertyOpacity(q,t);
+ var cargo=carryLoad(q),load=STY==='kartun'&&cargo?cargo.load*closure:0;
+ setGripShape(R.gp,kind,closure,0,0,0,'',0,load);sa(hand,{opacity:1-closure});gripBacking(R,R.gp,0);var support=state.carrySupport;if(support&&R.gp2){var back=R.F?R.h2:R.bh,bm=rigHandMatrix(R,back),opacity=smoothUnit((support.weight-.65)/.35);R.gp2.style.display='';R.gp2.style.opacity=String(opacity);R.gk2=null;sa(R.gp2,{'data-grip-kind':'support',fill:back.getAttribute('fill'),stroke:back.getAttribute('fill'),transform:'translate('+bm.e+' '+bm.f+') scale('+(back.sc||1)+')'});sa(back,{opacity:1-opacity});setGripShape(R.gp2,'glass',opacity,0,0,0,'',0,load*opacity);gripBacking(R,R.gp2,1)}
 }
 function renderPersonalProp(q,R,state,t){var plan=state.heldPlan;if(!plan)return;R.two=plan.two;var m=plan.matrix;sa(R.pr,{transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'});var profile=personalPropProfile(q),kind=gripKind(profile,plan.kind),hands=R.F?[R.h1,R.h2]:[R.h,R.bh],scale=isCartoonStyle()?1.3:1;
  [R.gp,R.gp2].forEach(function(node,i){
@@ -16873,6 +16965,9 @@ function alignHandoverItem(h,p,visible){
  if(offset){p.matrix.e+=offset[0];p.matrix.f+=offset[1]}
 }
 function renderHandoverActor(sc,q,R,state,t){var h=q.stage.handover;if(!h)return;if(state.handoverExit){if(!h.accepted&&h.giver===q||h.accepted&&h.receiver===q)renderCarriedProp(Object.assign({},q,{stage:Object.assign({},q.stage,{handover:null})}),R,state,t);else{R.pr.style.opacity='0';R.gp.style.opacity='0';sa(R.F?R.h1:R.h,{opacity:1})}return}var p=state.handoverPlan||handoverPlan(sc,h,t),giver=h.giver===q,hand=R.F?R.h1:R.h,back=R.F?R.h2:R.bh,m=rigHandMatrix(R,hand),amount=giver?p.giverGrip:p.receiverGrip;R.pr.style.opacity='0';R.gp.style.display='';R.gp.style.opacity=String(amount);if(R.gp2)R.gp2.style.display='none';R.gk=null;sa(R.gp,{fill:hand.getAttribute('fill'),stroke:hand.getAttribute('fill'),'data-grip-kind':h.item.kind,transform:'translate('+m.e+' '+m.f+') scale('+(hand.sc||1)+')'});if(p.receiverWeight>.035&&amount<.999){hand.curl=amount;drawHandForm(hand,6)}var transfer=naturalSwing((p.u-.52)/.19);
+ // A refused exchange never unloads the giver. For an accepted exchange,
+ // do not shift pressure until the receiving fingertips have closed.
+ if(STY==='kartun')transfer=h.accepted?transfer*smoothUnit(p.receiverGrip):0;
  var pressure=amount*(giver?1-transfer:transfer)*(.26+.74*exchangeLoad(h));
  setGripShape(R.gp,h.item.kind,amount,0,0,0,giver?'pemberi':'penerima',0,pressure);sa(hand,{opacity:1-amount});sa(back,{opacity:1});gripBacking(R,R.gp,0);}
 function renderHandovers(sc,t,entries){(sc.handovers||[]).forEach(function(h,i){var p=handoverPlan(sc,h,t),visible={};[h.giver,h.receiver].forEach(function(q){var rigs=[RC[q.id+(q.v?'F':'')],RC[q.id+'V'],RC[q.id+'T']];rigs.forEach(function(r){if(r&&r.g.style.display!=='none'){r.pr.style.opacity='0';sa(r.pr,{transform:'matrix(1 0 0 1 0 0)'})}});visible[q.id]=rigs.find(function(r){return r&&r.g.style.display!=='none'&&Number(r.g.style.opacity||1)>.5})});alignHandoverItem(h,p,visible);var giverDepth=depthAt(h.giver,t),receiverDepth=depthAt(h.receiver,t),
@@ -16899,10 +16994,11 @@ function renderHandovers(sc,t,entries){(sc.handovers||[]).forEach(function(h,i){
   }
   g.style.filter=r.g.style.filter;g.appendChild(near);
   r.gp.style.opacity='0';
-  if(fingers&&/^(phone|book|glass|drink)$/.test(h.item.kind)){
+  if(fingers&&/^(phone|book|glass|drink|bottle)$/.test(h.item.kind)){
    var id='handover-grip-'+q.id,clip=mk('clipPath',{id:id,clipPathUnits:'userSpaceOnUse'},g),shape=mk('polygon',{},clip);
    var matrix=new DOMMatrix([p.matrix.a,p.matrix.b,p.matrix.c,p.matrix.d,p.matrix.e,p.matrix.f]);
    if(placeGripWindow(shape,h.item.bounds,hand,matrix))sa(fingers,{'clip-path':'url(#'+id+')'});
+   alignGripLayers(near,fingers);
   }
  })})}
 function pairInteractions(sc){
@@ -19760,17 +19856,25 @@ function greetingReply(sc,q,t,dir,dialogue){
 function prepareGestureHands(q,R,state,t){
  var hands=R.F?[R.h1,R.h2]:[R.h,R.bh];
  hands.forEach(function(hand,i){
-  hand.waveAngle=0;hand.pointExtension=1;
+  hand.waveAngle=0;hand.pointExtension=1;hand.fan=null;
   if(STY!=='kartun'||RM||q.p||q.use||q.gesture||q.stage.activity||q.stage.ride||q.stage.partner||q.stage.handover||state.reply||!/^(diam|berdiri|jalan|lari)$/.test(q.m))return;
   var P=state.P,flex=R.F?(i?-P.e2:P.e1)*(P.handDir<0?-1:1):i?P.fb:P.fa;
   // Counter-rotate only an unloaded wrist, preserving the forearm endpoint.
   hand.waveAngle=-clamp((flex||0)*.18,-9,9);
+  if(q.m==='jalan'||q.m==='lari'){
+   // Use the same distance clock as the gait, also when scrubbing backwards.
+   var follow=stepFollow(q,t);
+   if(follow)hand.waveAngle+=clamp(follow.trail*4.2,-5,5)*(i?-1:1)*(R.F&&P.handDir<0?-1:1);
+  }
  });
  if(!state.reply&&!authoredGesture(q))return;
  var motion=state.reply||state.directedGesture||gestureClock(q,t),wave=!!state.reply||q.m==='melambai';
  var other=R.F&&(state.reply||state.directedGesture)&&motion.side!==(state.P.handDir<0?-1:1)?1:0;
  var form=motion.arm>.27?(wave?1:2):3;
  R.hf=other?3:form;R.hb=other?form:3;
+ if(wave&&STY==='kartun'&&!RM){
+  hands[other].fan={open:naturalSwing((motion.arm-.27)/.68),trail:clamp(motion.stroke-motion.wrist,-1,1)};
+ }
  if(wave&&!RM)hands[other].waveAngle=motion.wrist*motion.arm*12*(R.F?(state.P.handDir<0?-1:1)*(other?-1:1):state.directedGesture?motion.side*motion.dir:1);
  if(!wave)hands[other].pointExtension=naturalSwing((motion.arm-.24)/.56);
 }
@@ -22273,6 +22377,7 @@ function renderActor(q,R,state,E,T,main){
  (q.v?drawF:drawC)(q.id,R,state.x,sideDir,state.scale/(CH[q.id].tinggi||1),state.P,E,T,T,main);
  if(frontWeight>0&&!q.v){
   var key=q.id+'T',F=RC[key]||(RC[key]=buildF(q.id,key));resetFootwear(F);resetArmFinish(F);restoreViewProjection(F);resetSocialArms(F);(F.palms||[]).forEach(function(n){n.style.display='none'});F.propHandAdjusted=0;F.ordinaryRigid=false;F.renderSpec=Object.assign({},q,{v:1});F.renderState=Object.assign({},state,{heldPlan:null});F.angleView=R.angleView;F.g.style.display='';F.g.style.filter=R.g.style.filter;F.g.style.opacity=String(frontWeight);F.turnWidth=.78+.22*Math.sin(Math.PI*progress);F.hf=R.hf;F.hb=R.hb;F.h1.curl=R.h.curl;F.h2.curl=R.bh.curl;
+  F.h1.fan=R.h.fan;F.h2.fan=R.bh.fan;
   F.h1.waveAngle=R.h.waveAngle;F.h2.waveAngle=R.bh.waveAngle;
   F.h1.pointExtension=R.h.pointExtension;F.h2.pointExtension=R.bh.pointExtension;F.two=R.two;F.pk=R.pk;F.po=R.po;F.gs=R.gs;F.support=R.support;F.supportWeight=R.supportWeight;F.action=R.action;F.actionTime=R.actionTime;
   var turnProp=R.pk+'|'+(q.carriedAsset?q.carriedAsset.id:'')+'|'+R.transferFlipped;
@@ -26301,7 +26406,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:640,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:641,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -26829,7 +26934,6 @@ function scriptGuide(characters){
  ],outfits:clone(OUTFITS),example:'4 | kafe | siang | A:senang:diam:depan:busana_denim_laut | statis'},
   characterCustomization:{details:clone(FEATURES),accessories:ACS.slice(),temperament:{values:Object.keys(TEMPERAMENTS),note:'Pilih Pembawaan di pengaturan karakter lalu simpan. Jangan masukkan nilainya sebagai token naskah.'},professions:{presets:Object.keys(PROFESSION_PRESETS),note:'Karakter > Variasi siap pakai > Profesi > Tambah/ganti ID. Unduh panduan setelah mengubah karakter; bukan token naskah.'},styles:['kartun','stick','chibi'],styleNote:'Karakter > Gaya karakter: chibi berkepala besar, badan pendek. Gaya global tersimpan di proyek/HTML/SVG; bukan token naskah.',faceShapes:FACE_SHAPES.slice(),faceNote:'Karakter: wajah/mata/rahang/usia; ciri mengikuti ekspresi/menoleh.',hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),rules:['Karakter > Ubah nama & penampilan > rambut/motif/warna/garis > Simpan karakter.','Rambut mengikuti kepala; hijab menutupnya. Peci/topi/botak tersedia.','Pakaian: kerah/kantong/kancing/resleting, motif batik/garis/sport.','Tampilan di panel Karakter, disimpan di proyek/HTML/database. Naskah memakai nama/ID.']},
   subtitles:{enabledIn:'Pengaturan tampilan > Tampilkan subtitle',defaultEnabled:true,export:'Narasi yang tampil ikut tertanam pada video ekspor.',styleSetting:'Gaya subtitle',styles:{shorts:'Potongan singkat hingga lima kata, maksimal dua baris; teks putih dengan garis luar gelap, kata penting kuning, pop singkat.',kotak:'Kotak gelap klasik dengan teks utuh bergantian, maksimal dua baris.'},emphasis:'Tandai **kata penting** di kolom narasi. Penanda tidak tampil. Jika potongan tidak memiliki penanda, satu kata dipilih otomatis dari kata isi/angka.',timing:'Waktu mengikuti bobot baca dan tanda baca selama scene asli. Rangkaian aksi tidak mengulang halaman. Bukan sinkron kata terhadap voice-over. Potongan tidak diselingi layar kosong.',authoring:'Gunakan kalimat ringkas dan durasi cukup. Panel memberi tahu jika rata-rata potongan terlalu singkat; semua kata tetap dipertahankan.',position:'Atas/tengah/bawah adalah preferensi; posisi menyesuaikan agar mengurangi tertutupnya wajah/kaki dan menjaga area aman.',motion:'Pop memakai waktu proyek yang sama untuk preview/ekspor; Kurangi gerakan atau mode hemat menampilkan teks stabil.',persistence:'Pilihan gaya/posisi disimpan dalam proyek dan HTML portabel.'},
-  naturalLocomotion:{version:175,automatic:true,motions:['jalan','lari','langkah_kecil','jalan_mundur','langkah_samping'],rules:['Ayun kaki berbasis jarak dengan awal/akhir halus; langkah pendek/mundur/samping mempertahankan titik tujuan.','Jalan tampak samping: pinggul merendah ringan saat menerima berat; lengan/siku mengikuti fase dengan sedikit keterlambatan, kepala mengimbangi. Rute kedalaman tetap memakai solver sebelumnya.','Tempo, ekspresi, beban, jalur dan format naskah lama dipertahankan. Tidak ada ID atau token baru.','Preview, seek dan ekspor memakai waktu deterministik yang sama.']},
   reactionDirection:{version:226,automatic:true,rules:['Saat karakter bereaksi tanpa dialog, pupil bergerak dulu. Kepala dan bahu mengikuti arah yang sama.','melirik_kiri dan melirik_kanan menetapkan arah di layar. Dialog, gerak tangan, dan fokus pada benda tetap mengikuti aksi naskah.']},
   reactionTransitions:{version:227,automatic:true,rules:['Saat cue ekspresi berdekatan, aksen mata dan alis yang sedang berlangsung mereda selama cue baru masuk. Rangkaian aksi memakai waktu cue yang sama sepanjang scene.']},
   reactionRelease:{version:228,automatic:true,rules:['Tatapan dilepas lebih dulu, lalu kepala dan bahu kembali rileks. Aksen tambahan mengikuti opsi Kurangi gerakan.']},
@@ -26839,7 +26943,18 @@ function scriptGuide(characters){
   seatCarryTurn:{version:222,automatic:true,rules:['Sambungkan posisi lengan saat bangun ke posisi membawa barang sebelum putaran. Benda yang sama mempertahankan ukuran dan arah saat tampilan tubuh berganti.','Untuk scene yang terlalu singkat untuk bangun lalu berputar, karakter menyelesaikan gerak bangun hingga tersedia durasi untuk langkah berikutnya.']},
   plantedTurn:{version:221,automatic:true,rules:['Pindahkan bobot ke satu telapak sebelum kaki lain berbalik. Sol berpindah ketika kaki terangkat.','Aksi jalan setelah putaran dimulai sesudah tumpuan berganti.']},
   headProjection:{version:220,automatic:true,rules:['Sambungkan ujung leher ke kepala selama perubahan tampak. Kepala mempertahankan tinggi saat tampilan menyempit.','Hijab dan ujung sorban mengikuti sudut kepala yang sama pada tampak depan, samping, dan saat berputar.']},
-  naturalLocomotion:{version:1371,style:'kartun',automatic:true,rules:[
+  handInteraction:{version:1381,style:'kartun',automatic:true,rules:[
+   'Pakai melambai atau menunjuk dengan tangan kosong. Pergelangan dan bukaan jari mengikuti lengan. Pilih kamera statis agar tangan terlihat.',
+   'Gunakan mengetik_hp atau menggulir_hp dengan hp dan kamera dekati_objek. Tekanan ibu jari mengikuti sentuhan layar secara otomatis.',
+   'Pasangkan memberikan dengan menerima dalam satu adegan. Cukup tuliskan properti pada pemberi. Beri waktu untuk mendekat, menggenggam dan melepas.',
+   'Pakai ID benda yang sama saat mengambil dan meletakkan. Beban benda seperti koper_kecil memengaruhi siku dan bahu tanpa kolom tambahan.'
+  ],examples:[
+   '3 | kafe | siang | A:senang:melambai:depan | statis | | Sini, ada kabar bagus!',
+   '3 | kafe | siang | A:tenang:mengetik_hp:hp:depan | dekati_objek:A.hp:halus | | Gue buka pengumumannya dulu.',
+   '4 | kafe | siang | A:senang:memberikan:hp_pegang:ke_B, B:kaget:menerima | statis | | Nih, nama lo ada di urutan pertama!'
+  ]},
+  naturalLocomotion:{version:1371,style:'kartun',automatic:true,motions:['jalan','lari','langkah_kecil','jalan_mundur','langkah_samping'],rules:[
+   'Langkah kecil, mundur dan samping mempertahankan titik tujuan. Langkah mengikuti jarak tempuh, sedangkan pratinjau dan ekspor menggunakan waktu adegan yang sama.',
    'Gunakan jalan atau lari dengan kanan, kiri atau depan. Siklus kaki, ayunan lengan dan perlambatan mengikuti jarak dan tempo karakter.',
    'Untuk putar balik, pertahankan ID dan latar lalu ubah arah dari kanan ke kiri pada adegan berikutnya. Sisakan waktu untuk menapak dan berputar.',
    'Akhiri dengan diam untuk melihat tubuh kembali seimbang. Gunakan kamera statis agar sepatu terlihat. Tidak perlu kolom naskah tambahan.'
