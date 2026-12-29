@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1261–V1270 — Studio Identity 1.0, fase 5, sinematografi
+
+- V1261 — Pembuka sutradara memperlihatkan ciri tempat pada delapan latar Indonesia untuk satu tokoh diam atau berdiri.
+- V1262 — Kamera bergerak dari detail lokasi menuju pemeran. Pembuka tidak diulang saat lokasi tetap sama.
+- V1263 — Komposisi reaksi memberi ruang sesuai sudut wajah dan arah lirikan.
+- V1264 — Kamera mendekat lebih cepat saat kaget, takut atau panik dan lebih pelan saat sedih atau curiga.
+- V1265 — Saat lega, bingkai melebar setelah ekspresi mulai berubah. Kekuatan aksen mengikuti intensitas ekspresi.
+- V1266 — Kamera menahan posisi untuk gerakan kecil kepala dan mengoreksi bingkai saat mendekati batas aman subtitle.
+- V1267 — Perjalanan menuju HP dan buku yang dipegang memakai posisi objek di layar, termasuk dari potret dekat.
+- V1268 — Dari detail HP atau buku ke reaksi pembaca di tempat yang sama, kamera kembali ke wajah sebelum zoom selesai.
+- V1269 — Fokus mengikuti perpindahan objek ke wajah dan penekanan reaksi. Aksen menghormati freeze, cut, mode hemat dan pengurangan gerak.
+- V1270 — Panduan AI 629 dan database aset memuat signatureCinema serta contoh tiga adegan. Pengujian di tests/signature-cinema.cjs.
+
+Format naskah tetap sama. Untuk reaksi otomatis, pilih reaksi dengan satu pemeran tanpa properti dan perubahan ekspresi.
+
 ## V1251–V1260 — Studio Identity 1.0, fase 4, latar Indonesia
 
 - V1251 — Gang kampung berpot mendapat rumah beratap genteng, jendela, kabel dan papan Gang Melati RT 03.
