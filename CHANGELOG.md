@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1291–V1300 — Studio Identity 1.0, fase 8, konsistensi visual
+
+- V1291 — Palet bersama untuk lapisan teks SVG dalam pratinjau dan ekspor.
+- V1292 — Kilau, garis, dan sorotan judul memakai warna emas dan kuning jingga yang sama dengan subtitle.
+- V1293 — Teks Shorts, penanda Kotak, dan garis luar tanda reaksi mengikuti palet tersebut.
+- V1294 — Kartu pesan memakai gradasi biru tinta, bingkai tipis dan sudut membulat seperti judul.
+- V1295 — Ikon membedakan chat dan transfer masuk. Mengganti jenis pesan dengan teks yang sama ikut memperbarui ikon.
+- V1296 — Pemenggalan baris mempertahankan Rp, IDR atau USD bersama angka. Perhitungan ruang kamera dan tampilan pesan memakai pembagian baris yang sama.
+- V1297 — Baris nominal tampil emas pada layar HP dan kartu pesan. Buku dan kertas tetap berlatar terang.
+- V1298 — Semua baris kartu memakai satu ukuran huruf yang diukur dari baris terlebar setelah menyisakan ruang untuk ikon.
+- V1299 — Tanda reaksi tidak muncul saat kartu pesan terlihat. Tes tests/brand-consistency.cjs mencakup pembuka, pergantian ikon, tampak samping, pengulangan dan penutup.
+- V1300 — Panduan AI 632 dan database aset memuat brandConsistency dengan tiga contoh adegan.
+
+Delapan fase Studio Identity 1.0 selesai. Naskah lama tetap memakai format yang sama.
+
 ## V1281–V1290 — Studio Identity 1.0, fase 7, tipografi khas
 
 - V1281 — Kartu pembuka @tema memakai latar biru tinta dengan bingkai tipis keemasan.
