@@ -92,7 +92,7 @@ const path = require('node:path');
       check(layoutAt(.09)===opening,'theme seek');
       RM=true;frame(.09);check(card.getAttribute('transform')==='translate(0 0.000)','quiet theme');
       RM=false;
-      play('1 | kafe | siang | A:tenang:diam | statis | | Hari ini seharusnya menyenangkan. | @tema: '+title);
+      play('1 | kafe | siang | A:tenang:diam | statis | | Hari ini seharusnya menyenangkan. | @tema: '+title+' Ternyata Ini Rahasianya');
       const issues=Array.from(checkQuality().issues.values());
       check(issues.some(item=>item.message.includes('Judul padat')),'title speed');
       check(issues.some(item=>item.message.includes('Subtitle')),'caption speed');

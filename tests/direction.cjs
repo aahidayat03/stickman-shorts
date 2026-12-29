@@ -135,7 +135,7 @@ const path = require('node:path');
       play(neutral.replace('D:netral','D:netral@2.4>kaget'));
       check(cam(0,3.7).focus==='D','authored listener cue');
       play(neutral+' | @tema: Toko Siapa?');
-      check(cam(0,2).shot==='Pembuka'&&cam(0,3.95).focus==='A','title clearance');
+      check(cam(0,0).shot==='Pembuka'&&cam(0,3.95).focus==='A','title clearance');
       play(neutral.replace('4 |','1 |'));
       check(cam(0,.97).shot==='Dua tokoh','short establishing shot');
       play(neutral+' | @tempo: 2x\n'+reply);

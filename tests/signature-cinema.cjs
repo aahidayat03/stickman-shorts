@@ -72,7 +72,7 @@ const path = require('node:path');
         check(opening.z<close.z&&Math.abs(opening.x-close.x)>3,'location '+bg);
       }
       start(lines[0]+' | @tema: Kabar dari Ayah');
-      check(cam(0,1).shot==='Pembuka'&&cam(0,1).focus==null,'title');
+      check(cam(0,0).shot==='Pembuka'&&cam(0,0).focus==null,'title');
       const left=lines[2].replace('depan','tiga_perempat_kiri');
       start(left);
       const x=cam(0,1).x;

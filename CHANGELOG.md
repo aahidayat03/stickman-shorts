@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1301 — Judul sebelum narasi
+
+- Setiap @tema menambah pembuka 2,2 detik. Gambar awal tetap terlihat dan subtitle baru muncul saat isi adegan dimulai.
+- Waktu gerak, tempo, efek suara, dan rekaman narasi dihitung setelah pembuka. Jeda otomatis tidak disimpan ulang sebagai offset rekaman.
+- Panduan AI 633 menjelaskan durasi tambahan. Naskah tanpa @tema tetap langsung diputar.
+
 ## V1291–V1300 — Studio Identity 1.0, fase 8, konsistensi visual
 
 - V1291 — Palet bersama untuk lapisan teks SVG dalam pratinjau dan ekspor.

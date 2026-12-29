@@ -62,7 +62,7 @@ const path = require('node:path');
       }
       $('cpp').value='bawah';
       start(solo+' | @tema: Kabar Apa?');
-      check(cam(0,2).shot==='Pembuka'&&cam(0,3.9).focus==='A','title');
+      check(cam(0,0).shot==='Pembuka'&&cam(0,3.9).focus==='A','title');
       start(solo.replace('4 |','1 |'));
       check(delta(cam(0,0),cam(0,.99))<.001,'short');
       start(solo+' | @tempo: 2x');
