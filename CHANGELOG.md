@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1281–V1290 — Studio Identity 1.0, fase 7, tipografi khas
+
+- V1281 — Kartu pembuka @tema memakai latar biru tinta dengan bingkai tipis keemasan.
+- V1282 — Pemenggalan judul mempertimbangkan lebar baris dan ukuran huruf agar judul pendek lebih ringkas.
+- V1283 — Penempatan judul memperhitungkan badan pemeran agar aksi tetap terlihat.
+- V1284 — Baris judul dengan kata utama mendapat warna emas.
+- V1285 — Kilau kecil dan sapuan garis muncul saat pembuka tanpa menunda keterbacaan judul.
+- V1286 — Sorotan otomatis Shorts ikut mencakup penanda nominal atau satuan yang dikenali.
+- V1287 — Satu sapuan menyambung kata-kata yang disorot berurutan pada baris yang sama.
+- V1288 — Garis mengikuti perkiraan waktu baca dalam tiap potongan subtitle. Mode hemat dan pengurangan gerak menampilkan garis utuh.
+- V1289 — Gaya Kotak memakai penanda kiri dan teks polos. Tes tests/signature-typography.cjs mencakup kedua gaya, perpindahan waktu, dan subtitle nonaktif.
+- V1290 — Panduan AI 631 dan database aset memuat signatureTypography beserta tiga contoh adegan di warung kopi.
+
+Format naskah tetap sama. Gunakan ** di kedua sisi frasa dalam narasi untuk menentukan sorotan Shorts secara manual.
+
 ## V1271–V1280 — Studio Identity 1.0, fase 6, efek emosi
 
 - V1271 — Aksen visual di belakang pemeran memakai waktu perubahan ekspresi yang sama dengan gerakan wajah.
