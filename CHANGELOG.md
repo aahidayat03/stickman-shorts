@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1332–V1341 — Stickman Studio 2.0, fase 4, Clothing Physics
+
+- V1332 — Angin pada kain memakai pegas teredam yang lebih lambat dari rambut. Posisi dan kecepatan berlanjut saat berganti adegan di latar yang sama.
+- V1333 — Arah ayunan kain mengikuti sumbu lokal karakter. Kelenturan baju memengaruhi respons ujungnya terhadap angin.
+- V1334 — Batas bawah baju, garis luar dan lapisan detail mengikuti tarikan langkah dan angin yang sama.
+- V1335 — Potongan baju di atas rok dan sarung mengikuti pinggang agar ujung bulat badan tidak menutupi kain.
+- V1336 — Kedua sisi rok melengkung dari pinggang yang tetap terkunci. Lebar langkah menentukan rentang bawah dan panjang kain membatasi ayunan.
+- V1337 — Empat lipatan terang dan gelap serta jahitan mengikuti lengkungan bawah rok. Mode ringan melewati detail ini.
+- V1338 — Tarikan baju dihitung dari arah lengan terhadap sumbu badan. Lipatan diagonal mengarah ke lengan yang terangkat.
+- V1339 — Bayangan lipatan lengan panjang dan celana mengikuti tekukan siku dan lutut.
+- V1340 — Tes clothing-physics.cjs memeriksa perubahan angin, sambungan adegan, seek, freeze, pengurangan gerak, mode ringan dan pose.
+- V1341 — Panduan AI 637 dan database aset memuat clothingPhysics dan tiga contoh naskah di taman.
+
 ## V1322–V1331 — Stickman Studio 2.0, fase 3, Hair Physics
 
 - V1322 — Arah gravitasi dihitung terhadap rotasi kepala terakhir, termasuk saat tubuh dicerminkan.

@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1331</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1341</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -10427,7 +10427,7 @@ function garmentFit(R){
  return R.garmentFit={taper:variant*.68+(STY==='kartun'?cut*.48:0),hem:5+cut*(STY==='kartun'?1.4:1)+((seed*3)%5)*.62,
   sleeve:.82+.035*variant,ankle:.7+.035*((seed%3)-1)};
 }
-function tailorBody(R,m,half){
+function tailorBody(R,m,half,drape){
  if(!R.K||half<1)return;
  if(!R.tailor){
   var parts=[],defs=mk('defs',{},R.g);
@@ -10441,7 +10441,7 @@ function tailorBody(R,m,half){
   R.tailor=parts;
  }
  var c=R.look||CH[R.characterId],taper=({atletis:4.1,kekar:3.4,kurus:2.9,gemuk:.45,anak:1.1,remaja:2.5,tua:1.3}[c.badan]||1.95);
- var fit=garmentFit(R),shortHem=STY==='kartun'&&!R.sk&&!(c.acc||[]).some(function(a){return /^(gamis|sarung|rok)$/.test(a)});
+ var fit=garmentFit(R),shortHem=STY==='kartun'&&!(c.acc||[]).includes('gamis');
  if(STY==='kartun')taper=anatomy(c).curve;
  if(shortHem)taper+=fit.taper;
  R.tailor.forEach(function(part){
@@ -10475,7 +10475,8 @@ function tailorBody(R,m,half){
   var end=local?'C23 108.48 -23 108.48 -23 78':'L'+pt(w,138)+'L'+pt(-w,138)+'L'+pt(-w,78);
   if(shortHem){
    var hem=78+fit.hem+(part.kind===1?CHARACTER_INK:0);
-   end='Q'+pt(w*.98,hem-1)+' '+pt(w*.77,hem)+'Q'+pt(0,hem+2.8)+' '+pt(-w*.77,hem)+'Q'+pt(-w*.98,hem-1)+' '+pt(-w,78);
+   var left=drape?hem+drape.left:hem,right=drape?hem+drape.right:hem,shift=drape?drape.shift:0;
+   end='Q'+pt(w*.98,right-1)+' '+pt(w*.77+shift,right)+'Q'+pt(shift,(left+right)/2+2.8)+' '+pt(-w*.77+shift,left)+'Q'+pt(-w*.98,left-1)+' '+pt(-w,78);
   }
   var d;
   if(STY==='kartun'){
@@ -10570,6 +10571,13 @@ function shapeCalf(R,fold,line,lx,ly,len,bend){
 }
 function renderTrouserDetails(R){if(!R.pantsFolds)return;if(R.waistCut){var thigh=R.t,ax=+thigh.getAttribute('x1'),ay=+thigh.getAttribute('y1'),dx=+thigh.getAttribute('x2')-ax,dy=+thigh.getAttribute('y2')-ay,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,pad=Math.max(60,+thigh.getAttribute('stroke-width')*3),end=len+pad;sa(R.waistCut,{d:'M'+(ax-uy*pad)+' '+(ay+ux*pad)+'L'+(ax+uy*pad)+' '+(ay-ux*pad)+'L'+(ax+ux*end+uy*pad)+' '+(ay+uy*end-ux*pad)+'L'+(ax+ux*end-uy*pad)+' '+(ay+uy*end+ux*pad)+'Z'})}
  R.pantsFolds.forEach(function(fold){var upper=fold.upper,lower=R[fold.lowerKey];if(!lower)return;var x=+upper.getAttribute('x2'),y=+upper.getAttribute('y2'),dx=x- +upper.getAttribute('x1'),dy=y- +upper.getAttribute('y1'),len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,lx=+lower.getAttribute('x2')- +lower.getAttribute('x1'),ly=+lower.getAttribute('y2')- +lower.getAttribute('y1'),ll=Math.hypot(lx,ly)||1,bend=Math.acos(clamp((ux*lx+uy*ly)/ll,-1,1)),weight=smoothUnit((bend-.18)/1),half=+upper.getAttribute('stroke-width')/2;shapeCalf(R,fold,lower,lx,ly,ll,weight);viewMatrix(fold.node,new DOMMatrix([uy,-ux,ux,uy,x,y]));var inner=clamp((uy*lx-ux*ly)/ll,-1,1)*half*.34;
+ if(!R.sk&&!LITE&&STY==='kartun'){
+  if(!fold.shadow)fold.shadow=mk('path',{'data-knee-compression':'',fill:'#101329'});
+  if(fold.node.nextSibling!==fold.shadow)upper.parentNode.insertBefore(fold.shadow,fold.node.nextSibling);
+  var sign=inner<0?-1:1;
+  viewMatrix(fold.shadow,new DOMMatrix([uy*sign,-ux*sign,ux,uy,x,y]));
+  sa(fold.shadow,{opacity:.33*weight,d:'M'+half*.78+' -12Q'+half*.34+' -7 '+(-half*.6)+' -5Q'+half*.26+' -5 '+half*.76+' -8Z'});
+ }else if(fold.shadow)sa(fold.shadow,{opacity:0});
  sa(fold.node,{d:'M'+(inner-half*.57)+' '+(-7-inner*.32)+'Q'+inner+' '+(-5+4*weight)+' '+(inner+half*.57)+' '+(-7+inner*.32)+'M'+(inner-half*.34)+' -3Q'+inner+' '+(-2+weight)+' '+(inner+half*.34)+' -3',opacity:weight*(LITE?.18:.38),'data-knee-bend':bend.toFixed(4)});if(upper.nextSibling!==fold.node)upper.parentNode.insertBefore(fold.node,upper.nextSibling)})}
 /* Cuffs reuse the rendered sleeve endpoints, including projected turns and social layers. */
 function setupSleeveDetails(R,c){
@@ -21719,10 +21727,11 @@ function secondaryMotionFor(sc,q,t,T,current,air){
  }
  tip+=hairTrail;
  hair=hair*(.86+.22*length)+hairTrail*.31;
- return {hairFlow:(field.hairFlow??wind)*strength,step:swing*strength,tip:clamp(tip,-8,8)*strength,wind:breeze*side*strength,hair:clamp(hair,-6.8,6.8)*strength,angle:clamp(hair*1.27,-8,8)*strength,
+ var clothWind=(field.clothFlow??wind)*side;
+ return {clothWind:clothWind*strength,hairFlow:(field.hairFlow??wind)*strength,step:swing*strength,tip:clamp(tip,-8,8)*strength,wind:breeze*side*strength,hair:clamp(hair,-6.8,6.8)*strength,angle:clamp(hair*1.27,-8,8)*strength,
   fringe:clamp(hair*.45+hairTurn*1.1,-3.6,3.6)*strength,
   tie:clamp(swing*2.65+trail*.82-flow*1.2-clothForce*1.25+rebound(.09,4.2,10)*3.4+clothTurn*5+breeze*4.6,-9,9)*strength,
-  cloth:clamp(swing*1.8+impact*.62-flow*.72-clothForce*.7+rebound(.045,5.5,12)*1.35+clothTurn*1.9+breeze*4.8,-8,8)*strength,
+  cloth:clamp(swing*1.8+impact*.62-flow*.72-clothForce*.7+rebound(.045,5.5,12)*1.35+clothTurn*1.9+clothWind*4.8,-8,8)*strength,
   bag:clamp((swing*3.7-flow*.65-bagForce*3.1+rebound(.075,3.8,9.7-mass*2.4)*5+bagTurn*4.1)*(1-mass*.44)-breeze*2.2,-8,8)*strength};
 }
 var BAG_STRAP_CURVES={
@@ -21757,6 +21766,42 @@ function renderSecondaryMotion(sc,q,R,state,t,T,air){
   /* Existing rigs emit a four-corner skirt. Preserve waist and knee-dependent lower corners. */
   var corners=cache.base.match(/[ML]\s*[-+.0-9e]+[ ,]+[-+.0-9e]+/gi);if(!corners||corners.length!==4)return;
   var xy=corners.map(function(s){return s.slice(1).trim().split(/[ ,]+/).map(Number)});if(xy.some(function(p){return p.length!==2||!Number.isFinite(p[0]+p[1])}))return;
+  if(STY==='kartun'){
+   // Pin both waist corners. Let only the free edge billow beyond the leg envelope.
+   var a=xy[0],b=xy[1],right=xy[2],left=xy[3],height=Math.max(1,left[1]-a[1]);
+   var slack=clamp(height/42,.18,1),sway=amount*slack*(r.longSkirt?.78:1);
+   var lx=left[0]+Math.min(sway,sway*.32),rx=right[0]+Math.max(sway,sway*.32);
+   var tilt=sway*.37,base=left[1]-Math.abs(tilt),sag=slack*(r.longSkirt?5:3.4);
+   function point(x,y){return n(x)+' '+n(y)}
+   var middle=(lx+rx)/2;
+   var shape='M'+point(...a)+'L'+point(...b)+
+    'Q'+point((b[0]+rx)/2-sway*.23,a[1]+height*.56)+' '+point(rx,base-tilt)+
+    'Q'+point(middle,base+sag)+' '+point(lx,base+tilt)+
+    'Q'+point((a[0]+lx)/2-sway*.23,a[1]+height*.56)+' '+point(...a)+'Z';
+   set(r.sk,{d:shape});cache.last=shape;
+   if(!r.skirtDetail){
+    var g=r.skirtDetail=mk('g',{'data-skirt-folds':'','pointer-events':'none'});
+    r.sk.parentNode.insertBefore(g,r.sk.nextSibling);
+    mk('path',{fill:'#13132b',opacity:.21},g);
+    mk('path',{fill:'#fff5db',opacity:.14},g);
+    mk('path',{fill:'none',stroke:'#171928','stroke-width':.85,opacity:.46},g);
+   }
+   r.skirtDetail.style.display=LITE?'none':'';
+   if(LITE)return;
+   var dark='',light='';
+   [.18,.4,.64,.83].forEach(function(u,i){
+    // Evaluate the same quadratic as the hem so pleats stay inside the skirt.
+    var x=mixNumber(lx,rx,u),y=base+tilt*(1-2*u)+2*u*(1-u)*sag-1;
+    var start=mixNumber(a[0],b[0],u),cy=a[1]+height*.58;
+    var cx=(start+x)/2-sway*.34+(i%2?1:-1),width=Math.min(4,(rx-lx)*.075)*slack;
+    function pleat(w){return 'M'+point(start,a[1]+height*.12)+'Q'+point(cx,cy)+' '+point(x,y)+'l'+n(w)+' 0Q'+point(cx+w*.35,cy)+' '+point(start,a[1]+height*.12)+'Z'}
+    dark+=pleat(-width);light+=pleat(width*.78);
+   });
+   var layers=r.skirtDetail.children;
+   set(layers[0],{d:dark});set(layers[1],{d:light});
+   set(layers[2],{d:'M'+point(lx+1,base+tilt-2)+'Q'+point(middle,base+sag-2)+' '+point(rx-1,base-tilt-2)});
+   return;
+  }
   if(Math.abs(amount)<.00001){set(r.sk,{d:cache.base});cache.last=cache.base;return}
   var d='M'+n(xy[0][0])+' '+n(xy[0][1])+'L'+n(xy[1][0])+' '+n(xy[1][1])+'L'+n(xy[2][0]+amount)+' '+n(xy[2][1]+Math.abs(amount)*.12)+'Q'+n((xy[2][0]+xy[3][0])/2+amount*.7)+' '+n((xy[2][1]+xy[3][1])/2+Math.abs(amount)*.3)+' '+n(xy[3][0]+amount*.7)+' '+n(xy[3][1])+'Z';
   set(r.sk,{d:d});cache.last=d;
@@ -21774,7 +21819,7 @@ function renderSecondaryMotion(sc,q,R,state,t,T,air){
   if(shirt&&r.to){if(!r.shirtTail){r.shirtTail=mk('path',{'data-secondary':'shirt-hem',fill:r.to.getAttribute('stroke'),stroke:'none'});r.g.insertBefore(r.shirtTail,r.to.nextSibling)}r.shirtTail.style.display='';var hw=(Number(r.to.getAttribute('stroke-width'))||30)/2,drop=r.F?18:12;
    var fabric=hemFlex(r.look||CH[q.id]);
    var drift=(force.cloth*.8+(force.step||0)*.52)*fabric;
-   var wind=force.wind||0,phase=(Number.isFinite(T)?T:sc.s+t)*7+movementSeed(q.id);
+   var wind=(force.clothWind||0)*fabric,phase=(Number.isFinite(T)?T:sc.s+t)*7+movementSeed(q.id);
    function tail(side){
     var flutter=wind*Math.sin(phase+side*.88),lift=Math.abs(wind)*(1.8+side*wind)+flutter;
     return 'M'+n(side*hw*.72)+' -2Q'+n(side*hw-drift*.5)+' 3 '+n(side*hw*.78+drift+flutter*1.6)+' '+n(drop-lift)+'L'+n(side*hw*.4)+' 0Z';
@@ -21787,8 +21832,10 @@ function renderSecondaryMotion(sc,q,R,state,t,T,air){
     var sway=clamp(drift,-3,3),lift=Math.abs(wind)*2,level=78+fit.hem+1;
     var pull=clamp((force.step||0)*1.25*fabric,-1.65,1.65);
     var left=level-lift+wind*Math.sin(phase-.88)-pull,right=level-lift+wind*Math.sin(phase+.88)+pull;
+    // Match the visible fabric, ink and clipped wardrobe to the same free edge.
+    tailorBody(r,matrix,hw,{left:left-level,right:right-level,shift:sway});
     hemPath='M'+edgePoint(-21,76)+'Q'+edgePoint(-22+sway, left-1)+' '+edgePoint(-18+sway,left)+
-     'Q'+edgePoint(sway,level+2.4)+' '+edgePoint(18+sway,right)+'Q'+edgePoint(22+sway,right-1)+' '+edgePoint(21,76)+'Z';
+     'Q'+edgePoint(sway,(left+right)/2+2.4)+' '+edgePoint(18+sway,right)+'Q'+edgePoint(22+sway,right-1)+' '+edgePoint(21,76)+'Z';
    }else hemPath=tail(-1)+tail(1);
    set(r.shirtTail,{fill:r.to.getAttribute('stroke'),d:hemPath});
   }else if(r.shirtTail)r.shirtTail.style.display='none';
@@ -21903,7 +21950,7 @@ function projectOneBody(from,to,w,headYaw,headProgress,pivot,floor){
  lines[1].b=viewPoint(headMatrix,viewMix(a.neckTip,b.neckTip,w));
  from.g.style.opacity=w<.5?'1':'0';to.g.style.opacity=w<.5?'0':'1';R.g.viewMorphActive=true;
  var bodyWarp=viewSimilarity(s.lines[0].a,s.lines[0].b,lines[0].a,lines[0].b);
- ['fd','fe','kj','di','sk','shirtTail','stool'].forEach(function(k){var node=R[k];if(!node)return;var local=node.transform.baseVal.numberOfItems?node.transform.baseVal.consolidate().matrix:new DOMMatrix();var m=inv.multiply(bodyWarp).multiply(s.world).multiply(local);viewAttrs(R,node,{transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'})});
+ ['fd','fe','kj','di','sk','skirtDetail','shirtTail','stool'].forEach(function(k){var node=R[k];if(!node)return;var local=node.transform.baseVal.numberOfItems?node.transform.baseVal.consolidate().matrix:new DOMMatrix();var m=inv.multiply(bodyWarp).multiply(s.world).multiply(local);viewAttrs(R,node,{transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'})});
  lines.forEach(function(line,i){var n=s.lines[i].node,p=viewPoint(inv,line.a),q=viewPoint(inv,line.b),width=line.width/s.scale;LN(n,p,q);viewAttrs(R,n,{stroke:line.color,'stroke-width':width});if(n.tw)viewAttrs(R,n.tw,{'stroke-width':width+2*CHARACTER_INK})});
  s.shoes.forEach(function(shoe,i){var shoeWeight=pivot?Math.sin(Math.PI*pivotProgress(pivot.u,i?'foot2':'foot1')):w,point=pivot?pivotPoint(a.shoes[i].center,b.shoes[i].center,{dir:a.dir,from:pivot.from},pivot.x,pivot.u,i?'foot2':'foot1'):viewMix(a.shoes[i].center,b.shoes[i].center,w);if(pivot&&pivot.feet){
   var offset=a.shoes[i].center[0]-a.lines[4+i].b[0],heading=Math.cos(Math.PI*turnFootProgress(pivot.u,i));
@@ -22341,7 +22388,23 @@ function screenBounce(R){
  var exposure=SHOT_LIGHT ? .42+.58*SHOT_LIGHT.night:1;
  return exposure*(1-smoothUnit((dist-35)/69))*(1-(plan.phone&&plan.phone.lower||0));
 }
-function clothTension(part,detail,P,color,fold,twist,lag){
+// Measure sleeve elevation in the torso frame so swapping hands or leaning
+// does not pull the wrong side of the shirt.
+function sleeveLoads(R){
+ var body=R.wardrobe.transform.baseVal.consolidate().matrix,loads=[0,0];
+ (R.F?[R.u1,R.u2]:[R.u,R.bu]).forEach(function(arm,i){
+  var x=+arm.getAttribute('x1'),y=+arm.getAttribute('y1');
+  var dx=arm.getAttribute('x2')-x,dy=arm.getAttribute('y2')-y;
+  var length=Math.hypot(dx,dy)*Math.hypot(body.c,body.d);
+  if(length<.001)return;
+  var lateral=(x-body.e)*body.a+(y-body.f)*body.b;
+  var side=Math.abs(lateral)<.1?i:Number(lateral>0);
+  var load=smoothUnit((.98-(dx*body.c+dy*body.d)/length)/1.1);
+  loads[side]=Math.max(loads[side],load);
+ });
+ return loads;
+}
+function clothTension(part,detail,P,color,fold,twist,lag,R){
  if(!part.fan){
   part.fan=mk('g',{'data-tension-folds':'',fill:'none','stroke-linecap':'round'},detail);
   mk('path',{'stroke-width':1.45},part.fan);
@@ -22350,10 +22413,10 @@ function clothTension(part,detail,P,color,fold,twist,lag){
  }
  if(LITE){part.fan.style.display='none';return}
  part.fan.style.display='';
- var dark='',bright='',peak=0;
+ var dark='',bright='',peak=0,loads=sleeveLoads(R);
  [-1,1].forEach(function(side,i){
   var rotation=i?(P.s1??P.ua??0):(P.s2??P.ub??0),
-   load=smoothUnit((Math.abs(rotation)-12)/85),tension=clamp(.87*load+.43*fold+side*twist*.29,0,1);
+   load=STY==='kartun'?loads[i]:smoothUnit((Math.abs(rotation)-12)/85),tension=clamp(.87*load+.43*fold+side*twist*.29,0,1);
   peak=Math.max(peak,tension);
   if(tension<.01)return;
   var y=19-9*load,end=side*(17-12*tension)+twist*4,drop=8+10*tension;
@@ -22362,6 +22425,13 @@ function clothTension(part,detail,P,color,fold,twist,lag){
   bright+='M'+side*19+' '+(y+2)+'Q'+side*12+' '+(y+4)+' '+end+' '+(y+drop+1.5);
  });
  var bias=twist*6+lag*.65,depth=2+fold*7;
+ var pull=(loads[1]-loads[0])*9;
+ if(STY==='kartun'){
+  bias+=pull*.5;
+  var edge=pull<0?-1:1,reach=Math.abs(pull);
+  sa(part.dart,{transform:'scale('+edge+' 1)',fill:viewColor(color,'#161224',.62),
+   opacity:.035*reach,d:'M19 22Q14 30 '+(14-2.6*reach)+' '+(33+reach)+'Q13 34 19 26Z'});
+ }
  dark+='M-17 65Q'+bias+' '+(64-depth)+' 16 '+(64+lag*.32);
  bright+='M-16 66Q'+bias+' '+(66-depth)+' 15 '+(65+lag*.32);
  var pinch=clamp(fold+.4*Math.abs(twist)+peak*.25,0,1),side=twist<0?-1:1;
@@ -22402,7 +22472,7 @@ function finishWardrobeLighting(R,lag){
   stroke:viewColor(color,'#241c2b',.52),opacity:LITE?0:.06+.33*Math.max(fold,raise)});
  if(R.weave)sa(R.weave,{stroke:viewColor(color,'#211535',.66),opacity:LITE?0:.19+.12*fold,
   transform:'translate(0 '+(-fold*6)+')'});
- clothTension(part,detail,P,color,fold,twist,lag||0);
+ clothTension(part,detail,P,color,fold,twist,lag||0,R);
  var seam='',offset=twist*3;
  for(var i=-6;i<=6;i++){
   var x=i*1.65,hem=5.7-.053*x*x;
@@ -22411,7 +22481,7 @@ function finishWardrobeLighting(R,lag){
  sa(part.stitch,{d:seam+'M-19 73Q'+offset+' '+(77-fold*5)+' 19 73',
   stroke:viewColor(color,'#fff3dc',.63),opacity:LITE?0:.61});
  var pressure=clamp(.78*fold+.55*raise+.21*Math.abs(twist),0,1),side=pulling<0?-1:1;
- sa(part.dart,{transform:'scale('+side+' 1)',fill:viewColor(color,'#161224',.62),opacity:LITE?0:.37*pressure,
+ if(STY!=='kartun'||LITE)sa(part.dart,{transform:'scale('+side+' 1)',fill:viewColor(color,'#161224',.62),opacity:LITE?0:.37*pressure,
   d:'M19 30Q10 '+(33+pressure*7)+' '+(10-24*pressure)+' '+(36+pressure*10)+'Q12 41 19 34Z'});
  var glow=screenBounce(R);
  if(glow)color=viewColor(color,'#b4ebff',.065*glow);
@@ -22787,6 +22857,11 @@ function finishArmVolume(R,state,zoom){
   var foldWidth=half*(.26+.18*fold),foldY=half*(.33+.16*fold);
   var crease='M'+(inside-foldWidth)+' '+(foldY-half*.14)+'Q'+inside+' '+(foldY+half*fold*.29)+' '+(inside+foldWidth)+' '+(foldY-half*.17);
   if(!long&&part.fore&&fold>.01)crease+='M'+(inside-foldWidth*.52)+' '+(foldY+half*.24)+'q'+(foldWidth*.45)+' '+(half*.14)+' '+foldWidth+' '+(-half*.04);
+  if(long&&STY==='kartun'&&!LITE){
+   if(!part.compression)part.compression=mk('path',{'data-sleeve-compression':part.key},part.node);
+   sa(part.compression,{transform:'scale('+(inside<0?1:-1)+' 1)',fill:viewColor(color,'#191627',.72),opacity:fold*.52,
+    d:'M'+half*.76+' 4Q'+half*.36+' 8 '+(-half*.55)+' '+(8+fold*5)+'Q'+half*.38+' 10 '+half*.72+' 7Z'});
+  }else if(part.compression)sa(part.compression,{opacity:0});
   if(long)crease+='M'+(inside-foldWidth*.69)+' '+(foldY+half*.18)+'Q'+inside+' '+(foldY+half*.52)+' '+(inside+foldWidth*.58)+' '+(foldY+half*.19);
   sa(part.crease,{d:crease,stroke:viewColor(color,'#302537',long?.5:.48),opacity:part.fore&&!LITE?fold*(long?(.17+.34*detail):(.07+.17*detail)):0,
    'stroke-width':long?.82:.7,'data-elbow-bend':bend.toFixed(4)});
@@ -24902,10 +24977,14 @@ function windTrack(sc,previous){
  // Precompute a damped response in source time. Inherit position and
  // velocity at a continuous cut, never the previous playback frame.
  var rest=same&&previous.hairEnd||[force(0),0];
- if(!start&&!goal&&Math.abs(rest[0])+Math.abs(rest[1])<.0001)
-  return {bg:sc.bg,end:0,offset:offset,at:function(){return {flow:0,hairFlow:0,travel:offset}}};
+ var fabric=same&&previous.clothEnd||[force(0),0];
+ if(!start&&!goal&&Math.abs(rest[0])+Math.abs(rest[1])+Math.abs(fabric[0])+Math.abs(fabric[1])<.0001)
+  return {bg:sc.bg,end:0,offset:offset,at:function(){return {flow:0,hairFlow:0,clothFlow:0,travel:offset}}};
  var n=Math.max(1,Math.ceil(d*16)),dt=d/n,values=new Float64Array(n+1),distance=new Float64Array(n+1);
  var lag=new Float64Array(n+1),velocity=rest[1];
+ // A heavier, slower spring than the hair. Sample by scene time even on seek.
+ var cloth=new Float64Array(n+1),speed=fabric[1],position=fabric[0];
+ cloth[0]=position;
  lag[0]=rest[0];values[0]=force(0);distance[0]=offset;
  for(var i=1;i<=n;i++){
   values[i]=force(i*dt);
@@ -24914,19 +24993,21 @@ function windTrack(sc,previous){
    var target=mixNumber(values[i-1],values[i],j/4);
    velocity+=(126*(target-displacement)-15*velocity)*step;
    displacement+=velocity*step;
+   speed+=(52*(target-position)-10*speed)*step;
+   position+=speed*step;
   }
-  lag[i]=displacement;
+  lag[i]=displacement;cloth[i]=position;
   distance[i]=distance[i-1]+dt*(values[i-1]+values[i])*.5;
  }
- return {bg:sc.bg,end:end,offset:distance[n],hairEnd:[lag[n],velocity],at:function(time){
+ return {bg:sc.bg,end:end,offset:distance[n],hairEnd:[lag[n],velocity],clothEnd:[position,speed],at:function(time){
   var k=clamp(time/d,0,1)*n,j=Math.min(n-1,Math.floor(k)),v=k-j;
   var flow=mixNumber(values[j],values[j+1],v);
-  return {flow:flow,hairFlow:mixNumber(lag[j],lag[j+1],v),travel:distance[j]+dt*v*(values[j]+flow)*.5};
+  return {flow:flow,clothFlow:mixNumber(cloth[j],cloth[j+1],v),hairFlow:mixNumber(lag[j],lag[j+1],v),travel:distance[j]+dt*v*(values[j]+flow)*.5};
  }};
 }
 function stageWind(sc,t){
  var air=sc.air.at(t+(sc.segmentOffset||0));
- return {wind:Math.abs(air.flow),flow:air.flow,hairFlow:air.hairFlow,travel:air.travel};
+ return {wind:Math.abs(air.flow),flow:air.flow,clothFlow:air.clothFlow,hairFlow:air.hairFlow,travel:air.travel};
 }
 function sceneAtmosphere(scene,index,time){var entry=atmosphereEntry(index),previous=entry&&entry.previous;if(!previous||previous.bg!==scene.bg)return scene.A;var clock=Math.max(0,time+(scene.segmentOffset||0)),duration=Math.min(.8,(scene.sourceDuration||scene.d)*.45);return clock>=duration?scene.A:lA(previous.A,scene.A,cameraEase(clock/duration))}
 function sceneFade(scene,index,time){if(scene.cameraSpec&&scene.cameraSpec.cut)return 0;var entry=atmosphereEntry(index),previous=entry&&entry.previous,mode=$('tr').value;if(!previous||mode==='0'||mode==='2'&&previous.bg===scene.bg)return 0;var clock=Math.max(0,time+(scene.segmentOffset||0)),duration=Math.min(.25,(scene.sourceDuration||scene.d)*.4);return 1-ex(clock,duration)}
@@ -25963,7 +26044,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:636,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:637,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -26501,6 +26582,15 @@ function scriptGuide(characters){
   seatCarryTurn:{version:222,automatic:true,rules:['Sambungkan posisi lengan saat bangun ke posisi membawa barang sebelum putaran. Benda yang sama mempertahankan ukuran dan arah saat tampilan tubuh berganti.','Untuk scene yang terlalu singkat untuk bangun lalu berputar, karakter menyelesaikan gerak bangun hingga tersedia durasi untuk langkah berikutnya.']},
   plantedTurn:{version:221,automatic:true,rules:['Pindahkan bobot ke satu telapak sebelum kaki lain berbalik. Sol berpindah ketika kaki terangkat.','Aksi jalan setelah putaran dimulai sesudah tumpuan berganti.']},
   headProjection:{version:220,automatic:true,rules:['Sambungkan ujung leher ke kepala selama perubahan tampak. Kepala mempertahankan tinggi saat tampilan menyempit.','Hijab dan ujung sorban mengikuti sudut kepala yang sama pada tampak depan, samping, dan saat berputar.']},
+  clothingPhysics:{version:1341,automatic:true,style:'kartun',rules:[
+   'Lipatan lengan, pinggang, lutut dan rok otomatis mengikuti pose. Gunakan aksi biasa tanpa menambah kolom naskah.',
+   'Pertahankan karakter dan lokasi saat angin berubah supaya kain melambat sebelum berbalik. Jaket lebih kaku daripada kaus.',
+   'Gunakan tampilan badan penuh untuk memperlihatkan kain saat berjalan. Mode ringan menyederhanakan lipatan dan pengurangan gerak mematikan ayunan tambahan.'
+  ],examples:[
+   '3 | taman | siang,angin_sepoi,angin_kanan | G:tenang:jalan | statis | | Tadi cuma sepoi-sepoi.',
+   '3 | taman | mendung,angin_kencang,angin_kiri,hembusan_angin | G:curiga:melambai:depan | reaksi:G:halus | | Eh, topi lo terbang!',
+   '3 | taman | mendung,angin_sedang,angin_kiri,angin_mereda | G:lega:duduk:depan | statis | | Untung nyangkut di bangku.'
+  ]},
   hairPhysics:{version:1331,automatic:true,style:'kartun',rules:[
    'Gunakan angin_sepoi, angin_sedang, angin_kencang atau badai di kolom suasana. Pilih satu arah angin_kiri atau angin_kanan.',
    'Gabungkan hembusan_angin untuk dorongan sementara atau angin_mereda untuk akhir yang tenang. Gunakan latar yang sama untuk meneruskan aliran angin.',
