@@ -18,7 +18,13 @@ Fase 4 **Hair Evolution** dirilis pada V1541. Coba Q7 di taman dengan angin berg
 
 Fase 5 **Character DNA** dirilis pada V1551. Bandingkan A dan B dengan perubahan emosi yang sama dalam contoh Panduan AI 658. Di gaya Kartun, ID menentukan variasi wajah otomatis dan bagian yang lebih dulu bergerak saat tokoh bereaksi dalam diam. Pilihan wajah manual tetap berlaku. Jalankan `node tests/character-dna.cjs`.
 
-Fase berikutnya adalah Motion Matching (V1552–V1561).
+### Human Motion
+
+Jalankan `node tests/human-motion.cjs` dengan Playwright dan Chromium.
+
+**Fase 6 — Motion Matching (V1561)**. Sambungan jalan dan lari mengikuti fase kaki dan laju langkah. Badan memimpin perubahan tempo, lalu siku menyusul. Jalur yang terhalang tetap memakai navigasi lama.
+
+Fase berikutnya adalah Physical Intelligence (V1562–V1571).
 
 ### Roadmap 3.0
 

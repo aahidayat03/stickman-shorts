@@ -1,5 +1,9 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1552–V1561 — Human Motion, Fase 6, Motion Matching
+
+Sambungan jalan dan lari mengikuti fase kaki dan laju langkah. Badan memimpin perubahan tempo, lalu siku menyusul. Jalur yang terhalang tetap memakai navigasi lama. Panduan AI 659 dan database menyertakan contoh.
+
 ## V1542–V1551 — Stickman Studio 3.0, Fase 5, Character DNA
 
 - Jarak mata, lengkung alis, dagu dan telinga wajah otomatis mendapat variasi per ID pemeran.

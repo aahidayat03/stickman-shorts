@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1551</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1561</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -19047,7 +19047,7 @@ function planGaitChanges(scenes){
   sequence.push(q);
  })});
  sequences.forEach(function(actors){
-  if(!actors.some(function(q){return q.m!==actors[0].m}))return;
+  if(!actors.some(function(q){return q.m!==actors[0].m||stepMoodKey(q)!==stepMoodKey(actors[0])}))return;
   var chain={segments:[],route:null},offset=0,phase=actors[0].stage.stepOffset,points=[],previousStyle;
   var speeds=actors.map(function(q){return q.stage.move.distance/q.stage.duration});
   var seams=speeds.slice(1).map(function(speed,i){return Math.min((speed+speeds[i])/2,1.34*Math.min(speed,speeds[i]))});
@@ -19055,7 +19055,10 @@ function planGaitChanges(scenes){
    var st=q.stage,m=st.move,d=m.distance,style=gaitProfile(q),from=previousStyle||style;
    style.run=q.m==='lari'?1:0;style.effort=st.travelEffort||st.depthStepScale||1;style.moodArm=MOTION_MOODS[stepMoodKey(q)].arm;
    var sameStyle=['run','cycle','stance','effort','lift','arm','bounce','moodArm'].every(function(key){return from[key]===style[key]});
-   var blend=sameStyle?0:Math.min(d,(from.cycle+style.cycle)*.27),
+   // Finish blending near the next double support, without changing route length.
+   var footPhase=((phase% .5)+.5)% .5;
+   var beats=.5+((.5-footPhase)% .5);
+   var blend=sameStyle?0:Math.min(d,beats*2/(1/from.cycle+1/style.cycle)),
     segment={chain:chain,start:offset,end:offset+d,phase:phase,from:from,to:style,span:blend,rateFrom:1/from.cycle,rateTo:1/style.cycle};
    segment.phaseEnd=phase+gaitPhaseAdvance(segment,d);chain.segments.push(segment);st.gaitChain=segment;
    if(i>0){
@@ -19075,7 +19078,11 @@ function planGaitChanges(scenes){
 function gaitPhaseAdvance(segment,distance){
  var span=segment.span,a=segment.rateFrom,b=segment.rateTo;
  if(distance<0)return distance*a;
- if(span&&distance<span)return distance*(a+(b-a)*distance/(2*span));
+ // Integral of smoothstep cadence. Acceleration vanishes at both ends.
+ if(span&&distance<span){
+  var u=distance/span;
+  return distance*(a+(b-a)*u*u*(1-.5*u));
+ }
  return span*(a+b)/2+(distance-span)*b;
 }
 function gaitSegment(chain,value,key){
@@ -19087,14 +19094,23 @@ function gaitDistance(path,phase){
  var segment=gaitSegment(path,phase,'phaseEnd'),delta=phase-segment.phase,span=segment.span,a=segment.rateFrom,b=segment.rateTo,
   blendPhase=span*(a+b)/2;
  if(delta<0)return segment.start+delta/a;
- if(span&&delta<blendPhase)return segment.start+2*delta/(a+Math.sqrt(a*a+2*(b-a)*delta/span));
+ if(span&&delta<blendPhase){
+  // Positive cadence gives a unique distance for every planted foot.
+  var d=span*delta/blendPhase;
+  for(var i=0;i<5;i++){
+   var rate=mixNumber(a,b,smoothUnit(d/span));
+   d=clamp(d-(gaitPhaseAdvance(segment,d)-delta)/rate,0,span);
+  }
+  return segment.start+d;
+ }
  return segment.start+span+(delta-blendPhase)/b;
 }
 function gaitStyle(q,distance){
  var segment=q.stage.gaitChain;
  if(!segment)return null;
- var blend=segment.span?naturalSwing(distance/segment.span):1,profile={};
+ var blend=segment.span?smoothUnit(distance/segment.span):1,profile={};
  ['cycle','stance','lift','arm','bounce','run','effort','moodArm','load'].forEach(function(k){profile[k]=mixNumber(segment.from[k],segment.to[k],blend)});
+ profile.cycle=1/mixNumber(segment.rateFrom,segment.rateTo,blend);
  profile.phase=segment.phase+gaitPhaseAdvance(segment,distance);
  return profile;
 }
@@ -19896,6 +19912,17 @@ function stridePose(q,t,sample){
    walk.shrug-=Math.abs(drive)*1.8;
    var trail=4.5*Math.sin(aPhase-.55)*weight;
    walk.fa=clamp(walk.fa+trail,4,138);walk.fb=clamp(walk.fb-trail,4,138);
+  }
+  if(!RM&&gait&&!q.p&&!q.use){
+   // Torso leads the change of pace. Release the elbows a little later.
+   var link=st.gaitChain,change=link.to.run-link.from.run;
+   if(change&&link.span){
+    var u=sample.distance/link.span;
+    var push=motionEasePulse(u/.78)*change*effort;
+    walk.ph+=3.6*push*forward;walk.shrug-=1.1*push;
+    var drag=motionEasePulse((u-.14)/.86)*change*5;
+    walk.fa-=drag;walk.fb-=drag;
+   }
   }
   walk.ht-=.55*(walk.ph-pitch*forward);
  }
@@ -28099,7 +28126,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:658,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:659,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -28181,6 +28208,8 @@ function scriptGuide(characters){
     '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
     '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
+  motionMatching:{version:1561,automatic:true,rules:["Pertahankan ID, arah dan properti di lokasi yang sama. Gunakan jalan lalu lari untuk menyambung langkah."],
+   examples:["3 | taman | siang | A:tenang:jalan | statis", "3 | taman | siang | A:tenang:lari | statis", "3 | taman | siang | A:tenang:jalan | statis"]},
   characterDNA:{version:1551,automatic:true,style:'kartun',
    rules:['Bandingkan characterCatalog[].portrait.dna untuk memilih tokoh dengan respons kepala, bahu dan alis yang berbeda. Pertahankan ID saat mengganti nama.','Gunakan diam atau berdiri tanpa properti dan tanpa dialog untuk melihat respons spontan saat emosi berubah. Ciri wajah manual tetap diutamakan. Jangan tulis nilai DNA sebagai kode aksi.'],
    examples:['4 | taman | siang | A:tenang@1>senang:diam:depan, B:tenang@1>senang:diam:depan | statis','4 | taman | siang | A:senang@1>sedih:diam:depan, B:senang@1>sedih:diam:depan | statis']},
