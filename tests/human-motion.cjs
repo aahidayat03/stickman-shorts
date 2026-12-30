@@ -66,6 +66,18 @@ const path = require('node:path');
         }
         for(let i=0;i<100;i++)check(Number.isFinite(state(0,i/30).P.ua),'coffee');
       }
+      {
+        const [q,rest]=play(guide.secondaryDynamics.examples);
+        const end=q.stage.duration;
+        const lag=delayedStride(rest,rest.stage.sceneStart+.04,.19);
+        check(lag&&near(lag.swing,stepFollow(q,end-.15).swing),'cross-scene delay');
+        check(!delayedStride(rest,rest.stage.sceneStart+.5,.19),'settle');
+        const sample=t=>secondaryMotionFor(SC[1],rest,t,SC[1].s+t,null);
+        const a=sample(.14);sample(.84);
+        check(JSON.stringify(a)===JSON.stringify(sample(.14)),'lag seek');
+        check(Math.abs(a.bag)>.01&&Math.abs(sample(2).bag)<.001,'bag stop');
+        RM=true;check(sample(.14).bag===0,'quiet bag');RM=false;
+      }
       return true;
     },guide);
     assert.deepEqual(errors,[]);assert.ok(result);console.log('Human Motion OK',guide.appVersion);

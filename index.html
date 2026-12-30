@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1581</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1591</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -23178,6 +23178,16 @@ function travelFollowThrough(q,P,t,amount){
  // A smaller delayed return keeps the gaze steady as the chest settles.
  var rebound=(travelVelocityAt(q,clock-.18)-travelVelocityAt(q,clock-.29))*side;
  P.ht+=.84*Math.tanh(rebound/48)*gain-2.6*weight-.66*lean;
+ if(STY==='kartun'&&!q.target&&!q.gesture&&!st.turn&&!st.viewTurn){
+  var after=delayedStride(q,clock,.105);
+  var settle=after?after.impact*gain:0;
+  P.ht-=.56*settle;
+  P.shrug+=.46*settle;
+  if(after&&!q.p){
+   P[q.v?'e1':'fa']+=after.swing*gain*1.7;
+   P[q.v?'e2':'fb']-=after.swing*gain*1.7;
+  }
+ }
  if(!q.p){
   if(q.v){P.s1+=4*weight;P.s2+=3*weight}
   else{P.ua+=5.5*weight;P.ub+=4*weight}
@@ -23223,6 +23233,14 @@ function stepFollow(q,t){
  return {swing:Math.sin(angle-lag)*energy,
   impact:Math.sin(angle*2-lag)*energy,trail:Math.sin(angle*2-lag*2.2)*energy};
 }
+// Fixed delays in story seconds keep the same response at 24/30/60 fps.
+// Sample the previous shot only when the same actor actually continues.
+function delayedStride(q,clock,delay){
+ var at=clock-delay;
+ while(q&&at<q.stage.sceneStart)q=q.stage.previous;
+ if(!q||at>=q.stage.sceneStart+q.stage.duration)return null;
+ return stepFollow(q,at-q.stage.sceneStart);
+}
 function secondaryMotionFor(sc,q,t,T,current,air){
  if(RM)return {hair:0,cloth:0,angle:0,bag:0,tie:0,fringe:0};
  var st=q.stage,clock=Number.isFinite(T)?T:sc.s+t,side=q.v?1:st.dir||1,seed=movementSeed(q.id)*.71;
@@ -23244,7 +23262,7 @@ function secondaryMotionFor(sc,q,t,T,current,air){
   var age=stopAge-delay;if(age<=0||age>=1.55)return 0;
   return stopPower*Math.exp(-decay*age)*Math.sin(rate*age)*smoothUnit((1.55-age)/.28);
  }
- var mass=q.p&&PROP_LOADS[q.p]?PROP_LOADS[q.p][1]:0,cue=secondaryTurnCue(q,clock,current);
+ var carried=carryLoad(q),mass=carried?carried.load:q.p&&PROP_LOADS[q.p]?PROP_LOADS[q.p][1]:0,cue=secondaryTurnCue(q,clock,current);
  var hairTurn=delayedTurn(cue,.035,6.2,14)*side,clothTurn=delayedTurn(cue,.085,5.1,11)*side,bagTurn=delayedTurn(cue,.14,4.1,9)*side,
   field=air||stageWind(sc,t),wind=field.flow,
   breeze=wind*(1+.13*Math.sin(clock*4.2+seed)+.06*Math.sin(clock*7.3+seed*.43))*side;
@@ -23277,11 +23295,25 @@ function secondaryMotionFor(sc,q,t,T,current,air){
  tip+=hairTrail;
  hair=hair*(.86+.22*length)+hairTrail*.31;
  var clothWind=(field.clothFlow??wind)*side;
+ var bagSwing=swing,hemSwing=swing,tieTrail=trail;
+ if(STY==='kartun'&&!LITE){
+  var cloth=delayedStride(q,clock,.076*hemFlex(CH[q.id]));
+  var lock=delayedStride(q,clock,.062+.107*length);
+  var bag=q.p&&delayedStride(q,clock,.14+.12*mass);
+  // Two samples approximate a damped travelling wave. Separate the
+  // proximal and distal response without drifting any attachment points.
+  var clothBeat=cloth?cloth.impact:0,lockBeat=lock?lock.impact:0;
+  hemSwing=.38*swing+.62*(cloth?cloth.swing:0);
+  tieTrail=.36*trail+.64*clothBeat;
+  if(q.p)bagSwing=.24*swing+.76*(bag?bag.swing:0);
+  tip+=length*(lockBeat-impact)*1.18;
+  hair+=length*(clothBeat-impact)*.52;
+ }
  return {clothWind:clothWind*strength,hairFlow:(field.hairFlow??wind)*strength,step:swing*strength,tip:clamp(tip,-8,8)*strength,wind:breeze*side*strength,hair:clamp(hair,-6.8,6.8)*strength,angle:clamp(hair*1.27,-8,8)*strength,
   fringe:clamp(hair*.45+hairTurn*1.1,-3.6,3.6)*strength,
-  tie:clamp(swing*2.65+trail*.82-flow*1.2-clothForce*1.25+rebound(.09,4.2,10)*3.4+clothTurn*5+breeze*4.6,-9,9)*strength,
-  cloth:clamp(swing*1.8+impact*.62-flow*.72-clothForce*.7+rebound(.045,5.5,12)*1.35+clothTurn*1.9+clothWind*4.8,-8,8)*strength,
-  bag:clamp((swing*3.7-flow*.65-bagForce*3.1+rebound(.075,3.8,9.7-mass*2.4)*5+bagTurn*4.1)*(1-mass*.44)-breeze*2.2,-8,8)*strength};
+  tie:clamp(swing*2.65+tieTrail*.82-flow*1.2-clothForce*1.25+rebound(.09,4.2,10)*3.4+clothTurn*5+breeze*4.6,-9,9)*strength,
+  cloth:clamp(hemSwing*1.8+impact*.62-flow*.72-clothForce*.7+rebound(.045,5.5,12)*1.35+clothTurn*1.9+clothWind*4.8,-8,8)*strength,
+  bag:clamp((bagSwing*3.7-flow*.65-bagForce*3.1+rebound(.075,3.8,9.7-mass*2.4)*5+bagTurn*4.1)*(1-mass*.44)-breeze*2.2,-8,8)*strength};
 }
 var BAG_STRAP_CURVES={
  tas:{d:'M0 -4Q-2 -12 8 -12T16 -4',left:0,right:16,y:-4,gripX:8,gripY:-12},
@@ -28189,7 +28221,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:661,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:662,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -28277,6 +28309,8 @@ function scriptGuide(characters){
    examples:["3 | taman | siang | A:tenang:jalan:koper_kecil | statis", "3 | taman | siang | A:senang:lari:tanpa_properti | statis"]},
   fullBodyIK:{version:1581,automatic:true,rules:["Tempatkan benda di atas meja dan gunakan pakai_ID. Saat jangkauan satu tangan kurang, badan dan lutut membantu. Kursi serta kontak dua tangan tetap memakai pemecah khusus."],
    examples:["4 | kafe | siang | D:tenang:mengambil:pakai_kopi_besar | statis | meja_kopi:tengah:sedang, kopi_besar:tengah:kecil", "4 | kafe | siang | D:tenang:minum | statis | meja_kopi:tengah:sedang, kopi_besar:tengah:kecil", "4 | kafe | siang | D:tenang:meletakkan:pakai_kopi_besar | statis | meja_kopi:tengah:sedang, kopi_besar:tengah:kecil"]},
+  secondaryDynamics:{version:1591,automatic:true,rules:["Gerak sisa terjadi otomatis saat berjalan lalu diam. Pertahankan tas pada tokoh yang sama. Gunakan mode detail untuk membandingkan jeda gerak."],
+   examples:["3 | taman | siang | O:tenang:jalan:tas_belanja | statis", "3 | taman | siang | O:tenang:diam:tas_belanja | statis"]},
   characterDNA:{version:1551,automatic:true,style:'kartun',
    rules:['Bandingkan characterCatalog[].portrait.dna untuk memilih tokoh dengan respons kepala, bahu dan alis yang berbeda. Pertahankan ID saat mengganti nama.','Gunakan diam atau berdiri tanpa properti dan tanpa dialog untuk melihat respons spontan saat emosi berubah. Ciri wajah manual tetap diutamakan. Jangan tulis nilai DNA sebagai kode aksi.'],
    examples:['4 | taman | siang | A:tenang@1>senang:diam:depan, B:tenang@1>senang:diam:depan | statis','4 | taman | siang | A:senang@1>sedih:diam:depan, B:senang@1>sedih:diam:depan | statis']},

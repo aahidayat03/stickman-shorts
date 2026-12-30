@@ -28,7 +28,9 @@ Jalankan `node tests/human-motion.cjs` dengan Playwright dan Chromium.
 
 **Fase 8 — Full Body IK (V1581)**. Jangkauan satu tangan yang kurang dibantu kemiringan dada dan tekukan lutut terbatas. Telapak tetap pada titik asal. Putaran lengan memilih sudut terpendek.
 
-Fase berikutnya adalah Secondary Motion (V1582–V1591).
+**Fase 9 — Secondary Motion (V1591)**. Gerakan kepala, bahu, siku, rambut, kain dan tas mengikuti sampel langkah sebelumnya. Panjang rambut, jenis baju dan beban memengaruhi jeda. Mode ringan melewati sampel detail tambahan.
+
+Fase berikutnya adalah Behavioral Animation (V1592–V1601).
 
 ### Roadmap 3.0
 

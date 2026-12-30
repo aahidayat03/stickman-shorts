@@ -1,5 +1,9 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1582–V1591 — Human Motion, Fase 9, Secondary Motion
+
+Gerakan kepala, bahu, siku, rambut, kain dan tas mengikuti sampel langkah sebelumnya. Panjang rambut, jenis baju dan beban memengaruhi jeda. Mode ringan melewati sampel detail tambahan. Panduan AI 662 dan database menyertakan contoh.
+
 ## V1572–V1581 — Human Motion, Fase 8, Full Body IK
 
 Jangkauan satu tangan yang kurang dibantu kemiringan dada dan tekukan lutut terbatas. Telapak tetap pada titik asal. Putaran lengan memilih sudut terpendek. Panduan AI 661 dan database menyertakan contoh.
