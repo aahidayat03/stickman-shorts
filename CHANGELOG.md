@@ -1,5 +1,9 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1572–V1581 — Human Motion, Fase 8, Full Body IK
+
+Jangkauan satu tangan yang kurang dibantu kemiringan dada dan tekukan lutut terbatas. Telapak tetap pada titik asal. Putaran lengan memilih sudut terpendek. Panduan AI 661 dan database menyertakan contoh.
+
 ## V1562–V1571 — Human Motion, Fase 7, Physical Intelligence
 
 Pada langkah profil Kartun, lutut menyerap beban dan dada mengimbangi barang bawaan. Bayangan kontak mengikuti tekanan tumit hingga ujung kaki dan berkurang saat kedua kaki terangkat. Panduan AI 660 dan database menyertakan contoh.

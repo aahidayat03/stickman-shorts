@@ -26,7 +26,9 @@ Jalankan `node tests/human-motion.cjs` dengan Playwright dan Chromium.
 
 **Fase 7 — Physical Intelligence (V1571)**. Pada langkah profil Kartun, lutut menyerap beban dan dada mengimbangi barang bawaan. Bayangan kontak mengikuti tekanan tumit hingga ujung kaki dan berkurang saat kedua kaki terangkat.
 
-Fase berikutnya adalah Full Body IK (V1572–V1581).
+**Fase 8 — Full Body IK (V1581)**. Jangkauan satu tangan yang kurang dibantu kemiringan dada dan tekukan lutut terbatas. Telapak tetap pada titik asal. Putaran lengan memilih sudut terpendek.
+
+Fase berikutnya adalah Secondary Motion (V1582–V1591).
 
 ### Roadmap 3.0
 

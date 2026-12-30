@@ -49,6 +49,23 @@ const path = require('node:path');
           check(Number.isFinite(s.P.ph)&&Number.isFinite(s.P.ht),'balance');
         }
       }
+      {
+        play(guide.fullBodyIK.examples);
+        for(const front of [false,true]){
+          const q={id:'A',v:front,stage:{activity:true}},p=front?MF():M();
+          const s={P:p,x:0,y:0,dir:1,scale:1};
+          const feet=()=>[0,1].map(i=>front?[p['a'+(i+1)+'x'],p['a'+(i+1)+'y']+s.y]:[groundLeg(p,i)[0],groundLeg(p,i)[1]+s.y]);
+          const before=feet(),a=contactShoulder(q,p,false);
+          const target={x:a[0]+55,y:a[1]+77};
+          reachResidual(q,s,target,false,1);
+          const b=contactShoulder(q,p,false);
+          check(s.y>0&&Math.hypot(target.x-b[0],target.y-s.y-b[1])<90,'reach assist '+front);
+          feet().forEach((pt,i)=>check(Math.hypot(pt[0]-before[i][0],pt[1]-before[i][1])<.02,'foot lock'));
+          q.stage.support={};const locked=JSON.stringify(s);
+          reachResidual(q,s,target,false,1);check(locked===JSON.stringify(s),'chair');
+        }
+        for(let i=0;i<100;i++)check(Number.isFinite(state(0,i/30).P.ua),'coffee');
+      }
       return true;
     },guide);
     assert.deepEqual(errors,[]);assert.ok(result);console.log('Human Motion OK',guide.appVersion);

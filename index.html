@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1571</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1581</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -12289,6 +12289,38 @@ function contactShoulder(q,P,back,front){
  var angle=P.ph*Math.PI/180;
  return [Math.sin(angle)*70,-Math.cos(angle)*70-(P.shrug||0),1];
 }
+// Solve the residual beyond a comfortable 44+40 arm reach. Keep the feet
+// in world space and let a small knee bend lower the pelvis for low props.
+function reachResidual(q,state,point,back,weight){
+ var st=q.stage,p=state.P;
+ if(!point||!weight||RM||STY!=='kartun'||!st.activity||st.support||st.ride||
+    st.partner||st.handover||st.turn||st.viewTurn||state.lowReachLevel||st.lowReach||st.crouchContact)return;
+ var dir=q.v?1:state.dir,axis=q.v?'tl':'ph',scale=state.scale;
+ var x=(point.x-state.x)/(dir*scale),y=(point.y-state.y)/scale;
+ var original=p[axis],drop=0;
+ for(var pass=0;pass<3;pass++){
+  var shoulder=contactShoulder(q,p,back),dx=x-shoulder[0],dy=y-drop-shoulder[1];
+  var d=Math.hypot(dx,dy),error=clamp(d-82,0,14);
+  if(!error)break;
+  var angle=p[axis]*Math.PI/180;
+  var slope=(dx*Math.cos(angle)+dy*Math.sin(angle))/d;
+  var step=error*weight*(.58/(1+.5*pass));
+  p[axis]=original+clamp(p[axis]-original+step*slope,-6,6);
+  drop=Math.min(7,drop+step*Math.max(0,dy/d));
+ }
+ p.ht-=(p[axis]-original)*.68;
+ if(!drop)return;
+ state.y+=drop*scale;
+ for(var i=0;i<2;i++){
+  if(q.v){
+   var k='a'+(i+1);
+   frontGroundLeg(p,i,p[k+'x'],p[k+'y']-drop,0,p.bend,p.roll);
+  }else{
+   var foot=groundLeg(p,i),leg=solveLimb(foot[0],foot[1]-drop,60,60,true);
+   p[i?'tb':'th']=leg[0];p[i?'sb':'sh']=leg[1];
+  }
+ }
+}
 function guideContactShoulder(q,state,targets){
  var st=q.stage;
  if(!st.activity||st.support||targets.personal||targets.selfTransfer||targets.carrySupport||
@@ -12305,6 +12337,7 @@ function guideContactShoulder(q,state,targets){
  if(q.v)P.tl+=pitch;
  else P.ph+=pitch;
  P.ht-=pitch*.55;
+ reachResidual(q,state,point,back,weight);
 }
 function solveContactArm(q,state,point,back,weight,front,elbowForward){
  if(!point)return;
@@ -12313,7 +12346,7 @@ function solveContactArm(q,state,point,back,weight,front,elbowForward){
   v=solveLimb(x*shoulder[2],y,44,40,!!elbowForward),
   upper=q.v?(back?'s2':'s1'):(back?'ub':'ua'),lower=q.v?(back?'e2':'e1'):(back?'fb':'fa');
  var turn=v[0]-P[upper];
- if(elbowForward)turn=Math.atan2(Math.sin(turn*Math.PI/180),Math.cos(turn*Math.PI/180))*180/Math.PI;
+ if(elbowForward||Math.abs(turn)>180)turn=Math.atan2(Math.sin(turn*Math.PI/180),Math.cos(turn*Math.PI/180))*180/Math.PI;
  P[upper]+=turn*weight;P[lower]=mixNumber(P[lower],v[1],weight);
 }
 function activityHands(sc,q,state,t){
@@ -28156,7 +28189,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:660,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:661,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -28242,6 +28275,8 @@ function scriptGuide(characters){
    examples:["3 | taman | siang | A:tenang:jalan | statis", "3 | taman | siang | A:tenang:lari | statis", "3 | taman | siang | A:tenang:jalan | statis"]},
   physicalIntelligence:{version:1571,automatic:true,rules:["Untuk membandingkan beban gunakan jalan dengan koper_kecil atau tangan kosong. Tekanan telapak mengikuti kontak langkah."],
    examples:["3 | taman | siang | A:tenang:jalan:koper_kecil | statis", "3 | taman | siang | A:senang:lari:tanpa_properti | statis"]},
+  fullBodyIK:{version:1581,automatic:true,rules:["Tempatkan benda di atas meja dan gunakan pakai_ID. Saat jangkauan satu tangan kurang, badan dan lutut membantu. Kursi serta kontak dua tangan tetap memakai pemecah khusus."],
+   examples:["4 | kafe | siang | D:tenang:mengambil:pakai_kopi_besar | statis | meja_kopi:tengah:sedang, kopi_besar:tengah:kecil", "4 | kafe | siang | D:tenang:minum | statis | meja_kopi:tengah:sedang, kopi_besar:tengah:kecil", "4 | kafe | siang | D:tenang:meletakkan:pakai_kopi_besar | statis | meja_kopi:tengah:sedang, kopi_besar:tengah:kecil"]},
   characterDNA:{version:1551,automatic:true,style:'kartun',
    rules:['Bandingkan characterCatalog[].portrait.dna untuk memilih tokoh dengan respons kepala, bahu dan alis yang berbeda. Pertahankan ID saat mengganti nama.','Gunakan diam atau berdiri tanpa properti dan tanpa dialog untuk melihat respons spontan saat emosi berubah. Ciri wajah manual tetap diutamakan. Jangan tulis nilai DNA sebagai kode aksi.'],
    examples:['4 | taman | siang | A:tenang@1>senang:diam:depan, B:tenang@1>senang:diam:depan | statis','4 | taman | siang | A:senang@1>sedih:diam:depan, B:senang@1>sedih:diam:depan | statis']},
