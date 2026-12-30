@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1492–V1501 — Fase 20, Final Production Audit
+
+- V1492 — Cek kualitas memetakan suara pada waktu video setelah jeda judul dan pengaturan tempo.
+- V1493 — Tinjauan menunjukkan efek manual dan kemunculan pertama tiap jenis efek otomatis per segmen.
+- V1494 — Awal dan akhir rentang ucapan per segmen bisa ditinjau sampai ke frame.
+- V1495 — Ada peringatan volume rekaman nol, rekaman senyap, waktu mulai di luar video, dan akhir ucapan terpotong.
+- V1496 — Peringatan muncul jika beberapa karakter menggerakkan mulut mengikuti rekaman yang sama.
+- V1497 — Perubahan offset menghitung ulang subtitle. Pemeriksaan jarak subtitle dengan wajah melewati judul dan waktu sebelum halaman pertama.
+- V1498 — Pemeriksaan menandai posisi atau skala kamera dan kepala yang tidak valid pada frame sampel.
+- V1499 — Perbaikan antrean efek saat lebih dari 64 bunyi terjadwal. Estimasi ekspor diperbarui saat sakelar audio berubah.
+- V1500 — Pintasan hasil lama kembali ke panel ekspor saat teks diketik ulang atau pengaturan berubah. Hasil lama tetap tersedia. Ekspor kosong ditolak dan kesalahan naskah ditampilkan di panel.
+- V1501 — Ringkasan pemeriksaan dan laporan JSON bisa diunduh. Panduan AI 653 dan database menyertakan contoh pemeriksaan.
+
 ## V1491a — Fase 18, Audio Intelligence
 
 Fase 18 (slot roadmap V1472–V1481) terintegrasi setelah Fase 19. Nomor rilis berikutnya untuk audit tetap V1492.

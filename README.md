@@ -39,3 +39,12 @@ Lihat [riwayat perubahan](CHANGELOG.md) untuk fitur yang sudah dirilis. Setiap f
 Fase 18 dirilis setelah Fase 19. Di **Suara & efek**, unggah rekaman dialog bersih dan pilih satu karakter atau gunakan token `bicara` untuk berganti pembicara. Isi narasi sesuai rekaman. Jeda pembuka ditambahkan otomatis. Mesin memperkirakan bentuk mulut dari teks dan energi suara tanpa transkripsi atau sulih suara otomatis.
 
 **Efek otomatis dari aksi dan latar** aktif untuk proyek baru. Saat membuka cadangan lama tanpa pengaturan ini, aktifkan sendiri bila diperlukan. Menulis `sfx:bel@1:15` di satu baris mengganti semua efek otomatis pada baris tersebut. Efek manual dan otomatis sama-sama mereda saat rekaman berbunyi.
+
+### Audit produksi di V1501
+
+1. Pilih format dan fps di **Ekspor video**, lalu ketuk **Cek kualitas**. Pemeriksaan juga berjalan sebelum ekspor.
+2. Ketuk catatan atau pilih momen lalu ketuk **Lihat**. Periksa judul, dialog, kontak dengan benda, efek suara dan akhir scene. Catatan bersifat saran dan tidak menghalangi ekspor.
+3. **Unduh laporan pemeriksaan (.json)** menyimpan jumlah sampel, frame, waktu, label momen dan catatan. Frame pertama bernomor 0. Laporan tidak menyertakan isi rekaman atau naskah.
+4. Ulangi pemeriksaan setelah menyunting. Tonton video akhir untuk menilai gerak dan suara di antara sampel. Jika perangkat mengganti fps saat ekspor, periksa ulang dengan fps hasil.
+
+Uji integrasi memakai Playwright dan Chromium dengan `node tests/production-audit.cjs`. Tes memeriksa panduan dalam database aset, rekaman uji, batas judul, subtitle, perpindahan fps dan isi laporan unduhan.
