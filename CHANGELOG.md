@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1532–V1541 — Stickman Studio 3.0, Fase 4, Hair Evolution
+
+- Belahan rambut mempertahankan sisi saat kepala melintasi tampak depan.
+- Lapisan gelap dan terang mengikuti proyeksi poni, arah sisir dan kelenturan ujung.
+- Kilau ikal mengikuti kemiringan tiap ikal. Pantulan rambut panjang dan kuncir memakai rantai gerak yang sama dengan kontur.
+- Mode ringan melewati detail tambahan. Panduan AI 657 dan database menyertakan contoh pergantian arah angin.
+
 ## V1522–V1531 — Stickman Studio 3.0, Fase 3, Eye Intelligence
 
 - V1522 — Kedua mata sedikit mengarah ke tengah saat karakter memusatkan pandangan pada HP atau buku dekat wajah.

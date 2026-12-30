@@ -12,7 +12,9 @@ Jalankan `node tests/face-evolution.cjs` untuk memeriksa simetri kontur, gerak r
 
 Fase 3 **Eye Intelligence** dirilis pada V1531. Dalam gaya Kartun, gerak mata menyesuaikan jarak HP atau buku dan mengikuti jeda baca, ketikan serta guliran. Gunakan `bicara` dan `ke_ID` untuk dialog. Ekspresi `melirik_kiri` dan `melirik_kanan` tetap diutamakan. Pilih mode detail untuk melihat perubahan pupil akibat pencahayaan.
 
-Jalankan `node tests/eye-intelligence.cjs` untuk menguji fokus dekat, waktu baca, pengulangan frame, gerak terbatas dan respons pupil. Fase berikutnya adalah Hair Evolution (V1532–V1541).
+Jalankan `node tests/eye-intelligence.cjs` untuk menguji fokus dekat, waktu baca, pengulangan frame, gerak terbatas dan respons pupil.
+
+Fase 4 **Hair Evolution** dirilis pada V1541. Coba Q7 di taman dengan angin berganti arah. Mode detail Kartun menampilkan lapisan poni, kilau ikal dan pantulan mengikuti tekukan rambut. Uji dengan `node tests/hair-evolution.cjs` dan `node tests/hair-physics.cjs`.
 
 ### Roadmap 3.0
 
