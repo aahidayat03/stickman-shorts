@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1461</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1471</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -13193,7 +13193,7 @@ function renderMessageInsert(sc,t,camera){
  if(!updateMessageInsert(sc,t,camera,layer))sa(layer,{display:'none'});
 }
 function updateMessageInsert(sc,t,camera,layer){
- var target=sc&&sc.cameraTarget;
+ var target=sc&&(sc.cameraTarget||camera&&camera.insert);
  if(!target||target.type!=='held'||!/^hp/.test(target.id)||camera.z<2||
     $('scene-theme').getAttribute('display')==='inline')return;
  var q=sc.cs.find(function(actor){return actor.id===target.owner});
@@ -18330,6 +18330,7 @@ function planScenes(scenes){
  scenes.forEach(function(sc,index){
   var prev=index?scenes[index-1]:null,same=prev&&prev.bg===sc.bg,n=sc.cs.length,sitting=sc.cs.some(function(q){return /duduk/.test(q.m)}),xs=n===1?[180]:n===2?(sitting?[95,265]:[115,245]):sc.cs.map(function(q,j){return 180+(j-(n-1)/2)*110});
   sc.same=!!same;sc.previousScene=same?prev:null;
+  dialogueMarks(sc,sc.previousScene,xs);
   sc.cs.forEach(function(q,j){
    var old=same&&prev.cs.find(function(p){return p.id===q.id});
    validateUsage(sc,q,held);inheritCarried(q,held);validateUsage(sc,q);
@@ -18386,6 +18387,7 @@ function planScenes(scenes){
  planHabitEnd(scenes);
  planStoryContext(scenes);
  planCameraFrames(scenes);
+ planCoverage(scenes);
 }
 // Distance-driven steps and smooth velocity profiles share the same clock as SVG rendering and export.
 function smoothUnit(u){u=clamp(u,0,1);return u*u*(3-2*u)}
@@ -24434,15 +24436,15 @@ function cameraEstablish(sc){var b=cameraUnion(sc.cameraFrame,{left:8,right:352,
 // Measure a reusable frame from authored action times, never from the
 // preceding render. Seeking, preview and offline export use identical anchors.
 var steadyShots=new WeakMap(),steadyPortraits=new WeakMap();
-function steadyAction(q){
+function steadyAction(q,afterTurn){
  var st=q.stage;
- if(!q.p||st.move||st.turn||st.viewTurn||st.activity||st.handover||st.selfTransfer||
+ if(!q.p||st.move||st.turn||(!afterTurn&&st.viewTurn)||st.activity||st.handover||st.selfTransfer||
     st.ride||st.partner||st.preparationOnly||st.seatRise)return '';
  if(/^(duduk_)?(membaca|mengetik|menggulir|pegang|lihat)_hp$/.test(q.m))return 'phone';
  if(/^(duduk_)?membaca$/.test(q.m))return 'book';
  return q.m==='minum'?'drink':'';
 }
-function steadyBounds(sc,q,kind,portrait){
+function steadyBounds(sc,q,kind,portrait,target){
  var shots=portrait?steadyPortraits:steadyShots;
  var cached=shots.get(q),key=[RM,LITE,STY,sc.d,q.stage.scale].join('/');
  if(cached&&cached.key===key)return cached;
@@ -24466,7 +24468,7 @@ function steadyBounds(sc,q,kind,portrait){
    var state=actorState(sc,q,at,sc.s+at);
    if(!i){eye=state.head[1];look=cameraPortraitLook(q,state,at)*17*state.scale}
    box=cameraUnion(box,cameraPortraitBounds(q,state,86));
-  }else box=cameraUnion(box,cameraObjectBounds(sc,sc.cameraTarget,at));
+  }else box=cameraUnion(box,cameraObjectBounds(sc,target||sc.cameraTarget,at));
  });
  if(!box)return null;
  var pad=(portrait?2:kind==='phone'?2.3:3)*q.stage.scale;
@@ -24474,12 +24476,12 @@ function steadyBounds(sc,q,kind,portrait){
  shots.set(q,result);
  return result;
 }
-function steadyInsert(sc,box){
- var target=sc.cameraTarget;
+function steadyInsert(sc,box,selected,selectedKind){
+ var target=selected||sc.cameraTarget;
  if(target.type!=='held'||sc.cam==='makro_objek')return null;
- var q=sc.cs.find(function(a){return a.id===target.owner}),kind=q&&steadyAction(q);
+ var q=sc.cs.find(function(a){return a.id===target.owner}),kind=selectedKind||q&&steadyAction(q);
  if(!kind)return null;
- var anchor=steadyBounds(sc,q,kind,false);
+ var anchor=steadyBounds(sc,q,kind,false,target);
  if(!anchor)return null;
  var band=insertBand(sc,target,q),shot=cameraFitTarget(anchor.box,10,sc,band);
  return keepActionInFrame(cameraRoomCrop(sc,shot,anchor.box),box,sc,band);
@@ -25034,7 +25036,129 @@ function soloPortrait(sc,q,t,wide,clock,duration){
  return {camera:shot,cover:face,kind:entry<.45?'Pembuka':speaking?'Pembicara':'Tokoh',
   focus:entry<.45?null:q.id,amount:entry*(.64+Math.min(.34,3*push))};
 }
+// The unqualified director is free to choose coverage. Named shots retain their existing rules.
+function freeDirector(sc){
+ var spec=sc.cameraSpec;
+ return sc.cam==='sutradara'&&spec&&!spec.cut&&!spec.actor&&!spec.peer;
+}
+function dialogueMarks(sc,prev,xs){
+ if(!freeDirector(sc)||sc.cs.length!==2||sc.ob.length||sc.cs.some(function(q){
+  return q.a||q.p||q.use||q.petAnimal||q.gesture||! /^(diam|berdiri)$/.test(q.m);
+ }))return;
+ var old=sc.cs.map(function(q){return prev&&prev.cs.find(function(a){return a.id===q.id})});
+ if(old[0]&&old[1])return;
+ // Reserve arm space for each build. Never move the returning actor to fit a newcomer.
+ var span=sc.cs.reduce(function(sum,q){
+  return sum+characterRigScale()*Math.max(1,CH[q.id].tinggi||1)*(33+19*characterBodyWidth(CH[q.id]));
+ },24);
+ span=clamp(span,126,166);
+ if(!old[0]&&!old[1]){xs[0]=180-span/2;xs[1]=180+span/2;return}
+ var i=old[0]?0:1,x=old[i].stage.x1;
+ var dir=x<174?1:x>186?-1:i===0?1:-1;
+ xs[1-i]=clamp(x+dir*span,40,320);
+}
+var coveragePlans=new WeakMap();
+function planCoverage(scenes){
+ var previous=null;
+ scenes.forEach(function(sc){
+  coveragePlans.delete(sc);
+  var context=storyContexts.get(sc),duration=sc.sourceDuration||sc.d;
+  if(!freeDirector(sc)||!context||sc.theme||sc.cameraFrame.fixed||sc.segmentIndex||duration>sc.d+.001||
+     sc.cs.length>2||duration<1.6||sc.handovers&&sc.handovers.length){previous=null;return}
+  var q=sc.cs.find(function(a){return a.id===context.lead})||(sc.cs.length===1&&sc.cs[0]);
+  if(!q||q.gesture||q.petAnimal||q.use||q.stage.activity||q.stage.partner||q.stage.ride){previous=null;return}
+  var peer=sc.cs.find(function(a){return a.id===context.listener});
+  var same=previous&&previous.bg===sc.bg&&previous.id===q.id&&previous.peer===(peer&&peer.id);
+  var plan={id:q.id,peer:peer&&peer.id,bg:sc.bg,repeat:same?previous.repeat+1:0,context:context};
+  var kind=steadyAction(q,true),text=(sc.nar||'').toLowerCase(),notice=storyNotice(sc,duration)||sc.itemText;
+  var message=notice&&notice.target===q.id+'.hp';
+  if(sc.cs.length===1&&duration>=3&&q.e.length===1&&
+     (kind==='phone'&&(message||/\b(pesan|chat|notifikasi|layar|sms|wa)\b/.test(text))||
+      kind==='book'&&/\b(buku|halaman|catatan|tulisan)\b/.test(text))){
+   var cue=(sc.sfx||[]).find(function(c){return /^(notifikasi|uang_masuk)$/.test(c.id)});
+   plan.start=Math.max(cue?cue.at:.38,turnEnd(q.stage.viewTurn)+.12);
+   plan.item=kind;
+   if(duration-plan.start>=2.1){
+    plan.target={type:'held',owner:q.id,id:q.p.replace(/_d$/,'')};
+    plan.kind='insert';
+   }
+  }else if(sc.cs.length===1&&q.stage.move&&/^(jalan|lari)$/.test(q.m)&&!q.p){
+   plan.kind='track';
+  }else if(sc.cs.every(function(a){return fixedStance(a)&&!a.gesture&&/^(diam|berdiri)$/.test(a.m)})&&
+     (sc.cs.length===1||peer&&peer.response!=='pasif')){
+   plan.kind=peer?'pair':'solo';
+  }
+  previous=plan.kind?plan:null;
+  if(previous)coveragePlans.set(sc,plan);
+ });
+}
+function coverageMoment(sc,q,plan){
+ var ctx=plan.context,score=dialogueScore(sc,q),event=ctx.event;
+ var b=score&&(event?score.beats[event.index]:score.primary||score.beats[ctx.intentIndex]);
+ if(!b)return sc.d*.52;
+ return event&&!Number.isFinite(b.emphasis)?b.at+b.duration*event.accent:b.heardAt;
+}
+function coverageShot(sc,t,wide){
+ var plan=coveragePlans.get(sc);
+ if(!plan||RM||LITE||SpeechTrack.has()||!freeDirector(sc))return null;
+ var q=sc.cs.find(function(a){return a.id===plan.id}),ctx=plan.context;
+ var now=lensClock(sc,t),end=lensClock(sc,sc.d),join=!!sc.previousScene;
+ var sad=ctx.event&&/^(menutupi|perpisahan|kehilangan)$/.test(ctx.event.type)||!ctx.event&&ctx.prior&&ctx.prior.loss;
+ var release=ctx.beat==='penyelesaian',peak=/^(twist|klimaks)$/.test(ctx.beat);
+ if(plan.kind==='track'){
+  var travel=directorAction(sc,q,t,wide),w=cameraRamp(now-(join?0:.31),Math.min(end*.53,sad?1.54:.94));
+  // Leave more of the street visible on a solitary walk after a setback.
+  if(sad)travel=blendDialogueCamera(wide,travel,.72);
+  return {camera:blendDialogueCamera(wide,travel,w),kind:w<.3?'Pembuka':'Ikuti langkah',focus:q.id,amount:0};
+ }
+ if(plan.kind==='insert'){
+  var target=plan.target,obj=cameraObjectBounds(sc,target,t);
+  var anchor=steadyBounds(sc,q,plan.item,true);
+  if(!obj||!anchor)return null;
+  var portrait=cameraPortraitFit(anchor.box,sc,2.14,anchor.eye,anchor.look);
+  var close=steadyInsert(sc,obj,target,plan.item);
+  if(!close)return null;
+  var start=lensClock(sc,plan.start),span=Math.min(1.78,(end-start)*.59);
+  var u=cameraRamp(now-start,span);
+  return {camera:screenTravel(portrait,close,u),kind:u<.55?'Pembaca':'Detail benda',focus:q.id,
+   amount:.34+.5*u,reactionFocus:blendFocusBox(anchor.box,obj,u),reactionMix:1-u,insert:u>.995?target:null};
+ }
+ var mark=soloMark(sc,q),beat=lensClock(sc,coverageMoment(sc,q,plan));
+ var alternate=plan.repeat%3===1,base=alternate?1.91:2.34;
+ var hit=peak||sad||release||ctx.intent==='mengaku';
+ // Stop moving before the key word, then hold through the initial response.
+ var arrive=hit?clamp(beat-.12,plan.kind==='solo'?1.48:.94,1.84):Math.min(end*.54,1.35);
+ var entry=join?1:cameraRamp(now-.14,arrive-.14);
+ var accent=hit?cameraRamp(now-beat+.99,.85):0;
+ if(plan.kind==='solo'){
+  var limit=mixNumber(base,peak?3.12:sad?2.89:2.72,accent);
+  if(release)limit=mixNumber(limit,1.76,cameraRamp(now-beat-.42,Math.min(1.23,Math.max(.84,end-beat-.42))));
+  var single=cameraPortraitFit(mark.box,sc,limit,mark.eye,mark.lead);
+  return {camera:blendDialogueCamera(wide,single,entry),cover:entry===1?mark.box:null,
+   kind:entry<.4?'Pembuka':release?'Lega':accent>.5?'Reaksi':alternate?'Sedang':'Tokoh',focus:q.id,amount:entry*(.48+.3*accent)};
+ }
+ var peer=sc.cs.find(function(a){return a.id===plan.peer}),other=soloMark(sc,peer);
+ var both=cameraUnion(mark.box,other.box);
+ var pair=cameraPortraitFit(both,sc,1.97,(mark.eye+other.eye)/2,0);
+ var side=Math.sign(other.box.left-mark.box.left);
+ function portrait(person,m,dir,zoom){
+  var shot=cameraPortraitFit(m.box,sc,zoom,m.eye,dir*18);
+  return directorPair(sc,person,t,m.box,shot,false).camera;
+ }
+ var speaking=portrait(peer,mark,side,mixNumber(2.48,peak?3.06:2.87,accent));
+ var quiet=alternate&&!hit&&!ctx.intent;
+ if(quiet||end<2.05)return {camera:pair,kind:'Dua tokoh',cover:both,focus:null,amount:0};
+ var first=blendDialogueCamera(pair,speaking,entry);
+ var respond=hit||/^(tanya|minta|tolak|sindir|sesal)$/.test(ctx.intent);
+ var at=Math.max(arrive,beat+(sad?.32:.14)),span=clamp(end-at-.42,.76,1.12);
+ var w=respond&&end-at>=1.18?cameraRamp(now-at,span):0;
+ var lens=w?reverseView(first,portrait(q,other,-side,2.67),pair,w):first;
+ return {camera:lens,focus:w<.5?q.id:peer.id,kind:w>=.5?'Reaksi pendengar':entry<.34?'Dua tokoh':'Pembicara',
+  shift:focusTravel(q,peer,w),amount:entry*(.66+.13*accent)*(1-3*w*(1-w))};
+}
 function directorShot(sc,t,wide){
+ var planned=coverageShot(sc,t,wide);
+ if(planned)return planned;
  var spec=sc.cameraSpec,clock=clamp(t+(sc.segmentOffset||0),0,sc.sourceDuration||sc.d),duration=sc.sourceDuration||sc.d;
  var q=sc.cs.find(function(a){return a.id===spec.actor})||sc.cs.find(isDialogueSpeaker)||
   sc.cs.find(function(a){return a.stage.activity||a.stage.ride||a.stage.handover||isLocomotion(a)||visibleGesture(a)})||sc.cs[0];
@@ -25189,7 +25313,7 @@ function approachCamera(from,to,w){
 }
 function directedCamera(sc,t){
  var spec=sc.cameraSpec,wide=cameraEstablish(sc);if(sc.cam==='sutradara'){
-  var shot=directorShot(sc,t,wide);return Object.assign(shot.camera,{shot:shot.kind,focus:shot.focus,shift:shot.shift,rack:shot.amount,cover:shot.cover,reactionFocus:shot.reactionFocus,reactionMix:shot.reactionMix,pairShot:shot.pairShot});
+  var shot=directorShot(sc,t,wide);return Object.assign(shot.camera,{shot:shot.kind,insert:shot.insert,focus:shot.focus,shift:shot.shift,rack:shot.amount,cover:shot.cover,reactionFocus:shot.reactionFocus,reactionMix:shot.reactionMix,pairShot:shot.pairShot});
  }if(sc.cam==='establishing_tinggi')return cameraHighEstablish(sc,t);if(sc.cam==='sejajar_mata')return cameraEyeLevel(sc,t,spec);if(sc.cam==='luas')return wide;if(sc.cam==='reaksi')return cameraReaction(sc,t,spec.actor);
  var box=cameraObjectFraming(sc,sc.cameraTarget,t);if(!box)return wide;var focus=steadyInsert(sc,box)||cameraRoomCrop(sc,cameraFitTarget(box,10,sc),box);
  if(sc.cam==='dekati_objek'){
@@ -25451,6 +25575,9 @@ function cameraExitFrame(sc,t,camera){
 // Back out along the insert path, without a second zoom trough between
 // the object and its reader. Keep both endpoints exact at the edit.
 function insertReturn(sc,previous){
+ var old=coveragePlans.get(previous),next=coveragePlans.get(sc);
+ if(old&&old.kind==='insert'&&next&&next.kind==='solo'&&old.id===next.id&&
+    !RM&&!LITE&&!SpeechTrack.has()&&sc.bg===previous.bg)return true;
  var target=previous&&previous.cameraTarget;
  return !RM&&!LITE&&sc.cam==='reaksi'&&!sc.cameraSpec.cut&&previous&&sc.bg===previous.bg&&
   /^(fokus_objek|dekati_objek)$/.test(previous.cam)&&target&&/^(hp|buku)/.test(target.id)&&
@@ -25502,6 +25629,7 @@ function cameraFor(sc,t){
   // The insert only owns the frame after the pan has landed.
   if(sc.cam==='sutradara'&&sc.cs.length===1&&result.reactionFocus&&continuousSolo(sc,sc.cs[0]))
    result.cover=null;
+  if(coveragePlans.has(sc))result.cover=null;
   result.lensEntry=returning?pan:entry;
   if(!reset&&!LITE&&sc.cam==='sutradara'&&previous.cam==='sutradara'&&sc.cs.length===2&&
      outgoing.focus&&result.focus&&outgoing.focus!==result.focus&&sc.cs.every(fixedStance)){
@@ -27425,7 +27553,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:649,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:650,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -27962,6 +28090,19 @@ function scriptGuide(characters){
   seatCarryTurn:{version:222,automatic:true,rules:['Sambungkan posisi lengan saat bangun ke posisi membawa barang sebelum putaran. Benda yang sama mempertahankan ukuran dan arah saat tampilan tubuh berganti.','Untuk scene yang terlalu singkat untuk bangun lalu berputar, karakter menyelesaikan gerak bangun hingga tersedia durasi untuk langkah berikutnya.']},
   plantedTurn:{version:221,automatic:true,rules:['Pindahkan bobot ke satu telapak sebelum kaki lain berbalik. Sol berpindah ketika kaki terangkat.','Aksi jalan setelah putaran dimulai sesudah tumpuan berganti.']},
   headProjection:{version:220,automatic:true,rules:['Sambungkan ujung leher ke kepala selama perubahan tampak. Kepala mempertahankan tinggi saat tampilan menyempit.','Hijab dan ujung sorban mengikuti sudut kepala yang sama pada tampak depan, samping, dan saat berputar.']},
+  autoDirector:{version:1471,automatic:true,rules:[
+   'Untuk pemilihan shot otomatis tulis sutradara di kolom kamera tanpa ID. Untuk mengarahkan sendiri pilih sutradara:A:halus, cut atau mode kamera tertentu.',
+   'Gunakan satu pembicara dan ke_ID untuk dialog dua orang. Beri 4–5 detik agar pendengar sempat bereaksi. Penekanan **kata** menjadi acuan waktu kamera.',
+   'Gunakan satu tokoh membaca_hp:depan dengan @isi dan notifikasi awal untuk memperlihatkan pesan. Untuk buku gunakan membaca:buku_baca dan sebut buku atau halaman dalam narasi. Sediakan setidaknya 3 detik dan 2,1 detik setelah notifikasi.',
+   'Kamera dapat melebar setelah kabar baik dan memberi ruang saat tokoh berjalan setelah kehilangan. Durasi naskah tetap. Adegan dengan gerakan kompleks, judul, mode ringan, gerak dikurangi atau jalur ucapan memakai penyutradaraan lama.'
+  ],examples:[
+   '3 | kamar | malam | A:netral:diam:depan | sutradara | | Hari ini Adi dipecat.',
+   '3 | jalan_kota | malam,gerimis | A:netral:jalan:kanan | sutradara | | Dia belum berani pulang.',
+   '4 | kafe | malam | A:netral:diam:bicara:ke_D, D:tenang:diam:ke_A | sutradara | | Gue dipecat tadi pagi.',
+   '4 | kafe | malam | A:tenang:diam:ke_D, D:tenang:diam:bicara:ke_A | sutradara | | Coba cek pesan dari Ibu.',
+   '5 | kafe | malam | A:tenang:membaca_hp:depan | sutradara | | Pesan dari Ibu. | sfx:notifikasi@1:27 | @isi: A.hp=Pulang, Nak. Kita cari jalan bareng.',
+   '4 | kafe | malam | A:netral:diam:depan:tanpa_properti | sutradara | | Dulu kita berhasil juga, Bu.'
+  ]},
   storyIntelligence:{version:1461,automatic:true,language:'id-ID',rules:[
    'Gunakan satu pembicara per baris, bicara:ke_ID untuk dialog, monolog untuk bicara sendiri dan dalam_hati untuk pikiran. Narasi tanpa pembicara dapat memengaruhi satu tokoh tunggal.',
    'Untuk respons otomatis gunakan netral atau tenang. Gestur, ekspresi khusus, perubahan ekspresi manual, properti aktif dan pasif diprioritaskan. Respons tambahan berhenti pada gerak dikurangi atau jalur ucapan eksternal.',

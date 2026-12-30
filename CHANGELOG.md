@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1462–V1471 — Stickman Studio 2.0, fase 17, Auto Director
+
+- V1462 — Kamera `sutradara` tanpa ID memilih pembuka lebar, potret, bidikan bersama, pelacakan atau detail benda dari rencana adegan. Pilihan kamera manual tetap berlaku.
+- V1463 — Kamera mengikuti jalan dan lari dengan percepatan bertahap. Setelah kehilangan, lebih banyak lingkungan tetap terlihat.
+- V1464 — Dialog dua orang dapat berpindah dari pembicara ke pendengar setelah kata kunci bila tersedia waktu untuk menahan reaksi.
+- V1465 — Kabar buruk atau kejutan mempererat potret. Penyelesaian memberi ruang untuk menjauh.
+- V1466 — Jarak awal dua tokoh berdiri mengikuti ukuran tubuh. Tokoh baru mengambil sisi kosong saat lawan bicara sudah berada di panggung.
+- V1467 — Penyebutan buku atau pesan saat membaca dapat memicu bidikan detail. Kamera menunggu notifikasi dan gerakan beralih tampak depan sebelum mendekati HP.
+- V1468 — Jeda kamera mengikuti waktu ujaran, penekanan kata dan tempo tanpa menambah durasi naskah.
+- V1469 — Pengulangan tokoh di lokasi yang sama dapat diselingi bidikan sedang atau dua tokoh.
+- V1470 — Perpindahan mengikuti posisi kamera sebelumnya. Setelah detail HP atau buku, kamera kembali ke wajah pembaca.
+- V1471 — Panduan AI 650 dan database aset memuat enam contoh berurutan. Tes memeriksa fokus, kecepatan kamera, keterbacaan pesan, posisi tokoh, perpindahan waktu dan prioritas arahan manual.
+
 ## V1452–V1461 — Stickman Studio 2.0, fase 16, Story Intelligence
 
 - V1452 — Analisis lokal membaca setiap baris naskah sekali, termasuk baris yang dipecah menjadi beberapa segmen aksi.
