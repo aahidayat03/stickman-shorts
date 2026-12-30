@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1411</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1421</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -15938,7 +15938,8 @@ function paintFixtureMaterials(A){
   if(light&&role!=='shadow'){
    var key=light.keyColor||light.color;
    var glint=material==='glass'||material==='metal'?Math.pow(Math.max(0,facing),5):0;
-   var strength=clamp(light.amount*.22+response*light.direct*(.18+.82*Math.max(0,facing)+glint),0,.62);
+   var specular=STY==='kartun'?glint*1.65:glint;
+   var strength=clamp(light.amount*.22+response*light.direct*(.18+.82*Math.max(0,facing)+specular),0,.74);
    if(material==='ceramic')key=viewColor(key,'#fff8ef',.38);
    ink=viewColor(ink,key,strength);
    opacity=clamp(opacity+response*light.direct*facing*.35,.34,.9);
@@ -16572,11 +16573,122 @@ function updateCityLighting(A,wetness,T){
  sa(glints,{d:d,opacity:intensity*.68});
 
 }
+// Static opaque silhouettes in stage coordinates. Keep the field local to
+// each frame, including seeks, background replacement and reduced motion.
+function lightScreens(sc){
+ var screens=[];
+ if(!sc||LITE||STY!=='kartun')return screens;
+ sc.assets.forEach(function(a){
+  if(a.solidId&&a.solidId===sc.replacedFurniture||!a.bounds||a.physicsPlan||a.mountKey)return;
+  var table=/^meja_/.test(a.id);
+  if(!table&&!/^(lemari_|rak_buku|kulkas|pintu_|sekat_|papan_tulis)/.test(a.id))return;
+  var b=placementFootprint(a);
+  if(!Number.isFinite(b.top+b.bottom+b.left+b.right)||b.right-b.left<16)return;
+  if(table)b.bottom=b.top+Math.min(14,(b.bottom-b.top)*.16);
+  screens.push(b);
+ });
+ return screens;
+}
+function lightTransmission(light,x,y){
+ var boxes=light.screens;
+ if(!boxes||!boxes.length)return 1;
+ var transmission=1,dx=x-light.x,dy=y-light.y;
+ for(var i=0;i<boxes.length;i++){
+  var b=boxes[i];
+  // A surface receives the light that terminates on it. Only a ray
+  // crossing the intervening slab is attenuated.
+  if(x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom)continue;
+  if(light.x>=b.left&&light.x<=b.right&&light.y>=b.top&&light.y<=b.bottom)continue;
+  var enter=0,exit=1;
+  if(Math.abs(dx)<.001){if(x<b.left||x>b.right)continue}
+  else{
+   var a=(b.left-light.x)/dx,c=(b.right-light.x)/dx;
+   enter=Math.max(enter,Math.min(a,c));exit=Math.min(exit,Math.max(a,c));
+  }
+  if(Math.abs(dy)<.001){if(y<b.top||y>b.bottom)continue}
+  else{
+   var a=(b.top-light.y)/dy,c=(b.bottom-light.y)/dy;
+   enter=Math.max(enter,Math.min(a,c));exit=Math.min(exit,Math.max(a,c));
+  }
+  if(exit>enter){
+   var length=Math.hypot(dx,dy);
+   transmission*=1-.82*smoothUnit((exit-enter)*length/9)*smoothUnit((1-exit)*length/12);
+  }
+ }
+ return Math.max(.1,transmission);
+}
+function lampWeight(light,x,y,distance,exponent){
+ if(distance>=light.radius)return 0;
+ var fall=1-distance/light.radius;
+ if(light.cone){
+  var depth=y-light.y;
+  if(depth<=0)return 0;
+  var spread=light.cone*depth+32;
+  var beam=1-smoothUnit((Math.abs(x-light.x)/spread-.44)/.66);
+  return light.strength*(.12+.88*beam)*smoothUnit(depth/32)*fall*lightTransmission(light,x,y);
+ }
+ return light.strength*Math.pow(fall,exponent)*lightTransmission(light,x,y);
+}
+function prepareLightField(sc,A,wet){
+ var layer=$('floor-light-pools'),count=0;
+ if(sc&&!LITE&&STY==='kartun'&&A.sil<.5){
+  var screens=lightScreens(sc),floor=BG[sc.bg].g;
+  LOCAL_LIGHT_FIELD.forEach(function(light){
+   if(light.kind==='ambient'||light.kind==='bounce')return;
+   light.screens=screens;
+   var street=light.fixture==='street';
+   if(!street&&light.fixture!=='pendant')return;
+   light.cone=street?.35:.44;
+   var depth=floor-light.y;
+   if(depth<=0)return;
+   light.radius=Math.max(light.radius,depth*(street?1.94:1.54));
+   if(street)light.color='#ffda94';
+   if(!layer){
+    layer=mk('g',{id:'floor-light-pools','pointer-events':'none'});
+    $('cam').insertBefore(layer,$('floor-reflections'));
+   }
+   var patch=layer.children[count];
+   if(!patch){
+    patch=mk('g',{},layer);
+    var key='floor-incident-'+count,fill=mk('radialGradient',{id:key},mk('defs',{},patch));
+    patch.stops=[1,.52,0].map(function(v,i){return mk('stop',{offset:i*.5,'stop-opacity':v},fill)});
+    patch.pool=mk('ellipse',{fill:'url(#'+key+')'},patch);
+    patch.sheen=mk('path',{'stroke-linecap':'round',fill:'none','stroke-width':2.4},patch);
+   }
+   count++;
+   var x=light.x,span=clamp(depth*light.cone*.83,54,157);
+   var power=lampWeight(light,x,floor,depth,2);
+   patch.stops.forEach(function(stop){sa(stop,{'stop-color':light.color})});
+   sa(patch,{transform:'translate('+x+' '+floor+')',opacity:clamp(power*1.52,0,.44)});
+   sa(patch.pool,{rx:span,ry:street?35:25});
+   if(!patch.streaks){
+   var streaks='';
+   for(var i=0;i<11;i++){
+    var width=5+hs(i+31)*28;
+    streaks+='M'+(hs(i+94)*32-16-width*.5)+' '+(5+i*3.4)+'h'+width;
+   }
+   patch.streaks=streaks;
+   }
+   sa(patch.sheen,{d:patch.streaks,stroke:'#fff7d8',opacity:street?wet*.53:.17});
+  });
+ }
+ if(layer)for(var i=count;i<layer.children.length;i++)sa(layer.children[i],{opacity:0});
+}
+// The exposure transient is evaluated against the previous authored scene,
+// never the last displayed frame. Keep same-location weather fades intact.
+function cutExposure(sc,index,t,alpha){
+ if(!sc||LITE||RM||STY!=='kartun'||t>.85)return alpha;
+ var prev=atmosphereEntry(index).previous;
+ if(!prev||prev.bg===sc.bg||prev.A.sil||sc.A.sil)return alpha;
+ var age=Math.max(0,t+(sc.segmentOffset||0)),delta=prev.A.daylight-sc.A.daylight;
+ var envelope=1-naturalSwing(age/(delta>0?.84:.54));
+ return clamp(alpha+.105*delta*envelope,-.09,.94);
+}
 function localLightAt(x,y){
  var amount=0,dx=0,dy=0,color=null,direct=0,keyColor=null;
  if(!LITE)LOCAL_LIGHT_FIELD.forEach(function(light){
   var area=light.kind==='ambient',vx=area?light.dx:light.x-x,vy=area?light.dy:light.y-y,distance=Math.hypot(vx,vy);
-  var weight=area?light.strength:light.strength*Math.pow(clamp(1-distance/light.radius,0,1),2);
+  var weight=area?light.strength:lampWeight(light,x,y,distance,2);
   if(light.forward)weight*=smoothUnit(clamp(-vx*light.forward/Math.max(1,distance)*1.8,0,1));
   if(weight<=.00001)return;
   color=color?viewColor(color,light.color,weight/(amount+weight)):light.color;
@@ -16596,7 +16708,7 @@ function castLightAt(x,y){
   if(light.kind!=='lamp'&&light.kind!=='window'&&light.kind!=='spot')return;
   var vx=x-light.x,vy=y-light.y,distance=Math.hypot(vx,vy);
   if(vy<=0||distance>=light.radius)return;
-  var weight=light.strength*Math.pow(1-distance/light.radius,1.45);
+  var weight=lampWeight(light,x,y,distance,1.45);
   var slope=clamp(vx/Math.max(32,vy),-1.55,1.55);
   dx+=slope*weight;
   spread+=(slope*slope+(light.kind==='window'?.46:.045))*weight;
@@ -22898,7 +23010,7 @@ function stageGroundShadow(layer,alive,key,x,floor,width,height,opacity,rise,art
  if(art&&!actor){
   if(!group.contact)group.contact=mk('ellipse',{'data-stage-contact':'',fill:'url(#stage-contact-soft)'},group);
   var weight=1-clamp((rise||0)/6,0,1);
-  sa(group.contact,{cx:x,cy:floor-1,rx:Math.max(1.1,width*.43),ry:clamp(width*.027,1,5.2),opacity:opacity*weight*.65});
+  sa(group.contact,{cx:x,cy:floor-1,rx:Math.max(1.1,width*.43),ry:clamp(width*.027,1,5.2),opacity:opacity*weight*(STY==='kartun'&&!LITE?.81:.65)});
  }else if(group.contact)group.contact.setAttribute('opacity',0);
 }
 function actorHasStageShadow(q,art){return !!(art&&!q.stage.ride&&q.m!=='tidur'&&!isFloorAction(q))}
@@ -22932,7 +23044,8 @@ function poseCast(group,r,s,floor,A){
   group.soft=[0,1,2].map(function(){return mk('path',{'data-penumbra':'',opacity:.24},group.pose)});
   group.bones=[0,1,2].map(function(){return mk('path',{},group.pose)});
  }
- var share=solar/power,dx=mixNumber(source.dx*.32,key.shade,share),dy=mixNumber(.077,.067+.052*key.low,share);
+ var share=solar/power,reach=STY==='kartun'?.38+.19*source.dy:.32;
+ var dx=mixNumber(source.dx*reach,key.shade,share),dy=mixNumber(.077,.067+.052*key.low,share);
  function project(node,x,y){
   var p=viewPoint(viewWorld(r,node),[x,y]),h=Math.max(0,floor-p[1]);
   return (p[0]+h*dx).toFixed(2)+' '+(floor+h*dy).toFixed(2);
@@ -22963,6 +23076,8 @@ function soleContacts(group,q,s,floor,A){
   group.pressure=mk('g',{'data-foot-pressure':'',fill:'url(#contact-soft)'},group);
   for(var k=0;k<4;k++)mk('ellipse',{},group.pressure);
  }
+ var incident=STY==='kartun'?castLightAt(s.x,floor-14).amount:0;
+ var contact=clamp(incident*1.7,0,1);
  sa(group.pressure,{opacity:1-.58*A.fog});
  if(!group.soles)group.soles=[0,1].map(function(i){
   return mk('ellipse',{'data-sole-contact':i,fill:'url(#contact-soft)'},group);
@@ -22978,7 +23093,7 @@ function soleContacts(group,q,s,floor,A){
   for(var j=0;j<2;j++){
    var lever=j?1:-1,load=(1-smoothUnit(gap/6))*clamp(.68+lever*roll*.68,0,1);
    sa(group.pressure.children[i*2+j],{cx:x+(q.v?(i?1:-1):s.dir)*lever*(q.v?3:6)*s.scale,
-    cy:floor-2,rx:(j?7:5)*s.scale,ry:1.85*s.scale,opacity:.68*load});
+    cy:floor-2,rx:(j?7:5)*s.scale,ry:(1.85+.34*contact)*s.scale,opacity:(.68+.17*contact)*load});
   }
   sa(n,{cx:x,cy:floor-2,rx:(q.v?11:14)*s.scale*(1+.34*fade),ry:3.2*s.scale,
    opacity:.73*(1-fade)*(1-.58*A.fog)});
@@ -23105,12 +23220,19 @@ function lightGradient(g,m,cx,cy,span,color,screen,sourceLight){
   colors[2]=viewColor(colors[2],grade.shade,weight*(face?.19:.3));
   rim+=weight*.13;
  }
+ if(grade&&STY==='kartun'){
+  var beam=clamp(light.direct*1.9,0,.8),tint=light.keyColor||grade.bright;
+  colors[0]=viewColor(colors[0],tint,beam*.54);
+  colors[1]=viewColor(colors[1],tint,beam*.16);
+  colors[2]=viewColor(colors[2],grade.shade,beam*.18);
+  rim=clamp(rim+.22*beam+.27*grade.sky*grade.warm,0,.88);
+ }
  if(screen)colors[2]=viewColor(colors[2],'#92dafa',screen*.39);
  colors.unshift(viewColor(colors[0],light&&light.keyColor||'#ffedd3',rim));
  var middle=colors[2];
  Array.from(g.node.children).forEach(function(stop,i){
   var value=axis.contrast<.999?viewColor(middle,colors[i],axis.contrast):colors[i];
-  if(spill&&spill[i])value=viewColor(value,'#a5e4ff',spill[i]*.32);
+  if(spill&&spill[i])value=viewColor(value,'#a5e4ff',spill[i]*(STY==='kartun'?.47:.32));
   sa(stop,{'stop-color':value});
  });
  }}
@@ -23230,7 +23352,23 @@ function finishWardrobeLighting(R,lag){
  sa(part.collar,{'data-screen-bounce':glow.toFixed(3)});
  sa(part.shoulders,{fill:viewColor(color,'#fff1d9',.27),opacity:LITE?0:.32});
  sa(part.collar,{fill:viewColor(color,'#221b29',.55),opacity:LITE?0:.4});
- if(!LITE)lightGradient(part.gradient,viewWorld(R,R.wardrobe),0,28,48,color,0,phoneEmitter(R));
+ if(!LITE){
+  var matrix=viewWorld(R,R.wardrobe);
+  lightGradient(part.gradient,matrix,0,28,48,color,0,phoneEmitter(R));
+  if(STY==='kartun'&&SHOT_LIGHT){
+   var lamp=localLightAt(matrix.e,matrix.f),axis=surfaceKey(lamp);
+   var side=(matrix.a*axis.x+matrix.b*axis.y)/Math.max(.01,Math.hypot(matrix.a,matrix.b));
+   var strength=clamp((lamp?lamp.direct:0)*1.42+SHOT_LIGHT.warm*SHOT_LIGHT.sky*.93,0,.82)*axis.contrast;
+   if(!part.rims)part.rims=[-1,1].map(function(sign){
+    return mk('path',{'data-shoulder-rim':sign,transform:'scale('+sign+' 1)',d:'M7 -8Q18 -6 21 7Q16 -2 7 -5Z'},detail);
+   });
+   part.rims.forEach(function(n,i){
+    sa(n,{opacity:strength*clamp(.46+(i?side:-side)*.65,0,1),fill:lamp&&lamp.keyColor||SHOT_LIGHT.bright});
+   });
+   return;
+  }
+ }
+ if(part.rims)part.rims.forEach(function(n){sa(n,{opacity:0})});
 }
 function finishNeckVolume(R,light){
  if(!R.K)return;
@@ -23414,13 +23552,13 @@ function portraitLight(r,A,indoor,wet){
  if(STY==='kartun'){
   if(!r.brushRim)r.brushRim=mk('path',{d:'M17 -13Q25 -4 20 10Q28 -3 17 -13M18 12L14 17L18 14Z'},r.edgeLight);
   sa(r.brushRim,{transform:'rotate('+local+')',fill:viewColor('#fff2cb',color,.46),
-   opacity:axis.contrast*clamp(edge*.57+direct*.34,0,.65)*(1-screen*.65)});
+   opacity:axis.contrast*clamp(edge*.57+direct*.54+(SHOT_LIGHT?SHOT_LIGHT.warm*SHOT_LIGHT.sky*.45:0),0,.84)*(1-screen*.65)});
  }
  sa(r.rimArc,{d:'M14 -18A23 23 0 0 1 14 18',stroke:viewColor(color,SHOT_LIGHT?SHOT_LIGHT.bright:color,edge),
   'stroke-width':1.65+edge*.85,transform:'rotate('+local+')',opacity:axis.contrast*clamp(.065+night*.19+direct*.85+edge*.24,0,.62)});
  // Orient the pool on the chin in head coordinates, including mirrored rigs.
  var tilt=ray?Math.atan2(-(m.a*ray.x+m.b*ray.y),m.c*ray.x+m.d*ray.y)*180/Math.PI:0;
- sa(r.screenArc,{transform:'rotate('+clamp(tilt,-56,56)+')',opacity:screen*.32*(1-(r.angleView?r.angleView.back:0))});
+ sa(r.screenArc,{transform:'rotate('+clamp(tilt,-56,56)+')',opacity:screen*(STY==='kartun'?.52:.32)*(1-(r.angleView?r.angleView.back:0))});
  sa(r.rainCloth,{opacity:indoor?0:wet*.32});
 }
 function finishSkinVolume(R,light){
@@ -23430,7 +23568,7 @@ function finishSkinVolume(R,light){
  if(light&&light.amount>0)color=viewColor(color,light.color,light.amount);
  if(!LITE){
   var yaw=clamp(R.headFacing&&R.headFacing.yaw||0,-1,1),glow=screenBounce(R);
-  if(glow)color=viewColor(color,'#bcedff',.09*glow);
+  if(glow)color=viewColor(color,'#bcedff',(STY==='kartun'?.18:.09)*glow);
   lightGradient(R.faceFinish,viewWorld(R,R.hg),yaw*3.6,1,26+Math.abs(yaw)*1.6,color,glow);
   sa(R.faceFinish.node,{'data-screen-bounce':glow.toFixed(3)});
  }
@@ -26036,7 +26174,10 @@ BG_WINDOW_LIGHTS.forEach(function(n){n.setAttribute('opacity',A.daylight.toFixed
 updateStagePalette(A);
 A.fall=sc?rainDistance(atmosphereEntry(ix),tt+(sc.segmentOffset||0))*(RM?.25:1):0;
 var indoor=!BG[curBG].sk,roomAlpha=roomExposure(A,indoor);if(!LITE&&!indoor)roomAlpha*=1-.23*smoothUnit((roomAlpha-.25)/.31)*(1-A.sil);
- sa($('ov'),{fill:rgb(A.oc),opacity:nightExposure(A,indoor,roomAlpha,!!sc)});backgroundWeather(A,T,indoor,roomAlpha);
+ roomAlpha=cutExposure(sc,ix,t,roomAlpha);
+ var exposed=nightExposure(A,indoor,Math.max(0,roomAlpha),!!sc);
+ sa($('ov'),{fill:roomAlpha<0?'#fff4dc':rgb(A.oc),opacity:roomAlpha<0?-roomAlpha:exposed});
+ roomAlpha=Math.max(0,roomAlpha);backgroundWeather(A,T,indoor,roomAlpha);
  A.glassWet=BG_WINDOW_WEATHER.length?paneWetness(A,sc,tt):0;
  var wetness=outdoorWetness(sc,t,A,indoor),passers=indoor||RM||!(wetness>.04||A.wind>.04||A.dust>.04||A.pk==='salju')?[]:passingWeatherActors(sc,t);
  updateRainSurfaces(A,T,indoor,wetness);updateFoliageWind(A,T,indoor,passers);updateLocalLighting(A,T,indoor,sc);
@@ -26046,6 +26187,7 @@ var indoor=!BG[curBG].sk,roomAlpha=roomExposure(A,indoor);if(!LITE&&!indoor)room
   if(f.power>.01)LOCAL_LIGHT_FIELD.push({kind:'vehicle',color:'#ffe1a4',strength:.44*f.power,
    x:f.x+p[0]*f.dir*a.sx,y:f.y+p[1]*a.sy,radius:f.lamp.range*a.sx,forward:f.dir});
  });
+ prepareLightField(sc,A,wetness);
  updateRoomGlazing(A,T,sc,tt);updateCityLighting(A,wetness,T);
 var actorFilter=A.sil>.02?'brightness('+(1-A.sil)+')':'';$('chars').style.filter='';
 var dc=RM?.25:1;
@@ -26803,7 +26945,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:644,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:645,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -27340,6 +27482,16 @@ function scriptGuide(characters){
   seatCarryTurn:{version:222,automatic:true,rules:['Sambungkan posisi lengan saat bangun ke posisi membawa barang sebelum putaran. Benda yang sama mempertahankan ukuran dan arah saat tampilan tubuh berganti.','Untuk scene yang terlalu singkat untuk bangun lalu berputar, karakter menyelesaikan gerak bangun hingga tersedia durasi untuk langkah berikutnya.']},
   plantedTurn:{version:221,automatic:true,rules:['Pindahkan bobot ke satu telapak sebelum kaki lain berbalik. Sol berpindah ketika kaki terangkat.','Aksi jalan setelah putaran dimulai sesudah tumpuan berganti.']},
   headProjection:{version:220,automatic:true,rules:['Sambungkan ujung leher ke kepala selama perubahan tampak. Kepala mempertahankan tinggi saat tampilan menyempit.','Hijab dan ujung sorban mengikuti sudut kepala yang sama pada tampak depan, samping, dan saat berputar.']},
+  dynamicLighting:{version:1421,automatic:true,style:'kartun',rules:[
+   'Gunakan malam,gerimis di jalan_kota untuk melihat pantulan lampu di trotoar. Pilih luas untuk menampilkan sumber dan bayangan sekaligus.',
+   'Pilih malam,lampu_hangat di kafe. Lampu gantung memengaruhi warna karakter dan lantai. Meja dan lemari tertentu dapat meredam sorot langsung.',
+   'Gunakan membaca_hp dengan malam untuk cahaya layar atau sore untuk cahaya tepi. Beri waktu pada awal adegan setelah perubahan terang dan gelap. Mode ringan mengurangi efek ini.'
+  ],examples:[
+   '4 | jalan_kota | malam,gerimis | A:tenang:jalan:kanan | luas',
+   '3 | kamar | malam | A:tenang:membaca_hp:depan | reaksi:A:halus',
+   '3 | kafe | malam,lampu_hangat | A:tenang:diam:depan | luas',
+   '3 | taman | sore | A:senang:diam:depan | luas'
+  ]},
   environment2:{version:1411,automatic:true,locations:['jalan_kota','kamar','kafe','taman'],rules:[
    'Pilih luas untuk memperlihatkan suasana atau geser_kanan untuk gerak kamera. Detail lingkungan muncul otomatis tanpa kolom tambahan.',
    'Di jalan_kota lalu lintas latar mengikuti kedalaman. Kendaraan naskah memakai jalur tersendiri dan menggantikan mobil latar. Gerak dikurangi dan mode ringan menonaktifkan lalu lintas otomatis.',

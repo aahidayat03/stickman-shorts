@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1412–V1421 — Stickman Studio 2.0, fase 12, Dynamic Lighting
+
+- V1412 — Sorot lampu jalan dan lampu gantung mengikuti tinggi sumber terhadap lantai, jarak dan sudut.
+- V1413 — Gradasi wajah, rambut dan pakaian merespons warna serta kuat cahaya langsung.
+- V1414 — Panjang bayangan kerangka mengikuti posisi lampu terhadap karakter.
+- V1415 — Bayangan kontak benda dan telapak kaki lebih pekat saat menerima cahaya langsung.
+- V1416 — Sorotan di bahu mengikuti arah cahaya dalam koordinat tubuh. Tepi kepala mendapat aksen sore.
+- V1417 — Pantulan logam dan kaca menguat saat menghadap cahaya. Kilau di bawah lampu jalan mengikuti kebasahan permukaan.
+- V1418 — Bidang penghalang dua dimensi meredam sinar lokal yang melewati permukaan meja, lemari, rak buku, kulkas, pintu, sekat dan papan tulis statis.
+- V1419 — Pantulan layar HP pada dagu dan pakaian diperjelas. Lampu meja serta lampu kendaraan memakai perhitungan penghalang yang sama.
+- V1420 — Perpindahan lokasi dengan tingkat cahaya berbeda memicu penyesuaian eksposur singkat yang mengikuti waktu naskah. Mode ringan dan gerak dikurangi melewatkannya.
+- V1421 — Pengujian arah bayangan, penghalang, pergantian lokasi, penggeseran waktu dan mode ringan. Panduan AI 645 serta database aset memuat empat contoh.
+
 ## V1402–V1411 — Stickman Studio 2.0, fase 11, Environment 2.0
 
 - V1402 — Mobil latar jalan kota mengikuti tinggi mobil ukuran sedang dan kedalaman jalur. Bangku dekoratif taman diperlebar.
