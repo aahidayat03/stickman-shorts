@@ -16,6 +16,10 @@ Jalankan `node tests/eye-intelligence.cjs` untuk menguji fokus dekat, waktu baca
 
 Fase 4 **Hair Evolution** dirilis pada V1541. Coba Q7 di taman dengan angin berganti arah. Mode detail Kartun menampilkan lapisan poni, kilau ikal dan pantulan mengikuti tekukan rambut. Uji dengan `node tests/hair-evolution.cjs` dan `node tests/hair-physics.cjs`.
 
+Fase 5 **Character DNA** dirilis pada V1551. Bandingkan A dan B dengan perubahan emosi yang sama dalam contoh Panduan AI 658. Di gaya Kartun, ID menentukan variasi wajah otomatis dan bagian yang lebih dulu bergerak saat tokoh bereaksi dalam diam. Pilihan wajah manual tetap berlaku. Jalankan `node tests/character-dna.cjs`.
+
+Fase berikutnya adalah Motion Matching (V1552–V1561).
+
 ### Roadmap 3.0
 
 | Bab | Fase | Urutan |

@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1541</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1551</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -11006,6 +11006,20 @@ var CAST_LOOKS={
  R5:castLook('tegas','bersudut','kopi'), R6:castLook('oval','memanjang','madu','trapesium'),
  R7:castLook('lembut','lebar','zaitun')
 };
+// Stable dimensions independent of the display name and order of the cast.
+function portraitDNA(id){
+ var seed=movementSeed(id);
+ function offset(channel,range){return +((hs(seed*31+channel)*2-1)*range).toFixed(3)}
+ return {eyeSpacing:offset(1,.62),arch:offset(2,.44),chin:offset(3,.037),ear:offset(4,.076)};
+}
+function characterDNA(id,characters){
+ var m=movementProfile(id,characters),seed=movementSeed(id);
+ var lead=hs(seed*41+3);
+ return {lead:lead<.34?'alis':lead<.67?'kepala':'bahu',side:m.side,
+  delay:+(m.pause+.095*hs(seed*41+4)).toFixed(3),
+  duration:+((.75+.28*hs(seed*41+5))/m.spring).toFixed(3),
+  intensity:+(m.gesture*(.88+.24*hs(seed*41+6))).toFixed(3)};
+}
 function characterFace(c,id){
  var manual=FACE_SHAPES.indexOf(c.wajah)>0;
  var look=STY==='kartun'&&!manual&&Object.prototype.hasOwnProperty.call(CAST_LOOKS,id)?CAST_LOOKS[id]:null;
@@ -11024,7 +11038,11 @@ function characterFace(c,id){
   p.gap+=form.gap*age;
   p.baseArch+=form.arch;
   p.peak=form.peak;
-  p.ear=form.ear;
+  var dna=portraitDNA(id);
+  if(!c.mata||c.mata==='alami')p.gap+=dna.eyeSpacing*age;
+  if(!c.alis||c.alis==='alami')p.baseArch+=dna.arch*age;
+  if(!c.rahang||c.rahang==='alami')p.chin*=1+dna.chin*age;
+  p.ear=form.ear*(1+dna.ear*age);
  }
  portrait(p,c);
  // Bound compounded profile and user jaw adjustments at extreme yaw.
@@ -11037,7 +11055,7 @@ function characterFace(c,id){
 }
 function castCatalog(c,id){
  var p=characterFace(c,id),look=p.design;
- return {face:p.key,contour:look?look.form:'standar',iris:look?look.iris:'standar',
+ return {dna:characterDNA(id,{[id]:c}),face:p.key,contour:look?look.form:'standar',iris:look?look.iris:'standar',
   glasses:(c.acc||[]).includes('kacamata')?(look?look.frame:'bulat'):null};
 }
 /* Keep gaze inside each eye, including large pupils, squints and blink transitions. */
@@ -18674,7 +18692,7 @@ function planScenes(scenes){
    var old=same&&prev.cs.find(function(p){return p.id===q.id});
    validateUsage(sc,q,held);inheritCarried(q,held);validateUsage(sc,q);
    var seatedDrink=continueSeatedDrink(q,old);
-   if(q.petAnimal&&q.p)assetError(sc,q,'interaksi hewan memerlukan tangan kosong; tambahkan tanpa_properti.');if(q.gesture&&q.p)assetError(sc,q,'gestur memerlukan tangan kosong; tambahkan tanpa_properti untuk melepas benda bawaan.');if(j===0)sc.sp=q.a||PRECISE_MOTIONS.test(q.m)?0:isLocomotion(q)?(q.m==='lari'?90:40)*gaitProfile(q).speedFactor:0;var base=old?old.stage.x1:xs[j],dr=old?old.stage.dir:(j%2?-1:1),speed=travelSpeed(q),st=q.stage={motionIdentity:movementProfile(q.id),x0:base,x1:base,dir:dr,scale:old?old.stage.scale:characterRigScale(),bg:sc.bg,sceneStart:sc.s,duration:sc.d,phase:old&&old.m===q.m?old.stage.phase+prev.d:0,seatedDrink:seatedDrink,scrollSpeed:sc.sp,previous:old||null,previousScene:old?prev:null,support:null,partner:null};
+   if(q.petAnimal&&q.p)assetError(sc,q,'interaksi hewan memerlukan tangan kosong; tambahkan tanpa_properti.');if(q.gesture&&q.p)assetError(sc,q,'gestur memerlukan tangan kosong; tambahkan tanpa_properti untuk melepas benda bawaan.');if(j===0)sc.sp=q.a||PRECISE_MOTIONS.test(q.m)?0:isLocomotion(q)?(q.m==='lari'?90:40)*gaitProfile(q).speedFactor:0;var base=old?old.stage.x1:xs[j],dr=old?old.stage.dir:(j%2?-1:1),speed=travelSpeed(q),st=q.stage={dna:characterDNA(q.id),motionIdentity:movementProfile(q.id),x0:base,x1:base,dir:dr,scale:old?old.stage.scale:characterRigScale(),bg:sc.bg,sceneStart:sc.s,duration:sc.d,phase:old&&old.m===q.m?old.stage.phase+prev.d:0,seatedDrink:seatedDrink,scrollSpeed:sc.sp,previous:old||null,previousScene:old?prev:null,support:null,partner:null};
    var depthDir=depthDirection(q.a);st.perspective=depthDir?PERSPECTIVE_STAGE[sc.bg]:old&&old.stage.perspective;
    if(depthDir){
     var stage=st.perspective,priorDepth=old?actorGroundDepth(old,old.stage.duration):0,next=scenes[index+1],
@@ -20620,6 +20638,29 @@ function planBreath(q){
   track.push({at:at,phase:prev.phase,rate:prev.rate,depth:prev.depth,goal:breathProfile(q.e[i+1])});
  });
 }
+// One reaction shared by the face and body. Each part has its own onset,
+// with the lead selected per actor. Evaluate from authored time on every seek.
+function signatureReaction(q,t){
+ var st=q.stage,d=st.dna;
+ if(!d||RM||STY!=='kartun'||!livingIdleEligible(q)||q.response==='pasif'||q.target||q.use||q.bc||
+    st.move||st.turn||st.viewTurn||st.support||st.seatRise||st.seatExit||st.ride||st.gestureAudience||
+    SpeechTrack.has()||manualGaze(q,t).amount>.001)return null;
+ var head=0,brow=0,shoulder=0;
+ visitExpressionEvents(q,t,2.6,.34,function(ev,age,weight){
+  var warm=ev.family==='warm',low=ev.family==='low',alarm=ev.family==='alarm';
+  if(!warm&&!low&&!alarm&&ev.family!=='anger')return;
+  var phase=(age-d.delay)/d.duration,force=d.intensity*weight*ev.power;
+  function beat(part,delay){
+   var first=d.lead===part,start=first?0:delay;
+   return force*(first?1.24:.68)*motionEasePulse((phase-start)/(low?1.16:alarm?.63:.86));
+  }
+  var tilt=beat('kepala',.14);
+  head+=(q.v?d.side:1)*(warm?-2.7:low?3.2:alarm?-2:1.6)*tilt;
+  shoulder+=(warm?-1.45:low?1.3:alarm?2.15:.94)*beat('bahu',.22);
+  brow+=d.side*(warm?.79:low?-.61:alarm?.94:-.85)*beat('alis',.1);
+ });
+ return {head:head,shoulder:shoulder,brow:brow};
+}
 function applyLivingIdle(q,P,t,clock,style,dialogue,facing){
  if(RM||dialogue||facing||!livingIdleEligible(q))return;
  var st=q.stage,ready=st.seatRise?st.seatRise.duration:st.ready;
@@ -20628,6 +20669,11 @@ function applyLivingIdle(q,P,t,clock,style,dialogue,facing){
  if(q.m==='duduk')weight*=smoothUnit((restProgress(q,t)-.7)/.3);
  if(!weight)return;
  quietAdjustment(q,P,clock,style,weight);
+ var reaction=signatureReaction(q,t);
+ if(reaction){
+  P.ht+=reaction.head*weight;
+  P.shrug+=reaction.shoulder*weight;
+ }
  var seed=movementSeed(q.id)*.71,air=breathAt(q,t),phase=air.phase*1.72*style.breath+seed;
  var breath=air.depth*Math.sin(phase+.25*Math.sin(clock*.43+seed));
  var standing=q.m!=='duduk',shift=Math.sin(clock*.74*style.tempo+seed+.6)*weight*style.amplitude;
@@ -22488,6 +22534,8 @@ function freeGestureEyes(q,state,t,e){
 function quietFaceDetail(q,t,state,e){
  if(RM||!livingIdleEligible(q)||q.response==='pasif'||manualGaze(q,t).amount>.001||
     q.stage.move||state.heldPlan||SpeechTrack.has())return;
+ var reaction=signatureReaction(q,t);
+ if(reaction)e.browBias=clamp(e.browBias+reaction.brow*(1-e.blink),-2,2);
  var seed=movementSeed(q.id),side=seed%2?1:-1;
  visitExpressionEvents(q,t,1.65,.24,function(event,age,weight){
   var worried=/^(cemas|gugup|takut|ragu|curiga)$/.test(event.name),
@@ -28051,7 +28099,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:657,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:658,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -28133,6 +28181,9 @@ function scriptGuide(characters){
     '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
     '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
+  characterDNA:{version:1551,automatic:true,style:'kartun',
+   rules:['Bandingkan characterCatalog[].portrait.dna untuk memilih tokoh dengan respons kepala, bahu dan alis yang berbeda. Pertahankan ID saat mengganti nama.','Gunakan diam atau berdiri tanpa properti dan tanpa dialog untuk melihat respons spontan saat emosi berubah. Ciri wajah manual tetap diutamakan. Jangan tulis nilai DNA sebagai kode aksi.'],
+   examples:['4 | taman | siang | A:tenang@1>senang:diam:depan, B:tenang@1>senang:diam:depan | statis','4 | taman | siang | A:senang@1>sedih:diam:depan, B:senang@1>sedih:diam:depan | statis']},
   hairEvolution:{version:1541,automatic:true,style:'kartun',
    rules:['Pilih mode detail untuk helai poni, ikal dan pantulan rambut panjang. Akar mengikuti kepala saat menoleh.','Gunakan angin_sepoi, angin_sedang atau angin_kencang dengan angin_kiri atau angin_kanan. Tidak perlu mengatur helai secara manual.'],
    examples:['4 | taman | siang,angin_sedang,angin_kiri | Q7:tenang:lihat_hp | reaksi:Q7:halus','4 | taman | siang,angin_kencang,angin_kanan | Q7:senang:lihat_hp | reaksi:Q7:halus']},

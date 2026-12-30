@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1542–V1551 — Stickman Studio 3.0, Fase 5, Character DNA
+
+- Jarak mata, lengkung alis, dagu dan telinga wajah otomatis mendapat variasi per ID pemeran.
+- Reaksi diam memakai urutan gerak alis, kepala dan bahu, waktu tunda dan kekuatan khas tokoh. Waktu mengikuti perubahan emosi dalam naskah.
+- Gerak terbatas, interaksi objek, tatapan manual dan dialog melewati reaksi tambahan.
+- Panduan AI 658 dan database aset memuat profil gerak di `portrait.dna` dan contoh dua tokoh.
+
 ## V1532–V1541 — Stickman Studio 3.0, Fase 4, Hair Evolution
 
 - Belahan rambut mempertahankan sisi saat kepala melintasi tampak depan.
