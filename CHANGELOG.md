@@ -1,8 +1,19 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1491a — Fase 18, Audio Intelligence
+
+Fase 18 (slot roadmap V1472–V1481) terintegrasi setelah Fase 19. Nomor rilis berikutnya untuk audit tetap V1492.
+
+- Analisis rekaman lokal tiap 20 ms memisahkan durasi suara aktif, tekanan dan jeda. Perkiraan vokal serta penutupan bibir memakai teks narasi selama bagian bersuara.
+- Tekanan suara memberi aksen pada alis, pipi, kepala dan bahu sesuai ekspresi dan kebebasan pose. Gestur manual tetap diprioritaskan.
+- Subtitle memakai waktu bersuara saat jumlah frasa berbeda dari halaman. Kamera reaksi otomatis memberi jeda pendek setelah frasa.
+- Bunyi langkah mengikuti kontak kaki. Pintu, kursi, ketikan, minum dan peletakan gelas mendapat efek sesuai aksi. Hujan, angin dan beberapa lokasi menyediakan suara latar.
+- Efek otomatis bisa dimatikan di Suara & efek. Baris dengan sfx manual tidak ditambahi efek otomatis. Volume efek mengikuti suara di pratinjau dan ekspor.
+- Panduan AI 652 dan database aset menyertakan aturan dan contoh. Uji dengan `node tests/audio-intelligence.cjs`.
+
 ## V1482–V1491 — Stickman Studio 2.0, fase 19, Professional Rendering
 
-Fase 19 dikerjakan setelah V1471. Fase 18 (V1472–V1481, Audio Intelligence) masih tertunda.
+Fase 19 dikerjakan setelah V1471. Fase 18 menyusul di V1491a.
 
 - V1482 — MP4 per frame menyediakan 1440 × 2560 dan 2160 × 3840 eksperimental bila encoder mendukung. MP4 bertahap tetap sampai 1080p.
 - V1483 — Opsi Perhalus garis menggambar 360p pada 720p atau 720p pada 1080p lalu memperkecil hasil dengan penyaringan kualitas tinggi.

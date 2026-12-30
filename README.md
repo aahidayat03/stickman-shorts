@@ -33,3 +33,9 @@ Lihat [riwayat perubahan](CHANGELOG.md) untuk fitur yang sudah dirilis. Setiap f
 | 18 | V1472–V1481 | Audio Intelligence | Sinkronisasi suara, ekspresi dan gerakan |
 | 19 | V1482–V1491 | Professional Rendering | Ketajaman, performa dan stabilitas ekspor |
 | 20 | V1492–V1501 | Final Production Audit | Audit menyeluruh dan perbaikan bug |
+
+### Audio Intelligence di V1491a
+
+Fase 18 dirilis setelah Fase 19. Di **Suara & efek**, unggah rekaman dialog bersih dan pilih satu karakter atau gunakan token `bicara` untuk berganti pembicara. Isi narasi sesuai rekaman. Jeda pembuka ditambahkan otomatis. Mesin memperkirakan bentuk mulut dari teks dan energi suara tanpa transkripsi atau sulih suara otomatis.
+
+**Efek otomatis dari aksi dan latar** aktif untuk proyek baru. Saat membuka cadangan lama tanpa pengaturan ini, aktifkan sendiri bila diperlukan. Menulis `sfx:bel@1:15` di satu baris mengganti semua efek otomatis pada baris tersebut. Efek manual dan otomatis sama-sama mereda saat rekaman berbunyi.
