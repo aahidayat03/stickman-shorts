@@ -32,6 +32,8 @@ Jalankan `node tests/human-motion.cjs` dengan Playwright dan Chromium.
 
 **Fase 10 — Behavioral Animation (V1601)**. Tokoh gugup melenturkan jari, tokoh bosan berganti tumpuan dan tokoh sedih menunduk. Respons pendengar mengikuti aksen dialog dan ciri tokoh. Waktu gerak mengikuti naskah.
 
+**V1602 — Sambungan gestur**. Gerak bebas memakai kecepatan akhir sendi, jarak ayun, arah siku dan tempo karakter. Diam sebelum aksi memberi waktu untuk ancang-ancang.
+
 Fase berikutnya adalah Material 3.0 (V1602–V1611).
 
 ### Roadmap 3.0

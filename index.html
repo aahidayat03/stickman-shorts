@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1601</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1602</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -18775,6 +18775,7 @@ function planScenes(scenes){
  scenes.forEach(planWaveSpace);
  scenes.forEach(planGestureSignals);
  planHabitEnd(scenes);
+ planMotionLinks(scenes);
  planStoryContext(scenes);
  planCameraFrames(scenes);
  planCoverage(scenes);
@@ -18885,7 +18886,7 @@ function compactGestureRate(q){
 function gesturePhases(age,span,wave,style){
  style=style||{tempo:1,amplitude:1,settle:1};
  var duration=Math.max(.001,wave?Math.min(span,1.92/style.tempo):span);
- var prep=Math.min(.15,duration*.19),extension=Math.min(.31,duration*.40),lower=Math.min(.38*style.settle,duration*.33);
+ var prep=Math.min(.15,duration*.19),extension=Math.min(style.reachTime||.31,duration*.40),lower=Math.min(.38*style.settle,duration*.33);
  // The shoulder draws back before the hand extends. Compress preparation
  // on short cues so the gesture still reaches its authored peak.
  var gather=RM?0:motionEasePulse(age/(prep+extension*.29))*smoothUnit(duration/.64);
@@ -18912,6 +18913,7 @@ function castGesture(q,age,span,wave){
  var energy=clamp(p.gesture,.7,1.25);
  var m=gesturePhases(age,span,wave,{
   tempo:style.tempo*clamp(p.spring,.9,1.1),
+  reachTime:q.stage.motionLink&&span>1.25?clamp((wave?.47:.39)/p.spring,.35,.53):.31,
   amplitude:style.amplitude*(.65+.35*energy),settle:style.settle
  });
  if(wave){
@@ -19011,7 +19013,79 @@ function actionClock(q,t){var local=Math.max(0,t-q.stage.ready)+(q.stage.actionO
 function freeActionPair(q,old){var st=q.stage,ps=old&&old.stage,allowed=/^(diam|berdiri|melambai|menunjuk|angkat_tangan|mengangguk|menggeleng|tertawa)$/;return !!(old&&ps&&st.duration>=.6&&ps.duration>=.6&&allowed.test(q.m)&&allowed.test(old.m)&&!(/^(diam|berdiri)$/.test(q.m)&&/^(diam|berdiri)$/.test(old.m))&&q.v===old.v&&st.dir===ps.dir&&!q.a&&!old.a&&!q.p&&!old.p&&!st.move&&!ps.move&&!st.turn&&!st.viewTurn&&!st.activity&&!ps.activity&&!st.partner&&!ps.partner&&!st.handover&&!ps.handover&&!st.selfTransfer&&!ps.selfTransfer&&!st.support&&!ps.support&&!st.seatRise)}
 /* Preserve only free arms/head on departure. Contact, view and turn solvers keep authority. */
 function freeDeparturePair(q,old){var st=q.stage,ps=old&&old.stage,previous=st.previousScene,free=/^(diam|berdiri|melambai|menunjuk|angkat_tangan|mengangguk|menggeleng|tertawa)$/,dialogue=old&&(old.b||old.inner||old.monologue||old.response!=='pasif'&&previous&&previous.cs.some(function(p){return p!==old&&p.b&&!p.inner&&!p.monologue}));return !!(old&&ps&&st.duration>=.6&&ps.duration>=.6&&free.test(old.m)&&(isLocomotion(q)||/^(diam|berdiri)$/.test(q.m)&&/^(diam|berdiri)$/.test(old.m)&&dialogue)&&q.v===old.v&&st.dir===ps.dir&&!q.p&&!old.p&&!old.a&&!ps.move&&!st.turn&&!st.viewTurn&&!st.activity&&!ps.activity&&!st.partner&&!ps.partner&&!st.handover&&!ps.handover&&!st.selfTransfer&&!ps.selfTransfer&&!st.support&&!ps.support&&!st.seatRise&&!st.preparationOnly)}
-function smoothFreeAction(q,P,target,before,t,duration){var st=q.stage,keys=st.departCarry?(q.v?['s1','e1','s2','e2','ht']:['ua','fa','ub','fb','ht']):q.v?['s1','e1','s2','e2','ht','tl','shrug']:['ua','fa','ub','fb','ht','ph','shrug'];if(!(st.freeCarry||st.departCarry)||t<=0||t>=duration)return;if(st.freePhase){keys.forEach(function(k){P[k]=target[k]});return}var old=st.previous,dt=st.departCarry?.0001:.001,prior=actorState(st.previousScene,old,old.stage.duration-dt,st.sceneStart-dt),tail=t*Math.pow(1-t/duration,2);keys.forEach(function(k){var speed=(before.P[k]-prior.P[k])/dt,limit=/^(ht|ph|tl|shrug)$/.test(k)?90:360;P[k]+=clamp(speed,-limit,limit)*tail})}
+// Plan once after navigation, speech and social targets are known.
+function planMotionLinks(scenes){
+ scenes.forEach(function(sc){sc.cs.forEach(function(q){
+  var s=q.stage,old=s.previous;
+  if(!old||sc.cameraSpec&&sc.cameraSpec.cut||s.previousScene.bg!==sc.bg||
+     !s.freeCarry&&!s.departCarry||s.freePhase||s.duration<.75||old.stage.duration<.75||
+     [q,old].some(function(a){return a.b||a.target||a.gesture||a.inner||a.petAnimal||a.use||
+      a.stage.gestureAudience||a.stage.invitation||a.response==='pasif'}))return;
+  var motion=motionIdentity(q),lift=/^(melambai|angkat_tangan|menunjuk)$/.test(q.m);
+  var lead=lift?.24:isLocomotion(q)?.27:.16;
+  s.motionLink={arm:lift,rate:motion.spring,dir:motion.side};
+  if(/^(diam|berdiri)$/.test(old.m))old.stage.nextMotion={
+   length:Math.min(old.stage.duration*.28,lead/motion.spring),arm:lift,
+   travel:isLocomotion(q),side:motion.side,amount:motion.gesture
+  };
+ })});
+}
+function anticipateMotion(q,p,t){
+ var s=q.stage,m=s.nextMotion;
+ if(!m||RM||STY!=='kartun'||SpeechTrack.has())return;
+ var u=1-(s.duration-t)/m.length;
+ if(u<=0||u>=1)return;
+ var wind=motionEasePulse(u)*m.amount,follow=motionEasePulse((u-.16)/.84)*m.amount;
+ var side=q.v?m.side:1;
+ p.ht+=side*(m.travel?-2.5:1.8)*wind;
+ p[q.v?'tl':'ph']+=side*(m.travel?2.7:-1.7)*follow;
+ p.shrug-=(m.travel?1.6:.85)*wind;
+ if(m.arm){
+  p[q.v?'s1':'ua']-=4.7*wind;
+  p[q.v?'e1':'fa']+=8.5*follow;
+ }else if(m.travel){
+  p[q.v?'s2':'ub']-=4*follow;
+  p[q.v?'s1':'ua']+=4*follow;
+ }
+}
+// Match angular velocity in story time. The correction and its derivative
+// vanish before the end of the join, independent of the export frame rate.
+function matchMotionLink(q,p,target,before,t,duration){
+ var s=q.stage,link=s.motionLink,old=s.previous;
+ if(!link||RM||STY!=='kartun'||SpeechTrack.has()||t<=0||t>=duration)return false;
+ var dt=1/90,prev=actorState(s.previousScene,old,old.stage.duration-dt,s.sceneStart-dt).P;
+ var keys=q.v?['s1','s2','e1','e2','ht']:['ua','ub','fa','fb','ht'];
+ if(!s.departCarry)keys.push(q.v?'tl':'ph','shrug');
+ var u=t/duration;
+ keys.forEach(function(k){
+  var arm=/^(ua|ub|s1|s2)$/.test(k),elbow=/^(fa|fb|e1|e2)$/.test(k);
+  var reach=target[k]-before.P[k],span=Math.abs(reach);
+  var speed=(before.P[k]-prev[k])/dt;
+  var limit=arm?310:elbow?260:k==='shrug'?40:85;
+  var velocity=clamp(speed,-limit,limit);
+  var settle=clamp((.55+.35*smoothUnit(span/82)+(elbow?.1:0))/link.rate,.45,1);
+  if(speed*reach<0)settle*=.72;
+  var age=Math.min(1,u/settle);
+  var arc=u*u*(1-u)*(1-u);
+  // Let small movements arrive first. An unloaded elbow folds into a
+  // wide change of direction instead of dragging a straight arm across the chest.
+  if(!s.departCarry){
+   var lead=arm?.82:elbow?-.42:k==='ht'?1.1:.35;
+   var blend=smoothUnit(u)+arc*(lead+.55*(1-smoothUnit(span/70)));
+   p[k]=mixNumber(before.P[k],target[k],blend);
+   if(elbow){
+    var upper=q.v?(k==='e1'?'s1':'s2'):(k==='fa'?'ua':'ub');
+    var sweep=Math.abs(target[upper]-before.P[upper]);
+    p[k]+=arc*114*smoothUnit((sweep-18)/92)*(q.v&&k==='e2'?-1:1);
+   }
+  }
+  p[k]+=velocity*t*(1-age)**3;
+ });
+ return true;
+}
+function smoothFreeAction(q,P,target,before,t,duration){
+ if(matchMotionLink(q,P,target,before,t,duration))return;
+var st=q.stage,keys=st.departCarry?(q.v?['s1','e1','s2','e2','ht']:['ua','fa','ub','fb','ht']):q.v?['s1','e1','s2','e2','ht','tl','shrug']:['ua','fa','ub','fb','ht','ph','shrug'];if(!(st.freeCarry||st.departCarry)||t<=0||t>=duration)return;if(st.freePhase){keys.forEach(function(k){P[k]=target[k]});return}var old=st.previous,dt=st.departCarry?.0001:.001,prior=actorState(st.previousScene,old,old.stage.duration-dt,st.sceneStart-dt),tail=t*Math.pow(1-t/duration,2);keys.forEach(function(k){var speed=(before.P[k]-prior.P[k])/dt,limit=/^(ht|ph|tl|shrug)$/.test(k)?90:360;P[k]+=clamp(speed,-limit,limit)*tail})}
 /* Keep contact and travel timing on their existing clocks. Free pose joins can adapt to the action. */
 function releasingArm(q,previous){
  return /^(melambai|angkat_tangan|menunjuk)$/.test(previous.m)&&/^(diam|berdiri)$/.test(q.m);
@@ -21857,6 +21931,7 @@ function actorCore(sc,q,t,globalTime){
   var stress=SpeechTrack.activity(q,outputAt(sc,sc.s+t)).accent;
   P.ht+=2.8*stress;P.shrug=(P.shrug||0)+1.65*stress;
  }
+ anticipateMotion(q,P,t);
  freeArmBalance(q,P,t);
  leanOnSupport(q,P,t,dialogue);
  upperFollow(q,P,t,dialogue);
@@ -28269,7 +28344,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:663,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:664,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -28351,6 +28426,8 @@ function scriptGuide(characters){
     '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
     '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
+  motionStudy6:{version:1602,automatic:true,style:"kartun",rules:["Gerak bebas memakai kecepatan akhir sendi, jarak ayun, arah siku dan tempo karakter. Diam sebelum aksi memberi waktu untuk ancang-ancang.", "Pertahankan arah dan lokasi. Saat ada dialog, benda, perpindahan sudut atau interaksi, mesin memakai jalur khusus."],
+   examples:["1.6 | taman | siang | A:tenang:diam:depan | statis", "1.6 | taman | siang | A:tenang:melambai:depan | statis", "1.6 | taman | siang | A:tenang:menunjuk:depan | statis", "1.6 | taman | siang | A:tenang:mengangguk:depan | statis", "1.6 | taman | siang | A:tenang:angkat_tangan:depan | statis", "1.6 | taman | siang | A:tenang:diam:depan | statis"]},
   motionMatching:{version:1561,automatic:true,rules:["Pertahankan ID, arah dan properti di lokasi yang sama. Gunakan jalan lalu lari untuk menyambung langkah."],
    examples:["3 | taman | siang | A:tenang:jalan | statis", "3 | taman | siang | A:tenang:lari | statis", "3 | taman | siang | A:tenang:jalan | statis"]},
   physicalIntelligence:{version:1571,automatic:true,rules:["Untuk membandingkan beban gunakan jalan dengan koper_kecil atau tangan kosong. Tekanan telapak mengikuti kontak langkah."],

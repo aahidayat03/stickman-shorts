@@ -1,5 +1,9 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1602 — Sambungan gestur
+
+Gerak bebas memakai kecepatan akhir sendi, jarak ayun, arah siku dan tempo karakter. Diam sebelum aksi memberi waktu untuk ancang-ancang. Pertahankan arah dan lokasi. Saat ada dialog, benda, perpindahan sudut atau interaksi, mesin memakai jalur khusus. Panduan AI 664.
+
 ## V1592–V1601 — Human Motion, Fase 10, Behavioral Animation
 
 Tokoh gugup melenturkan jari, tokoh bosan berganti tumpuan dan tokoh sedih menunduk. Respons pendengar mengikuti aksen dialog dan ciri tokoh. Waktu gerak mengikuti naskah. Panduan AI 663 dan database menyertakan contoh.
