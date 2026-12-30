@@ -1,5 +1,22 @@
 # stickman-shorts
 
+## Stickman Studio 3.0
+
+Fase 1 **Anatomy 3.0** dirilis pada V1511. Gunakan gaya Kartun. Bentuk bahu, leher, dada, pinggang, pinggul dan anggota gerak menyesuaikan profil tubuh serta pose. Karakter lama tanpa tipe badan memakai profil normal. Format naskah tetap sama. Mode ringan menyederhanakan kontur pakaian dan celana.
+
+Uji perubahan dengan `node tests/anatomy-3.cjs` menggunakan Playwright dan Chromium. Cek juga `tests/anatomy-2.cjs` untuk enam pose pada seluruh karakter.
+
+### Roadmap 3.0
+
+| Bab | Fase | Urutan |
+|---|---|---|
+| Character Revolution | 1–5 | Anatomy 3.0, Face Evolution, Eye Intelligence, Hair Evolution, Character DNA |
+| Human Motion | 6–10 | Motion Matching, Physical Intelligence, Full Body IK, Secondary Motion, Behavioral Animation |
+| Visual Revolution | 11–15 | Material 3.0, Environmental Depth, Object Evolution, Lighting 3.0, Atmospheric Rendering |
+| Intelligent Acting | 16–20 | Emotional Memory, Micro Expression, Social Intelligence, Dialogue Performance, Silent Acting |
+| Cinematic Storytelling | 21–25 | Cinematic Composition, Smart Blocking, Advanced Camera, Visual Storytelling, Dramatic Rhythm |
+| Production Mastery | 26–30 | Animation Optimizer, Smart Continuity, Audio Intelligence 2.0, Rendering 3.0, Master Audit |
+
 ## Roadmap Stickman Studio 2.0
 
 Lihat [riwayat perubahan](CHANGELOG.md) untuk fitur yang sudah dirilis. Setiap fase berikut mengikuti urutan roadmap proyek.

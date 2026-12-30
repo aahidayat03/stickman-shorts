@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1502–V1511 — Stickman Studio 3.0, Fase 1, Anatomy 3.0
+
+- V1502 — Delapan profil kontur untuk gaya Kartun. Karakter lama tanpa profil menggunakan bentuk normal.
+- V1503 — Kemiringan bahu mengikuti lebar proyeksi tubuh dan profil.
+- V1504 — Ujung lengan baju membulat dan mengikuti sudut angkat lengan tanpa menambah lebar pundak.
+- V1505 — Garis leher serta bayangan bawah rahang mengikuti sumbu kepala terhadap badan.
+- V1506 — Kerah dan garis tulang selangka menyesuaikan pergeseran leher dan angkatan bahu.
+- V1507 — Kontur dada dan punggung mengikuti arah badan saat berputar.
+- V1508 — Pinggang memendek saat membungkuk. Lipatan pinggul mengikuti kedua paha saat duduk.
+- V1509 — Pergelangan mengikuti profil dan tekukan siku dengan titik genggam tetap.
+- V1510 — Paha dan betis memakai radius lutut yang sama sebelum batas lebar celana diterapkan.
+- V1511 — Panduan AI 654, database karakter, contoh dan pengujian delapan profil.
+
 ## V1492–V1501 — Fase 20, Final Production Audit
 
 - V1492 — Cek kualitas memetakan suara pada waktu video setelah jeda judul dan pengaturan tempo.
