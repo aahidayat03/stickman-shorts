@@ -20,3 +20,6 @@ Lihat [riwayat perubahan](CHANGELOG.md) untuk fitur yang sudah dirilis. Setiap f
 |---|---|---|
 | 11 | Environment 2.0 | Detail latar, perspektif dan skala objek |
 | 12 | Dynamic Lighting | Bayangan, pantulan dan sumber cahaya |
+| 13 | Living Environment | Vegetasi, satwa, lalu lintas dan kegiatan latar yang mengikuti fokus cerita |
+| 14 | Cinematic Atmosphere | Suasana visual adegan |
+| 15 | World Polish & Audit | Penyempurnaan dan pemeriksaan lintas lokasi |

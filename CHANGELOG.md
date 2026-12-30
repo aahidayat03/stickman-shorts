@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1422–V1431 — Stickman Studio 2.0, fase 13, Living Environment
+
+- V1422 — Lima kelompok daun taman berayun dengan ritme berbeda mengikuti batang pohon.
+- V1423 — Tajuk, rumput, tirai dan foto gantung memakai arah angin adegan yang juga menggerakkan karakter.
+- V1424 — Pejalan kaki latar membawa tas belanja atau ransel. Posisi lengan menyesuaikan saat membawa payung.
+- V1425 — Mobil dan motor di jalan kota bergantian melambat lalu mempercepat laju. Kendaraan naskah tetap diprioritaskan.
+- V1426 — Foto kamar bergoyang, tirai merespons angin atau kipas dan aktivitas jalan terlihat samar melalui jendela.
+- V1427 — Burung hinggap di bangku taman lalu terbang. Serangga bergerak di atas rumput dan kawanan burung sesekali meluncur.
+- V1428 — Rumpun rumput menekuk sesuai arah, jarak dan kecepatan tokoh yang melintas lalu kembali tegak.
+- V1429 — Pelanggan latar menyesap minuman di kafe saat panggung kosong dari objek naskah dan hanya ada satu tokoh. Lampu jendela kota berubah dalam tiga kelompok.
+- V1430 — Suasana tokoh dan kamera dekat meredam aktivitas tambahan. Mode ringan dan gerak dikurangi menonaktifkan animasi tambahan.
+- V1431 — Tes pergerakan, perpindahan waktu dan prioritas naskah. Panduan AI 646 dan database memuat empat contoh.
+
 ## V1412–V1421 — Stickman Studio 2.0, fase 12, Dynamic Lighting
 
 - V1412 — Sorot lampu jalan dan lampu gantung mengikuti tinggi sumber terhadap lantai, jarak dan sudut.
