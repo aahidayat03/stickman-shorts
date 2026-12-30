@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1604</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1605</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -23511,6 +23511,40 @@ function delayedStride(q,clock,delay){
  if(!q||at>=q.stage.sceneStart+q.stage.duration)return null;
  return stepFollow(q,at-q.stage.sceneStart);
 }
+// Damped response in story time. The samples are velocity changes over
+// fixed intervals, not previous render frames. No history is kept on the rig.
+var FABRIC_RESPONSE={
+ jaket:{omega:19,loss:8.7,gain:.52},hoodie:{omega:14,loss:6.8,gain:.75},
+ rok:{omega:11,loss:4.9,gain:1.22},gamis:{omega:9,loss:4.1,gain:1.35},
+ sarung:{omega:10,loss:5.8,gain:1.08},oversize:{omega:12,loss:5.1,gain:1.14},
+ normal:{omega:15,loss:6.4,gain:.92}
+};
+function fabricResponse(c){
+ var acc=c.acc||[];
+ var key=['gamis','sarung','rok','jaket','hoodie'].find(function(k){return acc.includes(k)});
+ return FABRIC_RESPONSE[key||(c.type==='oversize'?'oversize':'normal')];
+}
+function garmentInertia(q,clock,side,speed,early,middle,late,mass,length){
+ var fabric=fabricResponse(CH[q.id]),hem=0,tip=0,strap=0,pack=0,tie=0;
+ function pulse(delta,age){
+  if(Math.abs(delta)<.001)return;
+  var kick=clamp(-delta*side/82,-1.45,1.45);
+  function damp(omega,decay){return kick*Math.exp(-age*decay)*Math.sin(omega*age)}
+  hem+=damp(fabric.omega,fabric.loss)*fabric.gain;
+  tip+=damp(20-9*length,8-4*length)*length;
+  strap+=damp(11-4*mass,3.8+mass)*(1-.48*mass);
+  pack+=damp(16,7.4);
+  tie+=damp(12.4,4.8);
+ }
+ pulse(speed-early,.035);pulse(early-middle,.115);pulse(middle-late,.225);
+ var last=late;
+ // Longer samples carry the reversal and settling motion over a scene join.
+ for(var delay of [.42,.57,.74,.94,1.16]){
+  var v=travelVelocityAt(q,clock-delay);
+  pulse(last-v,delay-.075);last=v;
+ }
+ return {hem:hem,tip:tip,strap:strap,pack:pack,tie:tie};
+}
 function secondaryMotionFor(sc,q,t,T,current,air){
  if(RM)return {hair:0,cloth:0,angle:0,bag:0,tie:0,fringe:0};
  var st=q.stage,clock=Number.isFinite(T)?T:sc.s+t,side=q.v?1:st.dir||1,seed=movementSeed(q.id)*.71;
@@ -23565,7 +23599,7 @@ function secondaryMotionFor(sc,q,t,T,current,air){
  tip+=hairTrail;
  hair=hair*(.86+.22*length)+hairTrail*.31;
  var clothWind=(field.clothFlow??wind)*side;
- var bagSwing=swing,hemSwing=swing,tieTrail=trail;
+ var ripple=0,packMotion=0,bagSwing=swing,hemSwing=swing,tieTrail=trail;
  if(STY==='kartun'&&!LITE){
   var cloth=delayedStride(q,clock,.076*hemFlex(CH[q.id]));
   var lock=delayedStride(q,clock,.062+.107*length);
@@ -23578,8 +23612,17 @@ function secondaryMotionFor(sc,q,t,T,current,air){
   if(q.p)bagSwing=.24*swing+.76*(bag?bag.swing:0);
   tip+=length*(lockBeat-impact)*1.18;
   hair+=length*(clothBeat-impact)*.52;
+  if(st.move||stopAge<1.2||early||middle||late){
+   var flex=garmentInertia(q,clock,side,speed,early,middle,late,mass,length);
+   ripple=clamp(2.1*flex.hem+.46*(clothBeat-impact),-2.2,2.2);
+   packMotion=clamp(flex.pack*3.2,-3,3);
+   bagSwing+=flex.strap*.83;
+   tieTrail+=flex.tie*2.1;
+   tip+=flex.tip*2.35;
+   hemSwing+=flex.hem*.9;
+  }
  }
- return {clothWind:clothWind*strength,hairFlow:(field.hairFlow??wind)*strength,step:swing*strength,tip:clamp(tip,-8,8)*strength,wind:breeze*side*strength,hair:clamp(hair,-6.8,6.8)*strength,angle:clamp(hair*1.27,-8,8)*strength,
+ return {ripple:ripple,packMotion:packMotion,clothWind:clothWind*strength,hairFlow:(field.hairFlow??wind)*strength,step:swing*strength,tip:clamp(tip,-8,8)*strength,wind:breeze*side*strength,hair:clamp(hair,-6.8,6.8)*strength,angle:clamp(hair*1.27,-8,8)*strength,
   fringe:clamp(hair*.45+hairTurn*1.1,-3.6,3.6)*strength,
   tie:clamp(swing*2.65+tieTrail*.82-flow*1.2-clothForce*1.25+rebound(.09,4.2,10)*3.4+clothTurn*5+breeze*4.6,-9,9)*strength,
   cloth:clamp(hemSwing*1.8+impact*.62-flow*.72-clothForce*.7+rebound(.045,5.5,12)*1.35+clothTurn*1.9+clothWind*4.8,-8,8)*strength,
@@ -23622,7 +23665,7 @@ function renderSecondaryMotion(sc,q,R,state,t,T,air){
    var a=xy[0],b=xy[1],right=xy[2],left=xy[3],height=Math.max(1,left[1]-a[1]);
    var slack=clamp(height/42,.18,1),sway=amount*slack*(r.longSkirt?.78:1);
    var lx=left[0]+Math.min(sway,sway*.32),rx=right[0]+Math.max(sway,sway*.32);
-   var tilt=sway*.37,base=left[1]-Math.abs(tilt),sag=slack*(r.longSkirt?5:3.4);
+   var tilt=sway*.37+(force.ripple||0)*slack*.42,base=left[1]-Math.abs(tilt),sag=slack*((r.longSkirt?5:3.4)-Math.abs(force.ripple||0)*.56);
    function point(x,y){return n(x)+' '+n(y)}
    var middle=(lx+rx)/2;
    var shape='M'+point(...a)+'L'+point(...b)+
@@ -23672,7 +23715,7 @@ function renderSecondaryMotion(sc,q,R,state,t,T,air){
    var drift=(force.cloth*.8+(force.step||0)*.52)*fabric;
    var wind=(force.clothWind||0)*fabric,phase=(Number.isFinite(T)?T:sc.s+t)*7+movementSeed(q.id);
    function tail(side){
-    var flutter=wind*Math.sin(phase+side*.88),lift=Math.abs(wind)*(1.8+side*wind)+flutter;
+    var flutter=wind*Math.sin(phase+side*.88)+(force.ripple||0)*side*.4,lift=Math.abs(wind)*(1.8+side*wind)+flutter;
     return 'M'+n(side*hw*.72)+' -2Q'+n(side*hw-drift*.5)+' 3 '+n(side*hw*.78+drift+flutter*1.6)+' '+n(drop-lift)+'L'+n(side*hw*.4)+' 0Z';
    }
    var hemPath;
@@ -23681,7 +23724,7 @@ function renderSecondaryMotion(sc,q,R,state,t,T,air){
     var matrix=r.wardrobe.transform.baseVal.consolidate().matrix,fit=garmentFit(r);
     function edgePoint(x,y){return n(matrix.a*x+matrix.c*y+matrix.e)+' '+n(matrix.b*x+matrix.d*y+matrix.f)}
     var sway=clamp(drift,-3,3),lift=Math.abs(wind)*2,level=78+fit.hem+1;
-    var pull=clamp((force.step||0)*1.25*fabric,-1.65,1.65);
+    var pull=clamp((force.step||0)*1.25*fabric+(force.ripple||0)*.68,-2.25,2.25);
     var left=level-lift+wind*Math.sin(phase-.88)-pull,right=level-lift+wind*Math.sin(phase+.88)+pull;
     // Match the visible fabric, ink and clipped wardrobe to the same free edge.
     tailorBody(r,matrix,hw,{left:left-level,right:right-level,shift:sway});
@@ -23692,11 +23735,11 @@ function renderSecondaryMotion(sc,q,R,state,t,T,air){
   }else if(r.shirtTail)r.shirtTail.style.display='none';
   hem(r,force.cloth);bag(r);
   if(r.pack||r.satchel){
-   var swing=clamp(force.bag*.52+(force.step||0)*2.4,-5,5);
+   var swing=clamp(force.bag*.52+(force.step||0)*2.4+(force.packMotion||0)*.44,-5,5);
    if(r.satchel)set(r.satchel,{transform:'rotate('+n(swing)+' 20 -6)'});
    if(r.pack){
     var base=r.wardrobe.transform.baseVal.consolidate();
-    if(base)viewMatrix(r.pack,base.matrix.translate(-14,4).rotate(swing*.63).translate(14,-4));
+    if(base)viewMatrix(r.pack,base.matrix.translate(-14,4).rotate(clamp(swing*.36+(force.packMotion||0),-4,4)).translate(14,-4));
    }
   }
  }
@@ -28491,7 +28534,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:666,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:667,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -28579,6 +28622,8 @@ function scriptGuide(characters){
    examples:["4 | taman | siang | A:tenang:diam:koper_kecil:depan | statis", "4 | taman | siang | A:tenang:jalan:koper_kecil | statis", "4 | taman | siang | A:tenang:diam:koper_kecil | statis"]},
   motionStudy8:{version:1604,automatic:true,style:"kartun",rules:["Kedua tangan mendekati sisi kotak pendingin secara terpisah lalu mempertahankan jarak pegangan saat diangkat, dibawa dan diturunkan.", "Gunakan ukuran dan posisi kotak yang sama sepanjang rangkaian. Bahu membantu jika sudut lengan mendekati batas. Kotak yang terlalu jauh tetap perlu dipindah."],
    examples:["5 | taman | siang | D:tenang:mengambil:pakai_kotak_pendingin:depan | statis | kotak_pendingin:kanan:sedang:lantai", "5 | taman | siang | D:tenang:diam:depan | statis | kotak_pendingin:kanan:sedang:lantai", "5 | taman | siang | D:tenang:meletakkan:pakai_kotak_pendingin:depan | statis | kotak_pendingin:kanan:sedang:lantai"]},
+  motionStudy9:{version:1605,automatic:true,style:"kartun",rules:["Jaket, hoodie, rok, gamis, sarung dan kaus longgar memiliki respons gerak berbeda di mode detail.", "Saat lari berhenti, tas tangan, ransel, dasi, tepi baju dan rambut mereda dengan irama masing-masing. Angin tetap mengikuti tag suasana."],
+   examples:["3 | taman | siang | O:tenang:lari:tas_belanja | statis", "3 | taman | siang | O:tenang:diam:tas_belanja | statis"]},
   motionMatching:{version:1561,automatic:true,rules:["Pertahankan ID, arah dan properti di lokasi yang sama. Gunakan jalan lalu lari untuk menyambung langkah."],
    examples:["3 | taman | siang | A:tenang:jalan | statis", "3 | taman | siang | A:tenang:lari | statis", "3 | taman | siang | A:tenang:jalan | statis"]},
   physicalIntelligence:{version:1571,automatic:true,rules:["Untuk membandingkan beban gunakan jalan dengan koper_kecil atau tangan kosong. Tekanan telapak mengikuti kontak langkah."],

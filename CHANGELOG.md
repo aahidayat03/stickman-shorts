@@ -1,5 +1,9 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1605 — Respons kain dan aksesori
+
+Jaket, hoodie, rok, gamis, sarung dan kaus longgar memiliki respons gerak berbeda di mode detail. Saat lari berhenti, tas tangan, ransel, dasi, tepi baju dan rambut mereda dengan irama masing-masing. Angin tetap mengikuti tag suasana. Panduan AI 667.
+
 ## V1604 — Dua tangan pada satu benda
 
 Kedua tangan mendekati sisi kotak pendingin secara terpisah lalu mempertahankan jarak pegangan saat diangkat, dibawa dan diturunkan. Gunakan ukuran dan posisi kotak yang sama sepanjang rangkaian. Bahu membantu jika sudut lengan mendekati batas. Kotak yang terlalu jauh tetap perlu dipindah. Panduan AI 666.

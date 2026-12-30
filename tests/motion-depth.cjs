@@ -84,6 +84,25 @@ const path = require('node:path');
         }
         report.twoHands={worst,samples};
       }
+      {
+        const [q,rest]=play(guide.motionStudy9.examples);
+        const force=(i,t)=>secondaryMotionFor(SC[i],i?rest:q,t,SC[i].s+t,null);
+        const a=force(1,.18);
+        check(Math.abs(a.packMotion)>0&&a.bag!==a.packMotion,'pack inertia');
+        check(force(1,2).packMotion===0,'decay');
+        const soft=fabricResponse({acc:['rok']}),stiff=fabricResponse({acc:['jaket']});
+        check(soft.gain>stiff.gain&&soft.omega<stiff.omega,'material');
+        let peak=0;
+        for(let j=0;j<=144;j++){
+          const f=force(0,j/48);
+          check([f.tip,f.tie,f.bag,f.ripple,f.cloth].every(Number.isFinite),'spring');
+          peak=Math.max(peak,Math.abs(f.ripple));
+        }
+        check(peak>0&&peak<=2.2,'fold energy');
+        check(JSON.stringify(a)===JSON.stringify(force(1,.18)),'rewind');
+        LITE=true;check(!force(0,.16).ripple,'lite fabric');LITE=false;
+        report.spring=peak;
+      }
       return report;
     },guide);
     assert.deepEqual(errors,[]);console.log(guide.appVersion,result);
