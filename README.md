@@ -8,7 +8,11 @@ Uji perubahan dengan `node tests/anatomy-3.cjs` menggunakan Playwright dan Chrom
 
 Fase 2 **Face Evolution** dirilis pada V1521. Pilih gaya Kartun. Bandingkan wajah saat `diam:depan`, `diam:tiga_perempat_kanan` dan `diam:tiga_perempat_kiri`. Saat bicara, bagian bawah rahang mengikuti bukaan mulut tanpa menarik hidung di profil penuh. Detail cahaya wajah disederhanakan pada mode ringan. Naskah lama tetap memakai format yang sama.
 
-Jalankan `node tests/face-evolution.cjs` untuk memeriksa simetri kontur, gerak rahang, pengulangan frame dan mode ringan. Fase berikutnya adalah Eye Intelligence (V1522–V1531).
+Jalankan `node tests/face-evolution.cjs` untuk memeriksa simetri kontur, gerak rahang, pengulangan frame dan mode ringan.
+
+Fase 3 **Eye Intelligence** dirilis pada V1531. Dalam gaya Kartun, gerak mata menyesuaikan jarak HP atau buku dan mengikuti jeda baca, ketikan serta guliran. Gunakan `bicara` dan `ke_ID` untuk dialog. Ekspresi `melirik_kiri` dan `melirik_kanan` tetap diutamakan. Pilih mode detail untuk melihat perubahan pupil akibat pencahayaan.
+
+Jalankan `node tests/eye-intelligence.cjs` untuk menguji fokus dekat, waktu baca, pengulangan frame, gerak terbatas dan respons pupil. Fase berikutnya adalah Hair Evolution (V1532–V1541).
 
 ### Roadmap 3.0
 

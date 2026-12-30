@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1522–V1531 — Stickman Studio 3.0, Fase 3, Eye Intelligence
+
+- V1522 — Kedua mata sedikit mengarah ke tengah saat karakter memusatkan pandangan pada HP atau buku dekat wajah.
+- V1523 — Mata membaca dalam beberapa lompatan kecil dengan jeda sebelum kembali ke awal baris.
+- V1524 — Pandangan beralih ke keyboard sebelum rangkaian ketikan dan kembali ke teks setelahnya.
+- V1525 — Mata mengikuti guliran layar lalu menyesuaikan fokus pada baris baru.
+- V1526 — Pendengar dapat melirik mulut pembicara secara singkat. Arahan tatapan manual tetap diprioritaskan.
+- V1527 — Kedipan yang bertepatan dengan ketikan atau guliran dapat bergeser ke jeda aksi.
+- V1528 — Pupil dan iris memiliki lapisan terpisah di dalam batas kelopak mata.
+- V1529 — Pupil merespons terang latar, sumber cahaya dan layar HP dalam mode detail.
+- V1530 — Pantulan cahaya dibatasi agar tidak menutupi pupil. Perhitungan mengikuti waktu adegan saat pemutaran, penggeseran dan ekspor.
+- V1531 — Panduan AI 656, database karakter, contoh naskah dan pengujian Eye Intelligence.
+
 ## V1512–V1521 — Stickman Studio 3.0, Fase 2, Face Evolution
 
 - V1512 — Kontur tiga perempat memakai titik perantara untuk pipi, rahang dan dagu.

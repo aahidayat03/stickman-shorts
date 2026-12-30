@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1521</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1531</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -11025,15 +11025,17 @@ function setupEyeDetails(R){
   var light=mk('circle',{'data-eye-light':i,fill:'#fff5df','clip-path':'url(#'+id+')'},R.ff);
   R.ff.insertBefore(light,pupil.nextSibling);R.eyeLights.push(light);
   if(R.irisBands){
-   var band=mk('path',{'data-iris-band':i,fill:R.faceIdentity.design?CAST_IRIS[R.faceIdentity.design.iris]:'#da9455','clip-path':'url(#'+id+')'},R.ff);
+   var pigment=R.faceIdentity.design?CAST_IRIS[R.faceIdentity.design.iris]:'#da9455';
+   var band=mk('path',{'data-iris-band':i,fill:pigment,'clip-path':'url(#'+id+')'},R.ff);
    R.ff.insertBefore(band,light);R.irisBands.push(band);
    var orbit=mk('g',{'data-orbit':i,'pointer-events':'none'},R.ff);
    R.ff.insertBefore(orbit,light);
+   var ring=mk('ellipse',{'data-iris-ring':i,fill:viewColor(pigment,'#201726',.58),'clip-path':'url(#'+id+')'},orbit);
    var iris=mk('ellipse',{'clip-path':'url(#'+id+')',fill:'#171422','data-iris-core':i},orbit);
    var shade=mk('path',{'clip-path':'url(#'+id+')',fill:'#281835'},orbit);
    var lash=mk('path',{fill:viewColor(R.skinBase,'#191425',.82)},orbit);
    var lower=mk('path',{fill:'none',stroke:viewColor(R.skinBase,'#341d2a',.64),'stroke-linecap':'round','stroke-width':.62},orbit);
-   R.orbits.push({node:orbit,iris:iris,shade:shade,lash:lash,lower:lower});
+   R.orbits.push({node:orbit,ring:ring,iris:iris,shade:shade,lash:lash,lower:lower});
   }
   var contour=mk('path',{'data-eye-contour':i,fill:'none',stroke:'#62423b','stroke-width':.9,'stroke-linecap':'round'},R.ff);
   R.ff.insertBefore(contour,light.nextSibling);R.eyeContours.push(contour);
@@ -11052,7 +11054,11 @@ function setupEyeDetails(R){
 function eyelidPose(p,e,bk,sign,lift,asymmetry,pupil,look){
  var rest=clamp(e.op,0,1.55)*(1-clamp(e.sq,0,1)*.62);
  var h=Math.max(.5,p.eyeRY*rest*(1+sign*(asymmetry+(e.lidBias||0))-lift*.16));
- var gaze=eyePupilGeometry(p,h,pupil,look,e.lookY);
+ // Converge slightly toward a nearby page or screen. Apply in face
+ // space after mirroring, then use the normal iris containment limit.
+ var near=clamp(e.nearFocus||0,0,1);
+ var gaze=eyePupilGeometry(p,h,pupil,clamp(look-sign*.14*near,-1,1),e.lookY);
+ gaze.core=clamp(1+.38*(pupil-1)-near*.095,.73,1.2);
  var follow=clamp(e.lookY||0,-1,1)*Math.min(.72,h*.21);
  var center=p.eyeY-lift*.46+follow,drop=bk*h*.34;
  var joy=clamp(lift,0,1)*smoothUnit((e.c+.3)/2.3);
@@ -11065,7 +11071,8 @@ function eyeDepth(part,p,x,y,h,sign,gaze,irisY,alpha,squint,lift){
  var visible=LITE?0:alpha*smoothUnit((h-.52)/1.12);
  var rx=p.eyeRX,outer=x+sign*rx,inner=x-sign*rx,peak=x+sign*rx*.2;
  var edge=y-h*1.31,weight=clamp(.42+p.brow*.21+squint*.35,.6,1.34);
- sa(part.iris,{cx:x+gaze.dx,cy:irisY,rx:gaze.rx*.58,ry:gaze.ry*.62,opacity:visible});
+ sa(part.ring,{cx:x+gaze.dx,cy:irisY,rx:gaze.rx*.87,ry:gaze.ry*.87,opacity:.66*visible});
+ sa(part.iris,{cx:x+gaze.dx,cy:irisY,rx:gaze.rx*.58*gaze.core,ry:gaze.ry*.62*gaze.core,opacity:visible});
  sa(part.shade,{d:'M'+inner+' '+y+'Q'+x+' '+(y-h*1.25)+' '+outer+' '+y+'v'+(-h-1)+'H'+inner+'Z',opacity:.22*visible});
  sa(part.lash,{d:'M'+inner+' '+y+'C'+inner+' '+(y-h*.62)+' '+peak+' '+(edge-weight)+' '+outer+' '+(y-.24)+
   'C'+(outer-sign*.6)+' '+(y-h*.69)+' '+(x-sign*rx*.65)+' '+(edge+.28)+' '+inner+' '+y+'Z',opacity:.78*visible});
@@ -11090,7 +11097,11 @@ function faceExpression(R,e,t,bk,fx,fy){
    sa(R.irisBands[i],{d:'M'+(px-rx)+' '+(py+.1*ry)+'q'+rx+' '+(1.56*ry)+' '+(2*rx)+' 0q'+(-rx)+' '+(.54*ry)+' '+(-2*rx)+' 0Z',
     'fill-opacity':LITE?0:.86*eyeAlpha});
   }
-  if(R.orbits)eyeDepth(R.orbits[i],p,x,eyeY,eyeHeight,sign,gaze,lid.irisY,eyeAlpha,e.sq,lift);
+  if(R.orbits){
+   var orbit=R.orbits[i];
+   eyeDepth(orbit,p,x,eyeY,eyeHeight,sign,gaze,lid.irisY,eyeAlpha,e.sq,lift);
+   orbit.coreX=gaze.rx*.58*gaze.core;orbit.coreY=gaze.ry*.62*gaze.core;
+  }
   var glint=Math.min(.95,gaze.rx*.36,gaze.ry*.5);
   if(!R.reflections)R.reflections=[];
   R.reflections[i]={x:x+gaze.dx,y:lid.irisY,rx:gaze.rx,ry:gaze.ry,r:glint};
@@ -12727,6 +12738,27 @@ function scrollDistance(age){
  // The last part of the travel continues after the thumb releases.
  return RM?ex(age-.55,.75):.84*ex(age-.55,.75)+.16*ex(age-1.18,.55);
 }
+// Short saccades separated by stable fixations. Return to the first
+// word during the last part of a line, including at the loop boundary.
+function readingSweep(u){
+ return -1+.68*smoothUnit((u-.14)/.075)+.7*smoothUnit((u-.38)/.08)+
+  .62*smoothUnit((u-.62)/.075)-2*smoothUnit((u-.84)/.16);
+}
+function phoneFixation(mode,clock){
+ if(RM||mode==='menurunkan_hp')return {x:0,y:0};
+ var time=clock%4.8,read=clock/.96,row=Math.floor(read)%3,phase=read%1;
+ var x=.24*readingSweep(phase),y=.095*(mixNumber(row,(row+1)%3,smoothUnit((phase-.84)/.16))-1);
+ if(mode==='mengetik_hp'){
+  // Look toward the keyboard just before each group of taps.
+  var keys=smoothUnit((time-.43)/.14)*(1-smoothUnit((time-1.31)/.16))+
+   smoothUnit((time-1.52)/.13)*(1-smoothUnit((time-2.7)/.18));
+  x=mixNumber(x,.075,keys);y=mixNumber(y-.09,.19,keys);
+ }else if(mode==='menggulir_hp'){
+  var scroll=clock%3.8,follow=smoothUnit((scroll-.57)/.83)*(1-smoothUnit((scroll-1.56)/.19));
+  x*=1-follow;y=mixNumber(y,-.31,follow);
+ }else if(mode==='pegang_hp')return {x:0,y:0};
+ return {x:x,y:y};
+}
 function phoneMotion(q,t){if(!PHONE_ACTION.test(q.m)){if(q.transferVisual&&q.transferVisual.phoneCarry&&(/^(diam|berdiri|duduk)$/.test(q.m)||workingBack(q)))return {mode:'menurunkan_hp',phase:'turun',clock:t,taps:[0,0],typed:0,travel:0,swipe:0,lift:0,lower:1,backWeight:0,eyeX:0,eyeY:0};return null;}var ready=phoneReady(q),offset=q.stage.phoneRunOffset||0,clock=offset+Math.max(0,t-ready),mode=q.m.replace(/^duduk_/,''),age=clock%(mode==='menggulir_hp'?3.8:4.8),left=0,right=0,swipe=0,lift=0,phase='baca',lower=0,gate=ex(clock,.3);
  var keyPose=mode==='mengetik_hp'?phoneKeyPose(age):null;
  if(keyPose){
@@ -12738,7 +12770,8 @@ function phoneMotion(q,t){if(!PHONE_ACTION.test(q.m)){if(q.transferVisual&&q.tra
  function scrollTravel(time){return Math.floor(time/3.8)+scrollDistance(time%3.8)}
  var typed=mode==='mengetik_hp'?phoneKeyCount(clock)-phoneKeyCount(offset):0;
  var travel=mode==='menggulir_hp'?scrollTravel(clock)-scrollTravel(offset):0;
- return {mode:mode,phase:phase,clock:clock,keyPose:keyPose,taps:[right,left],typed:typed,travel:travel,swipe:swipe*gate,lift:lift*gate,lower:lower,backWeight:1-ex(lower-.18,.45),eyeX:Math.sin(clock*.9)*.16,eyeY:mode==='menggulir_hp'?-.2*swipe:Math.sin(clock*.65)*.08};}
+ var focus=STY==='kartun'?phoneFixation(mode,clock):null;
+ return {mode:mode,phase:phase,clock:clock,keyPose:keyPose,taps:[right,left],typed:typed,travel:travel,swipe:swipe*gate,lift:lift*gate,lower:lower,backWeight:1-ex(lower-.18,.45),eyeX:focus?focus.x:Math.sin(clock*.9)*.16,eyeY:focus?focus.y:mode==='menggulir_hp'?-.2*swipe:Math.sin(clock*.65)*.08};}
 function rememberLoweredPhones(sc,held){sc.cs.forEach(function(q){if(!/^(duduk_)?menurunkan_hp$/.test(q.m))return;var state=actorState(sc,q,sc.d,sc.s+sc.d),plan=state.heldPlan,p=personalPropProfile(q);if(!plan||!p||p.kind!=='phone')return;var grab=(plan.foreSide>0?p.right:p.left).slice(),flipped=q.transferVisual&&(q.transferVisual.flipX||1)*(q.v?1:state.dir)<0;if(flipped)grab[0]=-grab[0];var visual={type:q.carriedAsset?'asset':'prop',id:q.carriedAsset?q.carriedAsset.id:personalPropId(q),prop:q.p,sx:Math.hypot(plan.matrix.a,plan.matrix.b)*state.scale,sy:Math.hypot(plan.matrix.c,plan.matrix.d)*state.scale,flipX:q.transferVisual?q.transferVisual.flipX||1:q.v?1:state.dir,sourceGrip:grab.slice(),angle:0,kind:'phone',phoneCarry:true};held[q.id]={prop:q.p,asset:q.carriedAsset||null,visual:visual,grip:grab}})}
 function heldTaskGaze(sc,q,t,attention){
  var st=q.stage,previous=st.previous,lower=/^(duduk_)?menurunkan_hp$/.test(q.m);
@@ -21801,7 +21834,7 @@ function positionedCore(sc,q,t,globalTime){var state=actorCore(sc,q,t,globalTime
  finishGroundReach(sc,q,state,t);finishSeatBraces(q,state);finishStance(sc,q,state,t);return state}
 /* V162: task-focused eyes lead small head accents without moving held contacts. */
 function useAttention(q,state,t,lag){var p=state.heldPlan;if(!p||RM||!/^(membaca|duduk_membaca|bermain_gitar)$/.test(q.m))return null;lag=lag||0;var manual=expressionBlend(q,t,function(name){return {weight:/^(melirik_|tidur)/.test(name)?0:1}},function(){return .28}).weight,reading=q.m!=='bermain_gitar',run=reading?q.stage.personalRun:q.stage.guitarRun,ready=reading?personalReady(q):q.stage.ready,weight=manual*(run&&run.offset>.5?1:ex(t-ready-lag,.45)),clock=Math.max(0,(reading?personalUseClock(q,t):guitarClock(q,t))-lag),focus={x:p.focus.x,y:p.focus.y},scanX=0,scanY=0,yaw=0,pitch=0,mode='',anticipation=0;
- if(reading){var u=clock%6.4,scanAge=clock<4.15?clock:(clock-4.15)%6.4,line=Math.min(5,Math.floor(scanAge/.82)),sweep=(scanAge%.82)/.82,scan=sweep<.74?mixNumber(-1,1,ex(sweep,.74)):mixNumber(1,-1,ex(sweep-.74,.26)),turn=ex(u-2.45,.3)*(1-ex(u-3.8,.4)),progress=ex(u-3,.7),id=bookMaterialId(q),win=BOOK_WINDOWS[id],factor=q.carriedAsset?1:PROP_SIZE_INFO[id].factor,flip=q.transferVisual&&(q.transferVisual.flipX||1)*(q.v?1:state.dir)<0?-1:1,point=[win[0]+win[2]*(.5+scan*.28),win[1]+win[3]*(.2+line*.12)],leaf=bookLeaf(id,progress).tip;point=point.map(function(v,i){return mixNumber(v,leaf[i],turn)*factor*(i?1:flip)});focus=heldPoint(p.matrix,point);scanX=scan*.23*(1-turn);scanY=(-.08+line*.032)*(1-turn);yaw=(q.v?scan*.035:-scan*.012)*(1-turn)+(q.v?(leaf[0]>=0?.05:-.05):0)*turn;pitch=1.1+scanY*.8+turn*.45;mode=turn>.5?'halaman':'baris';anticipation=turn;
+ if(reading){var u=clock%6.4,scanAge=clock<4.15?clock:(clock-4.15)%6.4,line=Math.min(5,Math.floor(scanAge/.82)),sweep=(scanAge%.82)/.82,scan=sweep<.74?mixNumber(-1,1,ex(sweep,.74)):mixNumber(1,-1,ex(sweep-.74,.26)),turn=ex(u-2.45,.3)*(1-ex(u-3.8,.4)),progress=ex(u-3,.7),id=bookMaterialId(q),win=BOOK_WINDOWS[id],factor=q.carriedAsset?1:PROP_SIZE_INFO[id].factor,flip=q.transferVisual&&(q.transferVisual.flipX||1)*(q.v?1:state.dir)<0?-1:1,point=[win[0]+win[2]*(.5+scan*.28),win[1]+win[3]*(.2+line*.12)],leaf=bookLeaf(id,progress).tip;point=point.map(function(v,i){return mixNumber(v,leaf[i],turn)*factor*(i?1:flip)});focus=heldPoint(p.matrix,point);scanX=(STY==='kartun'?readingSweep(sweep):scan)*.23*(1-turn);scanY=(-.08+line*.032)*(1-turn);yaw=(q.v?scan*.035:-scan*.012)*(1-turn)+(q.v?(leaf[0]>=0?.05:-.05):0)*turn;pitch=1.1+scanY*.8+turn*.45;mode=turn>.5?'halaman':'baris';anticipation=turn;
  }else{var age=clock%3.2,neck=age>=2.4?ex(age-2.4,.2):1-ex(age-.08,.3);focus={x:mixNumber(p.a.x,p.b.x,neck),y:mixNumber(p.a.y,p.b.y,neck)};var direction=q.v?(state.P.handDir<0?-1:1):1;yaw=q.v?-direction*(.025+.135*neck):.015-.025*neck;pitch=2.6-neck;mode=neck>.5?'fret':'petik';anticipation=neck;}
  return {focus:focus,weight:weight,scanX:scanX,scanY:scanY,yaw:yaw,pitch:pitch,mode:mode,clock:clock,anticipation:anticipation};
 }
@@ -21977,7 +22010,11 @@ function actorExpression(sc,q,t,state,e){
   e.lk=mixNumber(e.lk,plan.kind==='phone'?.88*Math.tanh(x/22):clamp(x/18,-1,1),w);
   e.lookY=(plan.kind==='phone'?.94*Math.tanh(y/29):clamp(y/20,-1,1))*w;
   if(plan.phone){
-   e.lk=clamp(e.lk+plan.phone.eyeX*w,-1,1);e.lookY=clamp(e.lookY+plan.phone.eyeY*w,-1,1);
+   // Leave angular room for the keyboard and lower lines of the screen.
+   var tracking=STY==='kartun'&&!RM&&PHONE_READING.test(q.m);
+   var vertical=tracking?.78:1;
+   e.lk=clamp(e.lk+plan.phone.eyeX*(tracking&&!q.v?state.dir:1)*w,-1,1);
+   e.lookY=clamp(e.lookY*vertical+plan.phone.eyeY*w,-1,1);
    if(plan.phone.lower>.4){var release=ex(plan.phone.lower-.4,.55);e.lk*=1-release;e.lookY*=1-release}
   }
   if(plan.kind==='drink')e.o*=1-plan.sip*.95;
@@ -22067,6 +22104,20 @@ function contextualBlink(sc,q,t,state,carry){
   }
   // A double blink is one event. Its second closure may land after a cut.
   var allowed=(!focus||(k+seed)%3===0)&&!(/^(kaget|takjub|heran)$/.test(eventName)&&age<.5);
+  // Defer a scheduled blink across a short typing or scrolling action.
+  // Resolve at the scheduled instant, not the frame currently being drawn.
+  if(allowed&&!RM&&STY==='kartun'&&/^(duduk_)?(mengetik|menggulir)_hp$/.test(q.m)){
+   var phone=phoneMotion(q,eventTime);
+   if(phone&&phone.mode==='menggulir_hp'){
+    var scroll=phone.clock%3.8;
+    if(scroll>=.5&&scroll<1.65)start+=1.69-scroll;
+   }else if(phone&&phone.mode==='mengetik_hp'){
+    var keys=phone.clock%4.8;
+    if(keys>=.51&&keys<1.34)start+=1.37-keys;
+    else if(keys>=1.53&&keys<2.71)start+=2.75-keys;
+   }
+   if(start>=sc.s+sc.d-1e-8||start>clock||manualGaze(q,start-sc.s).amount>.001)return 0;
+  }
   var twice=idle&&!focus&&variety<doubleChance,blink=0;
   if(allowed&&start>=rest.ready){
    blink=blinkPulse(clock-start,duration);
@@ -22076,7 +22127,7 @@ function contextualBlink(sc,q,t,state,carry){
   return blink;
  }
  // Carry the rest after a late blink across the 2.3 s slot boundary.
- var blink=clock-k*2.3<.65?blinkInSlot(k-1):0;
+ var blink=clock-k*2.3<(PHONE_READING.test(q.m)?1.85:.65)?blinkInSlot(k-1):0;
  blink=Math.max(blink,blinkInSlot(k));
  q.e.forEach(function(n,i){
   if(!/^(kaget|takjub|heran)$/.test(n)||i&&n===q.e[i-1])return;
@@ -22594,6 +22645,42 @@ function facialAccents(q,t,e){
  e.op=clamp(e.op,0,1.55);e.pu=clamp(e.pu,.45,1.45);
  e.sq=clamp(e.sq,0,1);e.blink=clamp(e.blink,0,1);
 }
+// Compute from scene time only. Scrubbing and offline rendering must
+// reproduce the same gaze without keeping a previous-frame eye pose.
+function eyeIntent(sc,q,t,state,e){
+ if(STY!=='kartun'||RM||q.inner||q.response==='pasif'||q.m==='tidur'||q.e[seg(q,t)[0]]==='tidur')return;
+ var manual=manualGaze(q,t);
+ if(manual.amount>.001){
+  // Explicit eye direction takes priority over props and conversational cues.
+  e.lk=clamp(mixNumber(e.lk,manual.direction/manual.amount,manual.amount),-1,1);
+  e.lookY*=1-manual.amount;
+  return;
+ }
+ var plan=state.heldPlan,phone=plan&&plan.kind==='phone'&&PHONE_READING.test(q.m);
+ var book=plan&&/^(duduk_)?membaca$/.test(q.m);
+ var focus=0;
+ if(phone||book){
+  var h=heldHead(q,state.P),target=book&&state.useAttention?state.useAttention.focus:plan.focus;
+  var range=Math.hypot(target.x-h.x,target.y-h.y)/Math.max(.1,h.scale);
+  var lock=phone?phoneLookPhase(q,t).eyes:state.useAttention?state.useAttention.weight:0;
+  focus=clamp(lock,0,1)*(1-smoothUnit((range-42)/94));
+ }else if(!plan&&!q.stage.activity&&!q.stage.partner&&!q.stage.move&&!q.gesture&&!state.silentBeat){
+  var attention=state.attention;
+  if(attention.target&&Number.isFinite(e.peerLookY)&&attention.weight>.1){
+   // Switch between the partner's eyes and mouth during speech. Retain
+   // the existing eye line for different heights and deliberate aversion.
+   var seed=movementSeed(q.id),clock=(sc.s+t)*characterTemperament(q.id).tempo;
+   var phase=(clock+seed%17*.17)%2.65;
+   var hear=isDialogueSpeaker(attention.target)&&!q.b;
+   var glance=hear?smoothUnit((phase-.62)/.09)*(1-smoothUnit((phase-1.04)/.12)):0;
+   var gate=clamp(attention.weight,0,1)*smoothUnit(t/.24)*(1-e.blink);
+   e.lookY+=gate*.17*glance;
+   e.lk+=gate*(.045-.09*smoothUnit((phase-.12)/.08)+.09*smoothUnit((phase-1.53)/.09));
+  }
+ }
+ e.nearFocus=focus;
+ e.lk=clamp(e.lk,-1,1);e.lookY=clamp(e.lookY,-1,1);
+}
 function expressionFor(sc,q,t,state,baseOnly){
  var e=exAt(q,t);e.lookY=0;e.speechJaw=e.speechRound=e.speechTeeth=0;
  if(!q.inner&&q.m!=='tidur'){
@@ -22666,6 +22753,7 @@ function expressionFor(sc,q,t,state,baseOnly){
  }
  freeGestureEyes(q,state,t,e);quietFaceDetail(q,t,state,e);facialPerformance(q,t,state,e);facialAccents(q,t,e);
  transitionFace(q,state,e);
+ eyeIntent(sc,q,t,state,e);
  e.worldGaze=true;return e;
 }
 function applyReactionGaze(q,t,e,silent,share){
@@ -23931,7 +24019,7 @@ function eyeReflections(r,dx,dy,color,screen,direct,ray,contrast=1){
    nx=mixNumber(nx,sx/span,screen);ny=mixNumber(ny,sy/span,screen);
   }
   sa(n,{cx:p.x+nx*p.rx*.43,cy:p.y+ny*p.ry*.43,
-   r:p.r*(.91+direct*.54+.24*screen),fill:viewColor(viewColor('#fffdf2',color,.31),'#b4ebff',screen),
+   r:r.orbits?Math.min(p.r*(.78+direct*.28+.12*screen),.27*Math.min(p.rx,p.ry)):p.r*(.91+direct*.54+.24*screen),fill:viewColor(viewColor('#fffdf2',color,.31),'#b4ebff',screen),
    'data-light-offset':nx.toFixed(3)+','+ny.toFixed(3)});
  });
 }
@@ -23985,6 +24073,14 @@ function portraitLight(r,A,indoor,wet){
  chinShadow(r,m,dx*axis.contrast,dy*axis.contrast,night,direct,screen);
  var ray=screen?phoneLightRay(r,m):null;
  eyeReflections(r,dx,dy,color,screen,direct,ray,axis.contrast);
+ // Contract the dark pupil only. Never scale the iris, glint or lid clip
+ // with the scene light, and never accumulate a scale from a prior frame.
+ if(r.orbits&&!RM){
+  var aperture=clamp(1+.19*night-.16*direct-.14*screen,.76,1.19);
+  r.orbits.forEach(function(eye){
+   if(eye.coreX)sa(eye.iris,{rx:eye.coreX*aperture,ry:eye.coreY*aperture,'data-pupil-light':aperture.toFixed(3)});
+  });
+ }
  sa(r.edgeLight,{opacity:1-A.sil});
  sa(r.bounceArc,{fill:viewColor(indoor?'#ffc991':'#91cbdc',color,.28+.45*direct),
   opacity:clamp(.12+.23*direct+.08*wet-.09*night,0,.36)*(1-screen)*(1-(r.angleView?r.angleView.back:0))});
@@ -27906,7 +28002,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:655,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:656,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -27988,6 +28084,13 @@ function scriptGuide(characters){
     '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
     '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
+  eyeIntelligence:{version:1531,automatic:true,style:'kartun',
+   rules:['Gunakan membaca_hp, mengetik_hp, menggulir_hp atau membaca dengan buku. Pandangan dan fokus dekat mengikuti aksi otomatis.',
+    'Untuk percakapan beri token bicara pada pembicara dan arahkan pendengar dengan ke_ID. Untuk tatapan yang disengaja gunakan ekspresi melirik_kiri atau melirik_kanan.',
+    'Efek pupil mengikuti pencahayaan di mode detail. Gerak tambahan berkurang saat pengaturan gerak terbatas aktif.'],
+   examples:['4 | kamar | malam | A:tenang:membaca_hp:depan | reaksi:A:halus | | Ada pesan dari Ibu.',
+    '4 | kamar | malam | A:senang:mengetik_hp:depan | reaksi:A:halus | | Gue balas sekarang.',
+    '4 | kafe | siang | A:tenang:diam:ke_B, B:senang:diam:ke_A:bicara | statis | | Besok kita pulang.']},
   faceEvolution:{version:1521,automatic:true,style:'kartun',
    rules:['Pilih wajah otomatis atau bentuk yang tersedia di Karakter. Rahang, pipi dan hidung mengikuti sudut kepala, ekspresi dan ucapan tanpa token baru.',
     'Gunakan depan atau tiga_perempat_kanan untuk memperlihatkan reaksi. Gunakan bicara pada pembicara dan biarkan pendengar bereaksi.'],
