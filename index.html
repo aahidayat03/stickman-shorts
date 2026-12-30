@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1391</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1401</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -3679,7 +3679,15 @@ function readFaceCue(name,cue){
  for(var key in face){
   if(key==='lk'&&/^melirik_/.test(name))continue;
   if(key==='op'&&name==='tidur')continue;
-  var goal=secondary?mixNumber(face[key],secondary[key],FACE_SECONDARY_WEIGHT):face[key];
+  var share=FACE_SECONDARY_WEIGHT;
+  if(secondary&&STY==='kartun'&&!RM){
+   // Keep the primary mouth readable while the eyes betray a second feeling.
+   if(/^(warm|anger)$/.test(emotionFamily(name))&&/^(low|alarm)$/.test(emotionFamily(cue.secondary))){
+    if(/^(by|ba|op|pu|browArch|te)$/.test(key))share=.53;
+    if(/^(w|o|c|mg)$/.test(key))share=.22;
+   }
+  }
+  var goal=secondary?mixNumber(face[key],secondary[key],share):face[key];
   face[key]=mixNumber(EXD[key],goal,scale);
  }
  if(!secondary&&name==='netral'){face.op+=.14*(scale-1);face.by-=.8*(scale-1)}
@@ -14455,12 +14463,12 @@ function expressionBlend(q,t,read,duration,weight){
   var start=q.tb[i-1];
   if(at<start)break;
   var target=read(q.e[i],cues&&cues[i]),end=i<q.e.length-1?Math.min(at,q.tb[i]):at;
-  for(var key in e)e[key]=mixNumber(e[key],target[key],weight(end-start,duration(key,q.e[i])));
+  for(var key in e)e[key]=mixNumber(e[key],target[key],weight(end-start,duration(key,q.e[i],q.e[i-1])));
  }
  return e;
 }
 function faceTransitionWeight(t,duration){return naturalSwing(t/duration)}
-function exAt(q,t){return expressionBlend(q,t,readFaceCue,faceFieldDuration,faceTransitionWeight)}
+function exAt(q,t){return expressionBlend(q,t,readFaceCue,transitionDuration,faceTransitionWeight)}
 function atT(x){
  var first=0,last=Math.max(0,SC.length-1);
  while(first<last){
@@ -19699,7 +19707,108 @@ function quietAdjustment(q,P,clock,style,weight){
 }
 // Integrate breath speed in authored time. No frame history or phase reset
 // on a change of mood, a split action or a seek.
+// Classify once when binding the cue. No integration from the last rendered frame.
+function emotionFamily(name){
+ if(/^(senang|bangga|lega|semangat|ngakak)$/.test(name))return 'warm';
+ if(/^(kaget|takut|panik|cemas|gugup|takjub)$/.test(name))return 'alarm';
+ if(/^(marah|geram|kesal)$/.test(name))return 'anger';
+ if(/^(sedih|putus_asa|kecewa|tahan_tangis|galau|lelah)$/.test(name))return 'low';
+ if(/^(netral|tenang|diam)$/.test(name))return 'rest';
+ return '';
+}
+function transitionDuration(key,name,from){
+ var d=faceFieldDuration(key,name);
+ if(!from||RM||STY!=='kartun')return d;
+ var prior=emotionFamily(from),goal=emotionFamily(name);
+ if(!prior||!goal||prior===goal)return d;
+ // Let the eyes accept the news while the cheeks still hold the last smile.
+ if(prior==='warm'&&goal!=='rest'&&/^(cheek|bl|smileLead)$/.test(key))return d+.19;
+ if(goal==='low'&&/^(alarm|anger)$/.test(prior)&&/^(c|w|o|te)$/.test(key))return d+.16;
+ if((goal==='rest'||name==='lega')&&/^(alarm|anger|low)$/.test(prior)&&/^(by|ba|sq|browArch|cheek)$/.test(key))return d+.24;
+ return d;
+}
+function emotionTransition(sc,q,t,style){
+ var st=q.stage;
+ if(RM||STY!=='kartun'||q.response==='pasif'||q.inner||q.gesture||q.p||q.use||q.petAnimal||
+    !/^(diam|berdiri|duduk)$/.test(q.m)||st.support||st.turn||st.move||st.viewTurn||st.activity||
+    st.partner||st.handover||st.selfTransfer||st.ride||st.seatRise||manualGaze(q,t).amount>.001)return null;
+ var clock=st.sceneStart+t,prep=0,hold=0,drop=0,release=0,carry=0,echo=0,kind='';
+ var events=st.expressionEvents||[];
+ // Remove some of the outgoing smile, without anticipating the surprise itself.
+ for(var i=events.length-1;i>=0;i--){
+  var ev=events[i],until=ev.time-clock;
+  if(until<=0)break;
+  if(ev.lead&&until<ev.lead)prep=naturalSwing(1-until/ev.lead)*ev.power;
+ }
+ visitExpressionEvents(q,t,2.98,.46,function(ev,age,weight){
+  if(!ev.fromFamily||!ev.family||ev.family===ev.fromFamily)return;
+  var u=age/clamp(style.settle,.8,1.18),power=ev.power*weight;
+  if(ev.lead)prep+=power*(1-naturalSwing(age/.22));
+  if(ev.family==='alarm')hold+=power*reactionWeight(u,[0,.13,.39,.39]);
+  if(ev.family==='low')drop+=power*reactionWeight(u,[.09,.58,1.24,.91]);
+  if(/^(alarm|anger|low)$/.test(ev.fromFamily)){
+   var strength=weight*(ev.fromPower||1);
+   carry+=strength*(ev.fromFamily==='low'?-.65:1)*reactionWeight(u,[0,.14,.24,.77]);
+   if(ev.family==='rest'||ev.family==='warm')
+    release+=strength*reactionWeight(u,[.22,.57,1.1,1.34]);
+  }
+ });
+ // Only an available, neutral listener reacts. Read the peer's authored
+ // events directly so a reaction can never cause a feedback loop.
+ if(!q.b&&q.e.length===1&&q.e[0]==='netral'&&!(q.faceCues&&q.faceCues[0].secondary)){
+  var peer=sc.cs.find(function(c){return c!==q&&(q.target?c.id===q.target:sc.cs.length===2&&c.b)&&!c.inner});
+  if(peer){
+   var delay=.18+motionIdentity(q).pause;
+   visitExpressionEvents(peer,t,2.4,.58,function(ev,age,w){
+    if(!ev.fromFamily||!ev.family||ev.fromFamily===ev.family||ev.family==='rest')return;
+    var a=motionEasePulse((age-delay)/1.23)*w*ev.power;
+    if(a>echo){echo=a;kind=ev.family}
+   });
+  }
+ }
+ if(!(prep||hold||drop||release||carry||echo))return null;
+ var air=breathAt(q,t);
+ return {prep:prep,hold:hold,drop:drop,release:release,carry:carry,echo:echo,kind:kind,
+  breath:air.depth*Math.sin(air.phase*1.72*style.breath+movementSeed(q.id)*.71)};
+}
+function transitionPosture(q,P,g,v,style){
+ if(!v)return;
+ var side=motionIdentity(q).side,soft=v.kind==='warm'||v.kind==='low';
+ var settle=v.drop+.7*v.release,air=(v.drop+v.release)*v.breath*.48;
+ var pitch=(3.8*settle-1.9*v.hold-1.3*v.carry+(soft?2.3:-1.7)*v.echo)*style.head;
+ P.shrug+=style.amplitude*(1.4*v.hold+1.3*v.carry-.7*v.prep-2.1*settle+air+(soft?-1:1.25)*v.echo);
+ if(q.v){
+  P.ht+=side*pitch*.58;
+  P.bend=clamp((P.bend||0)+.065*settle,0,1);
+  P.fy+=1.9*settle-.65*v.hold;
+ }else{
+  P.ht+=pitch;P.ph+=1.9*settle-.9*v.hold+.55*air;
+ }
+ if(!g&&q.m!=='duduk'){
+  var flex=(5*v.hold+3*v.carry-3.2*settle)*style.amplitude;
+  P[q.v?'e1':'fa']+=flex;P[q.v?'e2':'fb']+=flex*.76;
+ }
+}
+function transitionFace(q,state,e){
+ var v=state.emotionFlow;if(!v)return;
+ var soft=v.kind==='low',shock=v.kind==='alarm'||v.kind==='anger';
+ if(!q.b&&!SpeechTrack.has()&&e.c>0)e.c*=1-.42*v.prep;
+ e.cheek*=1-.29*v.prep;
+ e.by+=.38*v.carry-(shock?.74:.3)*v.echo;
+ e.browArch+=.66*v.drop+(soft?.8:.27)*v.echo;
+ e.op=clamp(e.op+.13*v.hold-.085*v.release+(shock?.11:-.035)*v.echo,0,1.55);
+ e.blink=clamp(e.blink*(1-.72*v.hold),0,1);
+ e.lidBias=(e.lidBias||0)+.046*v.release+.033*v.drop;
+ if(!state.heldPlan&&!state.silentBeat){
+  var down=clamp(.66*v.drop+.25*v.release,0,.84);
+  e.lookY=mixNumber(e.lookY,.68,down);
+  e.lk*=1-.46*down;
+ }
+ if(v.kind==='warm')e.cheek+=.5*v.echo;
+}
+
 function breathProfile(name){
+ if(name==='kaget'&&STY==='kartun'&&!RM)return {rate:1.16,depth:.48};
  if(name==='tahan_tangis')return {rate:.89,depth:.63};
  if(name==='mengelak')return {rate:1.21,depth:.81};
  if(/^(takut|panik|cemas|gugup)$/.test(name))return {rate:1.58,depth:.72};
@@ -19765,7 +19874,11 @@ function bindExpressionEvents(sc,q){
    preset=Math.sign(exv(name).lk),facing=st.turn&&local<(st.turn.start||0)?st.turn.from:st.dir,
    direction=manual||(q.v?preset||(q.id.charCodeAt(0)%2?1:-1):facing*(preset||1)),
    cue=q.faceCues&&q.faceCues[i];
+  var from=emotionFamily(i?q.e[i-1]:before),to=emotionFamily(name);
+  var earlier=i?q.faceCues&&q.faceCues[i-1]:old&&old.faceCues&&old.faceCues[seg(old,previous.d-1e-7)[0]];
+  var lead=i&&from==='warm'&&/^(alarm|low|anger)$/.test(to)?Math.min(.29,local*.45,(q.tb[i-1]-(i>1?q.tb[i-2]:0))*.36):0;
   events.push({time:sc.s+Math.max(0,local),name:name,secondary:cue&&cue.secondary,
+   family:to,fromFamily:from,fromPower:earlier?FACE_INTENSITY[earlier.level]:1,lead:lead,
    previous:i?q.e[i-1]:before,direction:direction,power:cue?FACE_INTENSITY[cue.level]:1});
  });
  // Secondary changes should not retrigger the primary startle or body impulse.
@@ -19960,6 +20073,8 @@ function prepareGestureHands(q,R,state,t){
   var P=state.P,flex=R.F?(i?-P.e2:P.e1)*(P.handDir<0?-1:1):i?P.fb:P.fa;
   // Counter-rotate only an unloaded wrist, preserving the forearm endpoint.
   hand.waveAngle=-clamp((flex||0)*.18,-9,9);
+  var flow=state.emotionFlow;
+  if(flow&&!state.dialogue)hand.waveAngle+=(3.5*flow.hold-4*flow.drop-2*flow.release)*(i?-1:1);
   if(q.m==='jalan'||q.m==='lari'){
    // Use the same distance clock as the gait, also when scrubbing backwards.
    var follow=stepFollow(q,t);
@@ -20774,6 +20889,8 @@ function actorCore(sc,q,t,globalTime){
  bodyImpulse(q,P,t);
  soundReflex(sc,q,t,P);
  bodyActing(q,P,t);
+ var emotionFlow=directed||reply?null:emotionTransition(sc,q,t,characterStyle);
+ transitionPosture(q,P,dialogue,emotionFlow,characterStyle);
  performanceBeat(sc,q,P,t,dialogue,characterStyle);
  freeArmBalance(q,P,t);
  leanOnSupport(q,P,t,dialogue);
@@ -20943,7 +21060,7 @@ function actorCore(sc,q,t,globalTime){
  if(st.seatRise&&t<st.seatRise.duration){var rise=st.seatRise,beforeRise=actorState(st.previousScene,rise.from,rise.from.stage.duration,st.sceneStart),up=ex(t/rise.duration-.28,.72),standY=bodyGeometry(q,q.v?MF():M(),scale,sc.bg).y+groundDepth;y=mixNumber(beforeRise.y,standY,up)-groundDepth}
  y+=groundDepth;
  if(previousState){y=mixNumber(previousState.y,y,join);if(!st.perspective)scale=mixNumber(previousState.scale,scale,join)}
- return {angleView:view,pairResponse:pairResponse,reply:reply,directedGesture:directed,departureRest:departureDelta?(q.v?['s1','e1','s2','e2']:['ua','fa','ub','fb']).map(function(k,i){return P[k]-departureDelta[i]}):null,routeWeight:!st.bedDepthApproach&&st.nav&&st.move&&!st.move.virtual&&!st.move.precision?motionSample(q,t).weight:0,routeStride:!!(!st.bedDepthApproach&&st.nav&&st.move&&!st.move.virtual&&motionSample(q,t).weight>.9999),x:x,y:y,dir:dir,depth:depthAt(q,t),groundDepth:groundDepth,scale:scale,P:P,support:support,supportWeight:support?ex(restProgress(q,t),.5):0,head:[x+(q.v?1:dir)*geometry.h[0]*scale*(facing&&!q.v?Math.cos(Math.PI*facing.seatFold):1),y+geometry.h[1]*scale],footY:y+geometry.bottom*scale,attention:attention,dialogue:dialogue,silentBeat:silent,petFocus:petFocus,emotionMemory:memory,temperament:characterStyle.key,facing:facing,turnHeadFrom:prev&&!prev.v&&prev.m==='duduk'&&conversationIntent(st.previousScene,prev,st.previousScene.d)?conversationIntent(st.previousScene,prev,st.previousScene.d).dir*.72:undefined,conversationTurn:facing&&facing.turn};
+ return {angleView:view,pairResponse:pairResponse,reply:reply,directedGesture:directed,departureRest:departureDelta?(q.v?['s1','e1','s2','e2']:['ua','fa','ub','fb']).map(function(k,i){return P[k]-departureDelta[i]}):null,routeWeight:!st.bedDepthApproach&&st.nav&&st.move&&!st.move.virtual&&!st.move.precision?motionSample(q,t).weight:0,routeStride:!!(!st.bedDepthApproach&&st.nav&&st.move&&!st.move.virtual&&motionSample(q,t).weight>.9999),x:x,y:y,dir:dir,depth:depthAt(q,t),groundDepth:groundDepth,scale:scale,P:P,support:support,supportWeight:support?ex(restProgress(q,t),.5):0,head:[x+(q.v?1:dir)*geometry.h[0]*scale*(facing&&!q.v?Math.cos(Math.PI*facing.seatFold):1),y+geometry.h[1]*scale],footY:y+geometry.bottom*scale,attention:attention,dialogue:dialogue,silentBeat:silent,petFocus:petFocus,emotionFlow:emotionFlow,emotionMemory:memory,temperament:characterStyle.key,facing:facing,turnHeadFrom:prev&&!prev.v&&prev.m==='duduk'&&conversationIntent(st.previousScene,prev,st.previousScene.d)?conversationIntent(st.previousScene,prev,st.previousScene.d).dir*.72:undefined,conversationTurn:facing&&facing.turn};
 }
 /* Resolve the final blended feet before contacts, so hands still solve against world-space targets. */
 /* Close the small side-action sole gap gradually after arrival, before returning to rest. */
@@ -21839,6 +21956,7 @@ function expressionFor(sc,q,t,state,baseOnly){
   e.lk=mixNumber(e.lk,Math.sign(glance)*response.side*.54,Math.abs(glance));
  }
  freeGestureEyes(q,state,t,e);quietFaceDetail(q,t,state,e);facialPerformance(q,t,state,e);facialAccents(q,t,e);
+ transitionFace(q,state,e);
  e.worldGaze=true;return e;
 }
 function applyReactionGaze(q,t,e,silent,share){
@@ -26506,7 +26624,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:642,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:643,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -27043,6 +27161,16 @@ function scriptGuide(characters){
   seatCarryTurn:{version:222,automatic:true,rules:['Sambungkan posisi lengan saat bangun ke posisi membawa barang sebelum putaran. Benda yang sama mempertahankan ukuran dan arah saat tampilan tubuh berganti.','Untuk scene yang terlalu singkat untuk bangun lalu berputar, karakter menyelesaikan gerak bangun hingga tersedia durasi untuk langkah berikutnya.']},
   plantedTurn:{version:221,automatic:true,rules:['Pindahkan bobot ke satu telapak sebelum kaki lain berbalik. Sol berpindah ketika kaki terangkat.','Aksi jalan setelah putaran dimulai sesudah tumpuan berganti.']},
   headProjection:{version:220,automatic:true,rules:['Sambungkan ujung leher ke kepala selama perubahan tampak. Kepala mempertahankan tinggi saat tampilan menyempit.','Hijab dan ujung sorban mengikuti sudut kepala yang sama pada tampak depan, samping, dan saat berputar.']},
+  emotionalTransition:{version:1401,style:'kartun',automatic:true,rules:[
+   'Gunakan @detik>emosi untuk awal perubahan, dihitung dari awal adegan. Contoh senang@1.3>kaget@3.5>sedih. Sisakan waktu agar postur menyusul mata dan wajah.',
+   'Gabungkan dua ekspresi dengan +. Pada senang+sedih atau marah+takut, mulut lebih mengikuti emosi pertama dan mata memperlihatkan emosi kedua. Gunakan ~halus atau ~kuat untuk intensitas.',
+   'Untuk jeda pemulihan, lanjutkan dengan tenang, lega atau netral selama sekitar dua detik. Pose diam, berdiri atau duduk dengan tangan kosong memberi ruang untuk gerak tubuh.',
+   'Pasangkan pembicara yang berubah ekspresi dengan pendengar netral yang menghadapnya. Ekspresi manual pendengar, gerakan khusus dan mode gerak dikurangi membatasi respons otomatis.'
+  ],examples:[
+   '6 | kamar | malam,lampu_hangat | A:senang@1.3>kaget@3.5>sedih:diam:depan | reaksi:A:halus | | Ternyata selama ini dia sudah tahu.',
+   '4 | kamar | malam,lampu_hangat | A:senang+sedih@1.6>tenang:diam:depan | reaksi:A:halus | | Dia cuma nggak mau gue khawatir.',
+   '4 | kafe | sore | A:tenang@1>kaget@2.3>lega:diam:bicara:ke_B, B:netral:diam:ke_A | statis | | Hah? Jadi dia udah boleh pulang?'
+  ]},
   actingIntelligence:{version:1391,style:'kartun',automatic:true,rules:[
    'Untuk percakapan, pilih satu pembicara dengan bicara dan satu pendengar. Gunakan diam, berdiri atau duduk tanpa benda di tangan. Arahkan ke lawan bicara dengan ke_ID.',
    'Mesin membaca per frasa dari teks Indonesia. Contoh isyarat berupa nggak pernah (bantahan), tumben inget (sindiran), sebenernya (ragu), gue janji (meyakinkan), serius lo? (heran), kenapa? (bertanya) atau maaf (sesal).',

@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1392–V1401 — Stickman Studio 2.0, fase 10, Emotional Transition
+
+- V1392 — Durasi perubahan pipi, alis dan mulut mengikuti pasangan emosi awal dan akhir pada gaya kartun.
+- V1393 — Senyum mereda sesaat sebelum adegan beralih ke rasa kaget, marah atau sedih. Waktu ekspresi utama tetap mengikuti naskah.
+- V1394 — Ketegangan dan postur dari emosi sebelumnya memudar bertahap sesuai intensitas awal.
+- V1395 — Pada kombinasi seperti `senang+sedih` dan `marah+takut`, mata lebih memperlihatkan emosi kedua dan mulut mempertahankan emosi pertama.
+- V1396 — Kelopak, kedipan dan arah pandang merespons fase kaget dan sedih. Lirikan manual tetap diutamakan.
+- V1397 — Napas memendek saat kaget. Bahu mengikuti ritme napas saat mereda.
+- V1398 — Gerak kepala, bahu, siku dan pergelangan mengikuti satu urutan reaksi pada pose bebas.
+- V1399 — Pendengar netral merespons perubahan emosi lawan bicara dengan jeda sesuai karakter.
+- V1400 — Pemulihan setelah emosi kuat bisa berlanjut ke adegan berikutnya saat karakter kembali tenang.
+- V1401 — Uji 40 karakter, transisi cepat, penggeseran waktu dan perlindungan pose manual. Panduan AI 643 dan database aset memuat tiga contoh.
+
 ## V1382–V1391 — Stickman Studio 2.0, fase 9, Acting Intelligence
 
 - V1382 — Tujuh pola dialog bahasa Indonesia mengenali bantahan, sindiran, keraguan, upaya meyakinkan, keheranan, pertanyaan dan penyesalan per frasa.
