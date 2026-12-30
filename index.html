@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1431</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1441</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -24114,6 +24114,14 @@ function cameraPortraitFit(box,sc,limit,eye,lead){
  // A tight single can approach a third. Ease out the extra lead for wider two-shots.
  var space=smoothUnit((z-1.75)/1.1)*smoothUnit((255-(box.right-box.left)*z)/96);
  var glance=lead+clamp(lead*z/24,-1,1)*space*11/z;
+ // Aim the eyes toward a third only when the subject has room to look.
+ if(!RM&&!LITE&&directed&&!sc.cameraSpec.cut){
+  var single=smoothUnit((z-1.35)/.86)*smoothUnit((302-(box.right-box.left)*z)/110);
+  var turn=smoothUnit(Math.abs(lead)*z/32);
+  glance=mixNumber(glance,Math.sign(lead)*60/z,single*turn);
+  var third=band.top+(band.bottom-band.top)/3;
+  eyeLine=mixNumber(eyeLine,Math.max(third,band.top+18+(eye-box.top)*z),single);
+ }
  camera.x=clamp(camera.x+glance,box.right-156/z,box.left+156/z);
  camera.y=clamp(eye-(eyeLine-320)/z,box.bottom-(band.bottom-10-320)/z,box.top-(band.top+10-320)/z);
  return camera;
@@ -24384,6 +24392,9 @@ function reactionComposition(sc,q,t,state,look){
  var z=shot.z,margin=r+scale*1.5;
  var result={z:z,x:clamp(shot.x,head[0]+margin-175/z,head[0]-margin+175/z),
   y:clamp(shot.y,head[1]+margin-(band.bottom-320)/z,head[1]-margin-(band.top-320)/z)};
+ // Raise/lower the line of sight without rotating or shearing the artwork.
+ var mood=actingColor(q,t),bias=(mood.sad*14-mood.happy*9-mood.tense*5)*cameraRamp(t,.65);
+ result.y=clamp(result.y-bias/z,head[1]+margin-(band.bottom-320)/z,head[1]-margin-(band.top-320)/z);
  result.reactionDepth=.66+.24*weight-.13*open;
  return result;
 }
@@ -24535,18 +24546,37 @@ function directorPortrait(sc,q,t,peer){
  }
  return directorPair(sc,peer,t,box,shot,false);
 }
+// Symmetric path samples suppress footfall bob without depending on playback history.
+// Keep the camera at a fixed height above the route, even during the flight of a run.
+function travelDolly(sc,q,t,state,box,lead){
+ function mark(dt){return actorPosition(q,clamp(t+dt,0,sc.d))}
+ var span=q.m==='lari'?.16:.21;
+ var center=(mark(-span)+2*mark(-span*.5)+2*mark(0)+2*mark(span*.5)+mark(span))/8;
+ var forward=mark(lead)-mark(0),m=q.stage.move;
+ if(m.virtual)forward=q.stage.dir*motionSample(q,t).speed*lead;
+ var scale=state.scale,ground=BG[sc.bg].g+state.groundDepth;
+ var height=scale*304+10;
+ var band=cameraSafeBand(sc),z=Math.min(1.86,(band.bottom-band.top-28)/height);
+ var room=48*Math.tanh(forward*z/57)/z;
+ var path={x:center+room,y:ground+13-height/2+(320-(band.top+band.bottom)/2)/z,z:z};
+ return keepActionInFrame(path,box,sc,band);
+}
 function directorAction(sc,q,t,wide){
  if(RM||sc.cameraFrame.fixed)return wide;
  var lead=q.m==='lari'?.54:q.m==='jalan'?.38:.42;
- var now=actorState(sc,q,t,sc.s+t),futureTime=Math.min(sc.d,t+lead),future=actorState(sc,q,futureTime,sc.s+futureTime);
+ var now=actorState(sc,q,t,sc.s+t),futureTime=Math.min(sc.d,t+lead);
  var box=null;
- [now,future].forEach(function(state){
+ var track=!LITE&&!sc.cameraSpec.cut&&q.stage.move&&!q.stage.partner&&!q.stage.activity&&!q.stage.ride&&
+  !q.stage.assetTarget&&!q.p&&/^(jalan|lari)$/.test(q.m);
+ var future=track?null:actorState(sc,q,futureTime,sc.s+futureTime);
+ (track?[now]:[now,future]).forEach(function(state){
   var pad=Math.max(25,39*state.scale);
   box=cameraUnion(box,{left:state.x-pad,right:state.x+pad,top:state.head[1]-51*state.scale,
    bottom:Math.max(state.footY,BG[sc.bg].g+state.groundDepth)+10});
   box=cameraUnion(box,cameraGestureBounds(q,state));
   if(cameraHandContactBounds(q,state))box=cameraUnion(box,cameraHeldBounds(q,state));
  });
+ if(track)return travelDolly(sc,q,t,now,box,lead);
  if(q.stage.assetTarget)box=cameraUnion(box,cameraAssetBounds(sc,q.stage.assetTarget,t));
  if(q.stage.ride)box=cameraUnion(box,cameraAssetBounds(sc,q.stage.ride.asset,t));
  if(q.stage.partner){var other=q.stage.partner,p=actorState(sc,other,t,sc.s+t);box=cameraUnion(box,{left:p.x-34*p.scale,right:p.x+34*p.scale,top:p.head[1]-48*p.scale,bottom:p.footY+8})}
@@ -24667,7 +24697,7 @@ function dialogueCoverage(sc,q,peer,t,first,pair,clock,duration,blend,beat){
  var listening=w>.65&&finish!==pair;
  return {camera:view,cover:w===0?start.cover:w===1?finish.cover:null,
   kind:listening?'Reaksi pendengar':label,focus:listening?peer.id:q.id,
-  amount:(.38+.42*Math.abs(w*2-1))*(warm?w:1)};
+  shift:finish!==pair?focusTravel(q,peer,w):null,amount:(.38+.42*Math.abs(w*2-1))*(warm?w:1)};
 }
 function storyCamera(sc,t,q,peer,wide,clock,duration,blend){
  if(sc.cameraFrame.fixed||duration<1.45||q.stage.activity||q.stage.move||q.stage.partner||q.stage.handover||q.p||isFloorAction(q))return null;
@@ -24710,7 +24740,7 @@ function storyCamera(sc,t,q,peer,wide,clock,duration,blend){
  }
  var kind=beat==='offscreen'?'Suara luar layar':beat==='answer'?'Jawaban':beat==='reveal'?'Pengungkapan':'Konflik';
  return {camera:reverseView(start.camera,shot.camera,pair.camera,w),cover:w===1?shot.cover:w===0?start.cover:null,
-  kind:w>.72&&focus!==q?'Reaksi pendengar':kind,focus:w>.33?focus.id:q.id,amount:w*.76};
+  shift:focusTravel(q,focus,w),kind:w>.72&&focus!==q?'Reaksi pendengar':kind,focus:w>.33?focus.id:q.id,amount:w*.76};
 }
 // Neutral dialogue has no dramatic intent to drive storyCamera. Plan coverage
 // in playback seconds, but sample poses and speech at the original source time.
@@ -24786,7 +24816,7 @@ function conversationShot(sc,q,peer,t,wide){
    if(w===1)return view(listener,'Reaksi pendengar',peer.id,.78);
    return {camera:reverseView(base.camera,listener.camera,pair.camera,w),cover:null,
     kind:w<.58?'Pembicara':'Reaksi pendengar',focus:w<.58?q.id:peer.id,
-    amount:mixNumber(base.amount,.78,w)*(1-.8*4*w*(1-w))};
+    shift:focusTravel(q,peer,w),amount:mixNumber(base.amount,.78,w)*(1-.8*4*w*(1-w))};
   }
  }
  // A long explanation can open out at a real punctuation break. Stay
@@ -24964,7 +24994,17 @@ function directorShot(sc,t,wide){
  var entry=blend?cameraRamp(clock-opening,blend):1;
  var focusWeight=blend&&canReverse?cameraRamp(Math.abs(clock-beat),blend):1;
  return {camera:sameBeat?blendDialogueCamera(safeWide,camera,entry):safeWide,cover:sameBeat?cover:null,kind:sameBeat?kind:'Pembuka',
-  focus:sameBeat&&subject?subject.id:null,amount:sameBeat?entry*focusWeight:0};
+  shift:canReverse&&blend?focusTravel(q,peer,cameraRamp(clock-beat,blend)):null,focus:sameBeat&&subject?subject.id:null,amount:sameBeat?entry*focusWeight:0};
+}
+function focusTravel(a,b,w){
+ if(!a||!b||a===b||RM||LITE)return null;
+ return {a:a.id,b:b.id,w:smoothUnit(w)};
+}
+function actorDefocus(camera,id){
+ var shift=camera.shift;
+ if(shift&&id===shift.a)return shift.w;
+ if(shift&&id===shift.b)return 1-shift.w;
+ return camera.focus&&camera.focus!==id?1:0;
 }
 function directorFocus(amount,zoom){
  var layer=$('far-plane'),visible=!RM&&!LITE&&amount>.025;
@@ -25009,7 +25049,7 @@ function approachCamera(from,to,w){
 }
 function directedCamera(sc,t){
  var spec=sc.cameraSpec,wide=cameraEstablish(sc);if(sc.cam==='sutradara'){
-  var shot=directorShot(sc,t,wide);return Object.assign(shot.camera,{shot:shot.kind,focus:shot.focus,rack:shot.amount,cover:shot.cover,reactionFocus:shot.reactionFocus,reactionMix:shot.reactionMix,pairShot:shot.pairShot});
+  var shot=directorShot(sc,t,wide);return Object.assign(shot.camera,{shot:shot.kind,focus:shot.focus,shift:shot.shift,rack:shot.amount,cover:shot.cover,reactionFocus:shot.reactionFocus,reactionMix:shot.reactionMix,pairShot:shot.pairShot});
  }if(sc.cam==='establishing_tinggi')return cameraHighEstablish(sc,t);if(sc.cam==='sejajar_mata')return cameraEyeLevel(sc,t,spec);if(sc.cam==='luas')return wide;if(sc.cam==='reaksi')return cameraReaction(sc,t,spec.actor);
  var box=cameraObjectFraming(sc,sc.cameraTarget,t);if(!box)return wide;var focus=steadyInsert(sc,box)||cameraRoomCrop(sc,cameraFitTarget(box,10,sc),box);
  if(sc.cam==='dekati_objek'){
@@ -25053,6 +25093,13 @@ function lensSubject(sc,t,camera){
  var progress=mode==='dekati_objek'?approachProgress(sc,clock,duration):0;
  var state=q&&progress<1&&actorState(sc,q,t,sc.s+t);
  var face=state&&cameraRect([state.head],41*state.scale);
+ if(camera.shift&&face){
+  var shift=camera.shift,other=sc.cs.find(function(a){return a.id===(q.id===shift.a?shift.b:shift.a)});
+  if(other){
+   var peer=actorState(sc,other,t,sc.s+t);
+   face=blendFocusBox(face,cameraRect([peer.head],41*peer.scale),actorDefocus(camera,q.id));
+  }
+ }
  var object=target&&cameraObjectBounds(sc,target,t);
  if(mode==='dekati_objek'&&object){
   var rack=smoothUnit(progress/.88);
@@ -25128,9 +25175,10 @@ function composeSet(sc,camera,lens){
 function paintFocusDepth(sc,t,camera,A){
  var wash=$('depth-focus-wash');
  if(!sc||RM||LITE||A.sil>.5){composeSet(sc,camera,null);sa(wash,{opacity:0,'data-focus-subject':'lebar'});return 0;}
- var lens=lensSubject(sc,t,camera),previous=cameraRoot(sc).previousScene,cl=clamp(t+(sc.segmentOffset||0),0,1);
- if(previous&&previous.bg===sc.bg&&sc.cameraSpec&&!sc.cameraSpec.cut&&/^(reaksi|sutradara|fokus_objek|makro_objek)$/.test(sc.cam)&&cl<.92){
-  var entry=insertReturn(sc,previous)?returnPan(sc,cl):naturalSwing(cl/Math.max(.001,Math.min(.78,(sc.sourceDuration||sc.d)*.42))),last=lensSubject(previous,previous.d,cameraFor(previous,previous.d));
+ var lens=lensSubject(sc,t,camera),previous=cameraRoot(sc).previousScene;
+ if(previous&&previous.bg===sc.bg&&sc.cameraSpec&&!sc.cameraSpec.cut&&/^(reaksi|sutradara|fokus_objek|makro_objek)$/.test(sc.cam)&&camera.lensEntry!==undefined){
+  var entry=camera.lensEntry,last=lensSubject(previous,previous.d,cameraFor(previous,previous.d));
+  if(axisReset(sc,previous))last.amount*=1-cameraRamp((t+(sc.segmentOffset||0))/axisSpan(sc),.42);
   lens={box:blendFocusBox(last.box,lens.box,entry),amount:mixNumber(last.amount,lens.amount,entry),kind:entry<.5?last.kind:lens.kind};
  }
  if(camera.tableContact)lens.amount*=1-.72*camera.tableContact;
@@ -25270,15 +25318,34 @@ function insertReturn(sc,previous){
 }
 function returnSpan(sc){return Math.min(1.21,(sc.sourceDuration||sc.d)*.39)}
 function returnPan(sc,clock){return cameraRamp(clock,returnSpan(sc)*.73)}
+// Use a neutral two-shot to re-establish left and right after a blocking reversal.
+function axisSpan(sc){return Math.min(1.38,(sc.sourceDuration||sc.d)*.48)}
+function axisReset(sc,previous){
+ if(!previous||sc.cam!=='sutradara'||sc.cameraSpec.cut||RM||LITE||sc.cs.length!==2||
+    previous.cs.length!==2||previous.bg!==sc.bg||sc.cameraFrame.fixed||!sc.cs.every(fixedStance))return false;
+ var a=previous.cs.find(function(p){return p.id===sc.cs[0].id});
+ var b=previous.cs.find(function(p){return p.id===sc.cs[1].id});
+ return !!(a&&b&&(a.stage.x1-b.stage.x1)*(sc.cs[0].stage.x0-sc.cs[1].stage.x0)<0);
+}
 function cameraFor(sc,t){
  var root=cameraRoot(sc),previous=root.previousScene,clock=t+(sc.segmentOffset||0);
  var sameLocation=previous&&previous.bg===sc.bg&&!(sc.cameraSpec&&sc.cameraSpec.cut);
  if(DIRECTED_CAMERAS.indexOf(sc.cam)>=0){var result=directedCamera(sc,t),duration=Math.min(result.pairShot?.36:.9,(sc.sourceDuration||sc.d)*.3);
  var returning=insertReturn(sc,previous);
+ var reset=axisReset(sc,previous);
+ if(reset)duration=axisSpan(sc);
  if(returning)duration=returnSpan(sc);
  if(sameLocation&&sc.cam!=='dekati_objek'&&!RM&&clock<duration){
   var entry=cameraRamp(clock,duration),outgoing=cameraFor(previous,previous.d);
-  if(returning){
+  if(reset){
+   var neutral=wideCameraFrame(sc.cameraFrame,sc),phase=clock/duration;
+   var view=phase<.5?blendDialogueCamera(outgoing,neutral,cameraRamp(phase,.42)):
+    blendDialogueCamera(neutral,result,cameraRamp(phase-.58,.42));
+   Object.assign(result,view);
+   result.cover=null;
+   entry=cameraRamp(phase-.58,.42);
+  }
+  else if(returning){
    // Land on the eyes before the zoom settles, even when the phone leaves the shot.
    var pan=returnPan(sc,clock);
    result.x=mixNumber(outgoing.x,result.x,pan);
@@ -25295,6 +25362,18 @@ function cameraFor(sc,t){
   // The insert only owns the frame after the pan has landed.
   if(sc.cam==='sutradara'&&sc.cs.length===1&&result.reactionFocus&&continuousSolo(sc,sc.cs[0]))
    result.cover=null;
+  result.lensEntry=returning?pan:entry;
+  if(!reset&&!LITE&&sc.cam==='sutradara'&&previous.cam==='sutradara'&&sc.cs.length===2&&
+     outgoing.focus&&result.focus&&outgoing.focus!==result.focus&&sc.cs.every(fixedStance)){
+   var source=sc.cs.find(function(p){return p.id===outgoing.focus});
+   var dest=sc.cs.find(function(p){return p.id===result.focus});
+   if(source&&dest){
+    result.shift=focusTravel(source,dest,entry);
+    result.rack=mixNumber(outgoing.rack||0,result.rack||0,entry)*(1-3*entry*(1-entry));
+    result.lensEntry=1;
+    entry=1;
+   }
+  }
   if(result.rack)result.rack*=entry;
  }
   cameraExitFrame(sc,t,result);
@@ -26344,7 +26423,9 @@ var mainRigs=sc?new Set(sc.cs.map(function(q){return q.id+(q.v?'F':'')})):null;
 for(var id in RC){var group=RC[id].g;if((!mainRigs||!mainRigs.has(id))&&group.style.display!=='none')group.style.display='none'}
 if(sc){var n=sc.cs.length,sit=sc.cs.some(function(q){return /duduk/.test(q.m)}),xs=n==1?[180]:n==2?(sit?[95,265]:[115,245]):(sit?[62,180,298]:[70,180,290]);
 var camera=cameraFor(sc,tt),visualZoom=camera.z,insert=objectInsertUnderlay(sc,tt,camera);
- var rack=directorFocus(camera.rack||0,visualZoom);sc.cs.forEach(function(q,j){var rk2=q.id+(q.v?'F':''),R=RC[rk2]||(RC[rk2]=(q.v?buildF:build)(q.id));R.g.style.display='';R.g.style.filter=actorFilter+(rack&&camera.focus&&camera.focus!==q.id?' blur('+(.75*camera.rack).toFixed(2)+'px)':'');
+ var portraitDepth=/^(reaksi|sejajar_mata|zoom_wajah)$/.test(sc.cam)&&!sc.cameraSpec.cut?
+  smoothUnit((visualZoom-1.42)/1.16)*(camera.reactionDepth||.56):0;
+ var rack=directorFocus(Math.max(portraitDepth,camera.rack||0),visualZoom);sc.cs.forEach(function(q,j){var rk2=q.id+(q.v?'F':''),R=RC[rk2]||(RC[rk2]=(q.v?buildF:build)(q.id));R.g.style.display='';R.g.style.filter=actorFilter+(rack&&camera.rack&&actorDefocus(camera,q.id)?' blur('+(.75*camera.rack*actorDefocus(camera,q.id)).toFixed(2)+'px)':'');
 var state=actorState(sc,q,tt,T);prepareActorRig(q,R,sc,tt,A,state);var E=expressionFor(sc,q,tt,state);
 renderActor(q,R,state,E,T,j==0);finishReadableHands(R,A,state,visualZoom,false);renderActivityVisual(sc,q,R,state,tt);var headMotion=renderSecondaryMotion(sc,q,R,state,tt,T,A);finishViewProjection(q,R,T);renderTypingHands(sc,q,R,state,tt);finishActorVisuals(q,R,sc,tt,state,visualZoom,headMotion,A);
  [R,RC[q.id+'T'],RC[q.id+'V'],RC[q.id+'VF']].forEach(function(r){
@@ -27089,7 +27170,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:646,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:647,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -27626,6 +27707,18 @@ function scriptGuide(characters){
   seatCarryTurn:{version:222,automatic:true,rules:['Sambungkan posisi lengan saat bangun ke posisi membawa barang sebelum putaran. Benda yang sama mempertahankan ukuran dan arah saat tampilan tubuh berganti.','Untuk scene yang terlalu singkat untuk bangun lalu berputar, karakter menyelesaikan gerak bangun hingga tersedia durasi untuk langkah berikutnya.']},
   plantedTurn:{version:221,automatic:true,rules:['Pindahkan bobot ke satu telapak sebelum kaki lain berbalik. Sol berpindah ketika kaki terangkat.','Aksi jalan setelah putaran dimulai sesudah tumpuan berganti.']},
   headProjection:{version:220,automatic:true,rules:['Sambungkan ujung leher ke kepala selama perubahan tampak. Kepala mempertahankan tinggi saat tampilan menyempit.','Hijab dan ujung sorban mengikuti sudut kepala yang sama pada tampak depan, samping, dan saat berputar.']},
+  cinematicCamera:{version:1441,automatic:true,rules:[
+   'Pilih sutradara:A:halus untuk mengikuti jalan atau lari. Sisakan ruang di depan tokoh. Masuk dan keluar layar tetap memakai bingkai tetap.',
+   'Untuk dialog pertahankan posisi kiri dan kanan. Ganti ID fokus sesuai pembicara. Kamera membuka ke dua tokoh bila posisi bertukar.',
+   'Gunakan reaksi untuk perubahan emosi, sejajar_mata untuk potret netral dan dekati_objek untuk isi HP. Pilih cut untuk pindah langsung.',
+   'Mode ringan dan gerak dikurangi membatasi efek lensa. Di iPhone latar jauh dilembutkan dengan mengurangi kontras.'
+  ],examples:[
+   '4 | taman | sore | A:tenang:jalan:kanan | sutradara:A:halus',
+   '4 | kafe | sore | A:tenang:diam:bicara:ke_D, D:netral:diam:ke_A | sutradara:A:halus | | Lo udah baca pesan Ibu?',
+   '3 | kafe | sore | A:tenang:diam:ke_D, D:curiga:diam:bicara:ke_A | sutradara:D:halus | | Belum. Ada apa?',
+   '4 | kafe | sore | D:tenang:membaca_hp:depan | dekati_objek:D.hp:halus | | Pesan dari Ibu. | sfx:notifikasi@1:27 | @isi: D.hp=Ayah sudah pulang.',
+   '3 | kafe | sore | D:sedih@1.4>lega:diam:depan | reaksi:D:halus | | Akhirnya.'
+  ]},
   livingEnvironment:{version:1431,automatic:true,style:'kartun',rules:[
    'Pilih luas untuk melihat aktivitas latar. Ekspresi sedih atau tegang dan kamera dekat meredam aktivitas tambahan. Mode ringan dan gerak dikurangi menonaktifkan animasi tambahan.',
    'Di taman gunakan angin_sedang atau angin_sepoi. Rumput bereaksi saat tokoh berjalan. Burung di bangku dan serangga lebih terlihat saat cuaca cerah.',

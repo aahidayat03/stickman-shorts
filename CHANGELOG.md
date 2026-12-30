@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1432–V1441 — Stickman Studio 2.0, fase 14, Cinematic Camera
+
+- V1432 — Kamera mendekatkan posisi wajah ke garis sepertiga layar jika arah pandang dan lebar potret memungkinkan.
+- V1433 — Posisi mata memperhitungkan batas kepala dan ruang subtitle. Bidikan lebar tetap memuat kedua tokoh.
+- V1434 — Kedalaman latar jauh mengikuti pembesaran kamera reaksi, sejajar mata dan zoom wajah. Perangkat Apple sentuh memakai perubahan kontras untuk menghemat beban gambar.
+- V1435 — Ruang di depan pejalan kaki dan pelari mengikuti jarak tempuh yang akan datang, dengan batas halus saat kecepatan berubah.
+- V1436 — Kamera sutradara mengikuti lima sampel lintasan dan tinggi badan dari lantai agar kamera tidak ikut memantul. Adegan dengan properti tetap memakai batas aksi.
+- V1437 — Titik fokus dan ketajaman dua tokoh beralih bertahap. Gerak fokus kembali dari objek ke wajah mengikuti waktu pan kamera.
+- V1438 — Kamera reaksi menggeser garis mata sesuai campuran emosi dalam batas aman potret dua dimensi.
+- V1439 — Saat dua tokoh diam bertukar sisi di lokasi yang sama, kamera sutradara membuka ke bidikan bersama untuk memperjelas arah dialog.
+- V1440 — Peralihan antarpembicara menyelaraskan gerakan kamera dengan fokus lensa. Arahan cut langsung berpindah.
+- V1441 — Panduan AI 647 dan database memuat lima contoh berurutan. Tes kamera mencakup langkah, fokus, sumbu dialog, perpindahan dari HP, mode ringan dan pengurangan gerak.
+
 ## V1422–V1431 — Stickman Studio 2.0, fase 13, Living Environment
 
 - V1422 — Lima kelompok daun taman berayun dengan ritme berbeda mengikuti batang pohon.

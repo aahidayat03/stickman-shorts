@@ -16,10 +16,20 @@ Lihat [riwayat perubahan](CHANGELOG.md) untuk fitur yang sudah dirilis. Setiap f
 
 ### Bab 3 — Cinematic World
 
-| Fase | Fokus | Target |
-|---|---|---|
-| 11 | Environment 2.0 | Detail latar, perspektif dan skala objek |
-| 12 | Dynamic Lighting | Bayangan, pantulan dan sumber cahaya |
-| 13 | Living Environment | Vegetasi, satwa, lalu lintas dan kegiatan latar yang mengikuti fokus cerita |
-| 14 | Cinematic Atmosphere | Suasana visual adegan |
-| 15 | World Polish & Audit | Penyempurnaan dan pemeriksaan lintas lokasi |
+| Fase | Versi | Fokus | Target |
+|---|---|---|---|
+| 11 | V1402–V1411 | Environment 2.0 | Detail latar, perspektif dan skala objek |
+| 12 | V1412–V1421 | Dynamic Lighting | Bayangan, pantulan dan sumber cahaya |
+| 13 | V1422–V1431 | Living Environment | Aktivitas latar dan benda bergerak |
+| 14 | V1432–V1441 | Cinematic Camera | Komposisi, kedalaman gambar dan perpindahan kamera |
+| 15 | V1442–V1451 | Atmosphere | Cuaca, kabut, debu dan suasana lingkungan |
+
+### Bab 4 — Automated Film Studio
+
+| Fase | Versi | Fokus | Target |
+|---|---|---|---|
+| 16 | V1452–V1461 | Story Intelligence | Pemahaman konteks naskah |
+| 17 | V1462–V1471 | Auto Director | Penyutradaraan otomatis |
+| 18 | V1472–V1481 | Audio Intelligence | Sinkronisasi suara, ekspresi dan gerakan |
+| 19 | V1482–V1491 | Professional Rendering | Ketajaman, performa dan stabilitas ekspor |
+| 20 | V1492–V1501 | Final Production Audit | Audit menyeluruh dan perbaikan bug |
