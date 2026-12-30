@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1442–V1451 — Stickman Studio 2.0, fase 15, Atmosphere
+
+- V1442 — Panjang, tebal dan laju tetesan bervariasi menurut kedalaman. Tetesan memudar saat intensitas hujan turun.
+- V1443 — Empat genangan di jalan mengikuti cahaya setempat dan sisa air. Kilau mereda saat hujan berhenti dan genangan menyusut bertahap.
+- V1444 — Tiga lapis kabut bergerak di belakang tokoh dengan ketinggian dan laju berbeda.
+- V1445 — Kabut terjauh berada di belakang dekorasi dekat. Warna udara menyesuaikan langit, kelembapan dan waktu. Kamera dekat mengurangi kabut depan.
+- V1446 — Serbuk dan daun di taman, kebun dan hutan mengikuti cuaca. Hujan meredam debu luar ruang.
+- V1447 — Sorotan lampu melebar dalam kabut. Debu memperjelas berkas cahaya jendela.
+- V1448 — Arah tetesan mengikuti lintasan angin yang juga menggerakkan pakaian dan rambut. Daun, kabut dan debu membaca lintasan yang sama.
+- V1449 — Warna latar mengikuti campuran ekspresi dan perpindahan fokus dialog. Lapisan warna berada di belakang tokoh.
+- V1450 — Kabut dan debu memiliki durasi transisi sendiri di lokasi yang sama. Salju dan jenis partikel tetap mengikuti waktu pergantian semula.
+- V1451 — Panduan AI 648 dan database aset memuat lima contoh. Tes memeriksa lapisan kabut, cahaya, arah hujan, sisa air, perpindahan lokasi, pengulangan frame dan mode ringan.
+
 ## V1432–V1441 — Stickman Studio 2.0, fase 14, Cinematic Camera
 
 - V1432 — Kamera mendekatkan posisi wajah ke garis sepertiga layar jika arah pandang dan lebar potret memungkinkan.

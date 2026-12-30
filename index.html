@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1441</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1451</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -25860,7 +25860,12 @@ function stageOptics(sc,camera,A,T){
   var cone=outside||l.fixture==='pendant',radius=spread*.73;
   sa(p.cone,{d:'M'+(l.x-6)+' '+l.y+'h12L'+(l.x+radius)+' '+floor+'h-'+2*radius+'Z',
    opacity:cone?intensity*(.55+.45*A.rain+.38*A.fog):0});
-  sa(p.halo,{cx:l.x,cy:l.y,r:clamp(spread*.64,21,63),opacity:intensity*1.7});
+  var scatter=outside?clamp(.8*A.fog+.28*A.rain,0,1):0;
+  sa(p.halo,{cx:l.x,cy:l.y,r:clamp(spread*(.64+.35*scatter),21,93),opacity:intensity*(1.7+.34*scatter)});
+  if(!p.core)p.core=mk('path',{fill:p.cone.getAttribute('fill')},p.g);
+  var drift=RM?0:clamp((A.flow||0)*9,-12,12);
+  sa(p.core,{d:'M'+(l.x-3)+' '+l.y+'h6L'+(l.x+drift+radius*.67)+' '+floor+'h-'+(radius*1.34)+'Z',
+   opacity:scatter*intensity*.75});
   sa(p.pool,{cx:l.x,cy:floor+9,rx:spread*(.72+.28*reach),ry:spread*.29,opacity:intensity*reach});
  });
  layer.windows.forEach(function(p,i){
@@ -25878,7 +25883,7 @@ function stageOptics(sc,camera,A,T){
    panes+='M'+(end+a)+' '+floor+'h'+(c-a)+'l'+side*17+' 26h'+(a-c)+'Z';
   }
   tint(p.grad,color);
-  sa(p.beam,{d:d,opacity:.34*amount});
+  sa(p.beam,{d:d,opacity:(.34+.14*A.dust)*amount});
   sa(p.pane,{d:panes,fill:color,opacity:.26*amount});
   if(!p.spill)p.spill=mk('ellipse',{},p.g);
   var daylightTint=viewColor(color,'#fff8dd',.38);
@@ -25892,9 +25897,9 @@ function stageOptics(sc,camera,A,T){
   var specks='';
   for(var k=0;k<15;k++){
    var u=.08+.81*hs(k+62),v=(RM?0:T)*.53+k;
-   specks+='M'+(x+u*shift+width*(.1+.8*hs(k+963))+Math.sin(v)*3)+' '+(y+(floor-y)*u+Math.cos(v*.73)*6)+'h.2';
+   specks+='M'+(x+u*shift+width*(.1+.8*hs(k+963))+Math.sin(v)*3+(RM?0:Math.sin((A.travel||0)*.94+k)*width*.074))+' '+(y+(floor-y)*u+Math.cos(v*.73)*6)+'h.2';
   }
-  sa(p.dust,{d:specks,stroke:color,opacity:amount*.69});
+  sa(p.dust,{d:specks,stroke:color,opacity:Math.min(1,amount*(.69+.25*A.dust))});
  });
 }
 // Distant ridges have their own travel rate. The ground and walkable objects
@@ -26125,11 +26130,117 @@ function windTrack(sc,previous){
   return {flow:flow,clothFlow:mixNumber(cloth[j],cloth[j+1],v),hairFlow:mixNumber(lag[j],lag[j+1],v),travel:distance[j]+dt*v*(values[j]+flow)*.5};
  }};
 }
+// All coordinates are sampled in source time. No particles persist across seeks.
+function weatherField(){
+ var layer=$('weather-field');
+ if(layer)return layer;
+ layer=mk('g',{id:'weather-field','pointer-events':'none'});
+ $('cam').insertBefore(layer,$('floor-reflections'));
+ var defs=mk('defs',{},layer);
+ function bank(id,parent){
+  var grad=mk('radialGradient',{id:id},defs);
+  [1,.64,0].forEach(function(o,i){mk('stop',{offset:i/2,'stop-opacity':o},grad)});
+  return {shape:mk('ellipse',{fill:'url(#'+id+')'},parent),stops:Array.from(grad.children)};
+ }
+ // Behind the near scenery, with a separate bank between the set and the cast.
+ layer.far=mk('g',{id:'distant-air','pointer-events':'none'});
+ $('cam').insertBefore(layer.far,$('near'));
+ layer.banks=[bank('mist-far',layer.far),bank('mist-mid',layer),bank('mist-low',layer)];
+ layer.pools=Array.from({length:4},function(_,i){
+  var g=mk('g',{'data-puddle':i},layer);
+  return {g:g,water:mk('path',{},g),shine:mk('path',{fill:'none','stroke-linecap':'round'},g)};
+ });
+ layer.pollen=mk('path',{fill:'none','stroke-linecap':'round','stroke-width':1.55},layer);
+ layer.leaves=Array.from({length:5},function(_,i){
+  return mk('path',{d:'M-5 0Q-1 -5 5 0Q0 4 -5 0M-6 1L2 0',fill:['#c29249','#9eaa57','#e4b465'][i%3],stroke:'#775c35','stroke-width':.46},layer);
+ });
+ layer.tint=mk('rect',{x:-1200,y:-1000,width:2800,height:3000},layer);
+ return layer;
+}
+function weatherMood(sc,t,camera){
+ var q=sc.cs.find(function(q){return q.id===camera.focus})||sc.cs.find(isDialogueSpeaker)||sc.cs[0];
+ if(!q)return {happy:0,sad:0,tense:0};
+ var mood=actingColor(q,t),shift=camera.shift;
+ if(shift){
+  var other=sc.cs.find(function(p){return p.id===(q.id===shift.a?shift.b:shift.a)});
+  if(other){
+   var peer=actingColor(other,t),w=actorDefocus(camera,q.id);
+   mood={happy:mixNumber(mood.happy,peer.happy,w),sad:mixNumber(mood.sad,peer.sad,w),tense:mixNumber(mood.tense,peer.tense,w)};
+  }
+ }
+ return mood;
+}
+function paintWeatherField(sc,A,camera,T,wet){
+ var layer=weatherField(),outside=sc&&BG[sc.bg].sk,hide=!sc||LITE||A.sil>.5;
+ layer.style.display=hide?'none':'';
+ layer.far.style.display=hide||!outside?'none':'';
+ if(hide)return;
+ var g=BG[sc.bg].g,time=RM?0:T,travel=RM?0:A.travel||0,flow=RM?0:A.flow||0;
+ var z=camera.z,close=smoothUnit((z-1.2)/1.6),day=clamp(A.daylight,0,1);
+ var fog=outside?A.fog:0,mist=outside?clamp(fog+.22*A.rain+.09*wet,0,1):0;
+ var tone=viewColor('#788caf','#e0e7e9',day),sky=viewColor(rgb(A.s1),tone,.68);
+ layer.banks.forEach(function(b,i){
+  var alpha=[.65,.29,.22][i]*mist*(1-.35*close);
+  sa(b.shape,{opacity:alpha});
+  if(!alpha)return;
+  var phase=time*(.14+.053*i)+i*2.1,dx=travel*(9+6*i);
+  var x=180+(camera.x-180)*(.68-.24*i)+Math.sin(phase+dx/90)*(76+18*i);
+  var y=g-[197,98,24][i]+Math.cos(phase*.7)*[21,13,7][i];
+  sa(b.shape,{cx:x,cy:y,rx:580-84*i,ry:[304,118,51][i]*(.94+.09*Math.sin(phase))});
+  b.stops.forEach(function(stop,j){sa(stop,{'stop-color':viewColor(sky,tone,.26*i+.14*j)})});
+ });
+ var road=outside&&/jalan|trotoar|parkir|halte|terminal|kota/.test(sc.bg);
+ layer.pools.forEach(function(p,i){
+  var strength=road?smoothUnit((wet-.1-i*.045)/.7):0;
+  p.g.style.display=strength>.001?'':'none';
+  if(!strength)return;
+  var x=[45,264,141,350][i],y=g+[17,41,66,12][i],light=localLightAt(x,y);
+  var key=light&&light.direct>.025?light.keyColor:tone;
+  var wave=Math.sin(time*(2.3+i)+i)*A.rain;
+  sa(p.g,{transform:'translate('+x+' '+y+') scale('+(strength*(.68+.4*hs(i+4)))+' '+strength+')',opacity:.67*strength});
+  sa(p.water,{d:'M-48 0Q-42 -4 -21 -4T8 -6Q27 -7 32 -3T49 1Q42 5 12 5T-25 6Q-53 4 -48 0Z',fill:viewColor('#33455a',sky,.42),opacity:.65});
+  sa(p.shine,{d:'M-37 -1h18m5 -2h24M'+(-12+wave*3)+' 2h29m4 -1h11',stroke:key,'stroke-width':1.2,opacity:.7+.14*wave});
+ });
+ var grove=outside&&/^(taman|hutan|kebun|taman_kupu_kupu)$/.test(sc.bg);
+ var clear=grove&&!RM?(1-A.rain)*(1-.76*close)*(1-.5*fog):0;
+ var specks='';
+ if(clear*day>.001)for(var i=0;i<21;i++){
+  var x=((i*113+travel*(26+i%4*9)+Math.sin(time*.8+i)*8)%540+540)%540-90;
+  var y=g-42-hs(i+6)*333+Math.cos(time*.7+i)*13;
+  specks+='M'+x.toFixed(2)+' '+y.toFixed(2)+'h.2';
+ }
+ sa(layer.pollen,{d:specks,stroke:'#fff3b6',opacity:clear*day*.74});
+ layer.leaves.forEach(function(n,i){
+  var u=(time*(.135+.074*hs(i+2))+hs(i+11))%1,phase=u*15+i;
+  var alpha=clear*smoothUnit(Math.abs(flow)/.42)*smoothUnit(u/.13)*(1-smoothUnit((u-.83)/.17));
+  sa(n,{opacity:alpha});
+  if(!alpha)return;
+  var x=((hs(i+52)*490+travel*(38+i*7)+Math.sin(phase)*18)%490+490)%490-65;
+  sa(n,{transform:'translate('+x+' '+(g-325+u*322+Math.cos(phase)*7)+') rotate('+(Math.cos(phase)*43+flow*34)+') scale(1 '+(.18+.82*Math.abs(Math.sin(phase)))+')'});
+ });
+ // Grade the scenery only. Skin, props, subtitles and titles keep their own colors.
+ var t=clamp(T-sc.s,0,sc.d),mood=weatherMood(sc,t,camera);
+ var warm=mood.happy,cool=mood.sad,tense=mood.tense;
+ var weight=warm+cool+tense,clock=t+(sc.segmentOffset||0),duration=sc.sourceDuration||sc.d;
+ var ease=RM?1:smoothUnit(Math.min(clock,duration-clock)/Math.min(.65,duration*.36));
+ var color=viewColor('#ffbf66','#7295c3',cool/Math.max(.001,warm+cool));
+ sa(layer.tint,{fill:viewColor(color,'#432d50',tense/Math.max(.001,weight)),opacity:ease*(.091*warm+.126*cool+.109*tense)*(1-.55*A.sp)});
+}
 function stageWind(sc,t){
  var air=sc.air.at(t+(sc.segmentOffset||0));
  return {wind:Math.abs(air.flow),flow:air.flow,clothFlow:air.clothFlow,hairFlow:air.hairFlow,travel:air.travel};
 }
-function sceneAtmosphere(scene,index,time){var entry=atmosphereEntry(index),previous=entry&&entry.previous;if(!previous||previous.bg!==scene.bg)return scene.A;var clock=Math.max(0,time+(scene.segmentOffset||0)),duration=Math.min(.8,(scene.sourceDuration||scene.d)*.45);return clock>=duration?scene.A:lA(previous.A,scene.A,cameraEase(clock/duration))}
+function sceneAtmosphere(scene,index,time){
+ var entry=atmosphereEntry(index),previous=entry&&entry.previous;
+ if(!previous||previous.bg!==scene.bg)return scene.A;
+ var clock=Math.max(0,time+(scene.segmentOffset||0)),span=Math.min(1.85,(scene.sourceDuration||scene.d)*.68);
+ if(clock>=span)return scene.A;
+ // Preserve the existing integrated rain velocity. Suspended moisture settles more slowly.
+ var result=clock>=entry.blend?Object.assign({},scene.A):lA(previous.A,scene.A,cameraRamp(clock,entry.blend));
+ result.fog=mixNumber(previous.A.fog,scene.A.fog,cameraRamp(clock,span));
+ result.dust=mixNumber(previous.A.dust,scene.A.dust,cameraRamp(clock,span*.78));
+ return result;
+}
 function sceneFade(scene,index,time){if(scene.cameraSpec&&scene.cameraSpec.cut)return 0;var entry=atmosphereEntry(index),previous=entry&&entry.previous,mode=$('tr').value;if(!previous||mode==='0'||mode==='2'&&previous.bg===scene.bg)return 0;var clock=Math.max(0,time+(scene.segmentOffset||0)),duration=Math.min(.25,(scene.sourceDuration||scene.d)*.4);return 1-ex(clock,duration)}
 /* Render reactions after projecting the rigs. Authored cues supply the clock and intensity. */
 function reactionAt(sc,q,t,explicit){
@@ -26444,24 +26555,28 @@ sa($('cam'),{transform:'translate(180 320) scale('+cs+') translate('+(-cx)+' '+(
 var leader=sc.cs[0],scroll=leader&&leader.stage.move&&leader.stage.move.virtual?motionSample(leader,tt).distance:sc.sp*tt;var off=sc.off+scroll;renderPersonalMaterials(sc,tt);roomAir(sc,T,A,camera);streetLife(sc,A,T,camera);stageOptics(sc,camera,A,T);horizonLayers(sc,camera,A,off);scenicPlanes(sc,camera,A);stageParallax(camera,sc.bg,off,paintFocusDepth(sc,tt,camera,A));paintRoomSeparation(sc,tt,camera,A);renderRoomForeground(sc,tt,camera);paintFixtureMaterials(A);paintFixtureSupports(A);paintOpticalDetails(camera)}
 /* hujan/angin/debu/kabut/kilat */
 RAIN_SHELTERS=sc&&!indoor&&Math.max(A.rain,wetness)>.01?rainShelters(sc):[];
+paintWeatherField(sc,A,camera,T,wetness);
 roadRipples(sc,T,A,wetness,RAIN_SHELTERS);
 groundWeatherTrail(sc,tt,A,wetness,indoor,RAIN_SHELTERS);
-var rn=indoor?0:Math.round((LITE?20:40)*A.rain),ln=10+12*A.rain;
+var rn=indoor?0:(LITE?20:40)*A.rain,ln=10+12*A.rain;
 for(i=0;i<40;i++){var l=RL[i];if(i>=rn){if(l.style.display!=='none')l.style.display='none';continue}if(l.style.display==='none')l.style.display='';
 var slide=RM?0:A.travel||0;
 // Stable depth classes keep distant drops fine and near drops faster.
 var depth=LITE||RM?1:i%5===0?1.36:i%3===0?.62:.89;
-var x=((i*47+T*20+slide*175*depth)%460+460)%460-50,y=((i*83+A.fall*depth)%700)-60;
-var tilt=rainTilt(A);
-var visible=rainVisibleSegments([x,y],[x+ln*tilt*depth,y+ln*depth],RAIN_SHELTERS);sa(l,{d:visible.map(function(segment){return 'M'+segment[0][0]+' '+segment[0][1]+'L'+segment[1][0]+' '+segment[1][1]}).join(''),'stroke-width':depth,'stroke-opacity':.46*depth,'data-rain-depth':depth})}
+var variety=RM||LITE?1:.83+.32*hs(i+82);
+var fall=A.fall*depth*variety,tilt=RM?0:245*(A.flow||0)/(250+450*A.rain);
+var x=((i*47+hs(i+31)*24+slide*245*depth*variety)%460+460)%460-50,y=((i*83+fall)%700)-60;
+var length=ln*depth*variety,fade=smoothUnit(rn-i);
+
+var visible=rainVisibleSegments([x,y],[x+length*tilt,y+length],RAIN_SHELTERS);sa(l,{d:visible.map(function(segment){return 'M'+segment[0][0]+' '+segment[0][1]+'L'+segment[1][0]+' '+segment[1][1]}).join(''),'stroke-width':depth*variety,'stroke-opacity':.46*depth*fade,'data-rain-depth':depth})}
 var streaks=!RM&&A.wind>.01;
 $('wind').style.display=streaks?'':'none';
 if(streaks)for(i=0;i<10;i++){
  var wx=((i*71+A.travel*245)%520+520)%520-80,wy=(i*57)%560+40;
  sa(WL[i],{x1:wx,y1:wy,x2:wx+Math.sign(A.flow)*(14+23*A.wind),y2:wy,'stroke-opacity':Math.min(.51,A.wind*.34)});
 }
-var dOn=A.dust>.01&&!RM&&!LITE;$('dust').style.display=dOn?'':'none';if(dOn)for(i=0;i<14;i++)sa(DL[i],{cx:((i*61+T*8*dc+(A.travel||0)*85)%360+360)%360,cy:(i*97+Math.sin(T*.5+i)*20+T*(3+i%3)*dc)%640,'fill-opacity':A.dust*.5});
-$('fog').style.display=A.fog>.01?'':'none';if(A.fog>.01)for(i=0;i<3;i++)sa(FG[i],{cx:180+Math.sin(T*.15*dc+i*2)*60,cy:380+i*90,opacity:A.fog*(.26+i*.085)});
+var dOn=A.dust>.01&&!RM&&!LITE;$('dust').style.display=dOn?'':'none';if(dOn)for(i=0;i<14;i++)sa(DL[i],{cx:((i*61+Math.sin(T*.72+i)*6+(A.travel||0)*(52+i%4*12))%360+360)%360,cy:(i*97+Math.sin(T*.5+i)*20+T*(3+i%3)*dc)%640,'fill-opacity':A.dust*(.32+.25*hs(i+5))*(indoor?1:1-A.rain)});
+$('fog').style.display=A.fog>.01?'':'none';if(A.fog>.01)for(i=0;i<3;i++)sa(FG[i],{cx:180+Math.sin((RM?0:T*.15*dc+(A.travel||0)*.26)+i*2)*60,cy:380+i*90,opacity:A.fog*(LITE?.26+i*.085:indoor?.022:.045)*(RM?1:1-.68*smoothUnit(((camera&&camera.z)||1)-1))});
 renderMoodGrade(A,camera,indoor,T,sc);sa($('vg'),{opacity:LITE?0:A.vg*.55});
 var fl=0;if(A.fl&&!RM){var fk=Math.floor(T/3.1),fs=fk*3.1+hs(fk)*2,fd=T-fs;if(fd>0&&fd<.35)fl=fd<.08?1:fd<.15?.15:fd<.22?.9:Math.max(0,(.35-fd)/.13*.6)}
 sa($('fl'),{opacity:fl*.8});
@@ -27170,7 +27285,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:647,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:648,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -27707,6 +27822,18 @@ function scriptGuide(characters){
   seatCarryTurn:{version:222,automatic:true,rules:['Sambungkan posisi lengan saat bangun ke posisi membawa barang sebelum putaran. Benda yang sama mempertahankan ukuran dan arah saat tampilan tubuh berganti.','Untuk scene yang terlalu singkat untuk bangun lalu berputar, karakter menyelesaikan gerak bangun hingga tersedia durasi untuk langkah berikutnya.']},
   plantedTurn:{version:221,automatic:true,rules:['Pindahkan bobot ke satu telapak sebelum kaki lain berbalik. Sol berpindah ketika kaki terangkat.','Aksi jalan setelah putaran dimulai sesudah tumpuan berganti.']},
   headProjection:{version:220,automatic:true,rules:['Sambungkan ujung leher ke kepala selama perubahan tampak. Kepala mempertahankan tinggi saat tampilan menyempit.','Hijab dan ujung sorban mengikuti sudut kepala yang sama pada tampak depan, samping, dan saat berputar.']},
+  atmosphere:{version:1451,automatic:true,rules:[
+   'Gunakan gerimis atau hujan, kabut dan angin_kiri atau angin_kanan dengan angin_sepoi, angin_sedang atau angin_kencang. Kabut utama berada di luar ruang.',
+   'Pertahankan lokasi untuk memperlihatkan kabut menipis dan jalan mengering. Perubahan cuaca memakai waktu naskah, termasuk saat ekspor.',
+   'Pilih luas untuk lingkungan. Di taman berangin daun dan serbuk berkurang saat hujan. Di kamar gunakan pagi,debu untuk berkas jendela.',
+   'Ekspresi memberi warna halus pada latar tanpa mengganti cuaca. Mode ringan dan gerak dikurangi membatasi efek.'
+  ],examples:[
+   '4 | jalan_kota | malam,hujan,kabut,angin_sedang,angin_kiri | A:sedih:jalan:kanan | luas',
+   '3 | jalan_kota | malam,gerimis,angin_sepoi | A:tenang:diam:depan | luas',
+   '3 | jalan_kota | malam | A:lega:diam:depan | luas',
+   '3 | kamar | pagi,debu,angin_sepoi | D:tenang:diam:depan | luas',
+   '4 | taman | sore,angin_sedang,angin_kanan | D:sedih@1.5>senang:diam:depan | luas'
+  ]},
   cinematicCamera:{version:1441,automatic:true,rules:[
    'Pilih sutradara:A:halus untuk mengikuti jalan atau lari. Sisakan ruang di depan tokoh. Masuk dan keluar layar tetap memakai bingkai tetap.',
    'Untuk dialog pertahankan posisi kiri dan kanan. Ganti ID fokus sesuai pembicara. Kamera membuka ke dua tokoh bila posisi bertukar.',
