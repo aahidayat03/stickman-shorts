@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1512–V1521 — Stickman Studio 3.0, Fase 2, Face Evolution
+
+- V1512 — Kontur tiga perempat memakai titik perantara untuk pipi, rahang dan dagu.
+- V1513 — Lebar pipi dan rahang menyesuaikan profil serta pilihan karakter saat menoleh.
+- V1514 — Sambungan kurva wajah dihaluskan sampai ke belakang rahang.
+- V1515 — Gerak bicara mengikuti posisi rahang setelah wajah diputar sehingga ujung hidung profil tetap stabil.
+- V1516 — Bayangan rahang dan cahaya dagu mengikuti bukaan mulut.
+- V1517 — Cahaya pipi mengikuti ekspresi dan memudar di sisi wajah yang tersembunyi.
+- V1518 — Tanda khas dan rona pipi ikut bergerak saat tersenyum dan menoleh.
+- V1519 — Pangkal, ujung dan bayangan hidung mengikuti arah wajah.
+- V1520 — Dua lubang hidung mengecil sesuai sudut pandang. Detail disederhanakan pada mode ringan.
+- V1521 — Panduan AI 655, contoh naskah, ekspor database dan uji kontur seluruh karakter.
+
 ## V1502–V1511 — Stickman Studio 3.0, Fase 1, Anatomy 3.0
 
 - V1502 — Delapan profil kontur untuk gaya Kartun. Karakter lama tanpa profil menggunakan bentuk normal.

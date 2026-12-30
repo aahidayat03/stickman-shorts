@@ -6,6 +6,10 @@ Fase 1 **Anatomy 3.0** dirilis pada V1511. Gunakan gaya Kartun. Bentuk bahu, leh
 
 Uji perubahan dengan `node tests/anatomy-3.cjs` menggunakan Playwright dan Chromium. Cek juga `tests/anatomy-2.cjs` untuk enam pose pada seluruh karakter.
 
+Fase 2 **Face Evolution** dirilis pada V1521. Pilih gaya Kartun. Bandingkan wajah saat `diam:depan`, `diam:tiga_perempat_kanan` dan `diam:tiga_perempat_kiri`. Saat bicara, bagian bawah rahang mengikuti bukaan mulut tanpa menarik hidung di profil penuh. Detail cahaya wajah disederhanakan pada mode ringan. Naskah lama tetap memakai format yang sama.
+
+Jalankan `node tests/face-evolution.cjs` untuk memeriksa simetri kontur, gerak rahang, pengulangan frame dan mode ringan. Fase berikutnya adalah Eye Intelligence (V1522–V1531).
+
 ### Roadmap 3.0
 
 | Bab | Fase | Urutan |
