@@ -65,6 +65,25 @@ const path = require('node:path');
         check(maxSlip<.02&&maxRatio<=1,'mass '+maxSlip+' '+maxRatio);
         report.loaded={samples,maxRatio,maxSlip};
       }
+      {
+        let worst=0,samples=0;
+        for(const [id,view,side] of [['A',':depan','kanan'],['J','','kiri'],['D','','tengah'],['O',':depan','kiri']]){
+          const qs=play(guide.motionStudy8.examples.map(l=>l.replace('D:',id+':').replace(':depan',view).replace(':kanan:',':'+side+':')));
+          let held=0;
+          for(const q of qs){
+            for(let i=0;i<=120;i++){
+              const t=i/24,s=probe(q,t);
+              if(!s.carrySupport||s.carrySupport.weight<.999)continue;
+              const a=wristPoint(q,s),b=otherWristPoint(q,s),expected=pairedGripPoint(q,t,a);
+              const gap=Math.hypot(b.x-expected.x,b.y-expected.y);
+              check(gap<.1,id+view+' '+q.m+' '+t+' gap '+gap);
+              worst=Math.max(worst,gap);samples++;held++;
+            }
+          }
+          check(held>110,id+' empty grip');
+        }
+        report.twoHands={worst,samples};
+      }
       return report;
     },guide);
     assert.deepEqual(errors,[]);console.log(guide.appVersion,result);

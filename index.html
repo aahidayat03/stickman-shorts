@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1603</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1604</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -12220,7 +12220,7 @@ function handTargets(sc,q,state,t){
  if(q.stage.ride){var handle=riderPoint(q,t,'handle');return {a:handle,b:{x:handle.x-state.dir*5*state.scale,y:handle.y+4*state.scale},weight:1}}
  var pet=PetInteraction.contact(sc,q,state,t);if(pet)return pet;
  if(q.stage.selfTransfer){var transfer=handSwapPlan(q,state,t);return {a:transfer.source,b:transfer.destination,weight:transfer.sourceWeight,backWeight:transfer.destinationWeight,selfTransfer:true}}var exchange=handoverTarget(sc,q,state,t);if(exchange)return exchange; var personal=state.heldPlan||personalPropPlan(q,state,t);if(personal)state.heldPlan=personal;if(personal&&(!workingBack(q)||t<q.stage.ready)){return {holdOnly:workingBack(q),a:heldWorld(q,state,personal.a),b:personal.b?heldWorld(q,state,personal.b):null,weight:personal.weight,backWeight:personal.weight*(personal.backWeight===undefined?1:personal.backWeight),personal:true}}
- var support=carrySupportPlan(q,state,t);if(support){state.carrySupport=support;return {a:null,b:support.point,weight:support.solveWeight,carrySupport:true}}var st=q.stage,u=activityTime(q,t),scale=state.scale,dir=state.dir,top,second,weight=1;
+ var support=carrySupportPlan(q,state,t);if(support){state.carrySupport=support;return {a:support.primary||null,b:support.point,weight:support.solveWeight,carrySupport:true}}var st=q.stage,u=activityTime(q,t),scale=state.scale,dir=state.dir,top,second,weight=1;
  if(q.m==='menyapu'&&(!st.move||t>=st.ready)){var clock=sc.s+t,ax=state.x+dir*(30+Math.sin(clock*2.7)*10)*scale,ay=BG[sc.bg].g+state.groundDepth-165*scale,bx=state.x+dir*(50+Math.sin(clock*2.7)*25)*scale,by=BG[sc.bg].g+state.groundDepth-4;return {a:{x:mixNumber(ax,bx,.25),y:mixNumber(ay,by,.25)},b:{x:ax,y:ay},weight:ex(actionClock(q,t),.45),broom:{x:bx,y:by}}}
  if(!st.activity||!st.assetTarget||t<st.ready)return null;var target=st.assetTarget,point=actionAssetGrip(q,target),home={x:state.x+dir*20*scale,y:state.y+10*scale},hold={x:state.x+dir*50*scale,y:state.y-55*scale};
  if(q.m==='mengetik_komputer'){var typing=typingContacts(q,state);if(typing){typing.weight=ex(t-st.ready,.5);return typing}top={x:point.x-9,y:point.y};second={x:point.x+9,y:point.y};weight=ex(t-st.ready,.5)}
@@ -12506,6 +12506,7 @@ var oldHands=activityHands;activityHands=function(sc,q,state,t){
  if(!q.v)return oldHands(sc,q,state,t);
  var h=handTargets(sc,q,state,t);if(!h)return;
  guideBoxPlacement(q,state,h,t);
+ if(!state.P.lie&&q.stage.activity&&singleObjectAction(q))guideContactShoulder(q,state,h);
  if(singleObjectAction(q)&&!workingBack(q))relaxFreeHand(q,state,h.weight,t);
  var table=q.stage.tableReach,overTable=table&&table.forward&&!h.personal&&!h.carrySupport;
  if(overTable&&!(state.P.lie||0))solveContactArm(q,state,h.a,false,h.weight,null,true);
@@ -12732,26 +12733,85 @@ function pairedGripPoint(q,t,primary){
   x=(back[0]-front[0])*a.sx*flip,y=(back[1]-front[1])*a.sy,angle=carriedAngle(q,t)*Math.PI/180;
  return {x:primary.x+x*Math.cos(angle)-y*Math.sin(angle),y:primary.y+x*Math.sin(angle)+y*Math.cos(angle)};
 }
+// The grips define a rigid segment. Translate the secondary shoulder by
+// that segment to express both arm constraints around the primary grip.
+function rigidGripSpace(q,state,t){
+ var offset=pairedGripPoint(q,t,{x:0,y:0}),dir=q.v?1:state.dir,scale=state.scale;
+ var front=q.v?frontSkeleton(q.id,state.P):null;
+ function center(back){
+  var shoulder=contactShoulder(q,state.P,back,front);
+  return {x:state.x+dir*shoulder[0]*scale-(back?offset.x:0),
+          y:state.y+shoulder[1]*scale-(back?offset.y:0)};
+ }
+ var a=center(false),b=center(true);
+ return {a:a,b:b,offset:offset,radius:83.8*scale,minimum:4.1*scale};
+}
+function fitRigidGrip(space,target){
+ var a=space.a,b=space.b,r=space.radius;
+ var point=sharedArmPoint(a,b,r,r,target);
+ // A folded arm has an inner limit as well. Push a grip clear of the
+ // shoulder and re-project into the shared outer lens.
+ for(var center of [a,b]){
+  var dx=point.x-center.x,dy=point.y-center.y,d=Math.hypot(dx,dy);
+  if(d>=space.minimum)continue;
+  var k=space.minimum/(d||1);
+  point=sharedArmPoint(a,b,r,r,{x:center.x+dx*k,y:center.y+(d?dy:1)*k});
+ }
+ return point;
+}
 function guideBoxPlacement(q,state,targets,t){
- var support=state.carrySupport;
- if(q.m!=='meletakkan'||!q.stage.widePickup||!targets.a||!support||support.weight<=0)return;
- var wrist=wristPoint(q,state),scale=state.scale,dir=q.v?1:state.dir,
-  offset=pairedGripPoint(q,t,{x:0,y:0}),reach=83.8*scale,
-  point={x:mixNumber(wrist.x,targets.a.x,targets.weight),y:mixNumber(wrist.y,targets.a.y,targets.weight)};
- // Project the primary grip into both arms' reach so the box stays rigid as it lowers.
- var centers=[false,true].map(function(back){
-  var s=contactShoulder(q,state.P,back);
-  return {x:state.x+dir*s[0]*scale-(back?offset.x:0),y:state.y+s[1]*scale-(back?offset.y:0)};
- });
- point=sharedArmPoint(centers[0],centers[1],reach,reach,point);
+ var support=state.carrySupport,st=q.stage;
+ if(!st.widePickup||!targets.a||!targets.b||!support||!q.carriedAsset.supportGrip)return;
+ var lift=q.m==='mengambil',place=q.m==='meletakkan';
+ if(!lift&&!place||place&&support.weight<=0)return;
+ var wrist=wristPoint(q,state),scale=state.scale,space=rigidGripSpace(q,state,t);
+ var goal=targets.a,w=targets.weight;
+ if(lift&&w<1){
+  // Bring the palms around opposite corners before closing the fingers.
+  // This arc returns to zero at contact, including on shortened shots.
+  if(!RM&&STY==='kartun'&&w>0){
+   var approach=motionEasePulse(w),x=space.offset.x,y=space.offset.y;
+   var spread=clamp(Math.hypot(x,y)*.105,2*scale,9*scale)*approach;
+   var sign=x<0?-1:1;
+   targets.a={x:goal.x-sign*spread,y:goal.y-3.8*scale*approach};
+   targets.b={x:targets.b.x+sign*spread,y:targets.b.y-3.8*scale*approach};
+   targets.backWeight=clamp(w-.17*approach,0,1);
+  }
+  return;
+ }
+ var point=lift?goal:{x:mixNumber(wrist.x,goal.x,w),y:mixNumber(wrist.y,goal.y,w)};
+ if(!RM&&STY==='kartun'){
+  // Move both shoulders together toward a distant target before limiting
+  // either arm. Preserve foot and pelvis constraints of the crouch solver.
+  var fit=fitRigidGrip(space,point);
+  var dx=(point.x-fit.x)/scale,dy=(point.y-fit.y)/scale;
+  var gain=smoothUnit(support.weight);
+  if(Math.abs(dx)+Math.abs(dy)>.001){
+   var p=state.P,axis=q.v?'tl':'ph';
+   var pitch=clamp(dx*(q.v?1:state.dir)*.69,-4.5,4.5)*gain;
+   p[axis]+=pitch;p.ht-=pitch*.68;
+   p.shrug-=clamp(dy,-4,4)*gain;
+   space=rigidGripSpace(q,state,t);
+  }
+ }
+ point=fitRigidGrip(space,point);
  targets.a=point;targets.b=support.point=pairedGripPoint(q,t,point);
  targets.weight=targets.backWeight=1;
- targets.boxPlacement=true;
+ targets.boxPlacement=place;
 }
 function carrySupportPlan(q,state,t){
  var st=q.stage,a=q.carriedAsset,c=carryLoad(q),beforePlacement=a&&a.supportGrip&&st.widePickup&&q.m==='meletakkan'&&t<st.ready;
  if(beforePlacement||a&&a.supportGrip&&c&&c.two){
-  return {point:pairedGripPoint(q,t,wristPoint(q,state)),anchor:a.supportGrip,weight:1,solveWeight:1};
+  var wrist=wristPoint(q,state);
+  // While carrying, keep the primary hand where it is whenever both
+  // grips are reachable. Correct only the residual of an overextended arm.
+  if(STY==='kartun'&&!st.handover&&!st.selfTransfer){
+   var adjusted=fitRigidGrip(rigidGripSpace(q,state,t),wrist);
+   if(Math.hypot(adjusted.x-wrist.x,adjusted.y-wrist.y)>.00001){
+    return {primary:adjusted,point:pairedGripPoint(q,t,adjusted),anchor:a.supportGrip,weight:1,solveWeight:1};
+   }
+  }
+  return {point:pairedGripPoint(q,t,wrist),anchor:a.supportGrip,weight:1,solveWeight:1};
  }
  if(!c||!c.two)return null;
  var b=fullObjectBounds(a.id),grab=carriedAnchor(q),wrist=wristPoint(q,state),flip=q.transferVisual?q.transferVisual.flipX||1:a.flipX||1,P=state.P,r=Math.PI/180,shoulder;
@@ -17394,7 +17454,21 @@ function planTableReach(sc,q){
   var chest=[state.x+(start[0]-state.x)*.57,state.y+(start[1]-state.y)*.57];
   var bodyGap=pointSegmentDistance(chest,elbow,hand);
   var intrusion=Math.max(0,(isCartoonStyle()?19:12)*scale-bodyGap);
-  return underTable+edgePenalty+Math.max(0,radius-clearance)*2.7+intrusion*1.65;
+  // Score the swept forearm near the rim, too. Pick a single elbow
+  // branch for the whole action, never flip it on a frame-by-frame test.
+  var sweep=0;
+  if(STY==='kartun'&&!st.widePickup){
+   var rim=Math.min(24,Math.max(15,st.assetTarget.bounds.height*st.assetTarget.sy*.34));
+   for(var k=1;k<=3;k++){
+    var lift=rim*k/3;
+    var trial=solveLimb(dx,dy-lift/scale,44,40,forward)[0]*Math.PI/180;
+    var joint=[start[0]+dir*shoulder[2]*44*Math.sin(trial)*scale,start[1]+44*Math.cos(trial)*scale];
+    var goal=[point.x,point.y-lift];
+    var eyeGap=Math.min(pointSegmentDistance(eyes,start,joint),pointSegmentDistance(eyes,joint,goal));
+    sweep=Math.max(sweep,forearmEdgeDepth(joint,goal,span,pad)+Math.max(0,radius-eyeGap));
+   }
+  }
+  return underTable+edgePenalty+Math.max(0,radius-clearance)*2.7+intrusion*1.65+sweep*.4;
  }
  // In front of the table the elbow can drop on the viewer side of the edge.
  var solid=sc.solids.find(function(o){return o.assetKey===table.key});
@@ -28417,7 +28491,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:665,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:666,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -28503,6 +28577,8 @@ function scriptGuide(characters){
    examples:["1.6 | taman | siang | A:tenang:diam:depan | statis", "1.6 | taman | siang | A:tenang:melambai:depan | statis", "1.6 | taman | siang | A:tenang:menunjuk:depan | statis", "1.6 | taman | siang | A:tenang:mengangguk:depan | statis", "1.6 | taman | siang | A:tenang:angkat_tangan:depan | statis", "1.6 | taman | siang | A:tenang:diam:depan | statis"]},
   motionStudy7:{version:1603,automatic:true,style:"kartun",rules:["Saat berdiri membawa beban, pinggul dan lutut mengimbangi posisi genggaman, berat dan bentuk benda.", "Gunakan koper_kecil atau tas_belanja. Tekanan telapak bergeser sesuai letak beban. Minuman dan aktivitas berkontak memakai kontrol terpisah."],
    examples:["4 | taman | siang | A:tenang:diam:koper_kecil:depan | statis", "4 | taman | siang | A:tenang:jalan:koper_kecil | statis", "4 | taman | siang | A:tenang:diam:koper_kecil | statis"]},
+  motionStudy8:{version:1604,automatic:true,style:"kartun",rules:["Kedua tangan mendekati sisi kotak pendingin secara terpisah lalu mempertahankan jarak pegangan saat diangkat, dibawa dan diturunkan.", "Gunakan ukuran dan posisi kotak yang sama sepanjang rangkaian. Bahu membantu jika sudut lengan mendekati batas. Kotak yang terlalu jauh tetap perlu dipindah."],
+   examples:["5 | taman | siang | D:tenang:mengambil:pakai_kotak_pendingin:depan | statis | kotak_pendingin:kanan:sedang:lantai", "5 | taman | siang | D:tenang:diam:depan | statis | kotak_pendingin:kanan:sedang:lantai", "5 | taman | siang | D:tenang:meletakkan:pakai_kotak_pendingin:depan | statis | kotak_pendingin:kanan:sedang:lantai"]},
   motionMatching:{version:1561,automatic:true,rules:["Pertahankan ID, arah dan properti di lokasi yang sama. Gunakan jalan lalu lari untuk menyambung langkah."],
    examples:["3 | taman | siang | A:tenang:jalan | statis", "3 | taman | siang | A:tenang:lari | statis", "3 | taman | siang | A:tenang:jalan | statis"]},
   physicalIntelligence:{version:1571,automatic:true,rules:["Untuk membandingkan beban gunakan jalan dengan koper_kecil atau tangan kosong. Tekanan telapak mengikuti kontak langkah."],

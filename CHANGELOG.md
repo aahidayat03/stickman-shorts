@@ -1,5 +1,9 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1604 — Dua tangan pada satu benda
+
+Kedua tangan mendekati sisi kotak pendingin secara terpisah lalu mempertahankan jarak pegangan saat diangkat, dibawa dan diturunkan. Gunakan ukuran dan posisi kotak yang sama sepanjang rangkaian. Bahu membantu jika sudut lengan mendekati batas. Kotak yang terlalu jauh tetap perlu dipindah. Panduan AI 666.
+
 ## V1603 — Keseimbangan barang bawaan
 
 Saat berdiri membawa beban, pinggul dan lutut mengimbangi posisi genggaman, berat dan bentuk benda. Gunakan koper_kecil atau tas_belanja. Tekanan telapak bergeser sesuai letak beban. Minuman dan aktivitas berkontak memakai kontrol terpisah. Panduan AI 665.

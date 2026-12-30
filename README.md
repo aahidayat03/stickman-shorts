@@ -36,6 +36,8 @@ Jalankan `node tests/human-motion.cjs` dengan Playwright dan Chromium.
 
 **V1603 — Keseimbangan barang bawaan**. Saat berdiri membawa beban, pinggul dan lutut mengimbangi posisi genggaman, berat dan bentuk benda.
 
+**V1604 — Dua tangan pada satu benda**. Kedua tangan mendekati sisi kotak pendingin secara terpisah lalu mempertahankan jarak pegangan saat diangkat, dibawa dan diturunkan.
+
 Fase berikutnya adalah Material 3.0 (V1602–V1611).
 
 ### Roadmap 3.0
