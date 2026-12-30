@@ -1,5 +1,9 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1562–V1571 — Human Motion, Fase 7, Physical Intelligence
+
+Pada langkah profil Kartun, lutut menyerap beban dan dada mengimbangi barang bawaan. Bayangan kontak mengikuti tekanan tumit hingga ujung kaki dan berkurang saat kedua kaki terangkat. Panduan AI 660 dan database menyertakan contoh.
+
 ## V1552–V1561 — Human Motion, Fase 6, Motion Matching
 
 Sambungan jalan dan lari mengikuti fase kaki dan laju langkah. Badan memimpin perubahan tempo, lalu siku menyusul. Jalur yang terhalang tetap memakai navigasi lama. Panduan AI 659 dan database menyertakan contoh.

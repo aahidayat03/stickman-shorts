@@ -24,7 +24,9 @@ Jalankan `node tests/human-motion.cjs` dengan Playwright dan Chromium.
 
 **Fase 6 — Motion Matching (V1561)**. Sambungan jalan dan lari mengikuti fase kaki dan laju langkah. Badan memimpin perubahan tempo, lalu siku menyusul. Jalur yang terhalang tetap memakai navigasi lama.
 
-Fase berikutnya adalah Physical Intelligence (V1562–V1571).
+**Fase 7 — Physical Intelligence (V1571)**. Pada langkah profil Kartun, lutut menyerap beban dan dada mengimbangi barang bawaan. Bayangan kontak mengikuti tekanan tumit hingga ujung kaki dan berkurang saat kedua kaki terangkat.
+
+Fase berikutnya adalah Full Body IK (V1572–V1581).
 
 ### Roadmap 3.0
 

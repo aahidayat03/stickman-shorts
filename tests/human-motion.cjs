@@ -34,6 +34,21 @@ const path = require('node:path');
         const saved=JSON.stringify(state(1,.15).P);state(2,1);
         check(saved===JSON.stringify(state(1,.15).P),'match seek');
       }
+      {
+        const [walk,run]=play(guide.physicalIntelligence.examples);
+        const profile=gaitProfile(walk);
+        check(profile.load>0,'carried load');
+        const sample={speed:60,weight:1};
+        const a=stridePressure(.24,profile,sample),b=stridePressure(.74,profile,sample);
+        check(a.loads[0]>.99&&b.loads[1]>.99,'support leg');
+        check(a.compression>stridePressure(.24,{...profile,load:0},sample).compression,'load response');
+        const air=stridePressure(.45,gaitProfile(run),sample);
+        check(air.loads.every(x=>x===0),'flight');
+        for(let j=0;j<90;j++){
+          const s=state(0,j/30);
+          check(Number.isFinite(s.P.ph)&&Number.isFinite(s.P.ht),'balance');
+        }
+      }
       return true;
     },guide);
     assert.deepEqual(errors,[]);assert.ok(result);console.log('Human Motion OK',guide.appVersion);

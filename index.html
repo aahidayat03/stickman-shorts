@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1561</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1571</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -19852,6 +19852,24 @@ function strideOpposition(q,feet,span,phase,run){
  var split=clamp((feet[0].x-feet[1].x)/Math.max(1,span*.8),-1,1);
  return mixNumber(wave,split,.5-.13*run);
 }
+// Pressure builds after the heel touches down and releases before toe-off.
+// A running flight has no support. Never normalize it into two loaded feet.
+function stridePressure(phase,profile,sample){
+ var stance=profile.stance,load=profile.load||0;
+ var energy=clamp(sample.speed/profile.cycle,0,2.6)*sample.weight;
+ var compression=0,lever=0;
+ function foot(p){
+  var u=(p%1)/stance;
+  if(u>=1)return 0;
+  var contact=smoothUnit(u/.16)*smoothUnit((1-u)/.21);
+  compression+=motionEasePulse(u/.56)*contact;
+  lever+=(1-2*u)*contact;
+  return contact;
+ }
+ var a=foot(phase),b=foot(phase+.5),sum=Math.max(1,a+b);
+ return {loads:[a/sum,b/sum],compression:compression*(.47+load*1.55)*energy,
+  correction:clamp(lever/sum*energy*(1+load),-2.6,2.6)};
+}
 function stridePose(q,t,sample){
  if(q.stage.move.precision)return precisionStride(q,t,sample);
  var st=q.stage,m=st.move,run=isLocomotion(q)&&q.m==='lari',gait=gaitStyle(q,sample.distance),
@@ -19859,6 +19877,8 @@ function stridePose(q,t,sample){
   phase=(((gait?gait.phase:sample.distance/cycle+st.stepOffset)%1)+1)%1,stance=profile.stance,
   effort=gait?gait.effort:st.travelEffort||st.depthStepScale||1,runMix=gait?gait.run:Number(run),height=mixNumber(116,109,runMix*effort),
   span=cycle/scale*stance,lift=mixNumber(12,34,runMix)*profile.lift*effort,forward=m.sign/st.dir;
+ var pressure=!RM&&STY==='kartun'&&naturalGait(q)?stridePressure(phase,profile,sample):null;
+ if(pressure)height-=Math.min(3.2,pressure.compression)*effort;
  if(naturalGait(q))lift*=stepEnergy(profile,sample,runMix);
  if(naturalGait(q))height+=(stridePush(phase,stance,runMix)-strideCompression(phase,profile,sample,runMix))*effort;
  var depthRoute=st.nav&&!m.virtual&&st.nav.points.some(function(p){return Math.abs(p.z-st.nav.points[0].z)>1}),routeFeet=null;
@@ -19912,6 +19932,13 @@ function stridePose(q,t,sample){
    walk.shrug-=Math.abs(drive)*1.8;
    var trail=4.5*Math.sin(aPhase-.55)*weight;
    walk.fa=clamp(walk.fa+trail,4,138);walk.fb=clamp(walk.fb-trail,4,138);
+  }
+  if(pressure){
+   // Counter the forward moment of a carried object without moving its grip.
+   var loadPitch=(pressure.correction-profile.load*(2.7+pressure.compression*.46))*effort;
+   walk.ph+=loadPitch*forward;
+   walk.ht-=loadPitch*.74*forward;
+   walk.shrug-=pressure.compression*.53*effort;
   }
   if(!RM&&gait&&!q.p&&!q.use){
    // Torso leads the change of pace. Release the elbows a little later.
@@ -24566,10 +24593,13 @@ function finishActorVisuals(q,R,sc,t,state,zoom,headMotion,A){
    var seatedWidth=r.F?half:half*.84,pressure=seat&&seat.style==='soft'?1.18:1;
    sa(r.seatContact,{cx:0,cy:seat?(seat.y-matrix.f)/matrix.d+.7:0,rx:seatedWidth,ry:(2.2+(1-weight)*1.1)*pressure,opacity:weight*.82});
   }
-  var sample=motionSample(q,t),profile=gaitProfile(q),scale=st.scale,phase=((sample.distance/profile.cycle+q.stage.stepOffset)%1+1)%1,plan=q.stage.nav&&q.stage.move&&!q.stage.move.virtual&&sample.weight>.1?(q.stage.move.precision?[precisionFoot(q,sample,1),precisionFoot(q,sample,2)]:routeStrideFeet(q,sample.distance,phase,profile.stance,profile.cycle,(q.m==='lari'?34:12)*profile.lift,scale)):null;
+  var sample=motionSample(q,t),matched=gaitStyle(q,sample.distance),profile=matched||gaitProfile(q),scale=st.scale,
+   phase=(((matched?matched.phase:sample.distance/profile.cycle+q.stage.stepOffset)%1)+1)%1,
+   forces=!RM&&STY==='kartun'&&!r.F&&naturalGait(q)&&sample.active&&!q.stage.move.precision?stridePressure(phase,profile,sample):null,
+   plan=q.stage.nav&&q.stage.move&&!q.stage.move.virtual&&sample.weight>.1?(q.stage.move.precision?[precisionFoot(q,sample,1),precisionFoot(q,sample,2)]:routeStrideFeet(q,sample.distance,phase,profile.stance,profile.cycle,(q.m==='lari'?34:12)*profile.lift,scale)):null;
   (r.F?[r.s1,r.s2]:[r.f,r.bf]).forEach(function(foot,i){var x=+foot.getAttribute(r.F?'cx':'x1'),y=+foot.getAttribute(r.F?'cy':'y1'),sole=r.F?r.sa:r.fw,z=plan?routePoint(q.stage.nav,plan[i].param).z:st.groundDepth||0,floor=(BG[sc.bg].g+z-matrix.f)/matrix.d,contact=1-smoothUnit(Math.abs(y+sole-floor)/10),center=r.F?x:(x+(+foot.getAttribute('x2')))*.5;
    var light=localLightAt(center*matrix.a+matrix.e,BG[sc.bg].g+z-20),spill=light?light.amount*2.5:0;
-   var pressure=st.footLoad?st.footLoad[i]-.5:0;
+   var pressure=st.footLoad?st.footLoad[i]-.5:forces?(forces.loads[i]-.5)*sample.weight:0;
    if(!RM&&STY==='kartun'&&!r.F&&plan&&naturalGait(q)&&!q.stage.move.precision){
     // Bias the contact patch toward the toe on release and heel on landing.
     var pitch=st.P[i?'shoe2':'shoe1']||0;
@@ -28126,7 +28156,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:659,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:660,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -28210,6 +28240,8 @@ function scriptGuide(characters){
    ]},
   motionMatching:{version:1561,automatic:true,rules:["Pertahankan ID, arah dan properti di lokasi yang sama. Gunakan jalan lalu lari untuk menyambung langkah."],
    examples:["3 | taman | siang | A:tenang:jalan | statis", "3 | taman | siang | A:tenang:lari | statis", "3 | taman | siang | A:tenang:jalan | statis"]},
+  physicalIntelligence:{version:1571,automatic:true,rules:["Untuk membandingkan beban gunakan jalan dengan koper_kecil atau tangan kosong. Tekanan telapak mengikuti kontak langkah."],
+   examples:["3 | taman | siang | A:tenang:jalan:koper_kecil | statis", "3 | taman | siang | A:senang:lari:tanpa_properti | statis"]},
   characterDNA:{version:1551,automatic:true,style:'kartun',
    rules:['Bandingkan characterCatalog[].portrait.dna untuk memilih tokoh dengan respons kepala, bahu dan alis yang berbeda. Pertahankan ID saat mengganti nama.','Gunakan diam atau berdiri tanpa properti dan tanpa dialog untuk melihat respons spontan saat emosi berubah. Ciri wajah manual tetap diutamakan. Jangan tulis nilai DNA sebagai kode aksi.'],
    examples:['4 | taman | siang | A:tenang@1>senang:diam:depan, B:tenang@1>senang:diam:depan | statis','4 | taman | siang | A:senang@1>sedih:diam:depan, B:senang@1>sedih:diam:depan | statis']},
