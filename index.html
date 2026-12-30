@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1602</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1603</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -21420,6 +21420,79 @@ function distributeStance(q,p,dir){
  p.tl-=1.8*load;p.ht+=1.45*load;
  p.clavicle1+=.88*load;p.clavicle2-=.88*load;
 }
+// Approximate the combined horizontal centre of mass in actor units.
+function carriedMoment(q,state,t,load){
+ var s=state.scale,primary=wristPoint(q,state);
+ var x=(primary.x-state.x)/s;
+ if(load.two&&q.carriedAsset.supportGrip){
+  var other=pairedGripPoint(q,t,primary);
+  x=(primary.x+other.x-2*state.x)/(2*s);
+ }else if(q.carriedAsset){
+  var a=q.carriedAsset,b=fullObjectBounds(a.id),grip=carriedAnchor(q);
+  var angle=carriedAngle(q,t)*Math.PI/180;
+  var dx=(b.x+b.width/2-grip[0])*a.sx*(a.flipX||1);
+  var dy=(b.y+b.height/2-grip[1])*a.sy;
+  x+=(dx*Math.cos(angle)-dy*Math.sin(angle))/s;
+ }
+ var build=CH[q.id].badan;
+ var ratio=load.load*(build==='anak'?.32:build==='kekar'?.18:.245);
+ return {x:clamp(x,-96,96),ratio:ratio};
+}
+function balanceCarrier(sc,q,state,t){
+ var st=q.stage;
+ if(!q.p||RM||STY!=='kartun'||! /^(diam|berdiri)$/.test(q.m)||q.use||q.b||q.target||q.gesture||
+    st.move||st.turn||st.viewTurn||st.seatRise||st.partner||st.activity||st.support||st.handover||
+    st.selfTransfer||st.ride||st.lowReach||st.preparationOnly)return;
+ var load=carryLoad(q);
+ if(!load||load.load<.2||load.kind==='fragile')return;
+ var front=q.v,dir=front?1:state.dir,p=state.P,scale=state.scale;
+ var origin=actorPosition(q,t),hip=(state.x-origin)/scale;
+ var floor=BG[sc.bg].g+state.groundDepth,sole=crouchSole(front);
+ if(Math.abs(hip)>15||(floor-state.y)/scale<104)return;
+ // A cut inherits the outgoing pose. Do not solve the same offset twice.
+ var w=st.previous?naturalSwing(t/.48):1;
+ if(!w)return;
+ var cargo=carriedMoment(q,state,t,load),body=stanceMass(q,p,state.dir,hip);
+ var center=(body.center+cargo.ratio*(hip+cargo.x))/(1+cargo.ratio);
+ var half=front?12:120*Math.sin(Math.PI/90),base=front?0:2*dir,limit=front?10.8:8.8;
+ var age=st.sceneStart+t,release=0;
+ if(st.previous&&st.previous.stage.move){
+  var old=st.previous,m=old.stage.move;
+  var elapsed=age-old.stage.sceneStart-m.start-m.duration;
+  release=(motionEasePulse(elapsed/.39)-.38*motionEasePulse((elapsed-.31)/.54))*load.load;
+ }
+ var lever=center-base,excess=lever-limit*.58*Math.tanh(lever/(limit*.84));
+ var gain=(body.gain+cargo.ratio)/(1+cargo.ratio);
+ var shift=clamp((-excess-.17*lever)/gain+release*dir*2,-11,11)*w;
+ var corrected=center+shift*gain,ratio=(corrected-base)/limit;
+ var pressure=clamp(ratio,-1,1)*w;
+ var first=.5+.5*pressure*(front?-1:dir);
+ state.footLoad=[first,1-first];
+ var roll=front?pressure*1.86:0;
+ var depth=load.load*(1.65+1.7*Math.abs(pressure)+1.3*Math.abs(release));
+ var newX=state.x+shift*scale;
+ var feet=[0,1].map(function(i){return origin+half*scale*(i?1:-1)*(front?1:-dir)});
+ var height=(floor-state.y)/scale-sole-depth*w;
+ feet.forEach(function(x,i){
+  var socket=front?(i?9:-9)*Math.cos(clamp(p.pelvis||0,-.7,.7)*Math.PI/2):0;
+  var span=(x-newX)/scale-socket;
+  height=Math.min(height,(i?-roll:roll)+Math.sqrt(Math.max(0,(front?121.98:119.98)**2-span*span)));
+ });
+ var newY=floor-(height+sole)*scale;
+ state.head[0]+=newX-state.x;state.head[1]+=newY-state.y;
+ state.x=newX;state.y=newY;
+ p.hip=hip+shift;
+ if(front)p.roll=roll;
+ feet.forEach(function(x,i){
+  var dx=(x-newX)/scale;
+  if(front)frontGroundLeg(p,i,dx,height,0,.1*(1-state.footLoad[i]),roll);
+  else{
+   var leg=solveLimb(dx*dir,height,60,60,true);
+   p[i?'tb':'th']=leg[0];p[i?'sb':'sh']=leg[1];
+  }
+ });
+ state.balance={feet:feet,ratio:ratio,center:corrected,raw:center,base:base};
+}
 function finishStance(sc,q,state,t){
  var old=q.stage.previous;
  if(RM||!(fixedStance(q)||plantedBow(q)||freeLook(q)))return;
@@ -22136,7 +22209,7 @@ function positionedCore(sc,q,t,globalTime){var state=actorCore(sc,q,t,globalTime
  var pass=q.stage.passLanding;
  if(pass&&t>pass.start&&t<=pass.end)finishGroundLanding(sc,q,state,t,pass);
  if(q.stage.passDeparture)finishRouteDeparture(q,state,t,q.stage.passDeparture);
- finishGroundReach(sc,q,state,t);finishSeatBraces(q,state);finishStance(sc,q,state,t);return state}
+ finishGroundReach(sc,q,state,t);finishSeatBraces(q,state);finishStance(sc,q,state,t);balanceCarrier(sc,q,state,t);return state}
 /* V162: task-focused eyes lead small head accents without moving held contacts. */
 function useAttention(q,state,t,lag){var p=state.heldPlan;if(!p||RM||!/^(membaca|duduk_membaca|bermain_gitar)$/.test(q.m))return null;lag=lag||0;var manual=expressionBlend(q,t,function(name){return {weight:/^(melirik_|tidur)/.test(name)?0:1}},function(){return .28}).weight,reading=q.m!=='bermain_gitar',run=reading?q.stage.personalRun:q.stage.guitarRun,ready=reading?personalReady(q):q.stage.ready,weight=manual*(run&&run.offset>.5?1:ex(t-ready-lag,.45)),clock=Math.max(0,(reading?personalUseClock(q,t):guitarClock(q,t))-lag),focus={x:p.focus.x,y:p.focus.y},scanX=0,scanY=0,yaw=0,pitch=0,mode='',anticipation=0;
  if(reading){var u=clock%6.4,scanAge=clock<4.15?clock:(clock-4.15)%6.4,line=Math.min(5,Math.floor(scanAge/.82)),sweep=(scanAge%.82)/.82,scan=sweep<.74?mixNumber(-1,1,ex(sweep,.74)):mixNumber(1,-1,ex(sweep-.74,.26)),turn=ex(u-2.45,.3)*(1-ex(u-3.8,.4)),progress=ex(u-3,.7),id=bookMaterialId(q),win=BOOK_WINDOWS[id],factor=q.carriedAsset?1:PROP_SIZE_INFO[id].factor,flip=q.transferVisual&&(q.transferVisual.flipX||1)*(q.v?1:state.dir)<0?-1:1,point=[win[0]+win[2]*(.5+scan*.28),win[1]+win[3]*(.2+line*.12)],leaf=bookLeaf(id,progress).tip;point=point.map(function(v,i){return mixNumber(v,leaf[i],turn)*factor*(i?1:flip)});focus=heldPoint(p.matrix,point);scanX=(STY==='kartun'?readingSweep(sweep):scan)*.23*(1-turn);scanY=(-.08+line*.032)*(1-turn);yaw=(q.v?scan*.035:-scan*.012)*(1-turn)+(q.v?(leaf[0]>=0?.05:-.05):0)*turn;pitch=1.1+scanY*.8+turn*.45;mode=turn>.5?'halaman':'baris';anticipation=turn;
@@ -28344,7 +28417,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:664,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:665,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -28428,6 +28501,8 @@ function scriptGuide(characters){
    ]},
   motionStudy6:{version:1602,automatic:true,style:"kartun",rules:["Gerak bebas memakai kecepatan akhir sendi, jarak ayun, arah siku dan tempo karakter. Diam sebelum aksi memberi waktu untuk ancang-ancang.", "Pertahankan arah dan lokasi. Saat ada dialog, benda, perpindahan sudut atau interaksi, mesin memakai jalur khusus."],
    examples:["1.6 | taman | siang | A:tenang:diam:depan | statis", "1.6 | taman | siang | A:tenang:melambai:depan | statis", "1.6 | taman | siang | A:tenang:menunjuk:depan | statis", "1.6 | taman | siang | A:tenang:mengangguk:depan | statis", "1.6 | taman | siang | A:tenang:angkat_tangan:depan | statis", "1.6 | taman | siang | A:tenang:diam:depan | statis"]},
+  motionStudy7:{version:1603,automatic:true,style:"kartun",rules:["Saat berdiri membawa beban, pinggul dan lutut mengimbangi posisi genggaman, berat dan bentuk benda.", "Gunakan koper_kecil atau tas_belanja. Tekanan telapak bergeser sesuai letak beban. Minuman dan aktivitas berkontak memakai kontrol terpisah."],
+   examples:["4 | taman | siang | A:tenang:diam:koper_kecil:depan | statis", "4 | taman | siang | A:tenang:jalan:koper_kecil | statis", "4 | taman | siang | A:tenang:diam:koper_kecil | statis"]},
   motionMatching:{version:1561,automatic:true,rules:["Pertahankan ID, arah dan properti di lokasi yang sama. Gunakan jalan lalu lari untuk menyambung langkah."],
    examples:["3 | taman | siang | A:tenang:jalan | statis", "3 | taman | siang | A:tenang:lari | statis", "3 | taman | siang | A:tenang:jalan | statis"]},
   physicalIntelligence:{version:1571,automatic:true,rules:["Untuk membandingkan beban gunakan jalan dengan koper_kecil atau tangan kosong. Tekanan telapak mengikuti kontak langkah."],

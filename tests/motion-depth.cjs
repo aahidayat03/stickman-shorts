@@ -19,6 +19,7 @@ const path = require('node:path');
       }
       const state=(i,t)=>actorState(SC[i],SC[i].cs[0],t,SC[i].s+t);
       const report={};
+      const near=(a,b)=>Math.abs(a-b)<1e-6;
       const probe=(q,t)=>actorState(SC.find(s=>s.cs.includes(q)),q,t,q.stage.sceneStart+t);
       {
         let peak=0,count=0,at;
@@ -42,6 +43,27 @@ const path = require('node:path');
           }
         }
         report.match={count,peak,at};
+      }
+      {
+        let maxSlip=0,maxRatio=0,samples=0;
+        for(const id of ['A','J','N','O'])for(const front of [false,true]){
+          const [q]=play(guide.motionStudy7.examples.slice(0,1).map(l=>l.replace('A:',id+':').replace(':depan',front?':depan':'')));
+          const first=probe(q,.8);check(first.balance,'loaded stance '+id);
+          for(let j=0;j<64;j++){
+            const s=probe(q,.8+j/30),p=s.P;
+            check(near(s.footLoad[0]+s.footLoad[1],1),'pressure');
+            maxRatio=Math.max(maxRatio,Math.abs(s.balance.ratio));
+            for(let i=0;i<2;i++){
+              const foot=front?[p['a'+(i+1)+'x'],p['a'+(i+1)+'y']]:groundLeg(p,i);
+              const x=s.x+foot[0]*s.scale*(front?1:s.dir);
+              const y=s.y+(foot[1]+crouchSole(front))*s.scale;
+              maxSlip=Math.max(maxSlip,Math.abs(x-s.balance.feet[i]),Math.abs(y-BG[SC[0].bg].g-s.groundDepth));
+            }
+            samples++;
+          }
+        }
+        check(maxSlip<.02&&maxRatio<=1,'mass '+maxSlip+' '+maxRatio);
+        report.loaded={samples,maxRatio,maxSlip};
       }
       return report;
     },guide);

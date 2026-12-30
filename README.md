@@ -34,6 +34,8 @@ Jalankan `node tests/human-motion.cjs` dengan Playwright dan Chromium.
 
 **V1602 — Sambungan gestur**. Gerak bebas memakai kecepatan akhir sendi, jarak ayun, arah siku dan tempo karakter. Diam sebelum aksi memberi waktu untuk ancang-ancang.
 
+**V1603 — Keseimbangan barang bawaan**. Saat berdiri membawa beban, pinggul dan lutut mengimbangi posisi genggaman, berat dan bentuk benda.
+
 Fase berikutnya adalah Material 3.0 (V1602–V1611).
 
 ### Roadmap 3.0

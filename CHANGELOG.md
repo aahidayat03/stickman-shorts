@@ -1,5 +1,9 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1603 — Keseimbangan barang bawaan
+
+Saat berdiri membawa beban, pinggul dan lutut mengimbangi posisi genggaman, berat dan bentuk benda. Gunakan koper_kecil atau tas_belanja. Tekanan telapak bergeser sesuai letak beban. Minuman dan aktivitas berkontak memakai kontrol terpisah. Panduan AI 665.
+
 ## V1602 — Sambungan gestur
 
 Gerak bebas memakai kecepatan akhir sendi, jarak ayun, arah siku dan tempo karakter. Diam sebelum aksi memberi waktu untuk ancang-ancang. Pertahankan arah dan lokasi. Saat ada dialog, benda, perpindahan sudut atau interaksi, mesin memakai jalur khusus. Panduan AI 664.
