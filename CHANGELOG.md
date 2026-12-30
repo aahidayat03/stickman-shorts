@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1402–V1411 — Stickman Studio 2.0, fase 11, Environment 2.0
+
+- V1402 — Mobil latar jalan kota mengikuti tinggi mobil ukuran sedang dan kedalaman jalur. Bangku dekoratif taman diperlebar.
+- V1403 — Garis lantai pada 733 latar interior dan sambungan beton trotoar mengikuti perspektif.
+- V1404 — Kusen depan memudar saat terlepas dari tepi gambar. Taman mendapat pohon bercabang, lapisan daun dan jalur setapak.
+- V1405 — Kamar dan kafe mendapat ambang jendela dan lis plafon. Atap gedung kota mendapat tepian dan antena.
+- V1406 — Bantal, selimut dan panel kabinet mengikuti furnitur asli saat diatur ulang oleh naskah.
+- V1407 — Tambahan baut meja dan kursi, pegangan kabinet, sambungan lampu jalan, spion serta detail roda mobil.
+- V1408 — Pantulan kaca, jahitan kain, bibir cangkir, aksen porselen, alur kayu dan permukaan logam.
+- V1409 — Bayangan kontak pada kaki bangku, batang pohon, lampu jalan, konter dan ranjang.
+- V1410 — Siluet gedung jauh bergeser mengikuti kamera secara terpisah dari fasad dan kendaraan. Mode ringan dan pengurangan gerak menonaktifkan pergeseran tambahan.
+- V1411 — Tes perspektif, lapisan kamera, skala, kontak dan mode ringan. Panduan AI 644 dan database aset memuat empat contoh latar.
+
 ## V1392–V1401 — Stickman Studio 2.0, fase 10, Emotional Transition
 
 - V1392 — Durasi perubahan pipi, alis dan mulut mengikuti pasangan emosi awal dan akhir pada gaya kartun.
