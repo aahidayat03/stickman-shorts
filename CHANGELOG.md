@@ -1,5 +1,9 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1592–V1601 — Human Motion, Fase 10, Behavioral Animation
+
+Tokoh gugup melenturkan jari, tokoh bosan berganti tumpuan dan tokoh sedih menunduk. Respons pendengar mengikuti aksen dialog dan ciri tokoh. Waktu gerak mengikuti naskah. Panduan AI 663 dan database menyertakan contoh.
+
 ## V1582–V1591 — Human Motion, Fase 9, Secondary Motion
 
 Gerakan kepala, bahu, siku, rambut, kain dan tas mengikuti sampel langkah sebelumnya. Panjang rambut, jenis baju dan beban memengaruhi jeda. Mode ringan melewati sampel detail tambahan. Panduan AI 662 dan database menyertakan contoh.

@@ -78,6 +78,26 @@ const path = require('node:path');
         check(Math.abs(a.bag)>.01&&Math.abs(sample(2).bag)<.001,'bag stop');
         RM=true;check(sample(.14).bag===0,'quiet bag');RM=false;
       }
+      {
+        const [a,b,c]=play(guide.behavioralAnimation.examples);
+        const fingers=new Set(),shifts=[];
+        for(let j=0;j<90;j++){
+          const t=j/30;
+          const h=behaviorCue(a,t),k=behaviorCue(b,t);
+          check(h&&k&&Number.isFinite(h.open+k.shift),'habits');
+          shifts.push(k.shift);
+          frame(t);const r=RC[a.id+'F'];
+          const hand=h.index?r.h2:r.h1;
+          const path=hand.querySelector('[data-hand-silhouette]');
+          if(path)fingers.add(path.getAttribute('d'));
+        }
+        check(fingers.size>5&&Math.max(...shifts.map(Math.abs))>.6,'rendered behavior '+fingers.size);
+        check(behaviorCue(c,2).down>0,'sad');
+        const snap=t=>{frame(t);return JSON.stringify(state(0,t).P)};
+        const first=snap(.91);snap(2.5);check(first===snap(.91),'behavior seek');
+        RM=true;check(!behaviorCue(a,1),'reduced');RM=false;
+        check(!behaviorCue({...a,p:'hp'},1)&&!behaviorCue({...a,response:'pasif'},1),'protected');
+      }
       return true;
     },guide);
     assert.deepEqual(errors,[]);assert.ok(result);console.log('Human Motion OK',guide.appVersion);

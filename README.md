@@ -30,7 +30,9 @@ Jalankan `node tests/human-motion.cjs` dengan Playwright dan Chromium.
 
 **Fase 9 — Secondary Motion (V1591)**. Gerakan kepala, bahu, siku, rambut, kain dan tas mengikuti sampel langkah sebelumnya. Panjang rambut, jenis baju dan beban memengaruhi jeda. Mode ringan melewati sampel detail tambahan.
 
-Fase berikutnya adalah Behavioral Animation (V1592–V1601).
+**Fase 10 — Behavioral Animation (V1601)**. Tokoh gugup melenturkan jari, tokoh bosan berganti tumpuan dan tokoh sedih menunduk. Respons pendengar mengikuti aksen dialog dan ciri tokoh. Waktu gerak mengikuti naskah.
+
+Fase berikutnya adalah Material 3.0 (V1602–V1611).
 
 ### Roadmap 3.0
 

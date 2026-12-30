@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1591</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1601</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -20977,6 +20977,27 @@ function greetingReply(sc,q,t,dir,dialogue){
  }
  return null;
 }
+// Small spontaneous actions use the authored expression clock. Keep the
+// same timing across a split, then leave space before the next explicit cue.
+function behaviorCue(q,t){
+ var st=q.stage,d=st.dna;
+ if(!d||RM||STY!=='kartun'||q.b||q.target||q.response==='pasif'||st.gestureAudience||
+    !fixedStance(q)||!livingIdleEligible(q)||SpeechTrack.has())return null;
+ var slot=seg(q,t)[0],name=q.e[slot],nervous=/^(gugup|cemas)$/.test(name);
+ if(!nervous&&!/^(bosan|sedih|kecewa|lelah)$/.test(name))return null;
+ var age=expressionAge(null,q,t),next=q.tb[slot]-(q.expressionOffset||0)-t;
+ var end=(st.habitEnd||st.sceneStart+st.duration)-st.sceneStart-t;
+ var gate=smoothUnit((age-.14)/.36)*smoothUnit(Math.min(end,Number.isFinite(next)?next:end)/.33);
+ var seed=movementSeed(q.id),duration=(nervous?2.38:3.84)*d.duration;
+ var beat=Math.floor(age/duration),u=age/duration-beat;
+ var strength=gate*d.intensity*(.74+.24*hs(seed+19*beat));
+ var side=d.side*(beat%2?-1:1),first=motionEasePulse((u-.11)/.31);
+ var second=motionEasePulse((u-.43)/.23)*(.38+.53*hs(seed+beat*13));
+ var open=nervous?clamp(strength*(first+second),0,.86):0;
+ var shift=name==='bosan'?side*strength*naturalSwing((u-.1)/.26)*(1-naturalSwing((u-.69)/.28)):0;
+ var down=!nervous&&name!=='bosan'?strength*motionEasePulse((u-.12)/.84):0;
+ return {index:side<0?1:0,open:open,trail:second-first,shift:shift,down:down};
+}
 function prepareGestureHands(q,R,state,t){
  var hands=R.F?[R.h1,R.h2]:[R.h,R.bh];
  hands.forEach(function(hand,i){
@@ -20993,7 +21014,18 @@ function prepareGestureHands(q,R,state,t){
    if(follow)hand.waveAngle+=clamp(follow.trail*4.2,-5,5)*(i?-1:1)*(R.F&&P.handDir<0?-1:1);
   }
  });
- if(!state.reply&&!authoredGesture(q))return;
+ if(!state.reply&&!authoredGesture(q)){
+  var cue=!state.dialogue&&behaviorCue(q,t);
+  if(cue&&cue.open>0){
+   var hand=hands[cue.index];
+   hand.waveAngle+=cue.open*7;
+   if(!LITE){
+    R[cue.index?'hb':'hf']=1;
+    hand.fan={open:cue.open,trail:cue.trail};
+   }
+  }
+  return;
+ }
  var motion=state.reply||state.directedGesture||gestureClock(q,t),wave=!!state.reply||q.m==='melambai';
  var other=R.F&&(state.reply||state.directedGesture)&&motion.side!==(state.P.handDir<0?-1:1)?1:0;
  var form=motion.arm>.27?(wave?1:2):3;
@@ -21414,6 +21446,15 @@ function balanceStance(q,P,t,clock,dir,dialogue){
  // A frontal bow flexes into depth, not towards screen left. In profile
  // the hips retreat as the chest moves in front of the ankles.
  var shift=bow?(q.v?0:-dir*(9*amount+5*Math.sin(P.ph*Math.PI/180))):sway*(q.v?1.65:1.16)*clamp(style.amplitude,.8,1.2)+dir*accent*2.4;
+ var action=!dialogue&&behaviorCue(q,t);
+ if(action){
+  shift+=action.shift*(q.v?3.7:2.35);
+  P.shrug-=1.4*Math.abs(action.shift)+action.down;
+  P.ht+=action.down*4.6+(q.v?1:dir)*action.shift*2.3;
+  if(q.v)P.tl-=action.shift*2.1;
+  else P.ph+=action.down*2.8;
+  P[q.v?(action.index?'e2':'e1'):(action.index?'fb':'fa')]+=action.open*11;
+ }
  var crossing=1-transfer*transfer;
  var sink=bow?(q.v?1:5)*amount:.32*crossing+Math.abs(shift)*.12;
  if(!bow){
@@ -21614,6 +21655,13 @@ function emotionalPosture(sc,q,P,t,style,side){
  var brace=motionEasePulse((beat.age-.26)/1.08);
  P.ht+=(q.v?side:1)*nod*(warm?3.8:shock?-3:1.9)*style.head;
  P.shrug+=brace*(shock?2.15:warm?-1.75:-.7)*style.amplitude;
+ if(STY==='kartun'&&q.stage.dna){
+  // Answer a heard beat after the first nod, without changing eye contact.
+  var d=q.stage.dna,release=motionEasePulse((beat.age-.46-d.delay)/(.58*d.duration));
+  var echo=release*d.intensity*(shock?-.85:warm?1.18:.62);
+  P.ht+=(q.v?d.side:1)*echo*(d.lead==='kepala'?1.85:1);
+  P.shrug-=echo*(d.lead==='bahu'?1.2:.55);
+ }
 }
 function performanceBeat(sc,q,P,t,g,style){
  var st=q.stage;
@@ -28221,7 +28269,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:662,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:663,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -28311,6 +28359,8 @@ function scriptGuide(characters){
    examples:["4 | kafe | siang | D:tenang:mengambil:pakai_kopi_besar | statis | meja_kopi:tengah:sedang, kopi_besar:tengah:kecil", "4 | kafe | siang | D:tenang:minum | statis | meja_kopi:tengah:sedang, kopi_besar:tengah:kecil", "4 | kafe | siang | D:tenang:meletakkan:pakai_kopi_besar | statis | meja_kopi:tengah:sedang, kopi_besar:tengah:kecil"]},
   secondaryDynamics:{version:1591,automatic:true,rules:["Gerak sisa terjadi otomatis saat berjalan lalu diam. Pertahankan tas pada tokoh yang sama. Gunakan mode detail untuk membandingkan jeda gerak."],
    examples:["3 | taman | siang | O:tenang:jalan:tas_belanja | statis", "3 | taman | siang | O:tenang:diam:tas_belanja | statis"]},
+  behavioralAnimation:{version:1601,automatic:true,rules:["Biarkan tangan kosong dengan diam atau berdiri dan emosi gugup, bosan atau sedih. Mode detail menampilkan jari.", "Untuk reaksi pendengar, gunakan dua tokoh dengan sutradara, bicara dan ke_ID. Biarkan pendengar tenang."],
+   examples:["4 | taman | siang | A:gugup:diam:depan | reaksi:A:halus", "4 | taman | siang | A:bosan:diam:depan | statis", "4 | taman | siang | A:sedih:diam:depan | reaksi:A:halus", "4 | taman | siang | A:sedih:diam:bicara:ke_B, B:tenang:diam | sutradara:A:halus | | Gue kira lo enggak bakal datang."]},
   characterDNA:{version:1551,automatic:true,style:'kartun',
    rules:['Bandingkan characterCatalog[].portrait.dna untuk memilih tokoh dengan respons kepala, bahu dan alis yang berbeda. Pertahankan ID saat mengganti nama.','Gunakan diam atau berdiri tanpa properti dan tanpa dialog untuk melihat respons spontan saat emosi berubah. Ciri wajah manual tetap diutamakan. Jangan tulis nilai DNA sebagai kode aksi.'],
    examples:['4 | taman | siang | A:tenang@1>senang:diam:depan, B:tenang@1>senang:diam:depan | statis','4 | taman | siang | A:senang@1>sedih:diam:depan, B:senang@1>sedih:diam:depan | statis']},
