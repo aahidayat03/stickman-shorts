@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1471</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1491</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -1235,7 +1235,9 @@ self.onmessage=async function(event){
 <div id="exportPanel" class="cd" aria-label="Ekspor video">
 <h3>Ekspor video</h3>
 <p id="exportDeviceNote" class="mut" role="status" hidden=""></p>
-<details id="exportFileOptions"><summary>Resolusi &amp; format</summary><a id="exportDesktopLink" href="#downloadProject" class="mut" hidden="">Ekspor 1080p di komputer: unduh proyek</a><div class="row"><select id="exportSize" aria-label="Resolusi video"><option value="360">360 × 640 (ringan)</option><option value="720" selected="">720 × 1280 (HD)</option><option value="1080">1080 × 1920 (Full HD)</option></select><select id="exportFormat" aria-label="Format video"></select><select id="exportFps" aria-label="Frame rate video"><option value="30">30 fps (lebih stabil)</option><option value="60">60 fps (lebih berat)</option></select></div>
+<details id="exportFileOptions"><summary>Resolusi &amp; format</summary><a id="exportDesktopLink" href="#downloadProject" class="mut" hidden="">Ekspor 1080p di komputer: unduh proyek</a><div class="row"><select id="exportSize" aria-label="Resolusi video"><option value="360">360 × 640 (ringan)</option><option value="720" selected="">720 × 1280 (HD)</option><option value="1080">1080 × 1920 (Full HD)</option><option value="1440">1440 × 2560 (QHD)</option><option value="2160">2160 × 3840 (4K eksperimental)</option></select><select id="exportFormat" aria-label="Format video"></select><select id="exportFps" aria-label="Frame rate video"><option value="30">30 fps (lebih stabil)</option><option value="60">60 fps (lebih berat)</option><option value="24">24 fps</option></select></div>
+<label><input type="checkbox" id="exportSmooth"> Perhalus garis 360p / 720p (render lebih lama)</label>
+<p class="mut" id="renderEstimate" aria-live="polite"></p>
 </details>
 <p id="exportCaptionStatus" class="mut" role="status" hidden=""><span id="exportCaptionMessage"></span> <a id="exportCaptionSettings" href="#settingsPanel" hidden="">Pengaturan subtitle</a></p>
 <div style="margin:12px 0">
@@ -13476,7 +13478,7 @@ function balancePose(q,P,t){var st=q.stage,m=st.move;
 var unbalancedActorPose=actorPose;actorPose=function(q,t){return balancePose(q,carryPose(q,emotionalPose(q,unbalancedActorPose(q,t),t),t),t)};
 
 /* ===== SCENE ===== */
-var previewRequest=null,previewLite=false;
+var previewRequest=null,previewLite=false,previewRecovery=0;
 var SC=[],TOT=0,CUR='jalan_kota',T=0,play=false,spd=1,last=0,armed=false;
 /* V158: functional tool poses and action/held-item compatibility. */
 var TOOL_USE=/^(memukul_palu|menggunting|bermain_gitar)$/,TOOL_DEFAULTS={memukul_palu:'palu',menggunting:'gunting',bermain_gitar:'gitar'},RESTRICTED_USE=/^(minum|membaca|duduk_membaca|pegang_hp|duduk_pegang_hp|lihat_hp|(?:duduk_)?(?:mengetik|menggulir|membaca|menurunkan)_hp|memasak|menyapu|mengetik_komputer|memukul_palu|menggunting|bermain_gitar)$/;
@@ -26714,7 +26716,7 @@ function renderReactionCues(sc,t,camera,A){
 
 var TIMELINE_FPS=30;
 function syncReviewRate(){
- var fps=/^(offline|software)-mp4$/.test($('exportFormat').value)&&$('exportFps').value==='60'?60:30;
+ var fps=/^(offline|software)-mp4$/.test($('exportFormat').value)?Number($('exportFps').value)||30:30;
  if(fps===TIMELINE_FPS)return;
  TIMELINE_FPS=fps;
  resetQuality();
@@ -26871,7 +26873,11 @@ function tick(ts){
  if(elapsed<=0||((LITE||previewLite&&!recording)&&elapsed<.03)){queuePreview();return}
  if(!LITE&&!previewLite&&!recording){
   SLOW=elapsed>.03?SLOW+1:Math.max(0,SLOW-1);
-  if(SLOW>45)previewLite=true;
+  if(SLOW>45){previewLite=true;previewRecovery=0}
+ }else if(previewLite&&!LITE&&!recording){
+  // Only restore full detail after sustained headroom at the capped preview rate.
+  previewRecovery=elapsed<.044?previewRecovery+1:0;
+  if(previewRecovery>=90){previewLite=false;SLOW=0;previewRecovery=0}
  }
  last=ts;
  T=Math.min(TOT,T+Math.min(.1,elapsed)*spd);
@@ -27081,7 +27087,7 @@ $('qualityCheck').onclick=function(){
 };
 function load(){SoundEffects.stop();if(window.StickmanRecovery)StickmanRecovery.save();var r=parse($('tx').value);if(r.er.length){$('err').textContent=r.er.slice(0,6).join('\n')+(r.er.length>6?'\n…dan '+(r.er.length-6)+' error lain':'');return false}
 if(!r.S.length){$('err').textContent='Belum ada scene. Tulis minimal satu baris.';return false}
-try{if(!r.planned)planScenes(r.runtime||r.S);syncReviewRate()}catch(e){if(!e.assetValidation)throw e;$('err').textContent=e.message;return false}$('err').textContent='';SC=r.runtime||r.S;SOURCE_SC=r.S;TOT=r.tot;$('sl').max=projectFrameCount(TIMELINE_FPS);T=0;play=false;OBi=-1;CAi=-1;IFS='';SLOW=0;previewLite=false;
+try{if(!r.planned)planScenes(r.runtime||r.S);syncReviewRate()}catch(e){if(!e.assetValidation)throw e;$('err').textContent=e.message;return false}$('err').textContent='';SC=r.runtime||r.S;SOURCE_SC=r.S;TOT=r.tot;if($('exportFileOptions').open)$('exportFileOptions').dispatchEvent(new Event('projectduration'));$('sl').max=projectFrameCount(TIMELINE_FPS);T=0;play=false;OBi=-1;CAi=-1;IFS='';SLOW=0;previewLite=false;
 $('js').innerHTML=SOURCE_SC.map(function(s,i){return'<option value="'+i+'">Scene '+(i+1)+' ('+Number(s.pace.duration.toFixed(2))+' dtk'+(s.theme?' + judul 2,2 dtk':'')+')</option>'}).join('');updateCaptionStatus();cards();frame(0);resetQuality();return true}
 $('ld').onclick=load;
 
@@ -27385,17 +27391,23 @@ try{restored=JSON.parse(localStorage.getItem(DRAFT)||'null');interrupted=JSON.pa
 if(!restored&&embeddedProject)restored=embeddedProject;
 var appleTouch=/iPhone|iPad|iPod/i.test(navigator.userAgent)||/iPhone|iPad|iPod/i.test(navigator.platform)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 try{localStorage.removeItem(PENDING)}catch(e){}
-function settings(){return {cpn:$('cpn').checked,cpp:$('cpp').value,cps:$('cps').value,sty:$('sty').value,otl:$('otl').checked,sfxEnabled:$('sfxEnabled').checked,lt:$('lt').checked,tr:$('tr').value,width:$('exportSize').value,fps:$('exportFps').value,format:$('exportFormat').value}}
+function settings(){return {cpn:$('cpn').checked,cpp:$('cpp').value,cps:$('cps').value,sty:$('sty').value,otl:$('otl').checked,sfxEnabled:$('sfxEnabled').checked,lt:$('lt').checked,tr:$('tr').value,width:$('exportSize').value,fps:$('exportFps').value,format:$('exportFormat').value,smooth:$('exportSmooth').checked}}
 function snapshot(){return {kind:'stickman-shorts-project',version:1,script:$('tx').value,karakter:CH,hiddenCharacters:hiddenCharacterIds(),characterPriority:CHARACTER_PRIORITY.slice(),settings:settings(),name:$('pn').value,savedAt:Date.now()}}
 function save(){if(booting)return false;try{localStorage.setItem(DRAFT,JSON.stringify(snapshot()));storageOK=true;return true}catch(e){storageOK=false;return false}}
 function queueSave(){if(booting)return;clearTimeout(timer);timer=setTimeout(save,180)}
 function cleanCharacters(raw){var chars={};if(!raw||typeof raw!=='object')return chars;Object.keys(raw).forEach(function(id){var c=raw[id];if(!/^[A-Z][1-9]?$/.test(id)||!c||typeof c!=='object')return;var base=CH[id]||CH.A,out={};if(typeof c.nama==='string')out.nama=c.nama.trim().slice(0,40);if(typeof c.peran==='string')out.peran=c.peran.slice(0,120);out.aliases=Array.isArray(c.aliases)?c.aliases.filter(function(n){return typeof n==='string'&&n.length<=40&&!/[|,:>@+\n\r]/.test(n)}).slice(-8):[];['baju','celana','sepatu','rambut','hijab','kulit','jaket','sorban'].forEach(function(key){if(typeof c[key]==='string'&&/^#[0-9a-f]{6}$/i.test(c[key]))out[key]=c[key];else if(base[key])out[key]=base[key]});out.acc=Array.isArray(c.acc)?c.acc.filter(function(a){return typeof a==='string'&&ACS.indexOf(a)>=0}):[];out.tinggi=typeof c.tinggi==='number'?clamp(c.tinggi,.5,1.3):1;out.badan=['normal','gemuk','kurus','anak','tua','atletis','kekar','remaja'].includes(c.badan)?c.badan:'normal';out.gaya=HAIR_STYLES.includes(c.gaya)?c.gaya:characterHair(base,id);out.motif=CLOTHING_MOTIFS.includes(c.motif)?c.motif:'otomatis';out.wajah=FACE_SHAPES.includes(c.wajah)?c.wajah:'otomatis';out.profesi=Object.keys(PROFESSION_PRESETS).includes(c.profesi)?c.profesi:'';out.pembawaan=Object.keys(TEMPERAMENTS).includes(c.pembawaan)?c.pembawaan:'otomatis';Object.assign(out,featureValues(restoreLook(id,c)));chars[id]=out});return chars}
 function validate(value){if(!value||value.kind!=='stickman-shorts-project'||value.version!==1||typeof value.script!=='string'||value.script.length>1000000)throw Error('File ini bukan proyek Stickman yang didukung. Untuk cadangan lama, gunakan kotak Pulihkan.');return {kind:value.kind,version:1,script:value.script,karakter:cleanCharacters(value.karakter),characterPriority:Array.isArray(value.characterPriority)?value.characterPriority.filter(function(id){return typeof id==='string'&&/^[A-Z][1-9]?$/.test(id)}):[],hiddenCharacters:Array.isArray(value.hiddenCharacters)?value.hiddenCharacters.filter(function(id){return !!CHARACTER_PRESETS[id]}):[],settings:value.settings&&typeof value.settings==='object'?value.settings:{},name:typeof value.name==='string'?value.name.slice(0,40):'',audio:SpeechTrack.validate(value.audio)}}
 function setOption(id,value){var input=$(id);if(Array.from(input.options).some(function(o){return o.value===value}))input.value=value}
-function apply(value){$('tx').value=value.script;$('pn').value=value.name;Object.assign(CH,upgradeCasualCharacters(value.karakter));CHARACTER_PRIORITY=value.characterPriority&&value.characterPriority.length?value.characterPriority.slice():Object.keys(value.karakter);(value.hiddenCharacters||[]).forEach(function(id){delete CH[id]});Object.values(RC).forEach(function(r){r.g.remove()});RC={};kfill();var s=value.settings;$('cpn').checked=s.cpn!==false;['otl','lt','sfxEnabled'].forEach(function(id){if(typeof s[id]==='boolean')$(id).checked=s[id]});['cpp','cps','sty','tr'].forEach(function(id){if(typeof s[id]==='string')setOption(id,s[id])});STY=$('sty').value;OUT=$('otl').checked;LITE=$('lt').checked;if(typeof s.width==='string')setOption('exportSize',s.width);if(typeof s.fps==='string')setOption('exportFps',s.fps)}
+function apply(value){$('tx').value=value.script;$('pn').value=value.name;Object.assign(CH,upgradeCasualCharacters(value.karakter));CHARACTER_PRIORITY=value.characterPriority&&value.characterPriority.length?value.characterPriority.slice():Object.keys(value.karakter);(value.hiddenCharacters||[]).forEach(function(id){delete CH[id]});Object.values(RC).forEach(function(r){r.g.remove()});RC={};kfill();var s=value.settings;$('cpn').checked=s.cpn!==false;['otl','lt','sfxEnabled'].forEach(function(id){if(typeof s[id]==='boolean')$(id).checked=s[id]});['cpp','cps','sty','tr'].forEach(function(id){if(typeof s[id]==='string')setOption(id,s[id])});STY=$('sty').value;OUT=$('otl').checked;LITE=$('lt').checked;$('exportSmooth').checked=!!s.smooth;if(typeof s.width==='string')setOption('exportSize',s.width);if(typeof s.fps==='string')setOption('exportFps',s.fps)}
 function deviceNote(){var messages=[];if(interrupted)messages.push('Ekspor sebelumnya tidak selesai. Naskah terakhir dipulihkan bila tersedia; mulai lagi dengan kualitas ringan.');if(!storageOK)messages.push('Cadangan otomatis tidak tersedia di browser ini. Unduh proyek sebelum ekspor.');var node=$('exportDeviceNote');node.textContent=messages.join(' ');node.hidden=!messages.length}
 function normalize(){
- var size=$('exportSize'),fps=$('exportFps');
+ var size=$('exportSize'),fps=$('exportFps'),mode=$('exportFormat').value;
+ if(mode){
+  var nativeMP4=mode==='offline-mp4';
+  Array.from(size.options).forEach(function(o){if(+o.value>1080)o.disabled=!nativeMP4});
+  if(!nativeMP4&&+size.value>1080)size.value='1080';
+  $('exportSmooth').disabled=+size.value>720||!/^(offline|software)-mp4$/.test(mode);
+ }
  if(appleTouch){
   var fullHD=/^(offline|software)-mp4$/.test($('exportFormat').value);
   var option=size.querySelector('option[value="1080"]');
@@ -27553,7 +27565,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:650,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:651,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -28090,6 +28102,11 @@ function scriptGuide(characters){
   seatCarryTurn:{version:222,automatic:true,rules:['Sambungkan posisi lengan saat bangun ke posisi membawa barang sebelum putaran. Benda yang sama mempertahankan ukuran dan arah saat tampilan tubuh berganti.','Untuk scene yang terlalu singkat untuk bangun lalu berputar, karakter menyelesaikan gerak bangun hingga tersedia durasi untuk langkah berikutnya.']},
   plantedTurn:{version:221,automatic:true,rules:['Pindahkan bobot ke satu telapak sebelum kaki lain berbalik. Sol berpindah ketika kaki terangkat.','Aksi jalan setelah putaran dimulai sesudah tumpuan berganti.']},
   headProjection:{version:220,automatic:true,rules:['Sambungkan ujung leher ke kepala selama perubahan tampak. Kepala mempertahankan tinggi saat tampilan menyempit.','Hijab dan ujung sorban mengikuti sudut kepala yang sama pada tampak depan, samping, dan saat berputar.']},
+  professionalRendering:{version:1491,rules:[
+   'Resolusi dan laju frame dipilih di Ekspor video, bukan di kolom naskah. Gunakan MP4 per frame atau bertahap untuk 24 atau 30 fps. Pilihan 60 fps mengikuti perangkat.',
+   'Untuk garis halus di 360p atau 720p aktifkan Perhalus garis. Ini menambah beban render. Mode ringan otomatis saat pemutaran tidak mengubah kualitas ekspor.',
+   '1440p dan 4K eksperimental memerlukan MP4 halus dan encoder yang mendukung. Periksa resolusi serta fps aktual setelah selesai. Jaga layar tetap terbuka.'
+  ],examples:['2 | taman | sore,angin_sepoi | A:tenang:diam:depan | reaksi:A:halus | | Hari ini kita mulai.']},
   autoDirector:{version:1471,automatic:true,rules:[
    'Untuk pemilihan shot otomatis tulis sutradara di kolom kamera tanpa ID. Untuk mengarahkan sendiri pilih sutradara:A:halus, cut atau mode kamera tertentu.',
    'Gunakan satu pembicara dan ke_ID untuk dialog dua orang. Beri 4–5 detik agar pendengar sempat bereaksi. Penekanan **kata** menjadi acuan waktu kamera.',
@@ -28482,14 +28499,70 @@ var formats=[['video/mp4','MP4'],['video/mp4;codecs=avc1.42E01E','MP4'],['video/
 if(window.VideoEncoder&&window.VideoFrame&&window.Mp4Muxer){var offline=document.createElement('option');offline.value='offline-mp4';offline.textContent='MP4 halus (per frame)';select.appendChild(offline)}
 formats.forEach(function(f){if(window.MediaRecorder&&HTMLCanvasElement.prototype.captureStream&&MediaRecorder.isTypeSupported(f[0])&&!seen[f[1]]){var o=document.createElement('option');o.value=f[0];o.textContent=f[1]+(StickmanRecovery.appleTouch?' (ekspor browser)':' (rekam waktu nyata)');select.appendChild(o);recorderFormats.push(f[0]);seen[f[1]]=true}});
 if(!select.options.length){StickmanRecovery.ready();$('exportStart').disabled=true;status.textContent='Browser ini belum mendukung ekspor video. Coba Safari atau Chrome terbaru.';return}
+function mp4Config(width,fps,bitrate){
+ // H.264 levels are hexadecimal, accounting for macroblocks per second in portrait.
+ var level=width>=2160?(fps>30?'34':'33'):width>=1440?(fps>30?'33':'32'):
+  width>=1080?(fps>30?'2a':'28'):width>=720&&fps>30?'20':'1f';
+ return {codec:'avc1.4200'+level,width:width,height:width*16/9,bitrate:bitrate,bitrateMode:'variable',framerate:fps,latencyMode:'realtime',avc:{format:'avc'}};
+}
+function renderOptions(width,fps){
+ var list=[[width,fps]];
+ if(fps>30)list.push([width,30]);
+ [1440,1080,720,360].forEach(function(w){if(w<width)list.push([w,Math.min(fps,30)])});
+ return list;
+}
+function rasterWidth(w){
+ return $('exportSmooth').checked&&w<=720?w===360?720:1080:w;
+}
+var probeSerial=0;
+async function renderEstimate(){
+ var ticket=++probeSerial,hint=$('renderEstimate');
+ if(!$('exportFileOptions').open||running)return;
+ var width=+$('exportSize').value,offline=select.value==='offline-mp4',software=select.value==='software-mp4';
+ var fps=offline||software?+$('exportFps').value:30,audio=SpeechTrack.has()||SoundEffects.has();
+ var bitrate=videoBitrate(width,fps,audio),size=(bitrate+(audio?80000:0))*TOT/8388608;
+ var note=TOT>0?projectFrameCount(fps)+' frame · sekitar '+size.toFixed(1)+' MB pada '+(bitrate/1e6).toFixed(1)+' Mbps. ':'Muat naskah untuk estimasi ukuran. ';
+ var limited=bitrate<videoRateCeiling(width,fps)*.36;
+ var safe=StickmanRecovery.appleTouch||navigator.deviceMemory<=4?720:1080;
+ var advice=limited?'Bitrate dibatasi durasi. Coba resolusi lebih rendah atau bagi naskah. ':
+  width>safe?'Untuk beban lebih ringan, coba '+safe+'p / 30 fps. ':'';
+ if(!offline){
+  hint.textContent=note+advice+(software?'MP4 bertahap memakai memori per potongan.':'Mode rekam mengikuti kecepatan perangkat.')+
+   (window.VideoEncoder?' Pilih MP4 halus untuk mencoba 1440p atau 4K.':'');
+  return;
+ }
+ hint.textContent='Memeriksa kemampuan encoder…';
+ try{
+  var options=renderOptions(width,fps),match;
+  for(var pair of options){
+   var supported=await VideoEncoder.isConfigSupported(mp4Config(pair[0],pair[1],videoBitrate(pair[0],pair[1],audio)));
+   if(ticket!==probeSerial)return;
+   if(supported.supported){match=pair;break}
+  }
+  if(ticket!==probeSerial)return;
+  hint.textContent=note+(match===options[0]?'Encoder mendukung setelan ini. '+advice:
+   match?'Encoder menyarankan '+match[0]+'p / '+match[1]+' fps. ':'Coba MP4 bertahap. ')+
+   (width>1080?'Ekspor bisa turun kualitas jika memori tidak cukup.':'');
+ }catch(e){if(ticket===probeSerial)hint.textContent=note+'Kemampuan encoder akan diperiksa saat ekspor.'}
+}
+$('exportFileOptions').addEventListener('toggle',renderEstimate);
+$('exportFileOptions').addEventListener('projectduration',renderEstimate);
+$('exportSmooth').onchange=function(){StickmanRecovery.save();renderEstimate()};
+function remainingTime(entry){
+ var n=entry.submitted,now=performance.now();
+ if(!entry.startedAt)entry.startedAt=now;
+ if(n<5||n>=entry.frames)return '';
+ var seconds=Math.ceil((now-entry.startedAt)*(entry.frames-n)/(1000*(n-1)));
+ return ' · perkiraan sisa '+(seconds>=60?Math.floor(seconds/60)+' mnt ':'')+(seconds%60)+' dtk';
+}
 function exportLabel(){$('exportStart').textContent=StickmanRecovery.appleTouch?'Ekspor di HP · '+$('exportSize').value+'p / '+(/^(offline|software)-mp4$/.test(select.value)?$('exportFps').value:'30')+' fps':'Ekspor video'}
 function exportSettingsChanged(){
- StickmanRecovery.normalize();syncReviewRate();exportLabel();
+ StickmanRecovery.normalize();syncReviewRate();exportLabel();renderEstimate();
  var frameExport=/^(offline|software)-mp4$/.test(select.value);
  $('exportFps').disabled=!frameExport;
  if(resultURL)return;
  if(StickmanRecovery.appleTouch&&$('exportSize').value==='1080'){
-  status.textContent='Full HD di HP memakai 30 fps. Jika ekspor gagal, aplikasi mencoba resolusi lebih ringan. Biarkan layar tetap terbuka.';
+  status.textContent='Full HD di HP memakai maksimal 30 fps. Jika ekspor gagal, aplikasi mencoba resolusi lebih ringan. Biarkan layar tetap terbuka.';
  }else{
   status.textContent=frameExport?'Proses bisa lebih lama daripada durasi video. Biarkan layar tetap terbuka.':'Video direkam sesuai durasinya. Biarkan layar tetap terbuka.';
  }
@@ -28518,7 +28591,7 @@ function exportFocusGradients(svg){
  });
 }
 function videoRateCeiling(width,fps){
- return width>=1080?(fps>30?14000000:10000000):width>=720?(fps>30?9000000:6200000):(fps>30?3000000:1800000);
+ return width>=2160?(fps>30?57000000:38000000):width>=1440?(fps>30?29000000:19000000):width>=1080?(fps>30?16000000:11000000):width>=720?(fps>30?9000000:6200000):(fps>30?3000000:1800000);
 }
 function videoBitrate(width,fps,audio){
  var desired=videoRateCeiling(width,fps);
@@ -28555,17 +28628,24 @@ function segmentLimit(first,maxFrames,nextCut){
 // Only two scan lines are copied. Never allocate a second full-size frame.
 function finishVideoInk(pixels,width,height,rows){
  var stride=width*4,prev=rows[0],row=rows[1];
+ var center=captionAnchor($('cpp').value,captionStyle())*height/640;
+ var capTop=center-height*.11,capBottom=center+height*.11;
  prev.set(pixels.subarray(0,stride));
  for(var y=1;y<height-1;y++){
-  var start=y*stride,caption=y>height*.70&&y<height*.94;
+  var start=y*stride,caption=y>capTop&&y<capBottom;
   row.set(pixels.subarray(start,start+stride));
   for(var x=4;x<stride-4;x+=4){
    var p=start+x;
-   var edge=4*row[x+1]-prev[x+1]-pixels[p+stride+1]-row[x-3]-row[x+5];
+   var green=4*row[x+1]-prev[x+1]-pixels[p+stride+1]-row[x-3]-row[x+5];
+   var red=4*row[x]-prev[x]-pixels[p+stride]-row[x-4]-row[x+4];
+   var blue=4*row[x+2]-prev[x+2]-pixels[p+stride+2]-row[x-2]-row[x+6];
+   var edge=(54*red+183*green+19*blue)/256;
    // Reject low-contrast texture. Limit halos on dark outlines and white captions.
    if(edge>-43&&edge<43)continue;
    var gain=caption?.087:.074,cap=caption?11:9;
    var delta=Math.max(-cap,Math.min(cap,Math.round(edge*gain)));
+   // Apply equal headroom-limited increments to avoid shifting saturated colors.
+   delta=clamp(delta,-Math.min(row[x],row[x+1],row[x+2]),255-Math.max(row[x],row[x+1],row[x+2]));
    pixels[p]+=delta;pixels[p+1]+=delta;pixels[p+2]+=delta;
   }
   var tmp=prev;prev=row;row=tmp;
@@ -28577,17 +28657,32 @@ function checkCancel(){if(cancelled)throw failure(cancelReason==='hidden'?'Ekspo
 function controlled(promise,timeout,label){return new Promise(function(resolve,reject){var settled=false,timer=null,poll=null;function end(error,value){if(settled)return;settled=true;clearTimeout(timer);clearTimeout(poll);error?reject(error):resolve(value)}function check(){if(cancelled){try{checkCancel()}catch(e){end(e)}}else poll=setTimeout(check,40)}timer=setTimeout(function(){end(failure(label,'timeout'))},timeout);check();Promise.resolve(promise).then(function(v){end(null,v)},function(e){end(e)})})}
 $('exportStart').onclick=async function(){
 if(running)return;SpeechTrack.unlock(true);await SpeechTrack.ready();if(running)return;StickmanRecovery.save();StickmanRecovery.normalize();var previousTime=T;if(!load())return;if(!SC.length||TOT<=0){status.textContent='Isi dan muat scene dulu.';return}
-StickmanRecovery.start();running=true;cancelled=false;cancelReason='';play=false;
-var savedT=clamp(previousTime,0,TOT),locked=[],wake=null,directCanvas=select.value==='software-mp4'||StickmanRecovery.appleTouch||new URLSearchParams(location.search).get('renderer')==='canvas',canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',directCanvas?{alpha:false,willReadFrequently:true}:undefined),renderImage=null,serializer=new XMLSerializer(),result=null,diagnostics=[],lastFailure=null,audioConfig=null,audioMime=null,preparedAudio=null;
+StickmanRecovery.start();running=true;probeSerial++;$('exportSmooth').disabled=true;cancelled=false;cancelReason='';play=false;
+var savedT=clamp(previousTime,0,TOT),locked=[],wake=null,directCanvas=select.value==='software-mp4'||StickmanRecovery.appleTouch||new URLSearchParams(location.search).get('renderer')==='canvas',canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false,colorSpace:'srgb',willReadFrequently:directCanvas}),renderImage=null,serializer=new XMLSerializer(),result=null,diagnostics=[],lastFailure=null,audioConfig=null,audioMime=null,preparedAudio=null;
 window.__exportDiagnostics=diagnostics;
 clearVideoResult();compat.hidden=true;$('exportDetails').hidden=true;$('exportLog').textContent='';
 Array.from(document.body.children).forEach(function(el){if(el.id!=='exportPanel'&&el.tagName!=='SCRIPT'){locked.push([el,el.inert]);el.inert=true}});
 $('exportStart').disabled=true;$('exportSize').disabled=true;select.disabled=true;$('exportFps').disabled=true;$('exportCancel').hidden=false;progress.hidden=false;progress.value=0;
-var frozenScene=null;
-function resize(width){
- frozenScene=null;
+var frozenScene=null,sampleCanvas=null,paint=ctx,heldPixels=null;
+function releaseSample(){
+ if(sampleCanvas){sampleCanvas.width=sampleCanvas.height=1;sampleCanvas=null}
+ paint=ctx;
+}
+function resize(width,offline){
+ releaseSample();
+ frozenScene=null;heldPixels=null;
  canvas.width=width;canvas.height=Math.round(width*16/9);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ var raster=offline?rasterWidth(width):width;
+ if(raster>width){
+  sampleCanvas=document.createElement('canvas');
+  sampleCanvas.width=raster;sampleCanvas.height=raster*16/9;
+  paint=sampleCanvas.getContext('2d',{alpha:false,colorSpace:'srgb'});
+  if(!paint)releaseSample();
+ }
+}
+function resolveSample(){
+ if(sampleCanvas)ctx.drawImage(sampleCanvas,0,0,canvas.width,canvas.height);
 }
 // Clone only visible actor trees. Preserve the order, definitions and all non-actor layers.
 function captureStage(source){
@@ -28610,19 +28705,22 @@ if(frozen&&frozenScene===sc){
  return;
 }
 frozenScene=frozen?sc:null;
-try{drawSceneFrame(t,true)}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}var svg=captureStage($('sv'));svg.querySelectorAll('[style*="display: none"]').forEach(function(n){n.remove()});svg.setAttribute('xmlns',NS);svg.setAttribute('width',canvas.width);svg.setAttribute('height',canvas.height);
-if(directCanvas){exportFocusGradients(svg);if(!window.StickmanCanvasRenderer)throw failure('Pustaka ekspor HP belum termuat. Muat ulang saat online.','render');try{await StickmanCanvasRenderer.render(ctx,svg)}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}checkCancel();return}
+try{drawSceneFrame(t,true)}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}var svg=captureStage($('sv'));svg.querySelectorAll('[style*="display: none"]').forEach(function(n){n.remove()});svg.setAttribute('xmlns',NS);svg.setAttribute('width',paint.canvas.width);svg.setAttribute('height',paint.canvas.height);
+svg.setAttribute('shape-rendering','geometricPrecision');
+svg.setAttribute('text-rendering','geometricPrecision');
+if(directCanvas){exportFocusGradients(svg);if(!window.StickmanCanvasRenderer)throw failure('Pustaka ekspor HP belum termuat. Muat ulang saat online.','render');try{await StickmanCanvasRenderer.render(paint,svg);resolveSample()}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}checkCancel();return}
 if(!renderImage)renderImage=new Image();var url=URL.createObjectURL(new Blob([serializer.serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}));
-try{await controlled(new Promise(function(resolve,reject){renderImage.onload=resolve;renderImage.onerror=function(){reject(failure('Gagal menggambar scene ke video.','render'))};renderImage.src=url}),10000,'Browser terlalu lama menggambar frame video.');checkCancel();ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(renderImage,0,0,canvas.width,canvas.height)}finally{renderImage.onload=null;renderImage.onerror=null;renderImage.src='';URL.revokeObjectURL(url)}
+try{await controlled(new Promise(function(resolve,reject){renderImage.onload=resolve;renderImage.onerror=function(){reject(failure('Gagal menggambar scene ke video.','render'))};renderImage.src=url}),10000,'Browser terlalu lama menggambar frame video.');checkCancel();paint.fillStyle='#000';paint.fillRect(0,0,paint.canvas.width,paint.canvas.height);paint.drawImage(renderImage,0,0,paint.canvas.width,paint.canvas.height);resolveSample()}finally{renderImage.onload=null;renderImage.onerror=null;renderImage.src='';URL.revokeObjectURL(url)}
 }
 async function encodeAttempt(width,fps,number){
-resize(width);var encoder=null,encoderFailure=null,active=true,produced=0,muxer=null,encodedBytes=0,entry={renderer:directCanvas?'canvas':'svg-image',width:width,height:canvas.height,fps:fps,frames:projectFrameCount(fps),submitted:0,produced:0,flushes:0,maxQueue:0};diagnostics.push(entry);
+var encoder=null,encoderFailure=null,active=true,produced=0,muxer=null,encodedBytes=0,entry={renderer:directCanvas?'canvas':'svg-image',width:width,height:width*16/9,fps:fps,frames:projectFrameCount(fps),submitted:0,produced:0,flushes:0,maxQueue:0};diagnostics.push(entry);
 function assertEncoder(){checkCancel();if(encoderFailure)throw encoderFailure;if(!encoder||encoder.state!=='configured')throw failure('Encoder video berhenti di browser ini.','encoder')}
 try{
-var level=width>=1080?(fps>30?'2a':'28'):width>=720&&fps>30?'20':'1f',bitrate=videoBitrate(width,fps,!!audioConfig);entry.bitrate=bitrate;entry.kind='encoder';
-var config={codec:'avc1.4200'+level,width:canvas.width,height:canvas.height,bitrate:bitrate,bitrateMode:'variable',framerate:fps,latencyMode:'realtime',avc:{format:'avc'}};entry.codec=config.codec;
-status.textContent='Menyiapkan MP4 '+width+' × '+canvas.height+' · '+fps+' fps'+(number?' (pemulihan '+number+')':'')+'…';
-var support=await VideoEncoder.isConfigSupported(config);checkCancel();if(!support.supported)throw failure('Resolusi atau frame rate MP4 ini tidak didukung encoder browser.','unsupported');
+var bitrate=videoBitrate(width,fps,!!audioConfig);entry.bitrate=bitrate;entry.kind='encoder';
+var config=mp4Config(width,fps,bitrate);entry.codec=config.codec;
+status.textContent='Menyiapkan MP4 '+width+' × '+entry.height+' · '+fps+' fps'+(number?' (pemulihan '+number+')':'')+'…';
+var support=await controlled(VideoEncoder.isConfigSupported(config),8000,'Pemeriksaan encoder terlalu lama.');checkCancel();if(!support.supported)throw failure('Resolusi atau frame rate MP4 ini tidak didukung encoder browser.','unsupported');
+resize(width,true);entry.raster=paint.canvas.width;
 muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:canvas.width,height:canvas.height},audio:audioConfig?{codec:'aac',numberOfChannels:1,sampleRate:24000}:undefined,firstTimestampBehavior:'offset',fastStart:'in-memory'});
 encoder=new VideoEncoder({output:function(chunk,meta){if(!active)return;try{if(encodedBytes+chunk.byteLength>StickmanRecovery.byteBudget)throw failure('Buffer video mencapai batas memori. Mencoba kualitas yang lebih ringan.','memory');encodedBytes+=chunk.byteLength;entry.encodedBytes=encodedBytes;muxer.addVideoChunk(chunk,meta);produced++;entry.produced=produced}catch(e){encoderFailure=e}},error:function(e){if(active)encoderFailure=e||failure('Encoder MP4 gagal memproses video.','encoder')}});
 encoder.configure(config);assertEncoder();
@@ -28630,11 +28728,11 @@ var count=entry.frames,totalUs=Math.round(TOT*1000000),cuts=new Set(exportCuts(f
 for(var index=0;index<count;index++){
 var frameStarted=performance.now();if(index%(fps*2)===0)StickmanRecovery.mark(width,fps,index);assertEncoder();await draw(projectFrameTime(index,fps),true);assertEncoder();
 var deadline=performance.now()+10000;
-while(encoder.encodeQueueSize>=(StickmanRecovery.appleTouch?1:2)){assertEncoder();if(performance.now()>deadline)throw failure('Encoder berhenti merespons saat memproses frame.','encoder');await new Promise(function(resolve){setTimeout(resolve,8)})}
+while(encoder.encodeQueueSize>=(StickmanRecovery.appleTouch||width>=1440?1:2)){assertEncoder();if(performance.now()>deadline)throw failure('Encoder berhenti merespons saat memproses frame.','encoder');await new Promise(function(resolve){setTimeout(resolve,8)})}
 assertEncoder();var timestamp=Math.round(index*1000000/fps),end=Math.min(totalUs,Math.round((index+1)*1000000/fps)),videoFrame=new VideoFrame(canvas,{timestamp:timestamp,duration:end-timestamp});
 var key=cuts.has(index)||index-lastKey>=fps*2;if(key)lastKey=index;
 try{encoder.encode(videoFrame,{keyFrame:key});entry.submitted++;entry.maxQueue=Math.max(entry.maxQueue,encoder.encodeQueueSize)}finally{videoFrame.close()}
-assertEncoder();progress.value=(index+1)/count*98;status.textContent='Memproses frame '+(index+1)+' / '+count+' · '+Math.round(progress.value)+'% · '+width+'p / '+fps+' fps'+(number?' (pemulihan)':'');if(StickmanRecovery.appleTouch)await new Promise(function(resolve){setTimeout(resolve,Math.max(8,1000/30-(performance.now()-frameStarted)))});
+assertEncoder();progress.value=(index+1)/count*98;status.textContent='Memproses frame '+(index+1)+' / '+count+' · '+Math.round(progress.value)+'% · '+width+'p / '+fps+' fps'+(number?' (pemulihan)':'')+remainingTime(entry);if(StickmanRecovery.appleTouch)await new Promise(function(resolve){setTimeout(resolve,Math.max(8,1000/30-(performance.now()-frameStarted)))});
 }
 assertEncoder();status.textContent='Menyelesaikan file MP4…';entry.flushes++;await controlled(encoder.flush(),15000,'Encoder tidak menyelesaikan video.');checkCancel();if(encoderFailure)throw encoderFailure;if(produced!==count)throw failure('Encoder menghasilkan frame yang tidak lengkap.','encoder');if(audioConfig){status.textContent='Memasukkan audio ke MP4…';await SpeechTrack.encode(muxer,audioConfig,TOT,checkCancel,controlled,function(n){encodedBytes+=n;if(encodedBytes>StickmanRecovery.byteBudget)throw failure('Buffer audio/video mencapai batas memori.','memory')})}muxer.finalize();var blob=new Blob([muxer.target.buffer],{type:'video/mp4'});if(!blob.size)throw failure('Encoder menghasilkan video kosong.','encoder');entry.success=true;return {blob:blob,mime:'video/mp4',width:width,height:canvas.height,fps:fps,recovered:number>0};
 }catch(e){var error=encoderFailure||e;entry.error={name:error.name||'Error',message:error.message||String(error)};throw error}
@@ -28662,7 +28760,7 @@ var result=StickmanSoftwareExport.readAudio(await new Blob(chunks,{type:recorder
 }finally{activeCapture=false;if(capture)capture.stop();if(recorder&&recorder.state!=='inactive')try{recorder.stop()}catch(e){}chunks.length=0}
 }
 async function softwareAttempt(width,fps){
-resize(width);var session=null,muxer=null,encodedBytes=0,entry={kind:'software',renderer:'canvas',width:width,height:canvas.height,fps:fps,frames:projectFrameCount(fps),submitted:0,produced:0,segments:0,maxSegmentBytes:0,maxInFlight:1};diagnostics.push(entry);
+resize(width,true);var session=null,muxer=null,encodedBytes=0,entry={kind:'software',renderer:'canvas',raster:paint.canvas.width,width:width,height:canvas.height,fps:fps,frames:projectFrameCount(fps),submitted:0,produced:0,segments:0,maxSegmentBytes:0,maxInFlight:1};diagnostics.push(entry);
 try{
 if(!window.StickmanSoftwareExport)throw failure('Pustaka ekspor alternatif belum termuat. Muat ulang saat online.','software');
 if(audioConfig&&!preparedAudio){status.textContent='Menyiapkan suara…';try{preparedAudio=await prepareCodecAudio(audioConfig)}catch(e){checkCancel();if(e.exportCode==='memory')throw e;preparedAudio=await prepareRecordedAudio()}audioConfig=null}
@@ -28684,10 +28782,18 @@ checkCancel();session=StickmanSoftwareExport.open();status.textContent='Menyiapk
 await controlled(session.start({width:canvas.width,height:canvas.height,fps:fps,bitrate:rate}),30000,'Encoder alternatif terlalu lama dimuat.');
 for(var index=first;index<end;index++){
 checkCancel();if(index%(fps*2)===0)StickmanRecovery.mark(width,fps,index);await draw(projectFrameTime(index,fps),true);
-var pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
-finishVideoInk(pixels,canvas.width,canvas.height,rows);
+var pixels;
+if(heldPixels&&heldPixels.scene===frozenScene){
+ pixels=heldPixels.data.slice();
+}else{
+ heldPixels=null;
+ pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+ finishVideoInk(pixels,canvas.width,canvas.height,rows);
+ // The worker takes ownership of each buffer. Keep only one small still on long holds.
+ if(frozenScene&&width<=720&&frozenScene.pace.hold*fps>=4)heldPixels={scene:frozenScene,data:pixels.slice()};
+}
 await controlled(session.frame(pixels.buffer),30000,'Encoder alternatif tidak merespons.');pixels=null;entry.submitted++;
-progress.value=entry.submitted/count*96;status.textContent='Menyusun video '+Math.floor(progress.value)+'% · '+width+'p / '+fps+' fps';
+progress.value=entry.submitted/count*96;status.textContent='Menyusun video '+Math.floor(progress.value)+'% · '+width+'p / '+fps+' fps'+remainingTime(entry);
 await new Promise(function(resolve){setTimeout(resolve,0)});
 }
 var file=await controlled(session.finish(),30000,'Potongan video belum selesai.');session.close();session=null;var segment=StickmanSoftwareExport.readSegment(file,end-first);entry.maxSegmentBytes=Math.max(entry.maxSegmentBytes,file.byteLength);
@@ -28707,7 +28813,7 @@ checkCancel();status.textContent='Menyatukan file MP4…';muxer.finalize();var b
 finally{if(session)session.close();muxer=null}
 }
 async function softwareWithRecovery(width,fps){
- var widths=StickmanRecovery.appleTouch?[width,720,360].filter(function(w,i,values){return w<=width&&values.indexOf(w)===i}):[width];
+ var widths=[1080,720,360].filter(function(w){return w<=width});
  for(var i=0;i<widths.length;i++){
   if(i){progress.value=0;status.textContent='Mengulang ekspor dalam '+widths[i]+'p…';await new Promise(function(resolve){setTimeout(resolve,180)})}
   checkCancel();
@@ -28732,7 +28838,7 @@ recordingComplete=true;status.textContent='Menyelesaikan file video…';if(recor
 }catch(e){entry.error={name:e.name||'Error',message:e.message||String(e)};entry.code=e.exportCode||'';throw e}
 finally{activeCapture=false;if(audioCapture)audioCapture.stop();if(recorder&&recorder.state!=='inactive')try{recorder.stop()}catch(e){}if(stream)stream.getTracks().forEach(function(track){track.stop()});canvas.remove()}
 }
-async function recordWithRecovery(width,preferred){var widths=[width];if(width>720)widths.push(720);if(width>360)widths.push(360);var mimes=recorderFormats.slice();if(preferred){mimes=mimes.filter(function(m){return m!==preferred});mimes.unshift(preferred)}var last;
+async function recordWithRecovery(width,preferred){width=Math.min(width,1080);var widths=[width];if(width>720)widths.push(720);if(width>360)widths.push(360);var mimes=recorderFormats.slice();if(preferred){mimes=mimes.filter(function(m){return m!==preferred});mimes.unshift(preferred)}var last;
 for(var i=0;i<widths.length;i++)for(var j=0;j<mimes.length;j++){checkCancel();if(diagnostics.length)status.textContent='Beralih ke mode rekam '+widths[i]+'p. Video akan diputar dari awal…';try{return await recordCompatible(widths[i],mimes[j])}catch(e){checkCancel();last=e;if(e.exportCode==='render')throw e;if(e.exportCode==='memory')break;await new Promise(function(resolve){setTimeout(resolve,180)})}}
 throw last||failure('Mode rekam belum didukung browser ini.','recorder')}
 
@@ -28758,14 +28864,14 @@ if(SpeechTrack.has()||SoundEffects.has()){
 }
 if(useSoftware){result=await softwareWithRecovery(requestedWidth,requestedFps)}
 else if(select.value==='offline-mp4'&&(!(SpeechTrack.has()||SoundEffects.has())||audioConfig)){
-var attempts=[[requestedWidth,requestedFps]];if(requestedFps>30)attempts.push([requestedWidth,30]);if(requestedWidth>720)attempts.push([720,30]);if(requestedWidth>360)attempts.push([360,30]);
+var attempts=renderOptions(requestedWidth,requestedFps);
 for(var attempt=0;attempt<attempts.length;attempt++){
 checkCancel();progress.value=0;
 try{result=await encodeAttempt(attempts[attempt][0],attempts[attempt][1],attempt);break}catch(e){checkCancel();if(e.audioFailure&&e.exportCode!=='memory'){var fallbackMime=SpeechTrack.compatibleFormat();if(!fallbackMime)throw e;status.textContent='Encoder audio berhenti. Beralih ke perekaman dengan suara…';result=await recordWithRecovery(attempts[attempt][0],fallbackMime);break}if(StickmanRecovery.appleTouch&&window.StickmanSoftwareExport&&window.Worker&&window.WebAssembly&&!e.audioFailure){status.textContent='Encoder bawaan berhenti. Mencoba MP4 bertahap…';result=await softwareWithRecovery(requestedWidth,Math.min(30,requestedFps));result.recovered=true;break}if(recorderFormats.length&&attempt===attempts.length-1){status.textContent='MP4 per frame gagal. Beralih otomatis ke mode rekam…';await new Promise(function(resolve){setTimeout(resolve,180)});result=await recordWithRecovery(requestedWidth,SpeechTrack.has()||SoundEffects.has()?SpeechTrack.compatibleFormat():recorderFormats[0]);result.recovered=true;break}if(attempt===attempts.length-1)throw e;status.textContent='Encoder berhenti. Mengulang dari awal dengan '+attempts[attempt+1][0]+'p / '+attempts[attempt+1][1]+' fps…';await new Promise(function(resolve){setTimeout(resolve,180)})}
 }
 }else result=await recordWithRecovery(requestedWidth,audioMime||select.value);
 checkCancel();showVideoResult(result);if(result.compatible){var savedFormat=recorderFormats.find(function(m){return m.split(';')[0]===result.mime.split(';')[0]});if(savedFormat)select.value=savedFormat}progress.value=100;
-$('exportSize').value=String(result.width);$('exportFps').value=String(result.fps);status.textContent='Video siap · '+result.width+' × '+result.height+' · '+result.fps+' fps · '+(result.blob.size/1048576).toFixed(1)+' MB.'+(result.width<requestedWidth?' Ekspor turun otomatis dari '+requestedWidth+'p ke '+result.width+'p.':result.recovered?' Ekspor dipulihkan otomatis.':'')+(SpeechTrack.has()||SoundEffects.has()?' Audio disertakan.':'')+(!share.hidden&&StickmanRecovery.appleTouch?' Untuk menyimpan ke Foto atau File, pilih Bagikan / Simpan.':'');
+$('exportSize').value=String(result.width);$('exportFps').value=String(result.fps);status.textContent='Video siap · '+result.width+' × '+result.height+' · '+result.fps+' fps · '+(result.blob.size/1048576).toFixed(1)+' MB.'+(result.fps!==requestedFps&&/^(offline|software)-mp4$/.test(select.value)?' Laju aktual '+result.fps+' fps.':'')+(result.width<requestedWidth?' Ekspor turun otomatis dari '+requestedWidth+'p ke '+result.width+'p.':result.recovered?' Ekspor dipulihkan otomatis.':'')+(SpeechTrack.has()||SoundEffects.has()?' Audio disertakan.':'')+(!share.hidden&&StickmanRecovery.appleTouch?' Untuk menyimpan ke Foto atau File, pilih Bagikan / Simpan.':'');
 }catch(e){
 lastFailure=e;
 if(cancelled||e.exportCode==='cancel')status.textContent=cancelReason==='hidden'?'Ekspor dibatalkan karena tab tidak terlihat. Biarkan layar ini tetap terbuka.':'Ekspor dibatalkan.';
@@ -28773,7 +28879,7 @@ else{status.textContent=StickmanRecovery.appleTouch?'Ekspor browser belum berhas
 }finally{
 var log=diagnostics.map(function(d){return d.width+' × '+d.height+' · '+d.fps+' fps · '+(d.kind==='recorder'?'mode rekam '+d.duration+' detik':(d.kind==='software'?'MP4 bertahap · ':'')+d.produced+'/'+d.frames+' frame'+(d.reused?' · '+d.reused+' frame jeda dipakai ulang':''))+': '+(d.success?'selesai':d.error?d.error.name+': '+d.error.message:'dibatalkan')});if(lastFailure)log.push((lastFailure.name||'Error')+': '+(lastFailure.message||String(lastFailure)));log.unshift(APP_VERSION+' · '+(StickmanRecovery.appleTouch?'iPhone/iPad':'browser')+' · '+TOT+' detik');$('exportLog').textContent=log.join('\n');$('exportDetails').hidden=cancelled||!(diagnostics.length>1||lastFailure);if(lastFailure&&!cancelled)$('exportDetails').open=true;
 if(renderImage){renderImage.onload=null;renderImage.onerror=null;renderImage.src='';renderImage=null}canvas.width=canvas.height=1;
-canvas.remove();preparedAudio=null;if(wake)try{await wake.release()}catch(e){}locked.forEach(function(pair){pair[0].inert=pair[1]});running=false;play=false;$('qualityCheck').disabled=false;T=savedT;syncReviewRate();frame(T);exportLabel();$('exportStart').disabled=false;$('exportSize').disabled=false;select.disabled=false;$('exportFps').disabled=!/^(offline|software)-mp4$/.test(select.value);$('exportCancel').hidden=true;StickmanRecovery.finish();
+releaseSample();canvas.remove();heldPixels=null;preparedAudio=null;if(wake)try{await wake.release()}catch(e){}locked.forEach(function(pair){pair[0].inert=pair[1]});running=false;play=false;$('qualityCheck').disabled=false;T=savedT;syncReviewRate();frame(T);exportLabel();$('exportStart').disabled=false;$('exportSize').disabled=false;select.disabled=false;$('exportFps').disabled=!/^(offline|software)-mp4$/.test(select.value);$('exportCancel').hidden=true;StickmanRecovery.normalize();renderEstimate();StickmanRecovery.finish();
 }
 };
 })();

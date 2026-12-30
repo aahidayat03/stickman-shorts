@@ -1,5 +1,20 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1482–V1491 — Stickman Studio 2.0, fase 19, Professional Rendering
+
+Fase 19 dikerjakan setelah V1471. Fase 18 (V1472–V1481, Audio Intelligence) masih tertunda.
+
+- V1482 — MP4 per frame menyediakan 1440 × 2560 dan 2160 × 3840 eksperimental bila encoder mendukung. MP4 bertahap tetap sampai 1080p.
+- V1483 — Opsi Perhalus garis menggambar 360p pada 720p atau 720p pada 1080p lalu memperkecil hasil dengan penyaringan kualitas tinggi.
+- V1484 — SVG ekspor meminta presisi geometris pada teks dan bentuk. Sampel resolusi lebih tinggi menjaga detail pergeseran kecil pada kontur.
+- V1485 — Pilihan 24 fps ikut mengatur langkah frame, pemeriksaan dan stempel waktu MP4. 30 dan 60 fps tetap tersedia sesuai perangkat.
+- V1486 — Preview yang otomatis meringankan beban dapat kembali ke detail penuh setelah 90 frame stabil. Pengaturan ringan manual tetap berlaku.
+- V1487 — MP4 bertahap dapat menggunakan ulang piksel yang sudah diproses selama jeda. Antrean encoder 1440p dan 4K dibatasi satu frame.
+- V1488 — Profil H.264 dan batas bitrate disesuaikan dengan resolusi dan laju frame. Panel menampilkan perkiraan ukuran dan dukungan encoder.
+- V1489 — Pemeriksaan encoder mendahului alokasi kanvas besar. Pemulihan dapat turun melalui 1440p dan 1080p. Progres per frame menampilkan estimasi sisa waktu.
+- V1490 — Kanvas sRGB dan koreksi ketajaman berbobot luminans pada MP4 bertahap memperhitungkan posisi subtitle serta membatasi perubahan kanal warna.
+- V1491 — Panduan AI 651 dan database aset diperbarui. Tes mencakup 24 fps, jeda, pengaturan perangkat, pemulihan pilihan dan pembatalan.
+
 ## V1462–V1471 — Stickman Studio 2.0, fase 17, Auto Director
 
 - V1462 — Kamera `sutradara` tanpa ID memilih pembuka lebar, potret, bidikan bersama, pelacakan atau detail benda dari rencana adegan. Pilihan kamera manual tetap berlaku.
