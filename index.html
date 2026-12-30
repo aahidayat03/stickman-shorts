@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1451</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1461</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -4009,6 +4009,137 @@ function captionPlacement(sc,position,style,pages,title){
 function captionEnabled(sc){return !!(sc&&sc.nar&&$('cpn').checked)}
 // Director cues are computed on the source line, not on its individual action segments.
 // Read individual spoken clauses. A question mark alone does not imply hostility.
+// Analyse each authored row once, before the first camera or pose sample.
+// Only identifiers and immutable observations survive into the next row.
+var storyContexts=new WeakMap();
+function storyReading(text){
+ var plain=speechWords(text).replace(/\*/g,'').trim().toLowerCase();
+ var clauses=plain.match(/[^.!?;,\u2026]+[.!?;,\u2026]*/g)||[plain];
+ var event=null,intent='',intentIndex=0,address='',ref='';
+ clauses.forEach(function(line,i){
+  var action=readLineAction(line),kind=action&&action.name,oldIntent=intent;
+  if(/\b(tolong|mohon|boleh minta|bisa bantu|bantuin)\b/.test(line))intent='minta';
+  else if(/\b(aku|gue|gw|saya) (mengaku|ngaku|yang salah|bohong)\b/.test(line))intent='mengaku';
+  else if(/\b(nggak|gak|tidak|ga|enggak) (bisa|mau|setuju)\b/.test(line))intent='tolak';
+  else if(kind)intent=kind;
+  else if(!intent&&/\?/.test(line))intent='tanya';
+  if(oldIntent!==intent)intentIndex=i;
+  if(!i){
+   if(/^\s*(ibu|bu|bapak|pak|ayah|yah|mama|papa|kak|dek|adik)\s*[,!]/.test(line))address='keluarga';
+   if(/^\s*(pak|bu)\s*[,!]/.test(line))address='hormat';
+   if(/^\s*(bro|sob|sis|bestie)\s*[,!]/.test(line))address='akrab';
+  }
+  if(/\b(pesan|chat|hp|ha pe|telepon)(nya| itu| tadi)\b/.test(line))ref='hp';
+  if(/\b(buku|halaman)(nya| itu| tadi)\b/.test(line))ref='buku';
+  var patterns=[
+   ['kehilangan',/\b(dipecat|di phk|di-phk|kena phk|kehilangan (?:pekerjaan|kerjaan)|gagal (?:ujian|lolos)|ditolak|meninggal)\b/],
+   ['perpisahan',/\b(harus pergi|pindah kota|nggak akan (?:ketemu|bertemu) lagi|selamat tinggal|kita putus)\b/],
+   ['pulih',/\b(diterima kerja|dapat (?:pekerjaan|kerja)(?: baru)?|lolos ujian|sudah sembuh|udah sembuh|sudah pulang|berhasil juga|kita selamat)\b/],
+   ['menutupi',/\b(?:nggak|enggak|gak|ga|tidak) (?:apa[- ]apa|papa|kenapa[- ]kenapa)\b/]
+  ];
+  if(/\?|\b(kalau|jika|andai|seandainya|takut|mungkin|rumornya|katanya)\b/.test(line)||/\b(terancam|nyaris|hampir|bisa jadi|belum tentu)\b/.test(line))return;
+  for(var pair of patterns){
+   var m=pair[1].exec(line);
+   if(!m)continue;
+   var before=line.slice(0,m.index);
+   if(/\b(nggak|enggak|tidak|ga|gak|bukan|belum|batal|jangan|tak)(?:\s+(?:jadi|pernah|akan|sampai|lagi|benar)){0,2}\s*$/.test(before))continue;
+   var reported=/\b(dia|mereka|teman(?:ku| gue| saya)|temen gue|ayahku|ibuku)\s+(?:baru |saja |kemarin |telah )*$/.test(before);
+   var position=(mouthUnits(before)+mouthUnits(m[0])*.76)/Math.max(1,mouthUnits(line));
+   event={reported:reported,type:pair[0],index:i,accent:clamp(position,.18,.94),keyword:m[0]};
+   break;
+  }
+ });
+ return {event:event,intentIndex:intentIndex,intent:intent,address:address,ref:ref,
+  twist:/\b(ternyata|rupanya|padahal)\b/.test(plain),strong:/!|\b(banget|sangat|benar-benar)\b/.test(plain)};
+}
+function planStoryContext(scenes){
+ var memories=new Map(),relations=new Map(),row=-1,plan;
+ scenes.forEach(function(sc){
+  if(sc.segmentIndex&&plan){storyContexts.set(sc,plan);return}
+  row++;
+  var voices=sc.cs.filter(function(q){return q.inner||q.monologue||q.b});
+  var source=voices.length===1?voices[0]:null;
+  var mode=!voices.length?'narasi':!source?'bersama':source.inner?'batin':source.monologue?'monolog':'dialog';
+  var lead=source||(!voices.length&&sc.cs.length===1?sc.cs[0]:null);
+  var peer=mode==='dialog'&&sc.cs.find(function(q){return q!==source&&(source.target?q.id===source.target:sc.cs.length===2)});
+  var key=peer?[lead.id,peer.id].sort().join('/'):null;
+  var read=storyReading(sc.nar||''),prior=lead&&memories.get(lead.id);
+  if(prior&&row-prior.row>3)prior=null;
+  if(key&&read.address)relations.set(key,read.address);
+  var event=read.event;
+  if(event&&event.type==='menutupi'&&!(prior&&prior.loss))event=null;
+  var loss=event&&/^(kehilangan|perpisahan)$/.test(event.type);
+  var beat=read.twist?'twist':event&&event.type==='pulih'?'penyelesaian':
+   loss&&read.strong?'klimaks':loss||read.intent==='tolak'?'konflik':row===0?'pembuka':'lanjutan';
+  plan={row:row,mode:mode,lead:lead&&lead.id,listener:peer&&peer.id,relation:key&&relations.get(key),
+   intent:read.intent,intentIndex:read.intentIndex,beat:beat,event:event,prior:prior,recall:!!(prior&&read.ref&&prior.prop===read.ref),
+   energy:(read.strong?1.12:.9)*(beat==='twist'?1.12:1)};
+  storyContexts.set(sc,plan);
+  sc.cs.forEach(function(q){
+   var old=memories.get(q.id),prop=q.p?/^hp/.test(q.p)?'hp':/^buku/.test(q.p)?'buku':'':'';
+   var relevant=q===lead&&event&&!event.reported&&event.type!=='menutupi';
+   var mood=q.e[q.e.length-1],sad=/^(sedih|galau|putus_asa|menangis)$/.test(mood);
+   var reset=/^(lega|senang|bahagia)$/.test(mood);
+   var remembered=old&&row-old.row<=3;
+   memories.set(q.id,{row:relevant||sad||reset?row:remembered?old.row:row,
+    loss:!reset&&(relevant?!!loss:sad||!!(remembered&&old.loss)),
+    prop:q.clearProp?'':prop||old&&row-old.propRow<=3&&old.prop||'',
+    propRow:prop?row:old?old.propRow:-1});
+  });
+ });
+}
+// Reuse the speech score so a reaction cannot precede the relevant clause.
+function storyCue(sc,q,t){
+ var plan=storyContexts.get(sc),st=q.stage;
+ if(!plan||!plan.lead||RM||SpeechTrack.has()||q.response==='pasif'||q.gesture||q.p||q.petAnimal||q.faceCues&&q.faceCues.some(function(c){return c.secondary||c.level!=='normal'})||q.use||
+    q.e.length!==1||! /^(netral|tenang)$/.test(q.e[0])||! /^(diam|berdiri|duduk|jalan)$/.test(q.m)||
+    st.activity||st.handover||st.partner||st.turn||st.viewTurn||st.ride||st.seatRise||st.preparationOnly)return null;
+ var listener=plan.listener===q.id,source=sc.cs.find(function(p){return p.id===plan.lead});
+ if(!source||source.gesture||(!listener&&plan.lead!==q.id)||listener&&(q.target&&q.target!==plan.lead||q.m==='jalan'))return null;
+ var event=plan.event,carry=plan.prior&&plan.prior.loss;
+ var type=event?event.type:plan.recall?'ingat':plan.intent|| (carry?'sisa':'');
+ if(!/^(kehilangan|perpisahan|pulih|menutupi|ingat|sisa|minta|mengaku|tolak|sindir|tanya)$/.test(type))return null;
+ if(listener&&/^(sisa|ingat)$/.test(type)||!event&&!carry&&!plan.recall&&plan.mode!=='dialog')return null;
+ var clock=t+(sc.segmentOffset||0),duration=sc.sourceDuration||sc.d;
+ var score=dialogueScore(sc,source),b=score&&score.beats[event?event.index:plan.intentIndex];
+ var at=b?Number.isFinite(b.emphasis)?b.heardAt:event?b.at+b.duration*event.accent:b.heardAt:0;
+ if(type==='sisa')at=0;
+ var age=clock-at-(listener?.12+characterTemperament(q.id).delay:0);
+ if(age<=0)return null;
+ var weight=plan.energy*(plan.relation==='keluarga'?1.13:plan.relation==='hormat'?.77:plan.relation==='akrab'?1.05:1);
+ if(plan.mode==='batin'||plan.mode==='narasi')weight*=.72;
+ if(event&&event.reported)weight*=.65;
+ if(type==='sisa')weight*=.52*(1-(plan.row-plan.prior.row)/4);
+ if(q.m==='jalan')weight*=.55;
+ weight*=smoothUnit((duration-clock)/.36);
+ var shock=motionEasePulse(age/.5)*weight;
+ var hold=smoothUnit(age/.52)*(1-smoothUnit((age-1.08)/1.35))*weight;
+ var bad=/^(kehilangan|perpisahan|sisa|menutupi)$/.test(type);
+ var relief=type==='pulih',mask=type==='menutupi'&&!listener;
+ return {type:type,listener:listener,shock:event&&type!=='menutupi'?shock:0,
+  down:bad?hold:0,relief:relief?hold:0,mask:mask?hold:0,
+  glance:type==='ingat'||mask?hold:0,ponder:!event&&type!=='sisa'?hold:0,
+  nod:listener&&type==='minta'?shock:0,doubt:listener&&/^(tolak|sindir)$/.test(type)?hold:0,
+  admit:type==='mengaku'?hold:0};
+}
+function storyPosture(q,P,cue){
+ if(!cue)return;
+ P.ht+=4.2*cue.down-2.7*cue.shock-2.1*cue.relief+1.6*cue.ponder+3.4*cue.nod+2*cue.admit-2.4*cue.doubt;
+ P.shrug=(P.shrug||0)+2.7*cue.shock-1.8*cue.down-2.3*cue.relief;
+ if(q.m!=='jalan'&&!q.target)P[q.v?'tl':'ph']+=1.5*cue.down-.75*cue.relief;
+}
+function storyFace(q,e,cue){
+ if(!cue)return;
+ e.op+=.19*cue.shock-.075*cue.down;
+ e.by-=1.7*cue.shock+.9*cue.down;
+ e.ba-=1.45*cue.down;
+ e.c+=2.4*cue.relief-1.55*cue.down+3.45*cue.mask;
+ e.cheek+=.32*cue.relief;
+ e.sq+=.12*cue.relief+.065*cue.mask;
+ e.browBias+=.92*cue.ponder+1.4*cue.doubt;
+ e.sq+=.08*cue.doubt;e.c-=.75*cue.admit;
+ if(!q.target){e.lookY+=.35*cue.down+.19*cue.glance;e.lk*=1-.56*cue.glance}
+}
 function lineIntent(text){
  var line=text.replace(/\*/g,'').trim().toLowerCase();
  if(/\b(ternyata|rupanya|padahal|sebenarnya|ketahuan|akhirnya)\b/.test(line))return 'reveal';
@@ -18253,6 +18384,7 @@ function planScenes(scenes){
  scenes.forEach(planWaveSpace);
  scenes.forEach(planGestureSignals);
  planHabitEnd(scenes);
+ planStoryContext(scenes);
  planCameraFrames(scenes);
 }
 // Distance-driven steps and smooth velocity profiles share the same clock as SVG rendering and export.
@@ -19785,7 +19917,7 @@ function dialogueScore(sc,q){
  var source=root.cs.find(function(p){return p.id===q.id})||q,text=(sc.nar||'').trim(),duration=sc.sourceDuration||sc.d;
  if(!text||!q.stage)return null;
  var pause=replyPause(root,source),drama=source.gesture?0:storyPause(root);
- var key=[STY,canActLine(source),text,duration,pause,drama,root.cam,SpeechTrack.has(),!!RM,q.id,CH[q.id].badan,characterTemperament(q.id).key,source.e.join(','),source.tb.join(','),source.stage.ready,source.stage.restDuration,selfDialogueMode(sc,q),!!q.inner].join('|'),cache=root.dialogueScores||(root.dialogueScores={});
+ var key=[STY,canActLine(source),text,duration,pause,drama,root.cam,storyContexts.has(root),SpeechTrack.has(),!!RM,q.id,CH[q.id].badan,characterTemperament(q.id).key,source.e.join(','),source.tb.join(','),source.stage.ready,source.stage.restDuration,selfDialogueMode(sc,q),!!q.inner].join('|'),cache=root.dialogueScores||(root.dialogueScores={});
  if(cache[q.id]&&cache[q.id].key===key)return cache[q.id];
  var spoken=speechWords(text);
  var clauses=(spoken.match(/[^.!?;,\u2026]+[.!?;,\u2026]*(?:\*\*(?=\s|$))?/g)||[spoken]).filter(function(s){return s.replace(/\*/g,'').trim()});
@@ -19817,6 +19949,12 @@ function dialogueScore(sc,q){
   var emphasis=clauseAccent(clause);
   var action=!selfDialogueMode(sc,q)&&canActLine(source)&&span>=.38?readLineAction(clause):null;
   if(action)kind=action.kind;
+  else if(canActLine(source)){
+   var hint=storyContexts.get(root);
+   if(hint&&hint.lead===q.id&&hint.mode==='dialog'&&hint.intent&&i===hint.intentIndex&&source.e.length===1&&/^(netral|tenang)$/.test(expression)&&!source.faceCues.some(function(c){return c.secondary||c.level!=='normal'})){
+    kind=({minta:'ajak',mengaku:'diri',tolak:'tolak'})[hint.intent]||kind;
+   }
+  }
   var reaction=/\b(maaf|minta ampun|nyesel)\b/i.test(clause)?'concern':
    /\b(utang|hutang|tagihan|bayar|transfer|ribu|juta)\b/i.test(clause)||/rp\s*\d/i.test(clause)?'consider':
    /\b(selamat|berhasil|lulus|makasih)\b/i.test(clause)?'warm':null;
@@ -21192,6 +21330,7 @@ function actorCore(sc,q,t,globalTime){
  var emotionFlow=directed||reply?null:emotionTransition(sc,q,t,characterStyle);
  transitionPosture(q,P,dialogue,emotionFlow,characterStyle);
  performanceBeat(sc,q,P,t,dialogue,characterStyle);
+ storyPosture(q,P,storyCue(sc,q,t));
  freeArmBalance(q,P,t);
  leanOnSupport(q,P,t,dialogue);
  upperFollow(q,P,t,dialogue);
@@ -21849,6 +21988,7 @@ function partnerEcho(q,state,t,e){
 function faceSubtext(sc,q,t,state,e){
  if(RM||q.m==='tidur'||q.response==='pasif'||manualGaze(q,t).amount>.001)return;
  phraseExpression(q,t,state,e);
+ storyFace(q,e,storyCue(sc,q,t));
  var index=seg(q,t)[0],name=q.e[index],cue=q.faceCues&&q.faceCues[index];
  var free=!q.p&&!q.stage.activity&&!q.stage.partner&&!state.petFocus;
  if(free){
@@ -27285,7 +27425,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:648,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:649,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -27822,6 +27962,19 @@ function scriptGuide(characters){
   seatCarryTurn:{version:222,automatic:true,rules:['Sambungkan posisi lengan saat bangun ke posisi membawa barang sebelum putaran. Benda yang sama mempertahankan ukuran dan arah saat tampilan tubuh berganti.','Untuk scene yang terlalu singkat untuk bangun lalu berputar, karakter menyelesaikan gerak bangun hingga tersedia durasi untuk langkah berikutnya.']},
   plantedTurn:{version:221,automatic:true,rules:['Pindahkan bobot ke satu telapak sebelum kaki lain berbalik. Sol berpindah ketika kaki terangkat.','Aksi jalan setelah putaran dimulai sesudah tumpuan berganti.']},
   headProjection:{version:220,automatic:true,rules:['Sambungkan ujung leher ke kepala selama perubahan tampak. Kepala mempertahankan tinggi saat tampilan menyempit.','Hijab dan ujung sorban mengikuti sudut kepala yang sama pada tampak depan, samping, dan saat berputar.']},
+  storyIntelligence:{version:1461,automatic:true,language:'id-ID',rules:[
+   'Gunakan satu pembicara per baris, bicara:ke_ID untuk dialog, monolog untuk bicara sendiri dan dalam_hati untuk pikiran. Narasi tanpa pembicara dapat memengaruhi satu tokoh tunggal.',
+   'Untuk respons otomatis gunakan netral atau tenang. Gestur, ekspresi khusus, perubahan ekspresi manual, properti aktif dan pasif diprioritaskan. Respons tambahan berhenti pada gerak dikurangi atau jalur ucapan eksternal.',
+   'Gunakan petunjuk jelas seperti dipecat, harus pergi, diterima kerja atau sudah sembuh. Setelah kehilangan, ucapan nggak apa-apa dapat menyiratkan perasaan yang ditahan selama tiga baris berikutnya.',
+   'Sapaan di awal kalimat seperti Kak, Pak atau Bro memengaruhi intensitas untuk pasangan itu. Pesan tadi atau buku itu dapat mengingatkan tokoh pada properti sebelumnya tanpa memunculkannya kembali.',
+   'Analisis memakai pola lokal. Tulis ekspresi langsung bila maksud ambigu. Cuplikan berikut dapat digabung berurutan.'
+  ],examples:[
+   '3 | kamar | malam | A:netral:diam:depan | reaksi:A:halus | | Hari ini Adi dipecat.',
+   '3 | jalan_kota | malam,gerimis | A:netral:jalan:kanan | sutradara:A:halus | | Sepanjang jalan, Adi cuma diam.',
+   '3 | kafe | malam,lampu_hangat | D:tenang:diam:bicara:ke_A, A:netral:diam:ke_D | sutradara:D:halus | | Kak, kenapa diam aja?',
+   '4 | kafe | malam,lampu_hangat | D:tenang:diam:ke_A, A:netral:diam:bicara:ke_D | sutradara:A:halus | | Gue nggak apa-apa kok.',
+   '4 | kafe | malam,lampu_hangat | D:tenang:diam:ke_A, A:netral:diam:bicara:ke_D | sutradara:A:halus | | Jujur, gue dipecat tadi pagi.'
+  ]},
   atmosphere:{version:1451,automatic:true,rules:[
    'Gunakan gerimis atau hujan, kabut dan angin_kiri atau angin_kanan dengan angin_sepoi, angin_sedang atau angin_kencang. Kabut utama berada di luar ruang.',
    'Pertahankan lokasi untuk memperlihatkan kabut menipis dan jalan mengering. Perubahan cuaca memakai waktu naskah, termasuk saat ekspor.',

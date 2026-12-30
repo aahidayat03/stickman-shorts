@@ -1,5 +1,18 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1452–V1461 — Stickman Studio 2.0, fase 16, Story Intelligence
+
+- V1452 — Analisis lokal membaca setiap baris naskah sekali, termasuk baris yang dipecah menjadi beberapa segmen aksi.
+- V1453 — Mesin mengenali permintaan, pengakuan dan penolakan serta memakai pola pertanyaan dan sindiran yang sudah tersedia. Sejumlah pola negasi, pertanyaan dan pengandaian mencegah kabar dianggap sudah terjadi.
+- V1454 — Penekanan kalimat dan perubahan konteks memengaruhi intensitas respons wajah dan postur netral.
+- V1455 — Sapaan awal seperti Kak, Pak dan Bro memberi petunjuk gaya percakapan untuk pasangan tokoh yang sama.
+- V1456 — Narasi tunggal, dialog, monolog dan suara batin dibedakan. Pikiran pribadi tidak memicu respons pendengar.
+- V1457 — Mesin mengingat petunjuk kehilangan, kesedihan, buku dan HP per tokoh hingga tiga baris berikutnya. Ingatan tidak memindahkan benda dan diatur ulang saat naskah dimuat.
+- V1458 — Pendengar yang dituju bereaksi setelah kata pemicu. Waktunya mengikuti penekanan manual atau perkiraan suku kata dalam klausa.
+- V1459 — Pola teks menandai pembuka, konflik, klimaks, kejutan dan penyelesaian sebagai petunjuk adegan.
+- V1460 — Kepala, bahu, tatapan dan ekspresi menanggapi konteks. Ucapan “nggak apa-apa” setelah kehilangan dapat menghasilkan senyum tertahan.
+- V1461 — Panduan AI 649 dan database aset memuat lima baris contoh. Tes mencakup ingatan, peran, waktu respons, pengulangan frame dan prioritas pose manual.
+
 ## V1442–V1451 — Stickman Studio 2.0, fase 15, Atmosphere
 
 - V1442 — Panjang, tebal dan laju tetesan bervariasi menurut kedalaman. Tetesan memudar saat intensitas hujan turun.
