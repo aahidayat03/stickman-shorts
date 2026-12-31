@@ -114,7 +114,28 @@ Pertahankan lokasi, ID, posisi, ukuran dan urutan benda sejenis untuk meneruskan
 
 **Pengujian.** Jalankan `node tests/object-evolution.cjs` dengan Playwright dan Chromium. Tes memeriksa batas gambar SVG, 22 cuplikan saat maju dan mundur, gerak roda dan bodi, mode ringan, pengurangan gerakan, 15 kondisi beserta kelanjutannya dan penolakan kondisi yang salah.
 
-Fase berikutnya adalah **14 — Lighting 3.0**.
+### Fase 14 — Lighting 3.0 (V1611)
+
+Pilih gaya **Kartun**. Pencahayaan mengikuti waktu, cuaca, ekspresi dan posisi benda secara otomatis. Naskah lama bisa langsung dipakai. Panduan AI 673 dan database aset memuat sepuluh contoh di `scriptGuide.lighting3.examples`. Gabungkan dengan baris baru untuk memutar demo 31 detik.
+
+| Detik | Yang bisa diperiksa |
+| --- | --- |
+| 0–6 | Bandingkan arah terang pada rambut dan panjang bayangan saat berjalan di taman siang dan sore. |
+| 6–9 | Pantulan HP pada dagu dan mata saat membaca di kamar malam. |
+| 9–19 | Di kanan meja kantor, layar laptop mati, lalu menyala dan dipakai mengetik. Perhatikan perubahan warna kulit dan lengan dekat layar. |
+| 19–22 | Berkas lampu gantung berhenti di meja kafe. Bayangan pendek mengikuti arah cahaya di setiap kaki meja. |
+| 22–25 | Lampu taksi memengaruhi bayangan orang di depan kendaraan di jalan basah. |
+| 25–31 | Dengan latar dan waktu tetap, warna terang dan bayangan berubah saat ekspresi beralih dari sedih ke senang. |
+
+**Sumber cahaya.** Lampu yang dominan menentukan arah gradasi pada karakter. Garis terang mengikuti kontur rambut yang bergerak. Material halus seperti kaca dan logam memberi pantulan tepi yang lebih kuat daripada kayu. Bayangan pose memakai arah lampu kendaraan di dekat kaki ketika malam.
+
+**Kontrol layar.** Gunakan `laptop_besar:kanan:besar:meja:kondisi_mati` lalu ubah akhiran ke `kondisi_aktif` pada adegan berikutnya. Laptop tertutup juga padam. Layar HP besar terkunci lebih redup daripada layar dengan notifikasi. Saat karakter mulai mengetik, pakai aksi `mengetik_komputer:pakai_laptop_besar`. Untuk HP di tangan pakai `membaca_hp`.
+
+**Batasan.** Cahaya merupakan simulasi SVG. Sumber layar tambahan berlaku pada objek lokasi `hp_besar`, `laptop_besar` dan `komputer_desktop` tanpa gerak fisika. Berkas gantung memperhitungkan penghalang pada sumbu tengahnya. Mode ringan menghilangkan sorotan rambut dan cahaya layar tambahan. Pengurangan gerak meniadakan peralihan warna emosi antaradegan selama 0,52 detik.
+
+**Uji.** Jalankan `node tests/lighting-3.cjs` dengan Playwright dan Chromium. Tes membandingkan urutan maju dan mundur, sepuluh kondisi layar, penghalang berkas, arah lampu kendaraan, transisi emosi, mode ringan dan pengurangan gerak.
+
+Fase berikutnya adalah **15 — Atmospheric Rendering**.
 
 ### Roadmap 3.0
 

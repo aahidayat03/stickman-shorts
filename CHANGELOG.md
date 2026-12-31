@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1611 — Visual Revolution, fase 14, Lighting 3.0
+
+- Sesuaikan gradasi karakter dengan arah sumber dominan dan sorotan rambut dengan kontur animasi. Warna cahaya mengikuti ekspresi pemeran secara bertahap.
+- Tambah cahaya layar berdasarkan kondisi komputer, laptop dan HP di lokasi. Sesuaikan pantulan tepi dengan bahan dan kebasahan.
+- Perhitungkan lampu kendaraan pada bayangan pose, arah cahaya di kaki furnitur, kontak sepatu di bawah matahari dan penghalang berkas lampu gantung.
+- Panduan AI 673 dan database aset memuat sepuluh contoh. Tambah pengujian di `tests/lighting-3.cjs`.
+
 ## V1610 — Visual Revolution, fase 13, Object Evolution
 
 - Tambah detail SVG pada 31 objek dan 14 properti tangan tanpa mengubah batas gambar. Perbarui genggaman mangkuk, embun minuman, respons sentuhan HP dan variasi bekas pakai furnitur.

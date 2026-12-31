@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1610</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1611</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -16959,6 +16959,13 @@ function paintFixtureMaterials(A){
     specularLobe(material,facing)*(material==='wood'?.42:1.92):glint;
    var strength=clamp(light.amount*.22+response*light.direct*(.18+.82*Math.max(0,facing)+specular),0,.74);
    if(material==='ceramic')key=viewColor(key,'#fff8ef',.38);
+   if(STY==='kartun'&&FINISHES[material]){
+    // Shallow incidence favours polished edges. Wet wood gains a weaker sheen.
+    var finish=FINISHES[material],edge=Math.pow(1-Math.abs(facing),3);
+    var gloss=(1-finish.rough)*(1-finish.absorb)+MATERIAL_WET*finish.rough*.32;
+    strength=clamp(strength+edge*gloss*light.amount*.52,0,.82);
+    opacity+=edge*gloss*light.direct*.22;
+   }
    ink=viewColor(ink,key,strength);
    opacity=clamp(opacity+response*light.direct*facing*.35,.34,.9);
   }else if(light)opacity*=1-.14*light.amount;
@@ -17431,6 +17438,87 @@ function skyKey(A){
 }
 // One exposure per frame, shared by the rigs and the set. Never read the previous shot.
 var SHOT_LIGHT=null;
+// Sample authored time, never the last rendered frame. Carry an emotional key
+// through consecutive shots of the same subject without a neutral flash at cuts.
+function storyKey(sc,t,ix){
+ function lead(s){return s.cs.find(function(q){return q.b})||s.cs[0]}
+ function sample(s,time){
+  var m=actingColor(lead(s),time);
+  return {heat:m.happy-m.sad*.86+m.tense*.23,tension:m.tense};
+ }
+ var now=sample(sc,t),prev=SC[ix-1];
+ if(!RM&&t<.52&&prev&&prev.cs.length&&prev.bg===sc.bg&&lead(prev).id===lead(sc).id){
+  var old=sample(prev,prev.d),f=smoothUnit(t/.52);
+  now.heat=mixNumber(old.heat,now.heat,f);
+  now.tension=mixNumber(old.tension,now.tension,f);
+ }
+ return now;
+}
+var DISPLAY_CENTERS={hp_besar:[0,-84,129],laptop_besar:[0,-80,205],komputer_desktop:[-17,-72,218]};
+function studioIncident(sc,t,A,ix){
+ var key=SHOT_LIGHT;
+ if(!key||!sc||STY!=='kartun')return;
+ if(sc.cs.length){
+  var mood=storyKey(sc,t,ix),amount=Math.abs(mood.heat)*key.power;
+  key.bright=viewColor(key.bright,mood.heat<0?'#9bc9ff':'#ffd08a',amount*.38);
+  key.shade=viewColor(key.shade,mood.heat<0?'#1e3969':'#703842',amount*.27);
+  key.contrast=clamp(key.contrast*(1+.19*mood.tension+.1*mood.heat),0,1);
+ }
+ // Extend the existing incident field so skin, sleeve and fixture shaders
+ // share one falloff. A display is diffuse and casts no extra hard shadow.
+ sc.assets.forEach(function(a){
+  var panel=DISPLAY_CENTERS[a.id],pose=a.objectPose;
+  if(!panel||a.source!=='object'||pose==='mati'||pose==='tertutup'||a.physicsPlan)return;
+  var visible=(sc.assetInitial[a.key]||{}).hidden?0:1;
+  var actor=sc.assetActions.find(function(q){return q.stage.assetTarget===a});
+  if(actor&&tableItemAction(actor))visible=1-heldAssetOpacity(actor,t);
+  if(!visible)return;
+  var m=assetRestMatrix(a),point=[m.e+m.a*panel[0]+m.c*panel[1],m.f+m.b*panel[0]+m.d*panel[1]];
+  var level=pose==='terkunci'?.22:pose==='notifikasi'?.72:1;
+  LOCAL_LIGHT_FIELD.push({kind:'display',assetKey:a.key,fixture:a.id,x:point[0],y:point[1],
+   color:'#92dbff',radius:panel[2]*Math.sqrt(Math.abs(a.sy)),
+   strength:visible*level*(.14+.43*key.night)*(1-A.sil)});
+ });
+}
+// Use the exact animated hair outline, including the mirrored rig and wind.
+// A directional gradient limits the highlight to the source-facing crown.
+function crownLight(r,axis,color,direct,screen){
+ var hair=r.hairMass,key=SHOT_LIGHT;
+ if(!hair||!key||STY!=='kartun'||r.hairCovered||r.hairHood||!hair.getAttribute('d')){
+  if(r.crownEdge)sa(r.crownEdge,{opacity:0});
+  return;
+ }
+ if(!r.crownEdge){
+  var id='crown-light-'+r.rigKey+'-'+(r.F?'front':'side');
+  r.crownRamp=mk('linearGradient',{id:id,gradientUnits:'userSpaceOnUse'},mk('defs',{},r.hairLayer));
+  [0,.36,1].forEach(function(v,i){mk('stop',{offset:[0,.68,1][i],'stop-opacity':v},r.crownRamp)});
+  r.crownEdge=mk('path',{'data-crown-light':'',fill:'none',stroke:'url(#'+id+')','stroke-linejoin':'round','pointer-events':'none'},r.hairLayer);
+ }
+ var m=headSurfaceWorld(r,hair),x=m.a*axis.x+m.b*axis.y,y=m.c*axis.x+m.d*axis.y;
+ var len=Math.hypot(x,y)||1;
+ x=23*x/len;y=19*y/len;
+ sa(r.crownRamp,{x1:0,y1:-10,x2:x,y2:y-10});
+ var tint=viewColor(key.bright,color,clamp(direct*2,0,1));
+ for(var stop of r.crownRamp.children)sa(stop,{'stop-color':tint});
+ var strength=axis.contrast*clamp(key.sky*(.21+.65*key.warm)+key.warm*key.power*.51+direct*1.23,0,.82)*(1-screen*.55);
+ sa(r.crownEdge,{d:hair.getAttribute('d'),opacity:strength,'stroke-width':.82+strength*.91});
+}
+// Keep glow separate from artwork bounds used by focus and collision tests.
+function displayHalos(){
+ var layer=$('screen-spills'),used=0;
+ LOCAL_LIGHT_FIELD.forEach(function(l){
+  if(l.kind!=='display')return;
+  if(!layer){
+   layer=mk('g',{id:'screen-spills','pointer-events':'none'});
+   $('cam').insertBefore(layer,$('set-contrast')||$('floor-reflections'));
+   var grad=mk('radialGradient',{id:'display-falloff'},$('sv').querySelector('defs'));
+   [1,.7,0].forEach(function(v,i){mk('stop',{offset:i*.5,'stop-color':'#8adbff','stop-opacity':v},grad)});
+  }
+  var pool=layer.children[used++]||mk('ellipse',{fill:'url(#display-falloff)'},layer);
+  sa(pool,{cx:l.x,cy:l.y,rx:l.radius*.68,ry:l.radius*.55,opacity:l.strength*.59});
+ });
+ if(layer)for(var i=used;i<layer.children.length;i++)sa(layer.children[i],{opacity:0});
+}
 function shotLight(A,indoor){
  if(LITE||A.sil>=.5)return null;
  var key=skyKey(A),night=smoothUnit((A.oa-.16)/.37);
@@ -17681,7 +17769,7 @@ function prepareLightField(sc,A,wet){
    if(street)light.color='#ffda94';
    if(!layer){
     layer=mk('g',{id:'floor-light-pools','pointer-events':'none'});
-    $('cam').insertBefore(layer,$('floor-reflections'));
+    $('cam').insertBefore(layer,$('set-contrast')||$('floor-reflections'));
    }
    var patch=layer.children[count];
    if(!patch){
@@ -17738,13 +17826,16 @@ function localLightAt(x,y){
 }
 
 /* Project toward the receiving surface using the direct lamps and windows already lighting the room. */
-function castLightAt(x,y){
+function castLightAt(x,y,vehiclesOnly){
  var dx=0,dy=0,amount=0,spread=0;
  LOCAL_LIGHT_FIELD.forEach(function(light){
-  if(light.kind!=='lamp'&&light.kind!=='window'&&light.kind!=='spot')return;
+  var car=light.kind==='vehicle'&&STY==='kartun';
+  if(vehiclesOnly===true&&!car||vehiclesOnly===false&&car)return;
+  if(!car&&light.kind!=='lamp'&&light.kind!=='window'&&light.kind!=='spot')return;
   var vx=x-light.x,vy=y-light.y,distance=Math.hypot(vx,vy);
   if(vy<=0||distance>=light.radius)return;
   var weight=lampWeight(light,x,y,distance,1.45);
+  if(car)weight*=smoothUnit(light.forward*vx/Math.max(1,distance)*1.8);
   var slope=clamp(vx/Math.max(32,vy),-1.55,1.55);
   dx+=slope*weight;
   spread+=(slope*slope+(light.kind==='window'?.46:.045))*weight;
@@ -24657,13 +24748,32 @@ function furnitureFloorContact(layer,alive,a,floor,opacity,art){
   var width=Math.abs(b.width*scale),radius=door?width*.47:clamp(width*(feet.length===1?.24:.082),4,29);
   // The coffee table feet are centred at +/-55 in local artwork coordinates.
   var coffee=a.id==='meja_kopi',localX=coffee?(fraction-.5)*156:b.x+b.width*fraction;
+  var footX=a.x+localX*scale;
+  if(STY==='kartun'&&!door){
+   var source=castLightAt(footX,floor-12),reach=clamp(source.amount*3,0,1);
+   if(!group.toes)group.toes=[];
+   var toe=group.toes[i]||(group.toes[i]=mk('path',{d:'M-1 0Q-1 -1 0 -1T1 0T0 1T-1 0Z','data-foot-cast':i,fill:'url(#stage-cast-soft)'},group));
+   var run=source.dx*reach*Math.min(19,Math.abs(a.sy)*17);
+   sa(toe,{transform:'translate('+(footX+run*.46)+' '+floor+') scale('+(radius*.66+Math.abs(run)*.61)+' '+(1.8+source.softness*2.1)+')',opacity:opacity*reach*.59});
+  }else if(group.toes)sa(group.toes[i],{opacity:0});
   sa(group.marks[i],{fill:art?'url(#stage-contact-soft)':'url(#contact-soft)',cx:a.x+localX*scale,cy:floor-(coffee?2:1),rx:radius,ry:door?1.7:clamp(radius*.19,1.5,4.6),opacity:opacity*(door?.53:.78)});
  });
 }
 // Flatten the animated skeleton onto the ground. Never duplicate face, props or text.
 function poseCast(group,r,s,floor,A){
  if(LITE){if(group.pose)sa(group.pose,{opacity:0});return}
- var sun=BG[CUR].sk?smoothUnit(A.daylight/.55):0,source=castLightAt(s.x,floor-135*s.scale);
+ var sun=BG[CUR].sk?smoothUnit(A.daylight/.55):0,source=castLightAt(s.x,floor-135*s.scale,false);
+ // Headlights sit below waist level. Sample them at the ankles instead.
+ if(!sun&&STY==='kartun'&&LOCAL_LIGHT_FIELD.some(function(l){return l.kind==='vehicle'})){
+  var low=castLightAt(s.x,floor-6,true),sum=source.amount+low.amount;
+  if(low.amount>0){
+   var ratio=low.amount/sum;
+   source.softness=clamp(mixNumber(source.softness,low.softness,ratio)+Math.abs(source.dx-low.dx)*ratio*(1-ratio),0,1);
+   source.dx=mixNumber(source.dx,low.dx,ratio);
+   source.dy=mixNumber(source.dy,low.dy,ratio);
+   source.amount=sum;
+  }
+ }
  var key=skyKey(A),solar=sun*(.14+.098*key.low)*key.strength;
  var power=solar+(1-sun)*Math.min(.14,source.amount*.51);
  if(!power||!r.g.transform.baseVal.numberOfItems){if(group.pose)sa(group.pose,{opacity:0});return}
@@ -24705,7 +24815,7 @@ function soleContacts(group,q,s,floor,A){
   for(var k=0;k<4;k++)mk('ellipse',{},group.pressure);
  }
  var incident=STY==='kartun'?castLightAt(s.x,floor-14).amount:0;
- var contact=clamp(incident*1.7,0,1);
+ var contact=clamp(incident*1.7+(SHOT_LIGHT&&STY==='kartun'?SHOT_LIGHT.sky*.48:0),0,1);
  sa(group.pressure,{opacity:1-.58*A.fog});
  if(!group.soles)group.soles=[0,1].map(function(i){
   return mk('ellipse',{'data-sole-contact':i,fill:'url(#contact-soft)'},group);
@@ -24830,6 +24940,8 @@ function surfaceKey(light){
  var x=-.66,y=-.75,coherence=1;
  if(light){
   var magnitude=Math.hypot(light.x,light.y),share=clamp(light.amount*2,0,.82);
+  // A coherent lamp on the right must overcome the studio's default left fill.
+  if(STY==='kartun'&&SHOT_LIGHT)share=mixNumber(share,.97,smoothUnit((light.direct||0)/.28));
   coherence=clamp(light.direction,0,1);
   var gain=share*coherence/Math.max(.001,magnitude);
   x=x*(1-share)+light.x*gain;y=y*(1-share)+light.y*gain;
@@ -25226,6 +25338,7 @@ function chinShadow(r,m,dx,dy,night,direct,screen){
 function portraitLight(r,A,indoor,wet){
  if(!r.K||LITE||A.sil>.6){
   if(r.clothLight&&r.clothLight.shadow)sa(r.clothLight.shadow,{opacity:0});
+  if(r.crownEdge)sa(r.crownEdge,{opacity:0});
   if(r.edgeLight)sa(r.edgeLight,{opacity:0});
   if(r.rainCloth)sa(r.rainCloth,{opacity:0});
   return;
@@ -25250,6 +25363,7 @@ function portraitLight(r,A,indoor,wet){
  direct*=.45+.55*axis.coherence;
  var local=Math.atan2(m.c*dx+m.d*dy,m.a*dx+m.b*dy)*180/Math.PI;
  var color=light&&light.keyColor||(!indoor&&A.s1[0]>A.s1[2]?'#ffe3a2':'#c7eaff');
+ crownLight(r,axis,color,direct,screen);
  chinShadow(r,m,dx*axis.contrast,dy*axis.contrast,night,direct,screen);
  var ray=screen?phoneLightRay(r,m):null;
  eyeReflections(r,dx,dy,color,screen,direct,ray,axis.contrast);
@@ -27725,7 +27839,13 @@ function stageOptics(sc,camera,A,T){
   var reach=1-smoothUnit(((floor-l.y)/l.radius-.48)/.72);
   tint(p.grad,l.color);tint(p.fall,l.color);
   var cone=outside||l.fixture==='pendant',radius=spread*.73;
-  sa(p.cone,{d:'M'+(l.x-6)+' '+l.y+'h12L'+(l.x+radius)+' '+floor+'h-'+2*radius+'Z',
+  // Stop the visible pendant shaft at the first solid tabletop below it.
+  var endY=floor;
+  if(l.fixture==='pendant'&&l.screens)l.screens.forEach(function(box){
+   if(box.top>l.y&&l.x>box.left&&l.x<box.right)endY=Math.min(endY,box.top);
+  });
+  radius*=clamp((endY-l.y)/(floor-l.y),0,1);
+  sa(p.cone,{'data-beam-end':endY,d:'M'+(l.x-6)+' '+l.y+'h12L'+(l.x+radius)+' '+endY+'h-'+2*radius+'Z',
    opacity:cone?intensity*(.55+.45*A.rain+.38*A.fog):0});
   var scatter=outside?clamp(.8*A.fog+.28*A.rain,0,1):0;
   sa(p.halo,{cx:l.x,cy:l.y,r:clamp(spread*(.64+.35*scatter),21,93),opacity:intensity*(1.7+.34*scatter)});
@@ -27733,7 +27853,7 @@ function stageOptics(sc,camera,A,T){
   var drift=RM?0:clamp((A.flow||0)*9,-12,12);
   sa(p.core,{d:'M'+(l.x-3)+' '+l.y+'h6L'+(l.x+drift+radius*.67)+' '+floor+'h-'+(radius*1.34)+'Z',
    opacity:scatter*intensity*.75});
-  sa(p.pool,{cx:l.x,cy:floor+9,rx:spread*(.72+.28*reach),ry:spread*.29,opacity:intensity*reach});
+  sa(p.pool,{cx:l.x,cy:floor+9,rx:spread*(.72+.28*reach),ry:spread*.29,opacity:intensity*reach*(endY<floor?.12:1)});
  });
  layer.windows.forEach(function(p,i){
   var w=BG_WINDOW_WEATHER[i],visible=!outside&&w&&w.box&&A.daylight>.03;
@@ -28402,6 +28522,7 @@ var indoor=!BG[curBG].sk,roomAlpha=roomExposure(A,indoor);if(!LITE&&!indoor)room
   if(f.power>.01)LOCAL_LIGHT_FIELD.push({kind:'vehicle',color:'#ffe1a4',strength:.44*f.power,
    x:f.x+p[0]*f.dir*a.sx,y:f.y+p[1]*a.sy,radius:f.lamp.range*a.sx,forward:f.dir});
  });
+ studioIncident(sc,tt,A,ix);displayHalos();
  prepareLightField(sc,A,wetness);
  updateRoomGlazing(A,T,sc,tt);updateCityLighting(A,wetness,T);
 var actorFilter=A.sil>.02?'brightness('+(1-A.sil)+')':'';$('chars').style.filter='';
@@ -29234,7 +29355,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:672,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:673,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -29316,6 +29437,22 @@ function scriptGuide(characters){
     '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
     '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
+  lighting3:{version:1611,automatic:true,
+   rules:['Pilih gaya Kartun. Waktu, cuaca, posisi sumber dan ekspresi mengatur pencahayaan otomatis. Gunakan sore untuk bayangan panjang dan malam untuk cahaya layar.',
+    'Untuk laptop_besar, komputer_desktop dan hp_besar di meja, gunakan kondisi_mati untuk memadamkan cahaya atau kondisi_aktif untuk menyalakan. Laptop tertutup tidak memancarkan cahaya.',
+    'Gunakan membaca_hp untuk pantulan pada wajah. Mode ringan mengurangi efek. Tidak perlu kolom tambahan.'],
+   examples:[
+    "3 | taman | siang | A:tenang:jalan:kanan | luas",
+    "3 | taman | sore | A:senang:jalan:kanan | luas",
+    "3 | kamar | malam | A:sedih:membaca_hp:depan | reaksi:A:halus",
+    "3 | kantor | malam | D:tenang:diam:depan | luas | meja_belajar:kanan:besar, laptop_besar:kanan:besar:meja:kondisi_mati",
+    "3 | kantor | malam | D:tenang:diam:depan | luas | meja_belajar:kanan:besar, laptop_besar:kanan:besar:meja:kondisi_aktif",
+    "4 | kantor | malam | D:tenang:mengetik_komputer:pakai_laptop_besar | luas | meja_belajar:kanan:besar, laptop_besar:kanan:besar:meja",
+    "3 | kafe | malam,lampu_hangat | A:tenang:diam:depan:tanpa_properti | luas | meja_makan:kiri:sedang, kopi_besar:kiri:kecil:meja",
+    "3 | jalan_kota | malam,hujan | D:tenang:diam | luas | mobil_taksi:kiri:sedang:lantai:melaju_kanan",
+    "3 | kamar | pagi | A:sedih:diam:depan:tanpa_properti | reaksi:A:halus",
+    "3 | kamar | pagi | A:senang:diam:depan:tanpa_properti | reaksi:A:halus"
+]},
   objectEvolution:{version:1610,automatic:true,conditions:OBJECT_POSES,
    rules:['Detail objek mengikuti aset secara otomatis. Gunakan fokus_objek atau makro_objek untuk benda di lokasi dan dekati_objek untuk properti tangan.',
     'Opsional, tambahkan kondisi_ di kolom objek sesuai conditions, misalnya laptop_besar:tengah:sedang:meja:kondisi_tertutup. Gunakan satu kondisi per objek tanpa gerak fisika atau posisi atas.',
