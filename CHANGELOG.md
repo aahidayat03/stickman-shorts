@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1615 — Intelligent Acting, fase 18, Social Intelligence
+
+- Bedakan respons penerima dan pengamat menurut sapaan, jarak, temperamen dan giliran dialog. Sesuaikan tatapan, kemiringan badan, bahu dan ekspresi netral.
+- Simpan pengaruh emosi per pasangan berdasarkan waktu naskah agar hasil tetap sama saat video dimundurkan.
+- Saat pembaca HP disapa langsung, alihkan mata dan kepala sebelum menurunkan HP dengan kendali genggaman yang sudah ada.
+- Tambahkan contoh 30 detik dalam Panduan AI 677 dan database aset serta uji regresi di `tests/social-intelligence.cjs`.
+
 ## V1614 — Intelligent Acting, fase 17, Micro Expression
 
 - Jadwalkan aksen alis, kelopak, tatapan, pipi dan bibir menurut waktu naskah, ciri karakter dan riwayat emosi. Sesuaikan lama kedipan saat menahan tangis dan kemungkinan kedipan ganda saat gugup.

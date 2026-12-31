@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1614</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1615</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -13576,10 +13576,14 @@ function phoneMotion(q,t){if(!PHONE_ACTION.test(q.m)){if(q.transferVisual&&q.tra
  function scrollTravel(time){return Math.floor(time/3.8)+scrollDistance(time%3.8)}
  var typed=mode==='mengetik_hp'?phoneKeyCount(clock)-phoneKeyCount(offset):0;
  var travel=mode==='menggulir_hp'?scrollTravel(clock)-scrollTravel(offset):0;
+ var call=readerCall(q,t);
+ if(call)lower=call.lower;
  var focus=STY==='kartun'?phoneFixation(mode,clock):null;
  return {mode:mode,phase:phase,clock:clock,keyPose:keyPose,taps:[right,left],typed:typed,travel:travel,swipe:swipe*gate,lift:lift*gate,lower:lower,backWeight:1-ex(lower-.18,.45),eyeX:focus?focus.x:Math.sin(clock*.9)*.16,eyeY:focus?focus.y:mode==='menggulir_hp'?-.2*swipe:Math.sin(clock*.65)*.08};}
 function rememberLoweredPhones(sc,held){sc.cs.forEach(function(q){if(!/^(duduk_)?menurunkan_hp$/.test(q.m))return;var state=actorState(sc,q,sc.d,sc.s+sc.d),plan=state.heldPlan,p=personalPropProfile(q);if(!plan||!p||p.kind!=='phone')return;var grab=(plan.foreSide>0?p.right:p.left).slice(),flipped=q.transferVisual&&(q.transferVisual.flipX||1)*(q.v?1:state.dir)<0;if(flipped)grab[0]=-grab[0];var visual={type:q.carriedAsset?'asset':'prop',id:q.carriedAsset?q.carriedAsset.id:personalPropId(q),prop:q.p,sx:Math.hypot(plan.matrix.a,plan.matrix.b)*state.scale,sy:Math.hypot(plan.matrix.c,plan.matrix.d)*state.scale,flipX:q.transferVisual?q.transferVisual.flipX||1:q.v?1:state.dir,sourceGrip:grab.slice(),angle:0,kind:'phone',phoneCarry:true};held[q.id]={prop:q.p,asset:q.carriedAsset||null,visual:visual,grip:grab}})}
 function heldTaskGaze(sc,q,t,attention){
+ var call=readerCall(q,t);
+ if(call)return call;
  var st=q.stage,previous=st.previous,lower=/^(duduk_)?menurunkan_hp$/.test(q.m);
  var leaving=previous&&(PHONE_READING.test(previous.m)||/^(duduk_)?membaca$/.test(previous.m))&&
   (q.m==='menoleh'||q.target&&/^(diam|berdiri|duduk)$/.test(q.m));
@@ -21081,6 +21085,148 @@ function conversationFacing(sc,q,t,attention){
 }
 function conversationAim(facing){return .88*clamp(facing.dir*Math.abs(facing.dx)/65,-1,1)}
 // Derive cues from scene time so seeking gives the same response as playback.
+// Directed conversations only. Read authored expression cues, never a
+// listener's rendered reaction. This prevents a feedback loop between actors.
+var socialTracks=new WeakMap();
+function exchangeTone(q,t){
+ var i=seg(q,t)[0],cue=q.faceCues&&q.faceCues[i],name=q.e[i];
+ var strength=cue?FACE_INTENSITY[cue.level]:1;
+ function tone(n){
+  var family=emotionFamily(n);
+  return [family==='warm'?1:0,/^(nangis|tahan_tangis|sedih|kecewa|putus_asa|galau|takut|cemas|gugup|panik)$/.test(n)?1:0,
+   family==='anger'?1:0];
+ }
+ var values=tone(name),secondary=cue&&cue.secondary&&tone(cue.secondary);
+ return values.map(function(v,k){return strength*(secondary?mixNumber(v,secondary[k],.32):v)});
+}
+function exchangeAt(row,clock){
+ var keys=row.keys,i=keys.length-1;
+ while(i&&keys[i].time>clock)i--;
+ var k=keys[i],age=Math.max(0,clock-k.time);
+ return k.start.map(function(v,j){
+  var goal=k.tone[j],tau=goal>v?[.94,.71,.46][j]:[5.2,4.4,5.8][j];
+  return mixNumber(goal,v,Math.exp(-age/tau));
+ });
+}
+function planSocialHistory(scenes){
+ var pairs=new Map(),previous=null;
+ scenes.forEach(function(sc){
+  var speakers=sc.cs.filter(function(q){return q.b&&!q.inner&&!q.monologue});
+  if(speakers.length!==1||sc.cs.length<2){previous=null;return}
+  var speaker=speakers[0],peer=speaker.target?sc.cs.find(function(q){return q.id===speaker.target}):
+   sc.cs.length===2?sc.cs.find(function(q){return q!==speaker}):null;
+  if(!peer||peer===speaker||peer.inner||peer.monologue||peer.response==='pasif'){previous=null;return}
+  var key=[speaker.id,peer.id].sort().join('/'),past=pairs.get(key);
+  var same=previous&&previous.key===key&&previous.bg===sc.bg;
+  var continued=same&&previous.speaker===speaker.id,exchange=same&&!continued;
+  var start=past?past.value.map(function(v){return v*Math.exp(-Math.max(0,sc.s-past.end)/6)}):[0,0,0];
+  var row={keys:[],speaker:speaker,peer:peer,origin:continued?previous.origin:sc.s,exchange:!!exchange};
+  function cue(at){
+   var time=sc.s+at,values=row.keys.length?exchangeAt(row,time):start;
+   row.keys.push({time:time,start:values,tone:exchangeTone(speaker,at+1e-7)});
+  }
+  cue(0);
+  speaker.tb.forEach(function(time){
+   var at=time-(speaker.expressionOffset||0);
+   if(at>1e-7&&at<sc.d-1e-7)cue(at);
+  });
+  pairs.set(key,{end:sc.s+sc.d,value:exchangeAt(row,sc.s+sc.d)});
+  previous={key:key,bg:sc.bg,speaker:speaker.id,origin:row.origin};
+  sc.cs.forEach(function(q){
+   if(q===speaker||q.inner||q.monologue||q.response==='pasif'||q.target&&q.target!==speaker.id)return;
+   var direct=q===peer,style=characterTemperament(q.id),dist=Math.abs(speaker.stage.x1-q.stage.x1);
+   var lag=.16+style.delay+.085*hs(movementSeed(q.id)*17)+(direct?0:.18+Math.min(.22,dist/950));
+   var old=socialTracks.get(q.stage.previous);
+   var call=continued&&old&&old.direct&&q.stage.previous.m===q.m?old.call:{start:sc.s+phoneReady(q)};
+   call.end=sc.s+sc.d;
+   socialTracks.set(q,{row:row,call:call,direct:direct,start:sc.s,lag:lag,style:style});
+  });
+ });
+}
+// A reader briefly acknowledges an explicit call. Use the existing grip solver
+// to lower the phone, keeping both hands attached through the return.
+function readerCall(q,t){
+ if(RM||LITE||STY!=='kartun'||!/^(duduk_)?membaca_hp$/.test(q.m)||q.stage.handover||
+    q.stage.selfTransfer||q.stage.partner||q.stage.move||q.carriedAsset)return null;
+ var track=socialTracks.get(q);
+ if(!track||!track.direct||track.row.speaker.target!==q.id||!isDialogueSpeaker(track.row.speaker))return null;
+ var age=track.start+t-track.call.start-track.lag;
+ var gain=(1-manualGaze(q,t).amount)*smoothUnit((track.call.end-track.start-t)/.48);
+ if(age<=0||gain<=0||age>2.15)return null;
+ function envelope(delay,rise,end){return gain*smoothUnit((age-delay)/rise)*(1-smoothUnit((age-end)/.49))}
+ return {peer:track.row.speaker,eyes:envelope(.06,.21,1.62),head:envelope(.21,.35,1.48),
+  lower:.29*envelope(.37,.42,1.42)};
+}
+function socialResponse(sc,q,t,attention){
+ if(RM||LITE||STY!=='kartun'||!attention.listener||!attention.target||q.p||q.use||q.gesture||q.petAnimal||
+    q.carriedAsset||q.stage.activity||q.stage.ride||q.stage.handover||q.stage.partner||q.stage.selfTransfer||
+    q.stage.move||!/^(diam|berdiri|duduk)$/.test(q.m)||manualGaze(q,t).amount>.001)return null;
+ var tr=socialTracks.get(q);
+ if(!tr||attention.target!==tr.row.speaker||!isDialogueSpeaker(tr.row.speaker))return null;
+ var r=tr.row,clock=sc.s+t,age=clock-r.origin-tr.lag;
+ var turn=Math.max(turnEnd(q.stage.turn),q.stage.viewTurn?q.stage.viewTurn.duration:0);
+ var gate=attention.weight*smoothUnit(age/.38)*(turn?smoothUnit((t-turn)/.24):1);
+ if(!gate)return null;
+ var source=r.speaker,dx=actorPosition(source,t)-actorPosition(q,t),side=Math.sign(dx)||1;
+ var distance=Math.abs(dx),proximity=1-smoothUnit((distance-80)/90);
+ var scale=gate*tr.style.amplitude*(tr.direct?1:.39);
+ var a;
+ if(tr.direct)a=exchangeAt(r,clock-tr.lag);
+ else{
+  var mood=listenerSourceAffect(source,Math.max(0,t-tr.lag));
+  a=[mood.happy,mood.sad+mood.worried,mood.firm];
+ }
+ var neutral=expressionBlend(q,t,function(n,c){return {w:n==='netral'&&!(c&&c.secondary)?1:0}},function(){return .32}).w;
+ var glance=tr.direct||q.target?0:gate*motionEasePulse((age-.64)/1.12);
+ var toward=tr.direct?side:Math.sign(actorPosition(r.peer,t)-actorPosition(q,t));
+ var warm=a[0]*scale,concern=a[1]*scale,guard=a[2]*scale;
+ var beat=motionEasePulse((age-.24)/(.82*tr.style.settle));
+ return {source:source,peer:r.peer,neutral:neutral,side:side,warm:warm,concern:concern,guard:guard,
+  glance:glance,shift:(toward-side)*glance,ack:scale*beat*(r.exchange ? .74 : 1),
+  lean:clamp((1-proximity)*(.88*concern+.49*warm)-guard*(.91+.56*proximity),-1,1),
+  relief:tr.direct&&r.exchange?gate*motionEasePulse(age/1.12):0};
+}
+function socialPosture(q,P,v,dialogue){
+ if(!v)return;
+ var free=1-clamp(dialogue&&dialogue.response?dialogue.response.weight||0:0,0,1);
+ var nod=v.ack*free*(1-.78*clamp(v.guard,0,1)),lean=v.lean*(q.m==='duduk' ? .48 : 1);
+ P.shrug=(P.shrug||0)+1.65*v.guard-.65*v.concern-.82*v.relief;
+ if(q.v){
+  P.tl+=v.side*lean*2.1;
+  P.ht+=v.side*(1.53*v.concern-.74*v.guard);
+  P.fy=(P.fy||0)+1.48*nod;
+  P.yaw=clamp((P.yaw||0)+v.shift*.23,-1,1);
+ }else{
+  P.ph+=v.side*q.stage.dir*lean*2.46;
+  P.ht+=1.9*nod-1.21*v.guard;
+ }
+ if(!q.stage.support&&!q.stage.invitation&&!q.stage.gestureAudience&&!dialogue?.self){
+  var curl=free*(2.7*v.guard+1.8*v.concern);
+  if(q.v){P.e1+=curl;P.e2+=curl}
+  else{P.fa+=curl;P.fb+=curl}
+ }
+}
+function socialFace(sc,q,t,state,e){
+ var v=socialResponse(sc,q,t,state.attention);
+ if(!v)return;
+ var glance=v.glance;
+ if(glance>0){
+  var other=positionedCore(sc,v.peer,t,sc.s+t),dx=other.head[0]-state.head[0],dy=other.head[1]-state.head[1];
+  e.lk=mixNumber(e.lk,Math.tanh(dx/110),.84*glance);
+  e.lookY=mixNumber(e.lookY,clamp(dy/Math.max(75,Math.abs(dx)),-1,1),.64*glance);
+ }
+ if(!v.neutral)return;
+ var w=v.neutral,soft=w*v.concern,smile=w*v.warm,guard=w*v.guard;
+ e.ba-=1.92*soft+.55*guard;
+ e.by-=w*.63*v.ack+.48*guard;
+ e.op=clamp(e.op+.079*guard-.046*soft,0,1.45);
+ e.cheek=clamp(e.cheek+.29*smile,-.3,1.3);
+ e.sq=clamp(e.sq+.064*smile,0,1);
+ if(!q.b&&!SpeechTrack.has()){
+  e.c=clamp(e.c+1.65*smile-.99*soft-.71*guard,-4.5,5);
+  e.lipTension=clamp((e.lipTension||0)+.18*guard,0,1);
+ }
+}
 function socialTiming(sc,q,P,t,attention){
  if(RM||!conversationCanFace(q)||q.stage.move||q.gesture||manualGaze(q,t).amount>.01)return;
  var delay=.06+.11*hs(movementSeed(q.id)*19),old=q.stage.previous;
@@ -23121,6 +23267,7 @@ function actorCore(sc,q,t,globalTime){
   if(q.v)P.pelvis+=.09*yaw*naturalSwing((amount-.53)/.47);
   else P.ph+=2*yaw*naturalSwing((amount-.47)/.53);
  }
+ socialPosture(q,P,socialResponse(sc,q,t,attention),dialogue);
  coupleGaitShoulders(q,P,t);
  // Only free limbs are eligible. Never override an authored hand contact.
  if(!RM&&!q.p&&!q.use&&!q.target&&!q.gesture&&!directed&&!reply&&
@@ -24059,7 +24206,8 @@ function eyeIntent(sc,q,t,state,e){
    e.lk+=gate*(.045-.09*smoothUnit((phase-.12)/.08)+.09*smoothUnit((phase-1.53)/.09));
   }
  }
- e.nearFocus=focus;
+ var call=readerCall(q,t);
+ e.nearFocus=call?focus*(1-call.eyes):focus;
  e.lk=clamp(e.lk,-1,1);e.lookY=clamp(e.lookY,-1,1);
 }
 function expressionFor(sc,q,t,state,baseOnly){
@@ -24137,6 +24285,7 @@ function expressionFor(sc,q,t,state,baseOnly){
  eyeIntent(sc,q,t,state,e);
  memoryFace(q,t,e,state);
  applyMicroExpression(q,t,state,e);
+ socialFace(sc,q,t,state,e);
  var windLoad=weatherLoad(sc,q,t,state.dir);
  if(windLoad)e.sq=clamp((e.sq||0)+windLoad.squint*(1-e.blink),0,1);
  e.worldGaze=true;return e;
@@ -29293,7 +29442,7 @@ $('qualityCheck').onclick=function(){
 };
 function load(){SoundEffects.stop();if(window.StickmanRecovery)StickmanRecovery.save();var r=parse($('tx').value);if(r.er.length){$('err').textContent=r.er.slice(0,6).join('\n')+(r.er.length>6?'\n…dan '+(r.er.length-6)+' error lain':'');return false}
 if(!r.S.length){$('err').textContent='Belum ada scene. Tulis minimal satu baris.';return false}
-try{if(!r.planned)planScenes(r.runtime||r.S);planMicroExpressions(r.runtime||r.S);syncReviewRate()}catch(e){if(!e.assetValidation)throw e;$('err').textContent=e.message;return false}$('err').textContent='';SC=r.runtime||r.S;SOURCE_SC=r.S;TOT=r.tot;if($('exportFileOptions').open)$('exportFileOptions').dispatchEvent(new Event('projectduration'));$('sl').max=projectFrameCount(TIMELINE_FPS);T=0;play=false;OBi=-1;CAi=-1;IFS='';SLOW=0;previewLite=false;
+try{if(!r.planned)planScenes(r.runtime||r.S);planMicroExpressions(r.runtime||r.S);planSocialHistory(r.runtime||r.S);syncReviewRate()}catch(e){if(!e.assetValidation)throw e;$('err').textContent=e.message;return false}$('err').textContent='';SC=r.runtime||r.S;SOURCE_SC=r.S;TOT=r.tot;if($('exportFileOptions').open)$('exportFileOptions').dispatchEvent(new Event('projectduration'));$('sl').max=projectFrameCount(TIMELINE_FPS);T=0;play=false;OBi=-1;CAi=-1;IFS='';SLOW=0;previewLite=false;
 $('js').innerHTML=SOURCE_SC.map(function(s,i){return'<option value="'+i+'">Scene '+(i+1)+' ('+Number(s.pace.duration.toFixed(2))+' dtk'+(s.theme?' + judul 2,2 dtk':'')+')</option>'}).join('');updateCaptionStatus();cards();frame(0);resetQuality();return true}
 $('ld').onclick=load;
 
@@ -29771,7 +29920,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:676,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:677,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -29853,6 +30002,23 @@ function scriptGuide(characters){
     '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
     '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
+  socialIntelligence:{version:1615,automatic:true,style:'kartun',
+   rules:['Gunakan satu pembicara dengan bicara:ke_ID per baris. Untuk dua orang tujuan dapat ditentukan otomatis. Untuk grup tulis ke_ID agar penerima dan pengamat dibedakan.',
+    'Pilih netral:diam:depan agar ekspresi pendengar ikut merespons. Ekspresi eksplisit, tatapan manual, pasif dan aksi fisik diprioritaskan.',
+    'Untuk memanggil pembaca HP gunakan A:tenang:diam:bicara:ke_B, B:tenang:membaca_hp:hp:depan selama minimal tiga detik. Mengetik dan menggulir tidak dipotong.',
+    'Riwayat pasangan mengikuti ID, intensitas, emosi dan waktu naskah. Mode ringan dan pengurangan gerak menonaktifkan lapisan sosial tambahan.'],
+   examples:[
+    "3 | kafe | sore | A:sedih:diam:depan:bicara:ke_B, B:netral:diam:depan | luas | | Gue baru kehilangan pekerjaan.",
+    "3 | kafe | sore | A:netral:diam:depan, B:tenang:diam:depan:bicara:ke_A | luas | | Kenapa nggak bilang dari kemarin?",
+    "3 | kafe | sore | A:gugup:diam:depan:bicara:ke_B, B:netral:diam:depan | luas | | Gue takut ngerepotin lo.",
+    "3 | kafe | sore | A:netral:diam:depan, B:marah:diam:depan:bicara:ke_A | luas | | Jangan mutusin itu sendirian!",
+    "3 | kafe | sore | A:netral:diam:depan, B:tenang:diam:depan:bicara:ke_A | luas | | Maaf, gue cuma khawatir.",
+    "3 | kafe | sore | A:netral:diam:depan, B:tenang:diam:depan:bicara:ke_C, C:tenang:membaca_hp:hp:depan | luas | | Eh, lo masih cari orang?",
+    "3 | kafe | sore | A:netral:diam:depan, B:netral:diam:depan, C:senang:diam:depan:tanpa_properti:bicara:ke_A | luas | | Iya, lo bisa mulai besok?",
+    "3 | kafe | sore | A:kaget:diam:depan:bicara:ke_C, B:netral:diam:depan, C:netral:diam:depan | luas | | Serius lo?",
+    "3 | kafe | sore | A:netral:diam:depan, B:netral:diam:depan, C:senang:diam:depan:bicara:ke_A | luas | | Serius. Jam delapan, ya!",
+    "3 | kafe | sore | A:lega:diam:depan:bicara:ke_B, B:netral:diam:depan, C:netral:diam:depan | luas | | Makasih udah dengerin gue."
+]},
   microExpression:{version:1614,automatic:true,style:'kartun',
    rules:['Ekspresi mikro otomatis mengikuti ekspresi, pembawaan dan sisa emosi. Beri ruang 2–4 detik pada pose diam:depan tanpa properti. Gunakan reaksi atau zoom_wajah.',
     'Pilih curiga untuk alis sebelah, gugup untuk lirikan, tahan_tangis untuk ketegangan kelopak dan bibir. Coba senang+sedih setelah sedih~kuat untuk senyum yang melemah sebentar.',

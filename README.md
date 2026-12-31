@@ -201,7 +201,24 @@ Pilih gaya **Kartun**, matikan mode ringan, lalu gunakan kamera `reaksi` atau `z
 
 **Uji.** Jalankan `node tests/micro-expression.cjs` dengan Playwright dan Chromium. Tes mencakup 40 karakter, tujuh sudut, pergantian ekspresi, pemutaran ulang dari belakang, kedipan, perlindungan dialog dan kontrol gerak.
 
-Fase berikutnya adalah **18 — Social Intelligence**.
+### Fase 18 — Social Intelligence (V1615)
+
+Pilih gaya **Kartun** dengan mode ringan dan pengurangan gerak dimatikan. Tulis satu pembicara per baris. Gunakan `bicara:ke_B` untuk menyapa B. Dalam percakapan dua orang, mesin dapat memilih lawan bicara otomatis. Dalam grup, tulis tujuan sapaan agar pengamat bisa melirik penerima dan merespons lebih pelan.
+
+Gunakan `B:netral:diam:depan` untuk melihat respons wajah. Karakter yang sudah punya ekspresi sendiri tetap bisa bereaksi lewat postur. Jarak memengaruhi seberapa jauh badan condong, tanpa menggeser kaki. Mesin menyimpan kehangatan, kekhawatiran dan ketegangan per pasangan ID sepanjang naskah. Pengaruhnya memudar seiring waktu. Arah tatapan manual, `pasif` dan pekerjaan tangan diutamakan.
+
+**Demo 30 detik** tersedia di `scriptGuide.socialIntelligence.examples` dalam Panduan AI 677 dan database aset. Salin sepuluh baris ke kolom Naskah.
+
+| Waktu | Yang bisa diperiksa |
+| --- | --- |
+| 0–9 detik | A dan B bergantian bicara. Perhatikan jeda sebelum pendengar menanggapi. |
+| 9–15 detik | B marah lalu tenang. Sikap waspada A mereda perlahan. |
+| 15–18 detik | B memanggil C dengan `ke_C`. Saat `membaca_hp`, C mengalihkan mata, menoleh, menurunkan HP sebentar lalu kembali membaca. |
+| 18–30 detik | Bandingkan respons penerima dengan pengamat saat tujuan sapaan berubah. |
+
+Respons panggilan HP memerlukan tujuan eksplisit dan waktu yang cukup (disarankan tiga detik). Mengetik dan menggulir tetap berjalan. Jalankan `node tests/social-intelligence.cjs` untuk memeriksa riwayat pasangan, urutan respons, pengulangan frame dan seluruh karakter.
+
+Fase berikutnya adalah **19 — Dialogue Performance**.
 
 ### Roadmap 3.0
 
