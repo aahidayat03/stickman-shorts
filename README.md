@@ -218,7 +218,24 @@ Gunakan `B:netral:diam:depan` untuk melihat respons wajah. Karakter yang sudah p
 
 Respons panggilan HP memerlukan tujuan eksplisit dan waktu yang cukup (disarankan tiga detik). Mengetik dan menggulir tetap berjalan. Jalankan `node tests/social-intelligence.cjs` untuk memeriksa riwayat pasangan, urutan respons, pengulangan frame dan seluruh karakter.
 
-Fase berikutnya adalah **19 — Dialogue Performance**.
+### Fase 19 — Dialogue Performance (V1616)
+
+Gunakan gaya **Kartun**. Matikan mode ringan dan pengurangan gerak untuk melihat detailnya. Pilih satu pembicara per baris, tambahkan `bicara:ke_B` untuk menyapa B, lalu gunakan kamera `sutradara` jika ingin fokus dan respons pendengar mengikuti percakapan.
+
+```text
+3 | kafe | sore | A:lelah:diam:depan:bicara:ke_B, B:netral:diam:depan | sutradara:A:halus | | Gue... sebenarnya udah **capek** banget.
+```
+
+- Tandai satu kata atau frasa dengan `**...**` per klausa. Mesin memperpanjang vokal yang ditekankan dalam waktu yang tersedia. Alis bergerak lebih dulu, diikuti kepala lalu tangan. Dalam mode sutradara, halaman subtitle, fokus kamera dan respons lawan bicara memakai waktu pengucapan yang sama dengan penyesuaian untuk keterbacaan dan jeda reaksi.
+- Pakai `...` untuk ragu dan `?` untuk memberi aksen bertanya. Pengulangan seperti `Gue-gue` memberi jeda kecil di dalam frasa. Karakter diam dengan tangan kosong paling leluasa bereaksi. Gestur manual dan interaksi benda mendapat prioritas.
+- Dengan rekaman aktif, intensitas suara, aksen dan jeda mengikuti rekaman. Bentuk bibir masih diperkirakan dari teks. Gunakan transkrip yang sesuai. Fitur ini tidak membuat sulih suara.
+- Naskah lama tetap bisa dipakai. Untuk dialog padat, tambah durasi jika bentuk mulut atau pergantian subtitle terasa terlalu cepat.
+
+**Demo 30 detik** tersedia di `scriptGuide.dialoguePerformance.examples` dalam Panduan AI 678 dan database aset. Periksa jeda dan kata *capek* pada detik 0–3, pengulangan pada detik 6–9, tekanan *pingsan* pada detik 9–12, dan pertanyaan pada detik 21–24.
+
+Jalankan `node tests/dialogue-performance.cjs` dengan Playwright dan Chromium untuk menguji bentuk bibir, urutan aksen, jeda audio, dialog cepat dan panjang, pengulangan frame, mode ringan dan 40 karakter.
+
+Fase berikutnya adalah **20 — Silent Acting**.
 
 ### Roadmap 3.0
 

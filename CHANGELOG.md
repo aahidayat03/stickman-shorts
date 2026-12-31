@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1616 — Intelligent Acting, fase 19, Dialogue Performance
+
+- Bedakan vokal i/e dan u/o, pertahankan penutupan bibir m/b/p, dan sesuaikan durasi vokal menurut emosi dan penekanan. Gunakan waktu tiap kata untuk perpindahan halaman subtitle dalam percakapan mode sutradara.
+- Gerakkan alis, kepala, bahu dan tangan secara berurutan mengikuti tekanan dialog, napas, temperamen dan maksud gestur. Beri jeda singkat untuk pengulangan kata tertentu.
+- Saat rekaman aktif, ikuti aksen audio sesuai waktu pemutaran dan hentikan sisa aksen ketika hening.
+- Tambahkan contoh 30 detik ke Panduan AI 678 dan database aset serta pengujian di `tests/dialogue-performance.cjs`.
+
 ## V1615 — Intelligent Acting, fase 18, Social Intelligence
 
 - Bedakan respons penerima dan pengamat menurut sapaan, jarak, temperamen dan giliran dialog. Sesuaikan tatapan, kemiringan badan, bahu dan ekspresi netral.
