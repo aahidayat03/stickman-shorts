@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1609 — Visual Revolution, fase 12, Environmental Depth
+
+- Garis lantai mengikuti titik hilang ruangan. Trotoar dekat dan jauh memakai perspektif jalan yang sama. Kaki tiang, rambu, bayangan roda dan pejalan kaki mengikuti bidang masing-masing.
+- Paralaks mendatar dan vertikal mengikuti posisi kamera dan zoom. Kabut, hujan dan waktu memengaruhi kontras jarak jauh. Urutan kabut terhadap pencahayaan dan pantulan lantai konsisten saat memutar ulang.
+- Meja dan kursi tanpa posisi di dalam ruangan mencari ruang sebelum perhitungan kontak. Posisi eksplisit dipertahankan. Meja kopi memakai penyangga dan dua bayangan kontak di bawah kaki. Bangku taman berada di depan karakter yang berjalan di belakangnya.
+- Panduan AI 671 dan database aset memuat delapan contoh di `environmentalDepth.examples`. Tidak perlu kata kunci baru. Lihat `tests/environmental-depth.cjs`.
+
 ## V1608 — Visual Revolution, fase 11, Material 3.0
 
 - Gradasi wajah, leher dan lengan menyesuaikan bahan. Kilau rambut mengikuti arah cahaya relatif terhadap poni. Pakaian mendapat lima pola serat dan respons basah yang berbeda.

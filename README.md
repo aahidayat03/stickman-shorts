@@ -68,7 +68,26 @@ Pilih gaya Kartun dan matikan mode ringan. Di Panduan AI 670, salin enam baris d
 
 **Pengujian.** Jalankan `node tests/material-3.cjs` dengan Playwright dan Chromium. Tes memeriksa perpindahan waktu bolak-balik, pergantian mode ringan, batas pantulan gelas, pemisahan warna furnitur dan kesesuaian Panduan AI dengan basis data SVG.
 
-Fase berikutnya adalah **12 — Environmental Depth**.
+#### Fase 12 — Environmental Depth (V1609)
+
+Gunakan delapan baris `environmentalDepth.examples` dalam Panduan AI 671. Naskah ini berdurasi 24 detik. Coba putar, geser mundur dan lihat ulang pada waktu yang sama.
+
+| Detik | Apa yang perlu diperhatikan |
+|---|---|
+| 0–6 | Gedung, trotoar dan pejalan kaki bergerak dengan kecepatan berbeda saat kamera bergeser. Garis ubin mengikuti perspektif jalan. |
+| 6–9 | Jarak sambungan papan lantai kamar menyempit ke arah dinding. |
+| 9–12 | Di kafe, meja tetap di tengah, kopi tetap di meja dan kursi tanpa posisi mendapat ruang di kiri. |
+| 12–18 | Di taman, perhatikan kaki karakter D di belakang bilah bangku ketika menjauh, lalu saat kembali ke depan. |
+| 18–21 | Saat taksi lewat, dasar tiang ikut berpindah dengan trotoar. Titik lampu tetap sejajar dengan sumber cahaya. |
+| 21–24 | Kamera mendekati cangkir di meja belakang. Pada latar kafe, skala keduanya sekitar 79,5% dari ukuran di bidang utama sebelum zoom kamera. |
+
+**Penempatan.** Untuk meminta kursi otomatis, tulis `kursi_makan:kecil`. Untuk menentukan sisi, tulis `kursi_makan:kanan:kecil`. Mesin mengatur meja dan kursi dalam ruangan yang tidak diberi posisi sebelum menghitung dudukan, benda di atas meja dan jalur gerak. Jika lantai penuh, lihat peringatan di aplikasi. Coba `lantai_jauh` atau kurangi jumlah furnitur.
+
+**Batasan.** Ini proyeksi lapisan SVG. Bangku bawaan taman mengatur urutan gambar saat karakter lewat. Untuk aksi duduk, gunakan objek kursi yang mendukung interaksi. Posisi eksplisit tetap bisa bertumpuk. Respons jarak dan cuaca bergantung pada lapisan yang tersedia di setiap latar. Mode ringan mengurangi detail, dan pengaturan pengurangan gerakan menonaktifkan paralaks tambahan.
+
+**Pengujian.** Jalankan `node tests/environmental-depth.cjs` dengan Playwright dan Chromium. Uji ini mencakup 40 sampel adegan, peralihan kamera dua arah, kontak roda, kaki pejalan kaki, skala belakang, penempatan dan peringatan ruang sempit. Uji pendamping ada di `tests/world-scale.cjs`, `tests/environment-2.cjs`, `tests/stage.cjs` dan `tests/cinematic.cjs`.
+
+Fase berikutnya adalah **13 — Object Evolution**.
 
 ### Roadmap 3.0
 
