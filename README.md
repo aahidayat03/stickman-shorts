@@ -48,7 +48,27 @@ Jalankan `node tests/human-motion.cjs` dengan Playwright dan Chromium.
 
 Uji tambahan dengan `node tests/motion-depth.cjs` meliputi gestur, tumpuan, pegangan dua tangan, kain, emosi dan respons pendengar. Dalam dialog kelompok, gunakan `sutradara`, `bicara` dan `ke_ID` untuk mengarahkan penerima pesan. Pengamat mengikuti aksen dengan jeda dan kekuatan sesuai posisi mereka.
 
-Fase berikutnya adalah Material 3.0 (V1602–V1611).
+### Visual Revolution
+
+**Fase 11 — Material 3.0 (V1608)**
+
+Pilih gaya Kartun dan matikan mode ringan. Di Panduan AI 670, salin enam baris dari `material3.examples` secara berurutan. Naskah lama tetap dapat dipakai. Semua penyesuaian bahan berjalan otomatis.
+
+| Detik | Adegan | Detail yang perlu dilihat |
+|---|---|---|
+| 0–6 | Adi di taman saat kering lalu hujan | Bandingkan kilau poni dan warna kaus. Gradasi kulit mengikuti arah cahaya pada wajah, leher dan lengan. |
+| 6–9 | Jaket denim di kafe | Serat diagonal dan warna bahu di bawah lampu hangat. Efek basah luar ruangan harus hilang. |
+| 9–12 | Meja dan kopi | Alur kayu membelok di sekitar mata kayu. Kilau keramik berbeda dari kayu. |
+| 12–15 | Minum | Pita pantulan mengikuti kemiringan gelas dan tetap di dalam kontur. |
+| 15–18 | Layar HP | Pantulan tepi logam mengikuti sudut HP tanpa melintasi teks. |
+
+**Cakupan.** Lima jenis tekstur pakaian mengikuti model busana. Kaus memakai pola katun, hoodie memakai pola fleece, kemeja dan gamis memakai pola linen, jaket biasa memakai permukaan lebih licin dan denim memakai serat diagonal. Bekas pakai tambahan ditempatkan di sandaran kursi makan dan sisi belakang HP tertentu. Serat dan bekas pakai sengaja halus. Mode ringan menyembunyikan detail halus untuk mengurangi beban gambar.
+
+**Batasan.** Mesin memakai gradasi SVG dan pantulan bergaya kartun. Kelembapan mengikuti kondisi lokasi luar ruangan, tanpa perhitungan terpisah untuk bagian tubuh yang terlindung payung. Perabot yang belum dikenali masih memakai perkiraan dari warna. Tidak semua aset punya tekstur khusus.
+
+**Pengujian.** Jalankan `node tests/material-3.cjs` dengan Playwright dan Chromium. Tes memeriksa perpindahan waktu bolak-balik, pergantian mode ringan, batas pantulan gelas, pemisahan warna furnitur dan kesesuaian Panduan AI dengan basis data SVG.
+
+Fase berikutnya adalah **12 — Environmental Depth**.
 
 ### Roadmap 3.0
 

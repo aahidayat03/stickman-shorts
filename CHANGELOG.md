@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1608 — Visual Revolution, fase 11, Material 3.0
+
+- Gradasi wajah, leher dan lengan menyesuaikan bahan. Kilau rambut mengikuti arah cahaya relatif terhadap poni. Pakaian mendapat lima pola serat dan respons basah yang berbeda.
+- Serat kayu mengikuti mata kayu. Sofa dan kursi makan yang warnanya sama memakai gradasi terpisah. Detail bekas pakai ditambahkan pada kursi makan dan HP tampak belakang.
+- Pantulan kaca mengikuti sudut gelas. Tepi HP, lapisan keramik dan lis perabot merespons cahaya sesuai tingkat kekasaran.
+- Panduan AI 670 dan database memuat enam contoh di `material3.examples`. Uji otomatis tersedia di `tests/material-3.cjs`. Tidak ada perubahan format naskah.
+
 ## V1607 — Audit ekstrem BAB 2
 
 - Pertahankan tumpuan saat mulai berlari setelah bangkit dari kursi. Batasi ayunan pegangan saat pembawa koper berputar.

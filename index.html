@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1607</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1608</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -5211,6 +5211,8 @@ var GLAZE_SURFACES={
  gelas:{kind:'glass',path:'M1.6 -10.8L2.8 -11.1L2.65 -3Q2.2 -2.5 1.55 -2.75Z'}
 };
 var OBJECT_WEAR={
+ kursi_makan:[['M-18 -109l5 .6m1 .1 2 .2M9 -98l6 -.7M-22 -54l8 .6','#81553c',.82],
+  ['M-18 -108l4 .6M10 -97l4 -.6M-22 -53l7 .5','#e4bb88',.69]],
  buku_terbuka:[['M-87 -23q3-4 8-2m-6 5 11-2M82 -21l5 2','#ba9468',1.9],['M-85 -21l5-2M81 -19l4 1','#fff8e4',1.1]],
  meja_bulat:[['M-41 -75l8 1m59-1 6-1M46 -77l4-1','#70513d',.92],['M-39 -74l7 1m66-2 5-1','#dcc19b',.87]],
  meja_kopi:[['M-53 -39l7 2m83 1 6-1M56 -41l5-2','#80614a',.94],['M-51 -38l7 2m99-4 5-2','#d8b994',.87]],
@@ -5218,6 +5220,7 @@ var OBJECT_WEAR={
  meja_makan:[['M-78 -95l10 1m126-1 8-1M-56 -94h4','#8e694c',.88],['M-76 -94l7 1m126-1 7-1','#dfbe95',.9]]
 };
 var PROP_WEAR={
+ hp_pegang_d:[['M-6.6 -16l.71 -.83M-6.2 -14.8l1.45 -1.7M5 -4.5l.73 -.9','#97acb9',.25]],
  buku:[['M11 -2.1l1.7-.5M3 -2.1l1-.38','#bc9d70',.52]],
  buku_baca:[['M-7.9 9.6l1.2-.25m.4 .78 1.1-.4M6.7 3.6l.52-.15','#caa67b',.55]],
  buku_baca_d:[['M-18.8 1.3l2.4-.75m32 .3 3-.3','#b99162',.67]]
@@ -10245,7 +10248,7 @@ function renderCharacterHair(R,h){if(!R.hairFrame)return;
  if(R.cut[2]&&!R.hairCovered&&!R.hairHood)fringe=R.cut[2];
  R.hairFringeBase=fringe;
  viewAttrs(R,R.hairFringe,{d:fringe,transform:'matrix('+[m.a,m.b,m.c,m.d,m.e,m.f].join(' ')+')'});var fringeTransform=R.hairFringe.getAttribute('transform');
- if(R.hairRibbon)viewAttrs(R,R.hairRibbon,{transform:fringeTransform,opacity:LITE?0:.23});
+ if(R.hairRibbon)viewAttrs(R,R.hairRibbon,{transform:fringeTransform});
  viewAttrs(R,R.hairTexture,{d:hairStrands(style),transform:fringeTransform});
  var sheen=short?'M-19 -20Q-12 -24-4 -24M1 -24Q9 -24 16 -21':
   style==='belah_samping'?'M-17 -20Q-14 -25-10 -26M-4 -27Q6 -29 15 -23':
@@ -13042,7 +13045,8 @@ function makeGlassOptics(cache,info,id){
   mk('path',{'data-optical-stroke':'',d:'M-1.6 -1.15H1.6M-1.55 -.35l.9 .7',fill:'none',stroke:'#fff','stroke-width':.44},cube);
   ice.push(cube);
  }
- return {trace:trace,shine:shine,ice:ice,info:info,box:cameraRect(points,0)};
+ var reflection=mk('path',{'data-glass-reflection':id,fill:'#eefbff',opacity:0},inside);
+ return {reflection:reflection,trace:trace,shine:shine,ice:ice,info:info,box:cameraRect(points,0)};
 }
 function glassBackgroundLines(sc){
  var lines=[],floor=BG[sc.bg].g;
@@ -13101,6 +13105,16 @@ function paintGlassOptics(cache,shape,edge,remaining,motion,optics){
    if(path){d+=path;if(++count>=4)break;}
   }
  }
+ // The reflected strip stays inside the vessel, independent of the moving water line.
+ if(matrix&&STY==='kartun'){
+  var box=glass.box,w=box.right-box.left,h=box.bottom-box.top;
+  var center=viewPoint(map,[box.left+w*.5,box.top+h*.5]),lamp=localLightAt(center[0],center[1]);
+  var axis=surfaceKey(lamp),side=(axis.x*map.a+axis.y*map.b)/(Math.hypot(map.a,map.b)||1);
+  var width=w*(.042+.092*(1-Math.abs(side))),x=box.left+w*(.5+.33*side);
+  var stripe='M'+x+' '+box.top+'h'+width+'l'+(-side*w*.09)+' '+h+'h'+(-width*.47)+'Z';
+  sa(glass.reflection,{d:stripe,fill:lamp?viewColor('#edfbff',lamp.keyColor||lamp.color,.32):'#edfbff',
+   opacity:axis.contrast*(.27+.53*specularLobe('glass',Math.abs(side)))});
+ }else sa(glass.reflection,{opacity:0});
  sa(glass.trace,{d:d});sa(glass.shine,{d:d,transform:'translate(0 -.42)'});
 }
 // V596. A tabletop transmits a short, distance-attenuated impulse to other glasses.
@@ -13249,6 +13263,15 @@ function renderItemVolume(mark,world){
   stroke=b[5]*.38;
  }
  sa(mark,{opacity:visibility*(LITE?.42:.88),'data-volume-angle':yaw.toFixed(4)});
+ if(edge){
+  var lamp=localLightAt(m.e,m.f),axis=surfaceKey(lamp);
+  var normal=(left?-1:1)*(axis.x*m.a+axis.y*m.b)/(Math.hypot(m.a,m.b)||1);
+  var gloss=LITE?0:specularLobe('metal',.5+.5*normal)*axis.contrast;
+  var tint=lamp&&lamp.keyColor||'#e4f6ff';
+  sa(face,{fill:viewColor('#536678',tint,.13+.63*gloss)});
+  sa(line,{stroke:viewColor('#bfdaea',tint,.22+.7*gloss)});
+  stroke*=1+.74*gloss;
+ }
  sa(face,{d:d});sa(line,{d:accent,'stroke-width':stroke,opacity:.69});
 }
 function paintPropertyTitle(title,pitch){
@@ -13317,6 +13340,7 @@ function renderPropHighlights(node,world){
   var angle=light?Math.abs((m.a*light.x+m.b*light.y)/(Math.hypot(m.a,m.b)*Math.hypot(light.x,light.y)||1)):0;
   var reflect=kind==='glass'?.39+angle*.58:kind==='ceramic'?.50+angle*.32:.48+angle*.43;
   var bright=light?light.amount*.34+light.direct*reflect:0;
+  if(!LITE&&FINISHES[kind])bright+=specularLobe(kind,angle)*.27;
   sa(mark,{fill:color,opacity:LITE?.17:clamp(.12+bright+spread*.19,.12,.58)});
  });
 }
@@ -16523,7 +16547,8 @@ function paintFixtureMaterials(A){
   if(light&&role!=='shadow'){
    var key=light.keyColor||light.color;
    var glint=material==='glass'||material==='metal'?Math.pow(Math.max(0,facing),5):0;
-   var specular=STY==='kartun'?glint*1.65:glint;
+   var specular=STY==='kartun'&&FINISHES[material]?
+    specularLobe(material,facing)*(material==='wood'?.42:1.92):glint;
    var strength=clamp(light.amount*.22+response*light.direct*(.18+.82*Math.max(0,facing)+specular),0,.74);
    if(material==='ceramic')key=viewColor(key,'#fff8ef',.38);
    ink=viewColor(ink,key,strength);
@@ -17229,7 +17254,10 @@ function lampWeight(light,x,y,distance,exponent){
  }
  return light.strength*Math.pow(fall,exponent)*lightTransmission(light,x,y);
 }
+// Sample once per frame. Retained water comes from the script timeline, never the previous draw.
+var MATERIAL_WET=0;
 function prepareLightField(sc,A,wet){
+ MATERIAL_WET=STY==='kartun'&&!LITE?Math.round(clamp(wet||0,0,1)*64)/64:0;
  var layer=$('floor-light-pools'),count=0;
  if(sc&&!LITE&&STY==='kartun'&&A.sil<.5){
   var screens=lightScreens(sc),floor=BG[sc.bg].g;
@@ -24053,13 +24081,22 @@ function bodyGeometry(q,P,scale,bg,bodyOnly){
 // Draw in the surface's own coordinates so grain follows moved furniture.
 function timberLines(x,y,w,h,oval){
  var d='',count=oval?9:Math.min(10,Math.max(3,Math.floor(h/3.4)));
+ // Bend fibres around a knot, with shorter pores on the long axis.
+ var knot=w>=70&&h>=13;
  for(var i=0;i<count;i++){
   var v=(i+1)/(count+1),edge=oval?.5-.47*Math.sqrt(1-(2*v-1)**2):.06;
   var left=x+w*(edge+(1-2*edge)*.08*hs(i+17)),span=w*(1-2*edge)*(.64+.21*hs(i+33));
   var row=y+h*v,amp=Math.min(h*.065,1.65)*(.37+.58*hs(i+79));
+  if(knot&&Math.abs(v-.47)<.21){
+   var cy=row+(v<.47?-1:1)*Math.min(h*.17,4)*(1-Math.abs(v-.47)/.21);
+   d+='M'+left+' '+row+'Q'+(x+w*.52)+' '+(row-amp)+' '+(x+w*.65)+' '+cy+
+    'T'+(x+w*.87)+' '+row;
+   continue;
+  }
   d+='M'+left+' '+row+'q'+span*.16+' '+(-amp)+' '+span*.38+' 0t'+span*.38+' 0l'+span*.24+' '+(-amp*.54);
  }
- if(w>=70&&h>=13){
+ if(knot){
+  d+='M'+(x+w*.23)+' '+(y+h*.55)+'l'+w*.077+' -.38m2 .2h'+w*.035;
   var a=w*.045,b=Math.min(h*.079,2.3);
   d+='M'+(x+w*.69)+' '+(y+h*.47)+'q'+a+' '+(-b*2)+' '+a*2+' 0q-'+a+' '+b*2+' -'+a*2+' 0Z';
  }
@@ -24068,6 +24105,9 @@ function timberLines(x,y,w,h,oval){
 function finishSurface(node){
  if(!node)return;
  var palette=STAGE_PALETTES[CUR],night=LITE?0:Math.max(0,STAGE_PALETTE_WEIGHT),mode=LITE?'lite':(palette?CUR+'-'+night+'-'+STAGE_DUSK:'full');
+ var owner=node.getAttribute('data-material-owner')||node.getAttribute('data-solid')||'';
+ var upholstered=/sofa|bantal|kasur|kursi_empuk|kursi_kantor/.test(owner);
+ mode+='|'+owner+'|'+MATERIAL_WET;
  if(node.visualSurfaceMode===mode)return;
  node.visualSurfaceMode=mode;
  node.querySelectorAll(palette?'rect,ellipse':'rect').forEach(function(surface){
@@ -24077,16 +24117,24 @@ function finishSurface(node){
   surface.setAttribute('data-material-base',base);
   if(surface.surfaceLines)sa(surface.surfaceLines,{display:LITE?'none':'inline'});
   if(LITE){surface.setAttribute('fill',base);return}
-  var red=parseInt(base.slice(1,3),16),blue=parseInt(base.slice(5),16),wood=red>blue*1.24;
-  var id='surface-'+(palette?CUR+'-':'')+base.slice(1).toLowerCase(),g=$(id);
+  var red=parseInt(base.slice(1,3),16),blue=parseInt(base.slice(5),16),wood=!upholstered&&(red>blue*1.24||!!WOOD_SURFACES[owner]&&red>=blue);
+  var finish=wood?'wood':upholstered?'cotton':/besi|logam/.test(owner)?'metal':'matte';
+  surface.setAttribute('data-finish',finish);
+  var id='surface-'+(palette?CUR+'-':'')+finish+'-'+base.slice(1).toLowerCase(),g=$(id);
   if(!g){
    g=mk('linearGradient',{id:id,x1:'0%',y1:'0%',x2:wood?'62%':'90%',y2:'100%'},$('sv').querySelector('defs'));
    (wood?[0,.22,.62,1]:[0,.14,.35,.84,1]).forEach(function(offset){mk('stop',{offset:offset},g)});
   }
-  if(g.stageWeight!==night||g.dusk!==STAGE_DUSK){
+  if(g.stageWeight!==night||g.dusk!==STAGE_DUSK||g.wet!==MATERIAL_WET){
+   g.wet=MATERIAL_WET;
    g.dusk=STAGE_DUSK;
    var colors=wood?[viewColor(base,'#f4dfc2',.22),sh(base,.08),base,sh(base,-.22)]:
     [viewColor(base,'#dcecf1',.25),sh(base,.09),base,sh(base,-.18),sh(base,-.06)];
+   if(upholstered)colors=[sh(base,.12),sh(base,.08),base,sh(base,-.15),sh(base,-.18)];
+   if(MATERIAL_WET)colors=colors.map(function(c,i){
+    return i?viewColor(c,'#172337',FINISHES[finish].absorb*MATERIAL_WET):
+     viewColor(c,'#deefff',specularLobe(finish,1)*MATERIAL_WET*.66);
+   });
    var tones=palette&&(wood?palette.wood:palette.solid);
    Array.from(g.children).forEach(function(stop,i){
     var color=colors[i],tone=tones&&tones[i===0?0:i<colors.length-1?1:2];
@@ -24105,7 +24153,7 @@ function finishSurface(node){
   // Small grain and upholstery marks stay inside the existing face of the object.
   if(!ellipse&&!surface.surfaceLines&&+surface.getAttribute('width')>=38&&+surface.getAttribute('height')>=9){
    var x=+surface.getAttribute('x'),y=+surface.getAttribute('y'),w=+surface.getAttribute('width'),h=+surface.getAttribute('height');
-   var fabric=/sofa|bantal|kasur|kursi/.test(node.getAttribute('data-solid')||node.getAttribute('data-material-owner')||'');
+   var fabric=upholstered;
    if(w>h*1.18&&(wood||fabric)){
     var lines=surface.surfaceLines=mk('path',{'data-surface-lines':fabric?'fabric':'wood',fill:'none',stroke:sh(base,-.41),
      opacity:fabric?.43:.32,'stroke-width':fabric?.72:.52,'stroke-linecap':'round','pointer-events':'none'});
@@ -24309,7 +24357,46 @@ function finishSmallDetails(r,state,zoom){
 }
 /* Render-only contours retain the solved bone endpoints and contact anchors. */
 function resetArmFinish(R){(R.armFinish||[]).forEach(function(part){part.arm.style.strokeOpacity='';if(part.arm.tw)part.arm.tw.style.strokeOpacity='';part.node.style.display='none';part.outline.style.display='none'})}
-function finishGradient(R,key){if(!R.finishDefs)R.finishDefs=mk('defs',{},R.g);var id='finish-'+R.rigKey+'-'+(R.F?'front':'side')+'-'+key,g=mk('linearGradient',{id:id,gradientUnits:'userSpaceOnUse'},R.finishDefs);[0,.092,.48,1].forEach(function(offset){mk('stop',{offset:offset},g)});return {node:g,id:id}}
+// Roughness controls highlight width and strength. Absorption darkens porous surfaces.
+var FINISHES={
+ skin:{rough:.57,absorb:.024},hair:{rough:.36,absorb:.17},
+ matte:{rough:.86,absorb:.06},cotton:{rough:.93,absorb:.23},denim:{rough:.82,absorb:.29},
+ fleece:{rough:.98,absorb:.21},jacket:{rough:.48,absorb:.10},
+ linen:{rough:.75,absorb:.22},wood:{rough:.73,absorb:.15},
+ metal:{rough:.25,absorb:0},glass:{rough:.09,absorb:0},ceramic:{rough:.34,absorb:0}
+};
+function textileKind(look){
+ var acc=look.acc||[];
+ if(look.type==='denim')return 'denim';
+ if(acc.includes('hoodie'))return 'fleece';
+ if(acc.includes('jaket'))return 'jacket';
+ return acc.includes('kemeja')||acc.includes('gamis')?'linen':'cotton';
+}
+function specularLobe(kind,alignment){
+ var rough=FINISHES[kind].rough*(1-.38*MATERIAL_WET);
+ return Math.pow(clamp(alignment,0,1),2+15*(1-rough))*(1-.76*rough);
+}
+// One paired path per garment, drawn in local coordinates under the existing clip.
+// Keep threads in patches so the weave doesn't become a screen-wide moire pattern.
+function textilePatch(kind,layer){
+ var d='',denim=kind==='denim',fine=kind==='linen';
+ for(var row=0;row<3;row++){
+  var x=[-19,11,-11][row],y=[44,40,66][row]+layer*.74;
+  for(var j=0;j<(denim?9:5);j++){
+   var u=x+(j%3)*.62+1.5*hs(73+j+row),v=y+j*(denim?1.6:2.3),w=4+(j*7+row)%5;
+   d+='M'+u+' '+v;
+   if(denim)d+='l'+w+' -4.6';
+   else if(kind==='jacket')d+='q'+(w*.45)+' -1.7 '+w+' -1';
+   else if(kind==='fleece')d+='q1 -1 2 0t2 0t2 0';
+   else if(fine)d+=layer?'h'+w:'m'+j+' -3v4';
+   else d+='l1 .7 1 -.7m1 0 1 .7 1 -.7';
+  }
+ }
+ return d;
+}
+function finishGradient(R,key){if(!R.finishDefs)R.finishDefs=mk('defs',{},R.g);var id='finish-'+R.rigKey+'-'+(R.F?'front':'side')+'-'+key,g=mk('linearGradient',{id:id,gradientUnits:'userSpaceOnUse'},R.finishDefs);[0,.092,.48,1].forEach(function(offset){mk('stop',{offset:offset},g)});var kind=key==='face'||key==='neck'?'skin':key==='cloth-light'?textileKind(R.look):
+ /^head-(scalp|fringe|bob|ponytail|tail|long-hair)$/.test(key)?'hair':null;
+ return {node:g,id:id,kind:kind}}
 // Blend vectors rather than interpolating angles across the +/- pi seam.
 // If two sources cancel, flatten the shading before the bright side changes.
 function surfaceKey(light){
@@ -24342,7 +24429,8 @@ function spillStops(source,m,cx,cy,lx,ly,span){
 function lightGradient(g,m,cx,cy,span,color,screen,sourceLight){
  if(Math.abs(m.a*m.d-m.b*m.c)<.000001)return;
  var light=localLightAt(m.a*cx+m.c*cy+m.e,m.b*cx+m.d*cy+m.f),axis=surfaceKey(light);
- var key=color+'|'+axis.contrast.toFixed(3),colors;
+ var kind=STY==='kartun'&&g.kind,finish=kind&&FINISHES[kind];
+ var key=color+'|'+axis.contrast.toFixed(3)+(finish?'|'+kind+'|'+MATERIAL_WET:''),colors;
  if(light&&light.amount>.002){
   var amount=Number(light.amount.toFixed(3));
   key+='|'+light.color+'|'+amount+'|'+light.direct.toFixed(3)+'|'+light.keyColor;
@@ -24379,6 +24467,27 @@ function lightGradient(g,m,cx,cy,span,color,screen,sourceLight){
   colors[1]=viewColor(colors[1],tint,beam*.16);
   colors[2]=viewColor(colors[2],grade.shade,beam*.18);
   rim=clamp(rim+.22*beam+.27*grade.sky*grade.warm,0,.88);
+ }
+ if(finish){
+  var wet=MATERIAL_WET,rough=finish.rough*(1-.38*wet),shine=1-rough;
+  var sourceColor=light&&light.keyColor||'#fff1dc';
+  var power=clamp(.36+(light?light.direct*1.55:0),.32,1);
+  if(wet)colors=colors.map(function(c){return viewColor(c,'#142032',wet*finish.absorb)});
+  // A broad matte shoulder for cloth, warm terminator for skin, narrow edge for hair.
+  colors[0]=viewColor(colors[0],colors[1],rough*(kind==='skin'?.12:.38));
+  colors[0]=viewColor(colors[0],sourceColor,shine*power*.21);
+  if(kind==='skin'){
+   colors[2]=viewColor(colors[2],'#983f35',.095);
+   colors[1]=viewColor(colors[1],'#ed977a',.045);
+  }
+  if(kind!=='skin'&&kind!=='hair'){
+   // Protect dyed fibres under warm lamps, especially at shoulder and elbow caps.
+   colors[0]=viewColor(colors[0],colors[1],.24+.29*rough);
+   rim*=.52;
+  }
+  rim=clamp(rim*(.42+.7*shine)+power*shine*.21,0,.85);
+  sa(g.node,{'data-finish':kind});
+  sa(g.node.children[1],{offset:.045+.155*rough});
  }
  if(screen)colors[2]=viewColor(colors[2],'#92dafa',screen*.39);
  colors.unshift(viewColor(colors[0],light&&light.keyColor||'#ffedd3',rim));
@@ -24471,9 +24580,12 @@ function finishWardrobeLighting(R,lag){
   var stitch=mk('path',{'data-collar-stitch':'',fill:'none','stroke-width':.82,'stroke-linecap':'round'},detail);
   var dart=mk('path',{'data-compression-fold':'',stroke:'none'},detail);
   if(STY==='kartun'){
-   var hatch='';
-   for(var j=0;j<9;j++)hatch+='M'+(-17+j*.43)+' '+(45+j*2.5)+'l'+(4+j%4)+' -3';
-   R.weave=mk('path',{d:hatch,fill:'none','stroke-width':.74,'stroke-linecap':'round'},detail);
+   var kind=gradient.kind;
+   R.threads=[0,1].map(function(layer){
+    return mk('path',{d:textilePatch(kind,layer),'data-weave':kind,fill:'none',
+     'stroke-width':kind==='denim'?.52:.62,'stroke-linecap':'round'},detail);
+   });
+   R.weave=R.threads[0];
   }
   R.clothLight={stitch:stitch,dart:dart,gradient:gradient,overlay:overlay,shoulders:shoulders,collar:collar,pleats:pleats};
  }
@@ -24486,8 +24598,12 @@ function finishWardrobeLighting(R,lag){
  y+=clamp(pulling,-1,1)*3;
  sa(part.pleats,{d:'M-18 '+y+'Q-9 '+(y+6*fold)+' 6 '+(y-2)+'M-16 '+(y+6)+'q6 2 14 0M18 12Q9 '+(15+raise*8)+' 0 '+(16+raise*12)+'M-18 18Q-11 '+(17+raise*9)+' '+(twist*9)+' '+(22+raise*12)+'M-16 70Q0 '+(77-fold*6)+' 16 70',
   stroke:viewColor(color,'#241c2b',.52),opacity:LITE?0:.06+.33*Math.max(fold,raise)});
- if(R.weave)sa(R.weave,{stroke:viewColor(color,'#211535',.66),opacity:LITE?0:.19+.12*fold,
-  transform:'translate(0 '+(-fold*6)+')'});
+ if(R.threads){
+  var amount=LITE?0:(.17+.09*fold)*(1-.36*MATERIAL_WET);
+  var motion='translate('+twist+' '+(-fold*4)+') skewX('+(twist*4)+')';
+  sa(R.weave,{stroke:viewColor(color,'#211535',.68),opacity:amount,transform:motion});
+  sa(R.threads[1],{stroke:viewColor(color,'#fff1d5',.67),opacity:amount*.82,transform:motion});
+ }
  clothTension(part,detail,P,color,fold,twist,lag||0,R);
  var seam='',offset=twist*3;
  for(var i=-6;i<=6;i++){
@@ -24501,7 +24617,7 @@ function finishWardrobeLighting(R,lag){
   d:'M19 30Q10 '+(33+pressure*7)+' '+(10-24*pressure)+' '+(36+pressure*10)+'Q12 41 19 34Z'});
  var glow=screenBounce(R);
  if(glow)color=viewColor(color,'#b4ebff',.065*glow);
- part.overlay.setAttribute('opacity',LITE?0:.31+.14*glow);
+ part.overlay.setAttribute('opacity',LITE?0:.31+.14*glow+.36*MATERIAL_WET);
  sa(part.collar,{'data-screen-bounce':glow.toFixed(3)});
  sa(part.shoulders,{fill:viewColor(color,'#fff1d9',.27),opacity:LITE?0:.32});
  sa(part.collar,{fill:viewColor(color,'#221b29',.55),opacity:LITE?0:.4});
@@ -24758,7 +24874,12 @@ function finishHeadMaterials(R,state,zoom){if(!R.K||!R.hg)return;if(!R.headMater
   R.hairTexture.style.display=R.hairShine.style.display=LITE?'none':'';
   var color=R.hairColor,world=headSurfaceWorld(R,R.hairFringe),light=localLightAt(world.e,world.f);
   var tint=light?viewColor('#fff0d9',light.color,clamp(light.amount,0,.55)):'#fff0d9';
-  sa(R.hairShine,{stroke:viewColor(color,tint,.31),'stroke-width':R.hairStyle==='cepak'?2.45:3.3,opacity:(.42+.32*detail)*(1-.24*R.headFacing.profile)*(.48+.52*surfaceKey(light).contrast)});
+  var axis=surfaceKey(light),side=(world.a*axis.x+world.b*axis.y)/(Math.hypot(world.a,world.b)||1);
+  var glint=specularLobe('hair',.85-.15*side)*axis.contrast;
+  if(R.hairRibbon)sa(R.hairRibbon,{fill:tint,opacity:LITE?0:(.075+.38*glint+.07*MATERIAL_WET)*detail});
+  sa(R.hairShine,{stroke:viewColor(color,tint,.29+.22*glint+.12*MATERIAL_WET),
+   'stroke-width':(R.hairStyle==='cepak'?2.45:3.3)*(1-.32*MATERIAL_WET),
+   opacity:(.42+.32*detail)*(1-.24*R.headFacing.profile)*(.48+.52*axis.contrast)});
   sa(R.hairTexture,{stroke:viewColor(color,tint,.51),opacity:.19+.46*detail});
  }
 }
@@ -24895,6 +25016,14 @@ function finishArmVolume(R,state,zoom){
   var fold=smoothUnit((bend-.36)/1.1),d=part.fore?armContour(R,half,len,long,fold,inside):shoulderContour(R,m,half,len);
   viewMatrix(part.node,m);viewMatrix(part.outline,m);
   sa(part.outline,{d:d,'stroke-width':2*CHARACTER_INK});
+  part.gradient.kind=part.fore&&!long?'skin':textileKind(R.look);
+  if(STY==='kartun'&&part.gradient.kind==='denim'&&!LITE){
+   if(!part.twill)part.twill=mk('path',{'data-sleeve-twill':part.key,
+    d:'M-3 1l5 -3M-3 3l6 -3.6M-2 4.4l5 -3M-2 6l3 -1.8',
+    stroke:'#c4e2f2','stroke-width':.55,fill:'none'},part.node);
+   sa(part.twill,{transform:'translate(0 '+len*.56+') scale('+Math.min(1,half/6,len/20)+')',
+    opacity:detail*.28*(1-.4*MATERIAL_WET)});
+  }else if(part.twill)sa(part.twill,{opacity:0});
   if(!LITE)lightGradient(part.gradient,viewWorld(R).multiply(m),0,len*.5,Math.max(half*2,len*.55),color,0,phoneEmitter(R));
   sa(part.shape,{d:d,fill:LITE?color:'url(#'+part.gradient.id+')'});
   // The silhouette outline sits behind the torso. Trace the near sleeve
@@ -28550,7 +28679,7 @@ $('saveHTML').onclick=function(){var project=clone(StickmanRecovery.snapshot());
 function svgRoot(body,defs,box){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box+'" font-family="system-ui,sans-serif"><defs>'+defs+'</defs>'+body+'</svg>'}
 function shapeSVG(shape){var g=mk('g',{visibility:'hidden','font-family':'system-ui,sans-serif'},$('sv'));g.innerHTML=shape;var b=g.getBBox(),pad=16,box=[b.x-pad,b.y-pad,Math.max(1,b.width+pad*2),Math.max(1,b.height+pad*2)].map(function(n){return Math.round(n*1000)/1000}).join(' ');g.remove();return svgRoot(shape,sharedDefs,box)}
 function backgroundSVG(bg,id){id=id||Object.keys(BG).find(function(k){return BG[k]===bg})||'background';var paint=backgroundFinish(id,bg),doc=new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg"><defs>'+sharedDefs+paint.defs+'</defs></svg>','image/svg+xml'),defs=doc.querySelector('defs'),pattern=doc.querySelector('#pf');pattern.setAttribute('width',paint.farWidth);pattern.innerHTML=paint.far;return svgRoot('<rect width="360" height="640" fill="url(#sk)"/>'+(bg.sk?backgroundCloudSVG():'')+'<g>'+paint.mid+'</g><rect x="-120" width="720" height="620" fill="url(#pf)" opacity="'+paint.farOpacity+'"/><g>'+paint.near+'</g><g>'+paint.front+'</g>',defs.innerHTML,'0 0 360 640')}
-function characterSVG(id,front,characters,style,outline,angle){var previousCH=CH,previousStyle=STY,previousOutline=OUT,previousLite=LITE,previousLights=LOCAL_LIGHT_FIELD,r=null;try{LOCAL_LIGHT_FIELD=[];CH=characters;STY=style;OUT=outline;LITE=false;r=(front?buildF:build)(id,'asset-'+id+(angle?'-'+angle:''));var previewPose=front?MF():M();if(angle){var spec=CHARACTER_VIEWS[angle];r.angleView=characterAnglePose(spec.angle,spec.head,spec.head===null?0:1);previewPose.twist=r.angleView.twist;previewPose.pelvis=r.angleView.twist*.42}r.rootY=540-(front?122+r.sa:bodyGeometry({id:id,v:false},M(),characterRigScale()*(CH[id].tinggi||1),'jalan_kota').bottom)*characterRigScale()*(CH[id].tinggi||1);r.groundY=540;r.hf=3;r.hb=3;r.two=0;r.pk='';r.gs='';(front?drawF:drawC)(id,r,180,1,characterRigScale(),previewPose,exv('netral'),0,0,false);var finishState={scale:characterRigScale()*(CH[id].tinggi||1)};finishSmallDetails(r,finishState,1);finishWardrobeLighting(r);finishSkinVolume(r);finishNeckVolume(r);finishHeadMaterials(r,finishState,1);finishArmVolume(r,finishState,1);finishFootwear(r,finishState,1);finishCharacterInk(r,finishState,1);return svgRoot(r.g.outerHTML,sharedDefs,'0 0 360 640')}finally{if(r)r.g.remove();CH=previousCH;STY=previousStyle;OUT=previousOutline;LITE=previousLite;LOCAL_LIGHT_FIELD=previousLights}}
+function characterSVG(id,front,characters,style,outline,angle){var previousCH=CH,previousStyle=STY,previousOutline=OUT,previousLite=LITE,previousLights=LOCAL_LIGHT_FIELD,previousWet=MATERIAL_WET,r=null;try{MATERIAL_WET=0;LOCAL_LIGHT_FIELD=[];CH=characters;STY=style;OUT=outline;LITE=false;r=(front?buildF:build)(id,'asset-'+id+(angle?'-'+angle:''));var previewPose=front?MF():M();if(angle){var spec=CHARACTER_VIEWS[angle];r.angleView=characterAnglePose(spec.angle,spec.head,spec.head===null?0:1);previewPose.twist=r.angleView.twist;previewPose.pelvis=r.angleView.twist*.42}r.rootY=540-(front?122+r.sa:bodyGeometry({id:id,v:false},M(),characterRigScale()*(CH[id].tinggi||1),'jalan_kota').bottom)*characterRigScale()*(CH[id].tinggi||1);r.groundY=540;r.hf=3;r.hb=3;r.two=0;r.pk='';r.gs='';(front?drawF:drawC)(id,r,180,1,characterRigScale(),previewPose,exv('netral'),0,0,false);var finishState={scale:characterRigScale()*(CH[id].tinggi||1)};finishSmallDetails(r,finishState,1);finishWardrobeLighting(r);finishSkinVolume(r);finishNeckVolume(r);finishHeadMaterials(r,finishState,1);finishArmVolume(r,finishState,1);finishFootwear(r,finishState,1);finishCharacterInk(r,finishState,1);return svgRoot(r.g.outerHTML,sharedDefs,'0 0 360 640')}finally{if(r)r.g.remove();CH=previousCH;STY=previousStyle;OUT=previousOutline;LITE=previousLite;LOCAL_LIGHT_FIELD=previousLights;MATERIAL_WET=previousWet}}
 var previewTimer;
 window.previewLook=function(){
  clearTimeout(previewTimer);
@@ -28642,7 +28771,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:669,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:670,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -28724,6 +28853,16 @@ function scriptGuide(characters){
     '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
     '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
+  material3:{version:1608,automatic:true,style:'kartun',
+   guidance:'Gunakan mode detail. Pilih busana yang sudah tersedia, arah hadap, cuaca dan sumber cahaya. Mesin mengatur kilau kulit, rambut, kain, kaca, logam dan keramik. Tidak perlu token material. Hujan memengaruhi permukaan di luar ruangan. Detail serat dan bekas pakai paling terlihat dari dekat.',
+   examples:[
+     "3 | taman | sore | A:tenang:diam:depan | reaksi:A:cut",
+     "3 | taman | sore,hujan | A:tenang:diam:depan | reaksi:A:cut",
+     "3 | kafe | malam,lampu_hangat | P1:tenang:diam:depan:busana_denim_laut | reaksi:P1:cut",
+     "3 | kafe | siang | A:tenang:diam | fokus_objek:meja_kopi:cut | meja_kopi:kanan:besar, kopi_besar:kanan:sedang:meja",
+     "3 | kafe | siang | A:tenang:minum:gelas:depan | dekati_objek:A.gelas:halus",
+     "3 | kamar | malam | A:sedih:lihat_hp:hp:depan | dekati_objek:A.hp:halus"
+]},
   extremeMotion:{version:1607,automatic:true,style:'kartun',
    rules:['Saat berbalik dengan koper, pakai ID dan barang yang sama. Beri waktu untuk mengerem dan menapak kembali. Adegan singkat bisa berakhir sebelum langkah berikutnya.','Untuk keluar dari kursi gunakan lari atau jalan di baris berikutnya. Sediakan ruang di depan kursi.','Ekspresi, intensitas, arah dan aksi yang sama mempertahankan gerak spontan saat adegan diam berlanjut.'],
    examples:['3 | taman | siang | A:tenang:lari:koper_kecil:kanan | statis','3 | taman | siang | A:tenang:lari:koper_kecil:kiri | statis','3 | taman | siang | A:tenang:diam:koper_kecil | statis','3 | kafe | siang | D:tenang:duduk:pakai_kursi_makan | statis | kursi_makan:kiri:sedang','3 | kafe | siang | D:tenang:lari:kanan | statis | kursi_makan:kiri:sedang','3 | taman | siang | A:gugup:diam:depan | statis','3 | taman | siang | A:gugup:diam:depan | statis']},
