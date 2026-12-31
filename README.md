@@ -135,7 +135,25 @@ Pilih gaya **Kartun**. Pencahayaan mengikuti waktu, cuaca, ekspresi dan posisi b
 
 **Uji.** Jalankan `node tests/lighting-3.cjs` dengan Playwright dan Chromium. Tes membandingkan urutan maju dan mundur, sepuluh kondisi layar, penghalang berkas, arah lampu kendaraan, transisi emosi, mode ringan dan pengurangan gerak.
 
-Fase berikutnya adalah **15 — Atmospheric Rendering**.
+### Fase 15 — Atmospheric Rendering (V1612)
+
+Pilih gaya **Kartun**. Salin sepuluh baris di `scriptGuide.atmosphericRendering.examples` dari Panduan AI 674 atau database aset. Tidak ada kolom naskah baru.
+
+| Detik | Yang bisa diperiksa dalam demo |
+| --- | --- |
+| 0–9 | Di taman, perhatikan kabut dekat tanah, postur saat berjalan melawan angin, lalu kunang-kunang ketika angin mereda pada malam hari. |
+| 9–15 | Kabut menyebarkan cahaya lampu jalan dan taksi. Percikan di aspal lebih tinggi daripada di tanah taman. |
+| 15–21 | Hujan menjadi gerimis lalu berhenti. Riak mereda dan genangan menyusut dengan kecepatan berbeda. |
+| 21–27 | Di kamar, hujan mengikuti arah angin di jendela. Kilat menerangi kaca dan ruangan sesaat. Tetesan tertinggal ketika pagi tiba. |
+| 27–30 | Di hutan, latar jauh memudar dan kabut bergerak mengikuti angin. |
+
+**Mengatur suasana.** Pakai `hujan` atau `gerimis`, lalu tambahkan `kabut` bila perlu. Gunakan satu arah seperti `angin_kiri` dengan `angin_kencang` dan `hembusan_angin`. Di jalan kota, angin kencang kini tidak otomatis memunculkan daun. Tulis `daun_gugur` untuk meminta efek itu secara eksplisit. Kunang-kunang otomatis muncul saat malam tenang di taman, hutan, kebun dan taman kupu-kupu. Pertahankan lokasi agar air di jalan atau kaca surut bertahap.
+
+**Batasan.** Efek menggunakan lapisan SVG. Respons badan dan langkah diprioritaskan untuk karakter yang bebas bergerak. Aksi berpasangan, genggaman dan kendaraan mempertahankan pose interaksinya. Mode ringan menyederhanakan cuaca. Kilat dari `kilat` atau `badai` dinonaktifkan dalam mode ringan dan pengurangan gerak.
+
+**Pengujian.** Jalankan `node tests/atmospheric-rendering.cjs` menggunakan Playwright dan Chromium. Uji mencakup sepuluh adegan, pemutaran ulang setelah pindah waktu, 144 sampel cuaca ekstrem, batas jumlah elemen efek dan pemisahan cuaca luar dari interior. Tes pendamping meliputi `tests/atmosphere.cjs`, `tests/wind.cjs`, `tests/ground-footsteps.cjs` dan `tests/stage.cjs`.
+
+Bab 3 selesai. Bab 4 **Intelligent Acting** dimulai dengan fase **16 — Emotional Memory**.
 
 ### Roadmap 3.0
 

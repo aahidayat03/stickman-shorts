@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1611</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1612</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -16991,7 +16991,7 @@ function updateStagePalette(A){
 function roomExposure(A,indoor){var alpha=indoor?mixNumber(Math.min(A.oa,.22),A.oa,A.roomDark||0):A.oa;return alpha*(1-.3*clamp(A.lamp,0,1))}
 function rainTilt(A){
  var gust=RM?0:A.flow||0;
- return gust*.76-.25*(1-smoothUnit(Math.abs(gust)/.2));
+ return 175*gust/(250+450*(A.rain||0));
 }
 function backgroundWeather(A,T,indoor,roomAlpha){
  var length=10+12*A.rain,extra=indoor?clamp((A.oa-roomAlpha)/Math.max(.01,1-roomAlpha),0,1):0;
@@ -17000,7 +17000,7 @@ function backgroundWeather(A,T,indoor,roomAlpha){
   if(!indoor)return;
   sa(w.tint,{fill:rgb(A.oc),opacity:extra});
   var b=w.box,count=Math.min(24,Math.round((LITE?20:40)*A.rain*b[2]*b[3]/230400*2)),d='';
-  var span=b[2]+24,drift=T*20+(RM?0:(A.travel||0)*175);
+  var span=b[2]+24,drift=RM?0:(A.travel||0)*175;
   for(var i=0;i<count;i++){
    var depth=LITE||RM?1:.68+.32*hs(i+5);
    var x=b[0]-12+((i*47+drift*depth)%span+span)%span;
@@ -17165,7 +17165,7 @@ function updateRoomGlazing(A,T,sc,t){
   }
   var layers=window.layers;
   sa(window.view,{opacity:LITE?.28:mixNumber(.78,.62,dusk)});
-  sa(layers['sky'],{fill:viewColor('#b2d7dc','#1d304a',dusk)});
+  sa(layers['sky'],{fill:viewColor(viewColor('#b2d7dc','#1d304a',dusk),'#e8f7ff',stormPulse(A,T)*.93)});
   var mist=LITE?0:clamp(A.rain*.48+wet*.12,0,.6);
   var haze=clamp(mist+A.fog*.58,0,1),bird=CUR==='kamar';
   sa(layers.haze,{opacity:haze*.69});
@@ -17179,6 +17179,9 @@ function updateRoomGlazing(A,T,sc,t){
   sa(layers['near-lights'],{opacity:LITE?0:dusk*.87});
   sa(layers['wet'],{opacity:clamp(wet*2,0,.95)});
   sa(layers['wet-lamp'],{opacity:clamp(dusk*.78+lamp*.38,.09,1)});
+  // Move reflected highlights only. Frames and scenery stay fixed behind the glass.
+  var shear=RM||LITE?0:wet*(.72*Math.sin(T*1.43)+.51*Math.sin(T*2.37));
+  sa(layers['wet-lamp'],{transform:'skewX('+shear+')'});
   sa(window.reflection,{opacity:LITE?0:(.17+.12*day+.55*dusk)*(1-A.sil)});
   sa(layers.lamp,{fill:palette.lamp,opacity:lamp});
   updatePaneDrips(window,T,wet,A);
@@ -17873,7 +17876,7 @@ function rainShelters(sc){var result=[],chosen={},root=$('sv').getCTM(),cam=$('c
 function rainContains(point,polygon){var inside=false;for(var i=0,j=polygon.length-1;i<polygon.length;j=i++){var a=polygon[i],b=polygon[j];if((a[1]>point[1])!==(b[1]>point[1])&&point[0]<(b[0]-a[0])*(point[1]-a[1])/(b[1]-a[1])+a[0])inside=!inside}return inside}
 function rainVisibleSegments(a,b,shelters){if(!shelters.length)return [[a,b]];var dx=b[0]-a[0],dy=b[1]-a[1],cuts=[0,1];shelters.forEach(function(polygon){polygon.forEach(function(p,i){var q=polygon[(i+1)%polygon.length],ex=q[0]-p[0],ey=q[1]-p[1],den=dx*ey-dy*ex;if(Math.abs(den)<1e-8)return;var px=p[0]-a[0],py=p[1]-a[1],t=(px*ey-py*ex)/den,u=(px*dy-py*dx)/den;if(t>0&&t<1&&u>=0&&u<=1)cuts.push(t)})});cuts.sort(function(x,y){return x-y});var result=[];for(var i=1;i<cuts.length;i++){var lo=cuts[i-1],hi=cuts[i];if(hi-lo<.00001)continue;var mid=(lo+hi)/2,point=[a[0]+dx*mid,a[1]+dy*mid];if(!shelters.some(function(poly){return rainContains(point,poly)}))result.push([[a[0]+dx*lo,a[1]+dy*lo],[a[0]+dx*hi,a[1]+dy*hi]])}return result}
 function skyfx(T,on){SK2.style.display=on?'':'none';if(!on)return;var dc=RM?.2:1,i;for(i=0;i<3;i++)sa(CL[i],{transform:'translate('+(((i*190+T*(6+i*3)*dc)%560)-140)+','+(110+i*55)+') scale('+(1.6-i*.2)+')'});for(i=0;i<2;i++)sa(BD[i],{transform:'translate('+(((i*230+T*(40+i*14)*dc)%560)-120)+','+(80+i*40+Math.sin(T*4+i)*4)+')','stroke-opacity':RM?0:.7})}
-var SZ={panas:{sky:[[90,170,235],[255,236,190]],oc:[255,190,70],oa:.14},terik:{sky:[[120,190,245],[255,250,225]],oc:[255,255,255],oa:.16},subuh:{sky:[[20,24,60],[120,90,130]],oc:[40,40,90],oa:.3,vg:.3},fajar:{sky:[[110,120,190],[255,190,150]],oc:[255,170,140],oa:.1},tengah_malam:{sky:[[2,4,14],[10,14,30]],oc:[0,5,25],oa:.6,vg:.5},purnama:{sky:[[8,14,40],[30,50,90]],oc:[60,90,160],oa:.25,tc:[200,220,255],tn:.08,pk:'bintang',pd:.5},mendung:{sky:[[110,120,135],[160,168,178]],oc:[60,70,85],oa:.18},cerah:{sky:[[70,160,240],[200,235,255]],oa:0},jam_emas:{sky:[[90,110,170],[255,200,110]],oc:[255,170,60],oa:.16,tc:[255,190,90],tn:.06},langit_merah:{sky:[[90,30,50],[255,90,60]],oc:[255,70,40],oa:.2},pelangi:{rb:1,sky:[[100,175,235],[210,235,255]],oa:0},gerhana:{sky:[[10,10,20],[60,40,30]],oc:[0,0,10],oa:.55,vg:.6,tc:[255,150,60],tn:.05},gelap:{oc:[0,0,10],oa:.5,vg:.5},salju:{sky:[[160,180,205],[225,235,245]],tc:[220,235,255],tn:.1,pk:'salju',pd:1},badai:{rain:1,wind:1,fl:1,sky:[[50,60,80],[90,100,115]],oc:[20,25,40],oa:.35,vg:.4},embun:{fog:.35,tc:[210,230,240],tn:.08},asap:{tc:[120,100,85],tn:.3,fog:.5,pk:'abu',pd:.3},kabut_tebal:{fog:1,tc:[220,225,230],tn:.25},angin_kencang:{wind:1,pk:'daun',pd:.6},pasir:{sky:[[200,160,100],[230,200,140]],tc:[210,170,100],tn:.35,wind:1,dust:1},abu_vulkanik:{sky:[[60,55,55],[110,100,95]],tc:[90,80,75],tn:.35,pk:'abu',pd:1},dingin:{tc:[150,190,240],tn:.15,vg:.2},lembap:{tc:[100,150,120],tn:.15,fog:.2},daun_gugur:{tc:[240,170,80],tn:.06,pk:'daun',pd:.7},kelopak:{pk:'kelopak',pd:.7},gelembung:{pk:'gelembung',pd:.6},konfeti:{pk:'konfeti',pd:1},hati_melayang:{pk:'hati',pd:.5},kunang_kunang:{oc:[0,10,30],oa:.2,pk:'kunang',pd:.7},bintang:{pk:'bintang',pd:1},bintang_jatuh:{pk:'meteor',pd:.1},percikan_api:{pk:'percikan',pd:.8,gb:.6},serbuk_sari:{pk:'serbuk',pd:.6},romantis:{tc:[255,140,170],tn:.12,pk:'hati',pd:.3,vg:.3,lamp:.5},seram:{tc:[60,120,80],tn:.22,vg:.6,flk:1,fog:.3},horor:{tc:[150,20,20],tn:.2,vg:.7,flk:1,fog:.4},sedih:{sky:[[100,110,130],[150,160,175]],tc:[100,120,160],tn:.2,vg:.35},bahagia:{tc:[255,220,120],tn:.1},tegang:{tc:[200,30,30],tn:.12,vg:.55,pul:1},misterius:{tc:[120,70,170],tn:.2,vg:.45,fog:.35},dramatis:{oc:[0,0,0],oa:.15,vg:.75},nostalgia:{tc:[210,170,110],tn:.3,vg:.3},mimpi:{tc:[200,170,255],tn:.18,pk:'gelembung',pd:.4,fog:.2},sunyi:{oc:[0,5,30],oa:.4,vg:.6},lampu_neon:{tc:[255,60,200],tn:.16,dis:.5,vg:.3},lilin:{oc:[40,15,0],oa:.35,vg:.65,lamp:.6,flk:.6},sinar_matahari:{ray:1,tc:[255,235,170],tn:.05},sirene:{sir:1,vg:.3},disko:{dis:1,vg:.35,oc:[10,0,30],oa:.25},senter:{cn:1,oc:[0,0,15],oa:.3}};
+var SZ={panas:{sky:[[90,170,235],[255,236,190]],oc:[255,190,70],oa:.14},terik:{sky:[[120,190,245],[255,250,225]],oc:[255,255,255],oa:.16},subuh:{sky:[[20,24,60],[120,90,130]],oc:[40,40,90],oa:.3,vg:.3},fajar:{sky:[[110,120,190],[255,190,150]],oc:[255,170,140],oa:.1},tengah_malam:{sky:[[2,4,14],[10,14,30]],oc:[0,5,25],oa:.6,vg:.5},purnama:{sky:[[8,14,40],[30,50,90]],oc:[60,90,160],oa:.25,tc:[200,220,255],tn:.08,pk:'bintang',pd:.5},mendung:{sky:[[110,120,135],[160,168,178]],oc:[60,70,85],oa:.18},cerah:{sky:[[70,160,240],[200,235,255]],oa:0},jam_emas:{sky:[[90,110,170],[255,200,110]],oc:[255,170,60],oa:.16,tc:[255,190,90],tn:.06},langit_merah:{sky:[[90,30,50],[255,90,60]],oc:[255,70,40],oa:.2},pelangi:{rb:1,sky:[[100,175,235],[210,235,255]],oa:0},gerhana:{sky:[[10,10,20],[60,40,30]],oc:[0,0,10],oa:.55,vg:.6,tc:[255,150,60],tn:.05},gelap:{oc:[0,0,10],oa:.5,vg:.5},salju:{sky:[[160,180,205],[225,235,245]],tc:[220,235,255],tn:.1,pk:'salju',pd:1},badai:{rain:1,wind:1,fl:1,sky:[[50,60,80],[90,100,115]],oc:[20,25,40],oa:.35,vg:.4},embun:{fog:.35,tc:[210,230,240],tn:.08},asap:{tc:[120,100,85],tn:.3,fog:.5,pk:'abu',pd:.3},kabut_tebal:{fog:1,tc:[220,225,230],tn:.25},angin_kencang:{wind:1},pasir:{sky:[[200,160,100],[230,200,140]],tc:[210,170,100],tn:.35,wind:1,dust:1},abu_vulkanik:{sky:[[60,55,55],[110,100,95]],tc:[90,80,75],tn:.35,pk:'abu',pd:1},dingin:{tc:[150,190,240],tn:.15,vg:.2},lembap:{tc:[100,150,120],tn:.15,fog:.2},daun_gugur:{tc:[240,170,80],tn:.06,pk:'daun',pd:.7},kelopak:{pk:'kelopak',pd:.7},gelembung:{pk:'gelembung',pd:.6},konfeti:{pk:'konfeti',pd:1},hati_melayang:{pk:'hati',pd:.5},kunang_kunang:{oc:[0,10,30],oa:.2,pk:'kunang',pd:.7},bintang:{pk:'bintang',pd:1},bintang_jatuh:{pk:'meteor',pd:.1},percikan_api:{pk:'percikan',pd:.8,gb:.6},serbuk_sari:{pk:'serbuk',pd:.6},romantis:{tc:[255,140,170],tn:.12,pk:'hati',pd:.3,vg:.3,lamp:.5},seram:{tc:[60,120,80],tn:.22,vg:.6,flk:1,fog:.3},horor:{tc:[150,20,20],tn:.2,vg:.7,flk:1,fog:.4},sedih:{sky:[[100,110,130],[150,160,175]],tc:[100,120,160],tn:.2,vg:.35},bahagia:{tc:[255,220,120],tn:.1},tegang:{tc:[200,30,30],tn:.12,vg:.55,pul:1},misterius:{tc:[120,70,170],tn:.2,vg:.45,fog:.35},dramatis:{oc:[0,0,0],oa:.15,vg:.75},nostalgia:{tc:[210,170,110],tn:.3,vg:.3},mimpi:{tc:[200,170,255],tn:.18,pk:'gelembung',pd:.4,fog:.2},sunyi:{oc:[0,5,30],oa:.4,vg:.6},lampu_neon:{tc:[255,60,200],tn:.16,dis:.5,vg:.3},lilin:{oc:[40,15,0],oa:.35,vg:.65,lamp:.6,flk:.6},sinar_matahari:{ray:1,tc:[255,235,170],tn:.05},sirene:{sir:1,vg:.3},disko:{dis:1,vg:.35,oc:[10,0,30],oa:.25},senter:{cn:1,oc:[0,0,15],oa:.3}};
 var PT={salju:{f:'#fff',d:'M0-3A3 3 0 1 0 0 3A3 3 0 1 0 0-3Z',vy:34,vx:-6,sw:18,s:[.6,1.4]},daun:{f:'#e08a30',d:'M0-7Q6-2 0 7Q-6-2 0-7Z',vy:40,vx:-14,sw:30,r:120,s:[.9,1.6]},kelopak:{f:'#f8a0c0',d:'M0-6Q5-2 0 6Q-5-2 0-6Z',vy:30,vx:-8,sw:26,r:90,s:[.8,1.4]},gelembung:{f:'none',st:'#cfe9ff',d:'M0-5A5 5 0 1 0 0 5A5 5 0 1 0 0-5Z',vy:-28,vx:0,sw:12,s:[.7,2]},abu:{f:'#8a8a8a',d:'M0-2L2 0L0 2L-2 0Z',vy:26,vx:-4,sw:14,s:[.8,1.6]},percikan:{f:'#ffb040',d:'M0-2L2 0L0 2L-2 0Z',vy:-60,vx:8,sw:16,tw:1,s:[1,2]},konfeti:{f:'#e24c2c',d:'M-3-2H3V2H-3Z',vy:70,vx:0,sw:20,r:300,s:[.8,1.4],mc:1},hati:{f:'#f0527a',d:'M0 4C-8-2-6-8-3-8C-1-8 0-6 0-5C0-6 1-8 3-8C6-8 8-2 0 4Z',vy:-34,vx:0,sw:14,s:[.9,1.8]},kunang:{f:'#f6e66a',d:'M0-2A2 2 0 1 0 0 2A2 2 0 1 0 0-2Z',vy:-4,vx:3,sw:40,tw:1,s:[1,1.8]},bintang:{f:'#fff',d:'M0-4L1-1L4 0L1 1L0 4L-1 1L-4 0L-1-1Z',vy:0,vx:0,sw:0,tw:1,s:[.6,1.4],top:1},meteor:{f:'#fff',d:'M0 0L28-15L28-11Z',vy:90,vx:-150,sw:0,s:[1,1.4]},serbuk:{f:'#f6e66a',d:'M0-2A2 2 0 1 0 0 2A2 2 0 1 0 0-2Z',vy:-6,vx:10,sw:30,s:[.6,1.4]}};
 var PTL=[],PKc='';for(i0=0;i0<36;i0++)PTL.push(mk('path',{},$('ptc')));
 function fxu(A,T){var i,c,n,e,pf=1+A.pul*(.5*Math.sin(T*4)-.2),ff=1-A.flk*.35*hs(Math.floor(T*13)),dc=RM?.25:1;
@@ -20625,7 +20628,7 @@ function stridePressure(phase,profile,sample){
  return {loads:[a/sum,b/sum],compression:compression*(.47+load*1.55)*energy,
   correction:clamp(lever/sum*energy*(1+load),-2.6,2.6)};
 }
-function stridePose(q,t,sample){
+function stridePose(q,t,sample,sc){
  if(q.stage.move.precision)return precisionStride(q,t,sample);
  var st=q.stage,m=st.move,run=isLocomotion(q)&&q.m==='lari',gait=gaitStyle(q,sample.distance),
   profile=gait||gaitProfile(q),cycle=profile.cycle,scale=depthScale(q,actorGroundDepth(q,t)),
@@ -20635,6 +20638,15 @@ function stridePose(q,t,sample){
  var pressure=!RM&&STY==='kartun'&&naturalGait(q)?stridePressure(phase,profile,sample):null;
  if(pressure)height-=Math.min(3.2,pressure.compression)*effort;
  if(naturalGait(q))lift*=stepEnergy(profile,sample,runMix);
+ // Change only swing clearance and knee compression. Planted foot positions,
+ // contact times and scripted travel must stay identical.
+ if(sc&&pressure&&!q.p&&!q.carriedAsset){
+  var airLoad=weatherLoad(sc,q,t,st.dir);
+  if(airLoad){
+   lift*=1-.13*airLoad.brace;
+   height-=Math.min(1.7,pressure.compression)*airLoad.brace;
+  }
+ }
  if(naturalGait(q))height+=(stridePush(phase,stance,runMix)-strideCompression(phase,profile,sample,runMix))*effort;
  var depthRoute=st.nav&&!m.virtual&&st.nav.points.some(function(p){return Math.abs(p.z-st.nav.points[0].z)>1}),routeFeet=null;
  if(st.nav&&!m.virtual){
@@ -20719,12 +20731,12 @@ function stridePose(q,t,sample){
  if(effort<1)['ph','ht','ua','ub','fa','fb'].forEach(function(key){walk[key]=mixNumber(ST[key],walk[key],effort)});
  if(sample.weight<1e-8)return M();var neutral=M();neutral.root=groundLeg(neutral,false)[1];return LP(neutral,walk,sample.weight);
 }
-function actorPose(q,t){
+function actorPose(q,t,sc){
  if(q.stage.ride)return restPose(q,t);
  if(q.stage.preparationOnly&&!q.stage.crouchContact)return q.v?MF():M();
  var st=q.stage,sample=motionSample(q,t),actionName=actionOf(q),locomotion=isLocomotion(q),local=objectPoseClock(q,t),result=crouchActionPose(q,t)||stagedActionPose(q,actionName,t,local);
  if(st.move&&!q.v){
-  if(sample.active||locomotion||st.move.precision&&t>=st.move.start){result=stridePose(q,t,sample);if(t<st.move.start)result.root=0;}
+  if(sample.active||locomotion||st.move.precision&&t>=st.move.start){result=stridePose(q,t,sample,sc);if(t<st.move.start)result.root=0;}
   // After the last footfall, reach, sit, or lie down from a planted stance.
   if(!locomotion){var action=ex(t-st.ready,.3);result=LP(sample.active||st.move.precision&&t>=st.move.start?result:M(),stagedActionPose(q,actionName,t,local),action)}
  }
@@ -22698,7 +22710,7 @@ function freeBodyMechanics(q,p,t,dir){
 }
 function actorCore(sc,q,t,globalTime){
  var view=authoredCharacterAngle(q,t);
- var departureDelta=null,st=q.stage,P=actorPose(q,t),scale=depthScale(q,actorGroundDepth(q,t)),prev=st.previous,carryJoin=st.carryPoseJoin,basis=carryJoin?carryJoin.from:prev,basisScene=carryJoin?carryJoin.scene:st.previousScene,join=carryJoin?ex(st.sceneStart+t-carryJoin.start,carryJoin.duration):1,dir=st.dir,x=actorPosition(q,t),support=st.support,seed=movementSeed(q.id)*.71,characterStyle=characterTemperament(q.id),memory=emotionalResidue(sc,q,t),breathTempo=/^(diam|berdiri|duduk)$/.test(q.m)&&!st.activity&&!st.partner&&!st.handover?characterStyle.breath:1;
+ var departureDelta=null,st=q.stage,P=actorPose(q,t,sc),scale=depthScale(q,actorGroundDepth(q,t)),prev=st.previous,carryJoin=st.carryPoseJoin,basis=carryJoin?carryJoin.from:prev,basisScene=carryJoin?carryJoin.scene:st.previousScene,join=carryJoin?ex(st.sceneStart+t-carryJoin.start,carryJoin.duration):1,dir=st.dir,x=actorPosition(q,t),support=st.support,seed=movementSeed(q.id)*.71,characterStyle=characterTemperament(q.id),memory=emotionalResidue(sc,q,t),breathTempo=/^(diam|berdiri|duduk)$/.test(q.m)&&!st.activity&&!st.partner&&!st.handover?characterStyle.breath:1;
  if(st.turn&&(st.turn.start&&t<st.turn.start||st.turn.crouch&&t<=st.turn.start))dir=st.turn.from;
  var upright=q.v?1-clamp(P.lie||0,0,1):1-clamp(Math.abs(P.ph)/85,0,1),breath=.2+.8*upright,ambient=q.m==='bangun'&&st.riseMode!=='floor'?ex(actionClock(q,t),recoveryDuration(q)):1;if(q.v)P.tl+=(Math.sin(globalTime*(2.2*breathTempo)+seed)*.6*breath+(CH[q.id].badan==='tua'?5*upright:0))*ambient;else{P.ph+=(Math.sin(globalTime*(2.2*breathTempo)+seed)*.55*breath+(CH[q.id].badan==='tua'?9*upright:0))*ambient;P.ua+=Math.sin(globalTime*(2.2*breathTempo)+seed)*.9*ambient;P.ub+=Math.sin(globalTime*(2.2*breathTempo)+seed+.4)*.7*ambient}
  var attention=attentionFor(sc,q,t),pairResponse=addressedListenerResponse(sc,q,t,attention),quiet=!RM&&livingIdleEligible(q)&&!q.b&&!st.move&&!attention.target;
@@ -22712,6 +22724,7 @@ function actorCore(sc,q,t,globalTime){
  bodyImpulse(q,P,t);
  soundReflex(sc,q,t,P);
  bodyActing(q,P,t);
+ weatherPosture(sc,q,P,t,dir);
  var emotionFlow=directed||reply?null:emotionTransition(sc,q,t,characterStyle);
  transitionPosture(q,P,dialogue,emotionFlow,characterStyle);
  performanceBeat(sc,q,P,t,dialogue,characterStyle);
@@ -23851,6 +23864,8 @@ function expressionFor(sc,q,t,state,baseOnly){
  freeGestureEyes(q,state,t,e);quietFaceDetail(q,t,state,e);facialPerformance(q,t,state,e);facialAccents(q,t,e);
  transitionFace(q,state,e);
  eyeIntent(sc,q,t,state,e);
+ var windLoad=weatherLoad(sc,q,t,state.dir);
+ if(windLoad)e.sq=clamp((e.sq||0)+windLoad.squint*(1-e.blink),0,1);
  e.worldGaze=true;return e;
 }
 function applyReactionGaze(q,t,e,silent,share){
@@ -25389,7 +25404,8 @@ function portraitLight(r,A,indoor,wet){
  // Orient the pool on the chin in head coordinates, including mirrored rigs.
  var tilt=ray?Math.atan2(-(m.a*ray.x+m.b*ray.y),m.c*ray.x+m.d*ray.y)*180/Math.PI:0;
  sa(r.screenArc,{transform:'rotate('+clamp(tilt,-56,56)+')',opacity:screen*(STY==='kartun'?.52:.32)*(1-(r.angleView?r.angleView.back:0))});
- sa(r.rainCloth,{opacity:indoor?0:wet*.32});
+ var covered=r.renderSpec&&r.renderSpec.p==='payung';
+ sa(r.rainCloth,{opacity:indoor?0:wet*(covered?.065:.32)});
 }
 function finishSkinVolume(R,light){
  if(!R.K||!R.headSkin)return;
@@ -28077,6 +28093,7 @@ function atmosphereEntry(index){
    if(key!==lastKey){
     var same=last&&last.bg===scene.bg,d=scene.sourceDuration||scene.d;
     entry={previous:last,blend:Math.max(.001,Math.min(.8,d*.45)),
+     water:same?surfaceWater(entry,scene.s-entry.s):scene.A.rain,
      offset:same?rainDistance(entry,scene.s-entry.s):0,s:scene.s,
      start:same?last.A.rain:scene.A.rain,goal:scene.A.rain};
    }
@@ -28131,6 +28148,109 @@ function windTrack(sc,previous){
  }};
 }
 // All coordinates are sampled in source time. No particles persist across seeks.
+// The same source clock drives the wind springs, moisture and acting.
+// A canopy shields rain, but the actor still braces against a headwind.
+function weatherLoad(sc,q,t,dir){
+ if(!sc.air||!BG[sc.bg].sk||RM||LITE||STY!=='kartun'||q.stage.ride||q.stage.partner||
+    q.stage.activity||q.stage.turn||! /^(diam|berdiri|jalan|lari)$/.test(q.m))return null;
+ var clock=t+(sc.segmentOffset||0),air=sc.air.at(clock),flow=air.clothFlow;
+ var rain=q.p==='payung'?0:sc.A.rain,prev=sc.previousScene;
+ if(prev&&prev.bg===sc.bg&&q.p!=='payung'){
+  rain=mixNumber(prev.A.rain,rain,smoothUnit(t/Math.min(.8,sc.d*.45)));
+ }
+ var head=q.v?Math.abs(flow)*.52:Math.max(0,-flow*dir);
+ if(!rain&&Math.abs(flow)<.12)return null;
+ var load=smoothUnit((Math.abs(flow)-.12)/1.1);
+ return {lean:-Math.sign(flow)*load*(q.v?2.5:dir*(head?4.4:1.4)),
+  brace:clamp(.42*rain+.67*head,0,1),squint:clamp(.13*rain+.22*head,0,.38)};
+}
+function weatherPosture(sc,q,P,t,dir){
+ var w=weatherLoad(sc,q,t,dir);
+ if(!w||q.p||q.stage.handover||q.carriedAsset)return;
+ if(q.v)P.tl+=w.lean;
+ else P.ph+=w.lean;
+ P.ht+=2.7*w.brace-.38*w.lean;
+ P.shrug=(P.shrug||0)+w.brace*1.5;
+}
+// Accumulate wetness in authored time, with a longer tail in sheltered hollows.
+// A new location starts with its own weather, never the previous set's puddles.
+function surfaceWater(entry,t){
+ var u=Math.max(0,t),fill=entry.goal>entry.water;
+ var response=fill?1.12:5.6;
+ return entry.goal+(entry.water-entry.goal)*Math.exp(-u/response);
+}
+function stormPulse(A,T){
+ if(!A.fl||RM||LITE)return 0;
+ var k=Math.floor(T/3.1),age=T-k*3.1-hs(k)*2;
+ return smoothUnit(age/.095)*(1-smoothUnit((age-.095)/.48))*clamp(A.fl,0,1);
+}
+// Behind the actors. Reuse a fixed set of SVG paths, without full-frame filters.
+function airDetails(layer,sc,A,camera,time,mist,sky,grove,road,clear,close){
+ var outside=BG[sc.bg].sk,g=BG[sc.bg].g,flow=RM?0:A.flow,travel=RM?0:A.travel;
+ if(!layer.detail){
+  var group=layer.detail=mk('g',{'data-air-details':''},layer);
+  var defs=mk('defs',{},group);
+  function glow(id,color){
+   var grad=mk('radialGradient',{id:id},defs);
+   [1,.44,0].forEach(function(v,i){mk('stop',{offset:i*.5,'stop-color':color,'stop-opacity':v},grad)});
+   return 'url(#'+id+')';
+  }
+  layer.bugs=Array.from({length:9},function(_,i){
+   var n=mk('g',{'data-firefly':i},group);
+   mk('circle',{r:6,fill:i?'url(#insect-light)':glow('insect-light','#d8ff88')},n);
+   mk('circle',{r:1.2,fill:'#fffdba'},n);
+   return n;
+  });
+  layer.swirls=Array.from({length:4},function(){return mk('ellipse',{fill:'url(#mist-low)'},group)});
+  layer.halos=Array.from({length:4},function(_,i){
+   var grad=mk('radialGradient',{id:'air-scatter-'+i},defs);
+   [1,.3,0].forEach(function(v,j){mk('stop',{offset:j*.5,'stop-opacity':v},grad)});
+   var n=mk('ellipse',{'data-air-source':i,fill:'url(#air-scatter-'+i+')'},group);
+   n.ramp=grad;return n;
+  });
+  layer.spray=mk('path',{'data-ground-spray':'',fill:'none','stroke-linecap':'round'},group);
+  layer.veil=mk('rect',{x:-900,y:-460,width:2160,height:1380,'data-horizon-veil':''},layer.far);
+ }
+ layer.detail.style.display=outside?'':'none';
+ if(!outside)return;
+ var flash=stormPulse(A,time),tone=viewColor(sky,'#e6f4ff',flash);
+ sa(layer.veil,{fill:tone,opacity:clamp(mist*.15+flash*.27,0,.39)});
+ layer.swirls.forEach(function(n,i){
+  var shift=travel*(18+7*i)+time*(3+i),x=((i*183+shift)%740+740)%740-190;
+  var y=g-12-13*i+Math.sin(time*.44+i)*6;
+  sa(n,{cx:x,cy:y,rx:87+hs(i+2)*76,ry:10+hs(i+8)*25,opacity:mist*(1-.62*close)*(.14+.07*Math.cos(time*.51+i))});
+ });
+ var dark=smoothUnit((A.oa-.24)/.24),bugs=A.pk==='kunang'?0:clear*dark*(1-smoothUnit(Math.abs(flow)/.74));
+ layer.bugs.forEach(function(n,i){
+  var phase=time*(.73+hs(i+1)*.45)+i*5.3;
+  var x=30+hs(i+21)*300+Math.sin(phase)*17+Math.sin(travel*.64)*9;
+  var y=g-37-hs(i+38)*162+Math.cos(phase*.61)*13;
+  sa(n,{transform:'translate('+x+' '+y+')',opacity:bugs*(.18+.72*Math.pow(.5+.5*Math.sin(phase*1.6),2))});
+ });
+ var count=0;
+ if(mist>.005)LOCAL_LIGHT_FIELD.forEach(function(l){
+  if(count>=4||l.kind!=='vehicle'&&l.fixture!=='street')return;
+  var n=layer.halos[count++],car=l.kind==='vehicle',radius=clamp(l.radius*.21,35,132);
+  for(var stop of n.ramp.children)sa(stop,{'stop-color':viewColor(l.color,tone,.27)});
+  sa(n,{cx:l.x+(car?l.forward*radius*.45:0),cy:l.y+(car?4:radius*.23),
+   rx:radius*(car?1.6:1),ry:radius*(car?.48:1.34),opacity:mist*l.strength*.74*(1-.54*close)});
+ });
+ for(var i=count;i<4;i++)sa(layer.halos[i],{opacity:0});
+ // Hard surfaces throw short crowns. Soft soil absorbs most impacts.
+ var d='',hard=road?1:grove?.36:0;
+ if(hard&&!RM&&A.rain>.04){
+  var view=RAIN_SHELTERS.length&&$('sv').getCTM().inverse().multiply($('cam').getCTM());
+  for(var j=0;j<18;j++){
+   var clock=time*(1.73+hs(j)*1.5)+hs(j+86),age=clock%1;
+   if(age>.54||A.rain<hs(j+55)*.9)continue;
+   var seed=47*Math.floor(clock)+j,x=hs(seed+80)*444-42,y=g+4+hs(seed+64)*(road?76:23);
+   if(view&&RAIN_SHELTERS.some(function(poly){return rainContains(viewPoint(view,[x,y]),poly)}))continue;
+   var u=age/.54,w=(1+u*5)*hard,h=4*u*(1-u)*(2+hs(seed)*5)*hard,dx=flow*u*2;
+   d+='M'+(x-w+dx)+' '+(y-h)+'l.55 .63M'+(x+w+dx)+' '+(y-h*.61)+'l.6 .7';
+  }
+ }
+ sa(layer.spray,{d:d,stroke:viewColor('#d4eafa',tone,.22),'stroke-width':1.17,opacity:A.rain*.8*hard});
+}
 function weatherField(){
  var layer=$('weather-field');
  if(layer)return layer;
@@ -28192,18 +28312,28 @@ function paintWeatherField(sc,A,camera,T,wet){
  });
  var road=outside&&/jalan|trotoar|parkir|halte|terminal|kota/.test(sc.bg);
  layer.pools.forEach(function(p,i){
-  var strength=road?smoothUnit((wet-.1-i*.045)/.7):0;
+  var surface=mixNumber(wet,A.reservoir===undefined?wet:A.reservoir,.48+i*.1);
+  var strength=road?smoothUnit((surface-.1-i*.045)/.7):0;
   p.g.style.display=strength>.001?'':'none';
   if(!strength)return;
   var x=[45,264,141,350][i],y=g+[17,41,66,12][i],light=localLightAt(x,y);
   var key=light&&light.direct>.025?light.keyColor:tone;
   var wave=Math.sin(time*(2.3+i)+i)*A.rain;
+  if(!p.ring)p.ring=mk('ellipse',{'data-water-ring':i,fill:'none','stroke-width':.86},p.g);
+  var phase=(time*1.75+i*.31)%1;
+  var sheltered=RAIN_SHELTERS.length&&RAIN_SHELTERS.some(function(poly){
+   var m=$('sv').getCTM().inverse().multiply($('cam').getCTM());
+   return rainContains(viewPoint(m,[x,y]),poly);
+  });
+  sa(p.ring,{cx:Math.sin(i*28)*15,cy:0,rx:2+16*Math.sqrt(phase),ry:.5+3*Math.sqrt(phase),
+   stroke:key,opacity:RM||sheltered?0:A.rain*smoothUnit(phase/.08)*(1-phase)});
   sa(p.g,{transform:'translate('+x+' '+y+') scale('+(strength*(.68+.4*hs(i+4)))+' '+strength+')',opacity:.67*strength});
   sa(p.water,{d:'M-48 0Q-42 -4 -21 -4T8 -6Q27 -7 32 -3T49 1Q42 5 12 5T-25 6Q-53 4 -48 0Z',fill:viewColor('#33455a',sky,.42),opacity:.65});
   sa(p.shine,{d:'M-37 -1h18m5 -2h24M'+(-12+wave*3)+' 2h29m4 -1h11',stroke:key,'stroke-width':1.2,opacity:.7+.14*wave});
  });
  var grove=outside&&/^(taman|hutan|kebun|taman_kupu_kupu)$/.test(sc.bg);
  var clear=grove&&!RM?(1-A.rain)*(1-.76*close)*(1-.5*fog):0;
+ airDetails(layer,sc,A,camera,time,mist,sky,grove,road,clear,close);
  var specks='';
  if(clear*day>.001)for(var i=0;i<21;i++){
   var x=((i*113+travel*(26+i%4*9)+Math.sin(time*.8+i)*8)%540+540)%540-90;
@@ -28213,7 +28343,7 @@ function paintWeatherField(sc,A,camera,T,wet){
  sa(layer.pollen,{d:specks,stroke:'#fff3b6',opacity:clear*day*.74});
  layer.leaves.forEach(function(n,i){
   var u=(time*(.135+.074*hs(i+2))+hs(i+11))%1,phase=u*15+i;
-  var alpha=clear*smoothUnit(Math.abs(flow)/.42)*smoothUnit(u/.13)*(1-smoothUnit((u-.83)/.17));
+  var alpha=(A.pk==='daun'?0:clear)*smoothUnit(Math.abs(flow)/.42)*smoothUnit(u/.13)*(1-smoothUnit((u-.83)/.17));
   sa(n,{opacity:alpha});
   if(!alpha)return;
   var x=((hs(i+52)*490+travel*(38+i*7)+Math.sin(phase)*18)%490+490)%490-65;
@@ -28507,6 +28637,7 @@ var t=sc?T-sc.s:0,tt=Math.max(0,t);
 if(!sc){renderRoadEffects(null);streetLife(null);roadRipples(null);horizonLayers(null);stageOptics(null);scenicPlanes(null,null,null);renderSceneReflections(null);paintFocusDepth(null,0,null,null);animateSceneObjects(null,T);OBL.forEach(function(n){n.remove()});OBL=[];OBi=-1;clearContactLayers();var shadows=$('ground-shadows');if(shadows)shadows.replaceChildren();setBG('jalan_kota');sa($('room-subject-veil'),{opacity:0,'data-room-separation':0});directorFocus(0,1);stageParallax({x:180,y:365},'jalan_kota',0);A=mkA(['siang'])}else{setBG(sc.bg);A=Object.assign({},sceneAtmosphere(sc,ix,t),stageWind(sc,t))}
 BG_WINDOW_LIGHTS.forEach(function(n){n.setAttribute('opacity',A.daylight.toFixed(4))});sa($('s0'),{'stop-color':rgb(A.s0)});sa($('s0-world'),{'stop-color':rgb(A.s0)});skyfx(T,(sc?!!BG[sc.bg].sk:true)&&!LITE);sa($('spot'),{opacity:A.sp});fxu(A,T);sa($('s1'),{'stop-color':rgb(A.s1)});sa($('s1-world'),{'stop-color':rgb(A.s1)});
 updateStagePalette(A);
+A.reservoir=sc?surfaceWater(atmosphereEntry(ix),tt+(sc.segmentOffset||0)):0;
 A.fall=sc?rainDistance(atmosphereEntry(ix),tt+(sc.segmentOffset||0))*(RM?.25:1):0;
 var indoor=!BG[curBG].sk,roomAlpha=roomExposure(A,indoor);if(!LITE&&!indoor)roomAlpha*=1-.23*smoothUnit((roomAlpha-.25)/.31)*(1-A.sil);
  roomAlpha=cutExposure(sc,ix,t,roomAlpha);
@@ -28561,6 +28692,14 @@ paintWeatherField(sc,A,camera,T,wetness);
 roadRipples(sc,T,A,wetness,RAIN_SHELTERS);
 groundWeatherTrail(sc,tt,A,wetness,indoor,RAIN_SHELTERS);
 var rn=indoor?0:(LITE?20:40)*A.rain,ln=10+12*A.rain;
+var rainFaces=[];
+if(rn&&!LITE&&camera&&camera.z>1.15){
+ sc.cs.forEach(function(q){
+  var r=RC[q.id+(q.v?'F':'')],state=r&&r.renderState;
+  if(!state||!state.head)return;
+  rainFaces.push([180+(state.head[0]-camera.x)*camera.z,320+(state.head[1]-camera.y)*camera.z,Math.max(10,34*state.scale*camera.z)]);
+ });
+}
 for(i=0;i<40;i++){var l=RL[i];if(i>=rn){if(l.style.display!=='none')l.style.display='none';continue}if(l.style.display==='none')l.style.display='';
 var slide=RM?0:A.travel||0;
 // Stable depth classes keep distant drops fine and near drops faster.
@@ -28569,19 +28708,23 @@ var variety=RM||LITE?1:.83+.32*hs(i+82);
 var fall=A.fall*depth*variety,tilt=RM?0:245*(A.flow||0)/(250+450*A.rain);
 var x=((i*47+hs(i+31)*24+slide*245*depth*variety)%460+460)%460-50,y=((i*83+fall)%700)-60;
 var length=ln*depth*variety,fade=smoothUnit(rn-i);
+for(var face of rainFaces){
+ var dist=Math.hypot(x+length*tilt*.5-face[0],y+length*.5-face[1]);
+ fade*=1-.76*smoothUnit((camera.z-1.15)/.78)*(1-smoothUnit((dist/face[2]-.55)/.62));
+}
 
 var visible=rainVisibleSegments([x,y],[x+length*tilt,y+length],RAIN_SHELTERS);sa(l,{d:visible.map(function(segment){return 'M'+segment[0][0]+' '+segment[0][1]+'L'+segment[1][0]+' '+segment[1][1]}).join(''),'stroke-width':depth*variety,'stroke-opacity':.46*depth*fade,'data-rain-depth':depth})}
-var streaks=!RM&&A.wind>.01;
+var streaks=!indoor&&!RM&&A.wind>.01;
 $('wind').style.display=streaks?'':'none';
 if(streaks)for(i=0;i<10;i++){
  var wx=((i*71+A.travel*245)%520+520)%520-80,wy=(i*57)%560+40;
  sa(WL[i],{x1:wx,y1:wy,x2:wx+Math.sign(A.flow)*(14+23*A.wind),y2:wy,'stroke-opacity':Math.min(.51,A.wind*.34)});
 }
 var dOn=A.dust>.01&&!RM&&!LITE;$('dust').style.display=dOn?'':'none';if(dOn)for(i=0;i<14;i++)sa(DL[i],{cx:((i*61+Math.sin(T*.72+i)*6+(A.travel||0)*(52+i%4*12))%360+360)%360,cy:(i*97+Math.sin(T*.5+i)*20+T*(3+i%3)*dc)%640,'fill-opacity':A.dust*(.32+.25*hs(i+5))*(indoor?1:1-A.rain)});
-$('fog').style.display=A.fog>.01?'':'none';if(A.fog>.01)for(i=0;i<3;i++)sa(FG[i],{cx:180+Math.sin((RM?0:T*.15*dc+(A.travel||0)*.26)+i*2)*60,cy:380+i*90,opacity:A.fog*(LITE?.26+i*.085:indoor?.022:.045)*(RM?1:1-.68*smoothUnit(((camera&&camera.z)||1)-1))});
+$('fog').style.display=!indoor&&A.fog>.01?'':'none';if(A.fog>.01)for(i=0;i<3;i++)sa(FG[i],{cx:180+Math.sin((RM?0:T*.15*dc+(A.travel||0)*.26)+i*2)*60,cy:380+i*90,opacity:A.fog*(LITE?.26+i*.085:indoor?.022:.045)*(RM?1:1-.68*smoothUnit(((camera&&camera.z)||1)-1))});
 renderMoodGrade(A,camera,indoor,T,sc);sa($('vg'),{opacity:LITE?0:A.vg*.55});
-var fl=0;if(A.fl&&!RM){var fk=Math.floor(T/3.1),fs=fk*3.1+hs(fk)*2,fd=T-fs;if(fd>0&&fd<.35)fl=fd<.08?1:fd<.15?.15:fd<.22?.9:Math.max(0,(.35-fd)/.13*.6)}
-sa($('fl'),{opacity:fl*.8});
+// A single soft pulse. Inside, the window is brighter than the room.
+sa($('fl'),{opacity:stormPulse(A,T)*(indoor?(BG_WINDOW_WEATHER.length?.115:0):.24)});
 sa($('fd'),{opacity:T<0?-T/3:(sc?sceneFade(sc,ix,t):0)});
 var authoredIndex=sc&&sc.sourceIndex!==undefined?sc.sourceIndex:ix,sceneTime=t+(sc?sc.segmentOffset||0:0);nearShoulder(sc,tt,camera);renderCaption(sc,authoredIndex,sceneTime,A);var introTime=sc?videoTime-sc.pace.opening:0;
 renderSceneTheme(sc,Math.max(0,introTime));
@@ -29355,7 +29498,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:673,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:674,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -29437,6 +29580,23 @@ function scriptGuide(characters){
     '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
     '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
+  atmosphericRendering:{version:1612,automatic:true,
+   rules:['Gunakan gaya Kartun. Pilih hujan atau gerimis, kabut serta angin_sepoi, angin_sedang, angin_kencang atau badai. Untuk arah, pilih angin_kiri atau angin_kanan.',
+    'Taman dan hutan malam yang tenang menampilkan kunang-kunang. Saat hujan deras atau angin kuat serangga berkurang. Lampu jalan dan kendaraan menyebarkan cahaya di kabut.',
+    'Pertahankan lokasi agar genangan surut bertahap. Di kamar hujan terlihat di jendela. Kilat hanya muncul jika cuaca mengaktifkan kilat. Mode ringan dan pengurangan gerak mematikan kilatan.',
+    'Saat jalan melawan angin, postur dan mata menyesuaikan otomatis. Gerakan dengan benda dan kontak tetap diprioritaskan.'],
+   examples:[
+    "3 | taman | pagi,kabut,angin_sepoi | A:tenang:jalan:kanan | luas",
+    "3 | taman | sore,angin_kencang,angin_kiri,hembusan_angin | A:tenang:jalan:kanan | luas",
+    "3 | taman | malam,angin_mereda | A:tenang:diam:depan | luas",
+    "3 | jalan_kota | malam,hujan,kabut,angin_kencang,angin_kiri | D:sedih:jalan:kanan | luas",
+    "3 | jalan_kota | malam,hujan,angin_sedang,angin_kanan | D:tenang:diam:depan | luas | mobil_taksi:kiri:sedang:lantai:melaju_kanan",
+    "3 | jalan_kota | malam,gerimis,angin_mereda | D:tenang:jalan:kanan | luas",
+    "3 | jalan_kota | malam | D:lega:diam:depan | luas",
+    "3 | kamar | malam,hujan,kilat,angin_kiri | A:sedih:diam:depan | luas",
+    "3 | kamar | pagi,debu | A:lega:diam:depan | luas",
+    "3 | hutan | pagi,kabut,angin_sedang | D:tenang:diam:depan | luas"
+]},
   lighting3:{version:1611,automatic:true,
    rules:['Pilih gaya Kartun. Waktu, cuaca, posisi sumber dan ekspresi mengatur pencahayaan otomatis. Gunakan sore untuk bayangan panjang dan malam untuk cahaya layar.',
     'Untuk laptop_besar, komputer_desktop dan hp_besar di meja, gunakan kondisi_mati untuk memadamkan cahaya atau kondisi_aktif untuk menyalakan. Laptop tertutup tidak memancarkan cahaya.',

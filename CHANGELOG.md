@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1612 — Visual Revolution, fase 15, Atmospheric Rendering
+
+- Tambah kabut rendah, pemudaran latar jauh, hamburan cahaya kendaraan dan lampu jalan, serta kunang-kunang malam. Daun otomatis mengikuti lokasi.
+- Sesuaikan percikan dengan permukaan, redam garis hujan di dekat wajah saat kamera mendekat dan simpan riwayat air genangan berdasarkan waktu naskah.
+- Selaraskan hujan jendela dengan arah angin, hilangkan garis angin di dalam ruangan dan lembutkan kilat. Tambah respons mata, bahu, badan dan langkah terhadap cuaca luar.
+- Panduan AI 674 dan database aset memuat sepuluh contoh. Tambah audit di `tests/atmospheric-rendering.cjs`.
+
 ## V1611 — Visual Revolution, fase 14, Lighting 3.0
 
 - Sesuaikan gradasi karakter dengan arah sumber dominan dan sorotan rambut dengan kontur animasi. Warna cahaya mengikuti ekspresi pemeran secara bertahap.
