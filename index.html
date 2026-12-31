@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1613</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1614</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -3706,6 +3706,117 @@ function memoryPosture(q,P,t,v,shortTail){
   if(q.v){P.e1+=curl;P.e2+=curl}
   else{P.fa+=curl;P.fb+=curl;P.ph+=1.65*weight*drop}
  }
+}
+// Schedule sparse accents on uninterrupted expression spans. A camera cut or
+// action split cannot restart the same beat. Store no frame-dependent state.
+function planMicroExpressions(scenes){
+ var latest=new Map();
+ scenes.forEach(function(sc){
+  sc.cs.forEach(function(q){
+   var track=affectTracks.get(q),dna=q.stage&&q.stage.dna;
+   if(!track||!dna)return;
+   track.segments.forEach(function(segment,i,segments){
+    var at=sc.s+segment.at,end=sc.s+(segments[i+1]?segments[i+1].at:sc.d);
+    var index=seg(q,segment.at+1e-7)[0],name=q.e[index],cue=q.faceCues&&q.faceCues[index];
+    var secondary=cue&&cue.secondary,level=cue&&cue.level||'normal';
+    var active=!q.inner&&q.response!=='pasif'&&!q.p&&!q.use&&!q.gesture&&!q.petAnimal&&
+     !q.stage.activity&&!q.stage.partner&&!q.stage.handover&&!q.stage.ride&&
+     /^(diam|berdiri|duduk|menangis)$/.test(q.m)&&name!=='tidur';
+    if(!active){latest.delete(q.id);return}
+    var key=[name,secondary,level,!!q.b].join('/'),span=latest.get(q.id);
+    if(!span||span.key!==key||Math.abs(span.end-at)>.00001){
+     var seed=movementSeed(q.id),tempo=track.style.tempo;
+     span={key:key,name:name,secondary:secondary,at:at,seed:seed,
+      side:dna.side,lag:.04+.05*hs(seed*41+15),speed:clamp(tempo,.82,1.22),
+      strength:clamp(dna.intensity,.74,1.19)*FACE_INTENSITY[level],
+      first:.91+.41*hs(seed*13+5+at*17)+dna.delay*.63,period:clamp(3.36/tempo,2.75,4.25)};
+     latest.set(q.id,span);
+    }
+    span.end=end;segment.micro=span;
+   });
+  });
+ });
+}
+function microExpressionAt(q,t){
+ var track=affectTracks.get(q);
+ if(!track||LITE||RM||STY!=='kartun'||q.carriedAsset)return null;
+ var turn=q.stage.turn,view=q.stage.viewTurn;
+ var free=view?smoothUnit((t-view.duration)/.16):1;
+ if(turn)free*=smoothUnit(Math.max((turn.start||0)-t,t-turnEnd(turn))/.16);
+ if(!free)return null;
+ var i=track.segments.length-1;
+ while(i>0&&track.segments[i].at>t)i--;
+ var span=track.segments[i].micro;
+ if(!span)return null;
+ var clock=track.start+t,elapsed=clock-span.at-span.first;
+ if(elapsed<0||clock>=span.end)return null;
+ var slot=Math.floor(elapsed/span.period),seed=span.seed+slot*71;
+ var age=elapsed-slot*span.period-(slot?.43*hs(seed+6):0);
+ if(age<0||age>1.08)return null;
+ // Sample once at onset so a decaying memory cannot switch muscles mid-beat.
+ var name=span.name,family=emotionFamily(name),v=affectAt(q,t-age);
+ var hidden=family==='warm'||family==='rest'||name==='senyum_terpaksa';
+ var sorrow=hidden?Math.max(v?Math.max(v.sad,v.tears):0,emotionFamily(span.secondary)==='low'?.68:0,name==='senyum_terpaksa'?.54:0):0;
+ var tension=hidden&&v?Math.max(v.alarm,v.anger):0;
+ var kind=sorrow>.055?'mask':tension>.07?'guard':/^(curiga|ragu|heran|bingung)$/.test(name)?'doubt':
+  /^(gugup|cemas|takut|panik)$/.test(name)?'nerves':family==='anger'?'press':
+  /^(tahan_tangis|nangis|sedih|kecewa|putus_asa)$/.test(name)?'hold':
+  /^(lelah|ngantuk)$/.test(name)?'tired':family==='warm'?'smile':'rest';
+ // Quieter poses leave most slots empty. Only one muscle sequence per slot.
+ if(kind==='rest'&&hs(seed+9)<.64||slot&&hs(seed+17)<.31)return null;
+ var intensity=free*span.strength*(slot?.62:.94)*smoothUnit((span.end-clock)/.16);
+ if(kind==='mask')intensity*=clamp(sorrow*1.6,0,1);
+ if(kind==='guard')intensity*=clamp(tension*1.55,0,1);
+ var side=slot&&hs(seed+3)<.26?-span.side:span.side;
+ function pulse(start,width){
+  var u=(age-start)/width;
+  if(u<=0||u>=1)return 0;
+  return intensity*(u<.34?smoothUnit(u/.34):1-smoothUnit((u-.34)/.66));
+ }
+ var brow=pulse(.08,.27/span.speed),follow=pulse(.08+span.lag,.24/span.speed);
+ var gaze=pulse(0,.174/span.speed),lid=pulse(.14,.34/span.speed);
+ var mouth=pulse(.21,kind==='smile'?.62/span.speed:.36/span.speed);
+ if(!(brow||follow||gaze||lid||mouth))return null;
+ return {kind:kind,side:side,brow:brow,follow:follow,gaze:gaze,lid:lid,mouth:mouth,age:age};
+}
+function applyMicroExpression(q,t,state,e){
+ var m=microExpressionAt(q,t);
+ if(!m||state.heldPlan||state.petFocus)return;
+ var kind=m.kind,side=m.side,open=1-clamp(e.blink,0,1);
+ var doubt=kind==='doubt',hold=kind==='hold'||kind==='mask',press=kind==='press'||kind==='guard';
+ var jitter=kind==='nerves',smile=kind==='smile';
+ var lead=doubt?1.94:hold?.98:jitter?1.19:press?-.94:.44;
+ var other=doubt?-.28:hold?.78:press?-.8:.23;
+ e.microBrow=[0,0];
+ e.microBrow[side>0?1:0]=lead*m.brow;
+ e.microBrow[side>0?0:1]=other*m.follow;
+ e.microLid=clamp(m.lid*(kind==='tired'?.22:hold?.15:press?.13:.07)*open,0,.25);
+ e.lidBias=clamp((e.lidBias||0)-side*m.lid*(doubt?.11:.046),-.16,.16);
+ if(hold)e.ba-=m.brow*.98;
+ if(press)e.browPull=clamp((e.browPull||0)+.53*m.follow,0,1.4);
+ if(!state.attention.target&&!(state.silentBeat&&state.silentBeat.lookWeight>.001)&&!q.target&&!q.b&&!state.dialogue&&
+    !manualGaze(q,t).amount&&!e.nearFocus){
+  e.lk=clamp(e.lk+side*m.gaze*open*(jitter?.29:doubt?.16:.095),-1,1);
+  e.lookY=clamp(e.lookY+open*m.gaze*(hold?.19:jitter?.11:-.04),-1,1);
+ }
+ if(q.b||SpeechTrack.has()||state.dialogue||kind==='rest')return;
+ var a=m.mouth;
+ e.microJaw=clamp(a*(press?.85:jitter?.31:hold?.24:0),0,1);
+ e.cheek=clamp(e.cheek+(smile?.32:hold?-.17:.09)*a,-.3,1.3);
+ e.cheekBias=clamp((e.cheekBias||0)+side*a*(smile?.18:.08),-.6,.6);
+ e.cornerOffset=clamp((e.cornerOffset||0)+side*a*(smile?.68:hold?-.55:.31),-.95,.95);
+ if(hold||jitter)e.microLip=a*Math.sin((m.age-.21)*35)*.42;
+ if(kind==='mask')e.c-=Math.min(Math.max(0,e.c)*.49,1.52*a);
+ if(press||hold||jitter){
+  e.lipTension=clamp((e.lipTension||0)+a*(press?.53:.19),0,1);
+  e.w*=1-.084*a;
+ }
+}
+// Shape an existing blink rather than adding a second clock on top of it.
+function expressiveBlink(age,duration,hold){
+ if(!hold)return blinkPulse(age,duration);
+ var shut=duration*.29,reopen=shut+hold;
+ return age<0||age>duration?0:age<shut?smoothUnit(age/shut):age<reopen?1:1-smoothUnit((age-reopen)/(duration-reopen));
 }
 function memoryFace(q,t,e,state){
  var v=affectAt(q,t),st=q.stage;
@@ -11604,11 +11715,13 @@ function eyelidPose(p,e,bk,sign,lift,asymmetry,pupil,look){
  var h=Math.max(.5,p.eyeRY*rest*(1+sign*(asymmetry+(e.lidBias||0))-lift*.16));
  // Converge slightly toward a nearby page or screen. Apply in face
  // space after mirroring, then use the normal iris containment limit.
+ var rise=(e.microLid||0)*h*.5;
+ h=Math.max(.5,h-rise);
  var near=clamp(e.nearFocus||0,0,1);
  var gaze=eyePupilGeometry(p,h,pupil,clamp(look-sign*.14*near,-1,1),e.lookY);
  gaze.core=clamp(1+.38*(pupil-1)-near*.095,.73,1.2);
  var follow=clamp(e.lookY||0,-1,1)*Math.min(.72,h*.21);
- var center=p.eyeY-lift*.46+follow,drop=bk*h*.34;
+ var center=p.eyeY-lift*.46+follow-rise,drop=bk*h*.34;
  var joy=clamp(lift,0,1)*smoothUnit((e.c+.3)/2.3);
  return {top:center-h,y:center+drop,h:Math.max(.5,h*(1-bk)),irisY:center+gaze.dy,
   gaze:gaze,arc:1.35-3.9*joy-.58*clamp(e.sq,0,1)};
@@ -11672,7 +11785,7 @@ function faceExpression(R,e,t,bk,fx,fy){
    sa(tears[i].sheen,{d:'M'+(x-span)+' '+base+'q'+span+' 1.8 '+(span*2)+' 0',opacity:wetEye*.89});
   }
   tearTrack(R,i,e,x,eyeY,eyeHeight,sign);
-  var outer=x+sign*p.span,inner=x-sign*(p.span*.88+(e.browPull||0)),y=browY+(i?e.bz:0)+sign*bias;
+  var outer=x+sign*p.span,inner=x-sign*(p.span*.88+(e.browPull||0)),y=browY+(i?e.bz:0)+sign*bias-(e.microBrow?e.microBrow[i]:0);
   // Preserve the white space above a wide eye even with an angled brow.
   y=Math.min(lid.top-p.brow*.65-Math.abs(tilt)*.48,p.eyeY-7.15+(y-p.eyeY+9)*.65);
   if(!R.irisBands)sa(brows[i],{d:'M'+outer+' '+(y-tilt)+'Q'+(x+sign*p.span*.22)+' '+(y-arch-(p.baseArch||0)-(i?0:bias*.16))+' '+inner+' '+(y+tilt),'stroke-width':p.brow});
@@ -11692,7 +11805,7 @@ function faceExpression(R,e,t,bk,fx,fy){
  var mouth=F?R.fm:R.mo,mask=F?R.fmc:R.mc,tooth=F?R.ftt:R.tt,tongue=F?R.ftg:R.tg,cx=F?0:10,cy=F?14:11;
  var opening=clamp(e.o,0,1),round=clamp(e.speechRound||0,0,1),jaw=clamp(e.speechJaw||0,0,1)*smoothUnit(opening/.19);
  var w=clamp(e.w*p.mouth*(1-.34*round),2,7.4),curve=clamp(e.c*.58,-2.7,2.7);
- var j=Math.sin(t*25)*e.mg*.18,lead=clamp(e.smileLead||0,0,1.4)*(1-opening*.6)*(movementSeed(R.characterId)%2?1:-1);
+ var j=Math.sin(t*25)*e.mg*.18+(e.microLip||0),lead=clamp(e.smileLead||0,0,1.4)*(1-opening*.6)*(movementSeed(R.characterId)%2?1:-1);
  var tension=e.lipTension||0;
  // Keep the corner offset signed so different faces can lead on opposite sides.
  lead+=clamp(e.cornerOffset||0,-.95,.95)*(1-opening);
@@ -11711,9 +11824,9 @@ function faceExpression(R,e,t,bk,fx,fy){
  R.cheekLift=cheek;R.cheekTilt=clamp(e.cheekBias||0,-.6,.6);
  R.blush=clamp(e.bl||0,0,1);
  if(!R.jawCrease)R.jawCrease=mk('path',{'data-jaw-crease':'',fill:'none',stroke:viewColor(R.skinBase,'#633b38',.38),'stroke-width':.7,'stroke-linecap':'round'},R.mouthGroup);
- var chin=cy+5+opening*4;
+ var chin=cy+5+opening*4-(e.microJaw||0)*.83;
  sa(R.jawCrease,{d:'M'+(cx-w*.52)+' '+chin+'Q'+cx+' '+(chin+1.55)+' '+(cx+w*.52)+' '+chin,
-  'stroke-opacity':R.K&&!LITE?jaw*.46:0});
+  'stroke-opacity':R.K&&!LITE?Math.max(jaw*.46,(e.microJaw||0)*.74):0});
  if(!R.lipLine)R.lipLine=mk('path',{'data-fine-detail':'lower-lip',stroke:viewColor(R.skinBase,'#753835',.53),fill:'none','stroke-width':.85,'stroke-linecap':'round'},R.mouthGroup);
  var lipY=cy+2.1+4*opening+clamp(e.c*.34,-.8,.85)-.48*tension;
  if(R.orbits){
@@ -23374,9 +23487,19 @@ function contextualBlink(sc,q,t,state,carry){
    }
    if(start>=sc.s+sc.d-1e-8||start>clock||manualGaze(q,start-sc.s).amount>.001)return 0;
   }
+  var hold=0;
+  if(idle&&!LITE&&!focus&&STY==='kartun'&&q.response!=='pasif'&&!q.inner){
+   var residue=affectAt(q,eventTime);
+   if(/^(tahan_tangis|nangis|lelah)$/.test(eventName)||residue&&residue.sad>.24){
+    hold=.036+.028*variety;duration=clamp(duration+hold,.19,.25);doubleChance=0;
+   }else if(/^(ragu|gugup|cemas)$/.test(eventName)){
+    doubleChance=clamp(doubleChance+.12,.24,.68);
+    duration=clamp(duration,.11,.19);
+   }
+  }
   var twice=idle&&!focus&&variety<doubleChance,blink=0;
   if(allowed&&start>=rest.ready){
-   blink=blinkPulse(clock-start,duration);
+   blink=expressiveBlink(clock-start,duration,hold);
    if(twice)blink=Math.max(blink,.86*blinkPulse(clock-start-duration-.055,.14));
    rest.ready=start+duration+(twice?.195:0)+.18;
   }
@@ -24013,6 +24136,7 @@ function expressionFor(sc,q,t,state,baseOnly){
  transitionFace(q,state,e);
  eyeIntent(sc,q,t,state,e);
  memoryFace(q,t,e,state);
+ applyMicroExpression(q,t,state,e);
  var windLoad=weatherLoad(sc,q,t,state.dir);
  if(windLoad)e.sq=clamp((e.sq||0)+windLoad.squint*(1-e.blink),0,1);
  e.worldGaze=true;return e;
@@ -29169,7 +29293,7 @@ $('qualityCheck').onclick=function(){
 };
 function load(){SoundEffects.stop();if(window.StickmanRecovery)StickmanRecovery.save();var r=parse($('tx').value);if(r.er.length){$('err').textContent=r.er.slice(0,6).join('\n')+(r.er.length>6?'\n…dan '+(r.er.length-6)+' error lain':'');return false}
 if(!r.S.length){$('err').textContent='Belum ada scene. Tulis minimal satu baris.';return false}
-try{if(!r.planned)planScenes(r.runtime||r.S);syncReviewRate()}catch(e){if(!e.assetValidation)throw e;$('err').textContent=e.message;return false}$('err').textContent='';SC=r.runtime||r.S;SOURCE_SC=r.S;TOT=r.tot;if($('exportFileOptions').open)$('exportFileOptions').dispatchEvent(new Event('projectduration'));$('sl').max=projectFrameCount(TIMELINE_FPS);T=0;play=false;OBi=-1;CAi=-1;IFS='';SLOW=0;previewLite=false;
+try{if(!r.planned)planScenes(r.runtime||r.S);planMicroExpressions(r.runtime||r.S);syncReviewRate()}catch(e){if(!e.assetValidation)throw e;$('err').textContent=e.message;return false}$('err').textContent='';SC=r.runtime||r.S;SOURCE_SC=r.S;TOT=r.tot;if($('exportFileOptions').open)$('exportFileOptions').dispatchEvent(new Event('projectduration'));$('sl').max=projectFrameCount(TIMELINE_FPS);T=0;play=false;OBi=-1;CAi=-1;IFS='';SLOW=0;previewLite=false;
 $('js').innerHTML=SOURCE_SC.map(function(s,i){return'<option value="'+i+'">Scene '+(i+1)+' ('+Number(s.pace.duration.toFixed(2))+' dtk'+(s.theme?' + judul 2,2 dtk':'')+')</option>'}).join('');updateCaptionStatus();cards();frame(0);resetQuality();return true}
 $('ld').onclick=load;
 
@@ -29647,7 +29771,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:675,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:676,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -29729,6 +29853,22 @@ function scriptGuide(characters){
     '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
     '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
+  microExpression:{version:1614,automatic:true,style:'kartun',
+   rules:['Ekspresi mikro otomatis mengikuti ekspresi, pembawaan dan sisa emosi. Beri ruang 2–4 detik pada pose diam:depan tanpa properti. Gunakan reaksi atau zoom_wajah.',
+    'Pilih curiga untuk alis sebelah, gugup untuk lirikan, tahan_tangis untuk ketegangan kelopak dan bibir. Coba senang+sedih setelah sedih~kuat untuk senyum yang melemah sebentar.',
+    'Tatapan manual dan dialog tetap diprioritaskan. pasif pada pose diam, mode ringan atau pengurangan gerak mematikan aksen mikro tambahan. Tidak perlu kolom baru.'],
+   examples:[
+    "3 | kamar | malam,lampu_hangat | A:sedih~kuat:diam:depan | reaksi:A:halus | | Hari ini gue kena PHK.",
+    "3 | kamar | malam,lampu_hangat | A:senang+sedih:diam:depan | zoom_wajah | | Pas pulang, gue coba senyum.",
+    "3 | kamar | malam,lampu_hangat | A:tenang:diam:depan | reaksi:A:halus | | Gue belum siap cerita.",
+    "3 | kamar | malam,lampu_hangat | B:curiga:diam:tiga_perempat_kiri | reaksi:B:halus | | Kok tumben pulang sore?",
+    "3 | kamar | malam,lampu_hangat | A:gugup:diam:tiga_perempat_kanan | reaksi:A:halus | | Kerjaan lagi sepi.",
+    "3 | kamar | malam,lampu_hangat | B:marah~halus:diam:depan | reaksi:B:halus | | Jangan bohong sama gue.",
+    "3 | kamar | malam,lampu_hangat | A:tahan_tangis:diam:depan | zoom_wajah | | Besok gue nggak kerja lagi.",
+    "3 | kamar | malam,lampu_hangat | B:kaget@1.1>sedih:diam:depan | reaksi:B:halus | | Dia diam sebentar.",
+    "3 | kamar | malam,lampu_hangat | B:senang~halus:diam:depan:bicara | reaksi:B:halus | | Besok gue temenin cari lagi.",
+    "3 | kamar | malam,lampu_hangat | A:lega:diam:depan | reaksi:A:halus | | Baru saat itu gue bisa napas."
+]},
   emotionalMemory:{version:1613,automatic:true,style:'kartun',
    rules:['Riwayat emosi mengikuti ID karakter dan waktu naskah, termasuk saat karakter tidak tampak atau pindah lokasi. Memuat naskah menghitung ulang seluruh riwayat.',
     'Gunakan ~halus atau ~kuat untuk mengatur intensitas. Beri waktu diam setelah peristiwa berat. Contoh sedih~kuat@2>senang~halus. Untuk campuran yang disengaja gunakan senang+sedih.',

@@ -180,7 +180,28 @@ Coba contoh ini untuk melihat perbedaan antara senyum biasa dan senyum setelah m
 
 **Pengujian.** Jalankan `node tests/emotional-memory.cjs` dengan Playwright dan Chromium. Uji meliputi 40 karakter, perpindahan lokasi, kemunculan kembali, ekspresi beruntun, pemisahan aksi, putar mundur, prioritas dialog dan pemuatan naskah baru.
 
-Fase berikutnya adalah **17 — Micro Expression**.
+### Fase 17 — Micro Expression (V1614)
+
+Pilih gaya **Kartun**, matikan mode ringan, lalu gunakan kamera `reaksi` atau `zoom_wajah`. Beri karakter waktu sekitar tiga detik untuk diam dengan tangan kosong. Aksen wajah muncul sesekali setelah respons utama. Waktu, sisi alis yang bergerak dulu dan kekuatannya mengikuti karakter. Pergantian kamera saat ekspresi yang sama berlanjut tidak memulai ulang gerakan.
+
+**Demo 30 detik.** Salin sepuluh baris di `scriptGuide.microExpression.examples` dari Panduan AI 676 atau database aset. Untuk memeriksa satu gerakan, jeda video lalu gunakan tombol maju dan mundur satu frame.
+
+| Detik perkiraan | Yang bisa diperiksa |
+| --- | --- |
+| 4,1–4,5 | Senyum Adi melemah sebentar setelah sedih. |
+| 10,4–10,7 | Saat curiga, satu alis bergerak lebih dulu. |
+| 13,3–13,7 | Lirikan dan ketegangan bibir saat gugup. |
+| 16,5–16,8 | Tekanan bibir dan lekuk di sekitar rahang saat menahan marah. |
+| 19,1–19,5 | Kelopak bawah menegang dan bibir bergetar saat menahan tangis. |
+| 25,2–25,5 | Aksen di sekitar mata tetap bekerja saat bibir mengikuti dialog. |
+
+**Kontrol.** Pakai `senang+sedih` untuk menyatakan perasaan campuran. Mesin juga menggunakan sisa emosi dari fase 16. Lirikan manual, arah tatapan ke lawan bicara, aksi dengan properti dan gerakan kontak diprioritaskan. Saat ada trek suara atau penanda `bicara`, lapisan baru tidak menggerakkan bibir. Untuk menonaktifkan aksen tambahan, gunakan `pasif` pada pose diam, mode ringan atau pengurangan gerak.
+
+**Batasan.** Aksen mengikuti ekspresi tertulis dan riwayat karakter. Mesin tidak menyimpulkan kebohongan dari teks. Perubahan rahang menggunakan lekuk dan bayangan wajah kartun. Gerakan kecil paling mudah dilihat saat wajah menghadap kamera.
+
+**Uji.** Jalankan `node tests/micro-expression.cjs` dengan Playwright dan Chromium. Tes mencakup 40 karakter, tujuh sudut, pergantian ekspresi, pemutaran ulang dari belakang, kedipan, perlindungan dialog dan kontrol gerak.
+
+Fase berikutnya adalah **18 — Social Intelligence**.
 
 ### Roadmap 3.0
 

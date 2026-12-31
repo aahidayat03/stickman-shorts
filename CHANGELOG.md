@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1614 — Intelligent Acting, fase 17, Micro Expression
+
+- Jadwalkan aksen alis, kelopak, tatapan, pipi dan bibir menurut waktu naskah, ciri karakter dan riwayat emosi. Sesuaikan lama kedipan saat menahan tangis dan kemungkinan kedipan ganda saat gugup.
+- Prioritaskan tatapan terarah, gerak mulut saat bicara dan kontak benda. Pertahankan waktu aksen saat kamera berpindah.
+- Panduan AI 676 dan database aset memuat sepuluh contoh. Tambah audit di `tests/micro-expression.cjs`.
+
 ## V1613 — Intelligent Acting, fase 16, Emotional Memory
 
 - Hitung riwayat emosi terpisah untuk masing-masing karakter, termasuk jeda di luar gambar, perubahan lokasi dan baris dengan beberapa aksi.
