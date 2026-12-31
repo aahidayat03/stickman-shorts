@@ -153,7 +153,34 @@ Pilih gaya **Kartun**. Salin sepuluh baris di `scriptGuide.atmosphericRendering.
 
 **Pengujian.** Jalankan `node tests/atmospheric-rendering.cjs` menggunakan Playwright dan Chromium. Uji mencakup sepuluh adegan, pemutaran ulang setelah pindah waktu, 144 sampel cuaca ekstrem, batas jumlah elemen efek dan pemisahan cuaca luar dari interior. Tes pendamping meliputi `tests/atmosphere.cjs`, `tests/wind.cjs`, `tests/ground-footsteps.cjs` dan `tests/stage.cjs`.
 
-Bab 3 selesai. Bab 4 **Intelligent Acting** dimulai dengan fase **16 — Emotional Memory**.
+Bab 3 selesai. Bab 4 **Intelligent Acting** dimulai dengan fase 16.
+
+### Fase 16 — Emotional Memory (V1613)
+
+Gunakan gaya **Kartun**. Riwayat mengikuti ID setiap karakter dan waktu naskah. Emosi yang bertahan lama meninggalkan pengaruh lebih kuat daripada reaksi singkat. Setelah karakter keluar dari adegan, pengaruh itu berkurang selama ia tidak terlihat. Lokasi boleh berganti. Memuat ulang naskah menghitung ulang riwayat dari awal.
+
+Coba contoh ini untuk melihat perbedaan antara senyum biasa dan senyum setelah menangis.
+
+```text
+3 | kamar | malam | A:menangis:diam:depan | reaksi:A:halus | | Hari ini ditolak lagi.
+2 | kafe | sore | B:tenang:diam:depan | reaksi:B:halus | | Lalu ada pesan dari Ibu.
+4 | kamar | malam | A:senang~halus:diam:depan | reaksi:A:halus | | Pulang aja dulu, Nak.
+```
+
+**Demo 30 detik.** Salin sepuluh baris di `scriptGuide.emotionalMemory.examples` dari Panduan AI 675 atau database aset.
+
+| Detik | Yang bisa diperiksa |
+| --- | --- |
+| 0–12 | A menangis, keluar dari gambar dan kembali tersenyum. Amati alis dan sisa air mata. B punya riwayat sendiri. |
+| 12–18 | Ekspresi campuran `senang+sedih` memberi jalan pada rasa lega. |
+| 18–24 | B mereda setelah marah. Perhatikan ketegangan bibir, posisi bahu dan gerak napas. |
+| 24–30 | Ketakutan A mereda setelah perubahan ekspresi dalam satu baris. |
+
+**Kontrol dan batasan.** Gunakan `~halus` atau `~kuat`, maksimal tiga ekspresi per baris. Pembawaan karakter memengaruhi pemulihan. Pilih pose diam dengan tangan kosong agar respons terlihat jelas. Gerak mulut saat bicara, tatapan manual dan kontak benda diprioritaskan. `pasif` menonaktifkan lapisan ini pada baris tersebut tanpa menghapus riwayat. Mode pengurangan gerak mematikan lapisannya. Mesin mengikuti ekspresi tertulis, sehingga lompatan waktu dalam narasi tidak otomatis menghapus pengaruh adegan sebelumnya.
+
+**Pengujian.** Jalankan `node tests/emotional-memory.cjs` dengan Playwright dan Chromium. Uji meliputi 40 karakter, perpindahan lokasi, kemunculan kembali, ekspresi beruntun, pemisahan aksi, putar mundur, prioritas dialog dan pemuatan naskah baru.
+
+Fase berikutnya adalah **17 — Micro Expression**.
 
 ### Roadmap 3.0
 

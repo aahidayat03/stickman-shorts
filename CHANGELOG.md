@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1613 — Intelligent Acting, fase 16, Emotional Memory
+
+- Hitung riwayat emosi terpisah untuk masing-masing karakter, termasuk jeda di luar gambar, perubahan lokasi dan baris dengan beberapa aksi.
+- Sesuaikan sisa ekspresi, air mata, kedipan, arah pandang, napas dan postur berdasarkan intensitas, durasi dan pembawaan. Lindungi gerak bicara dan interaksi.
+- Panduan AI 675 dan database aset memuat sepuluh contoh. Tambah uji di `tests/emotional-memory.cjs`.
+
 ## V1612 — Visual Revolution, fase 15, Atmospheric Rendering
 
 - Tambah kabut rendah, pemudaran latar jauh, hamburan cahaya kendaraan dan lampu jalan, serta kunang-kunang malam. Daun otomatis mengikuti lokasi.

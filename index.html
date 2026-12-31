@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1612</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1613</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -3595,6 +3595,141 @@ function emotionImprint(name){if(/^(panik|cemas|gugup|takut|kaget|curiga)$/.test
 function emotionalResidue(sc,q,t){var zero={weight:0,tension:0,slump:0,age:Infinity,from:null},st=q.stage;if(!st||!/^(diam|berdiri|duduk)$/.test(q.m)||st.activity||st.partner||st.handover||st.selfTransfer||q.response==='pasif'||st.seatRise&&t<st.seatRise.duration||emotionImprint(q.e[seg(q,t)[0]]))return zero;var duration=3.1*characterTemperament(q.id).settle,current=q,scene=sc,at=t,elapsed=0;
  function tail(name,age){var imprint=emotionImprint(name),w=imprint?1-smoothUnit(clamp(age/duration,0,1)):0;return w>0?{weight:w,tension:imprint.tension*w,slump:imprint.slump*w,age:age,from:name}:zero}
  for(var depth=0;current&&scene&&depth<24&&elapsed<duration;depth++){var index=seg(current,at)[0],offset=current.expressionOffset||0;for(var i=index;i>0;i--){var cue=current.tb[i-1]-offset;if(cue>=0&&cue<=at&&emotionImprint(current.e[i-1])&&!emotionImprint(current.e[i]))return tail(current.e[i-1],elapsed+at-cue)}var previous=current.stage&&current.stage.previous,prevScene=current.stage&&current.stage.previousScene;if(!previous||!prevScene||prevScene.bg!==scene.bg)break;var before=previous.e[seg(previous,Math.max(0,prevScene.d-1e-7))[0]],initial=current.e[seg(current,0)[0]];if(emotionImprint(before)&&!emotionImprint(initial))return tail(before,elapsed+at);elapsed+=at;at=prevScene.d;current=previous;scene=prevScene}return zero}
+// Per-character exposure and recovery in authored seconds. Tracks are rebuilt
+// on load, never mutated by preview, frame stepping, export or a listener.
+var affectTracks=new WeakMap();
+var affectBands=['sad','tears','alarm','anger','warm'];
+function affectTarget(q,i){
+ var goal={sad:0,tears:0,alarm:0,anger:0,warm:0},cue=q.faceCues&&q.faceCues[i];
+ function add(name,strength){
+  var key=emotionFamily(name);
+  if(/^(nangis|menangis|berkaca|terharu|tahan_tangis|sedih|kecewa|putus_asa)$/.test(name)){
+   var water=/^(nangis|menangis)$/.test(name)?1:/^(berkaca|terharu)$/.test(name)?.81:.58;
+   goal.tears=Math.max(goal.tears,water*strength);
+   if(!/^(berkaca|terharu)$/.test(name))key='low';
+  }
+  if(key==='low')key='sad';
+  if(name==='takjub')key='warm';
+  if(name==='kaget')strength*=.76;
+  if(key in goal)goal[key]=Math.max(goal[key],strength);
+ }
+ var level=cue?FACE_INTENSITY[cue.level]||1:1;
+ add(q.e[i],level);
+ if(cue&&cue.secondary)add(cue.secondary,level*FACE_SECONDARY_WEIGHT);
+ if(q.m==='menangis')add('nangis',level);
+ return goal;
+}
+// Each band has a fast attack and slower recovery. Preserve the origin of
+// a release across action splits, including cuts while the actor is absent.
+function affectSegment(prev,at,goal,settle){
+ var bands={};
+ affectBands.forEach(function(k){
+  var old=prev&&prev[k],target=goal?goal[k]:0;
+  if(old&&old.target===target){bands[k]=old;return}
+  var start=old?affectValue(old,at):0;
+  var seconds={sad:3.9,tears:4.7,alarm:2.05,anger:2.9,warm:2.4}[k];
+  var tau=target>start?(k==='alarm'?.32:k==='tears'?1.05:.81):seconds;
+  bands[k]={at:at,start:start,target:target,tau:tau*settle,
+   carry:old?affectCarry(old,at,start):0};
+ });
+ return bands;
+}
+function affectValue(b,time){
+ var age=Math.max(0,time-b.at);
+ return b.target+(b.start-b.target)*Math.exp(-age/b.tau);
+}
+function affectCarry(b,time,value){
+ var f=smoothUnit((time-b.at)/.46);
+ return mixNumber(b.carry,Math.max(0,value-b.target),f);
+}
+function planAffectHistory(scenes){
+ var actors=new Map();
+ scenes.forEach(function(sc){
+  sc.cs.forEach(function(q){
+   var last=actors.get(q.id),style=characterTemperament(q.id),settle=clamp(style.settle,.65,1.46);
+   var bands=last&&last.bands,segments=[],offset=q.expressionOffset||0;
+   if(last&&sc.s>last.end+1e-6)bands=affectSegment(bands,last.end,null,settle);
+   function append(at,i){
+    bands=affectSegment(bands,sc.s+at,affectTarget(q,i),settle);
+    segments.push({at:at,bands:bands});
+   }
+   append(0,seg(q,0)[0]);
+   q.tb.forEach(function(time,i){
+    var local=time-offset;
+    if(local>1e-7&&local<sc.d-1e-7&&q.e[i+1])append(local,i+1);
+   });
+   actors.set(q.id,{bands:bands,end:sc.s+sc.d});
+   affectTracks.set(q,{start:sc.s,segments:segments,style:style});
+  });
+ });
+}
+function affectAt(q,t){
+ var track=affectTracks.get(q);
+ if(!track||RM||STY!=='kartun'||q.response==='pasif'||q.inner||q.m==='tidur')return null;
+ var i=track.segments.length-1;
+ while(i>0&&track.segments[i].at>t)i--;
+ var bands=track.segments[i].bands,clock=track.start+t,style=track.style;
+ var v={load:0,release:0,blink:0,breath:0},peak=0;
+ affectBands.forEach(function(k){
+  var b=bands[k],value=affectValue(b,clock),age=clock-b.at;
+  // Residue enters after the primary transition. Fade out the prior residue
+  // over the new attack if this same emotion is reintroduced.
+  var carry=affectCarry(b,clock,value);
+  v[k]=clamp(carry,0,1);
+  peak=Math.max(peak,v[k]);
+  if(k==='tears')v.water=value;
+  if(k==='warm'||k==='tears')return;
+  v.load=Math.max(v.load,Math.max(0,value-carry));
+  if(carry>.001){
+   var u=age/style.settle;
+   v.release=Math.max(v.release,v[k]*motionEasePulse((u-.38)/1.68));
+   v.blink=Math.max(v.blink,v[k]*motionEasePulse((u-.81-style.delay)/.28));
+  }
+ });
+ if(peak<.006&&v.load<.006&&v.water<.006)return null;
+ var stress=clamp(v.alarm+.71*v.anger+.62*v.sad,0,1);
+ var phase=clock*style.breath*2.32+movementSeed(q.id)*.71;
+ v.breath=stress*(.76*Math.sin(phase)+.21*Math.sin(phase*2))-.97*v.release;
+ v.strength=style.amplitude;
+ return v;
+}
+function memoryPosture(q,P,t,v,shortTail){
+ var st=q.stage;
+ if(!v||q.p||q.use||q.carriedAsset||q.gesture||st.move||st.activity||st.partner||st.handover||
+    st.selfTransfer||st.support||st.ride||st.turn||st.viewTurn||st.seatRise||! /^(diam|berdiri|duduk)$/.test(q.m))return;
+ var weight=v.strength*(q.b?.46:1),rest=1-.75*shortTail.weight;
+ var brace=v.alarm+.72*v.anger,drop=v.sad*rest;
+ P.shrug=(P.shrug||0)+weight*(1.6*brace*rest+.64*v.load+.96*v.breath-.85*drop);
+ P.ht+=weight*(3.7*drop+1.4*brace*rest+.45*v.breath-.54*v.warm);
+ if(!q.b){
+  var curl=weight*(3*v.anger+1.8*v.alarm+v.load);
+  if(q.v){P.e1+=curl;P.e2+=curl}
+  else{P.fa+=curl;P.fb+=curl;P.ph+=1.65*weight*drop}
+ }
+}
+function memoryFace(q,t,e,state){
+ var v=affectAt(q,t),st=q.stage;
+ if(!v||q.gesture||q.p||q.use||st.activity||st.partner||st.handover||st.ride||q.carriedAsset)return;
+ var cue=q.faceCues&&q.faceCues[seg(q,t)[0]],gain=v.strength*(cue&&cue.secondary?.44:1);
+ var sad=v.sad*gain,alarm=v.alarm*gain,anger=v.anger*gain;
+ // Preserve a deliberate smile and speech shapes. Only damp the smile at rest.
+ e.te=Math.max(e.te||0,Math.min(.83,v.water*.97));
+ e.afterTears=clamp(v.tears*1.9,0,1);
+ e.ba+=2.15*anger-3.4*sad-.62*alarm;
+ e.by+=.47*anger-.48*alarm;
+ e.sq=clamp((e.sq||0)+.13*anger+.055*v.load,0,1);
+ e.op=clamp(e.op+.11*alarm-.08*sad,0,1.45);
+ e.blink=Math.max(e.blink||0,.68*v.blink);
+ if(!q.b&&!SpeechTrack.has()){
+  if(e.c>0)e.c*=1-.27*sad-.11*anger;
+  e.c+=.53*v.warm*gain-.42*anger;
+  e.lipTension=clamp((e.lipTension||0)+.26*anger,0,1);
+ }
+ if(!q.target&&!state.attention.target&&!state.silentBeat&&!st.turn&&!manualGaze(q,t).amount){
+  e.lookY=clamp((e.lookY||0)+.26*sad+.13*v.release,-1,1);
+  e.lk=clamp(e.lk+.33*alarm*Math.sin((st.sceneStart+t)*2.3)*motionIdentity(q).side,-1,1);
+ }
+}
 function applyEmotionalResidue(q,P,memory,quiet){
  if(!memory.weight)return;
  // Quiet reactions already have their own release curve.
@@ -11525,6 +11660,17 @@ function faceExpression(R,e,t,bk,fx,fy){
   sa(R.eyeContours[i],{d:lidArc,'stroke-opacity':R.K&&!LITE?eyeAlpha*(R.irisBands?.64+heavy*.37:.15+heavy*.72):0});
   sa(R.lids[i],{d:'M'+(x-p.eyeRX*.85)+' '+eyeY+'Q'+x+' '+(eyeY+lid.arc)+' '+(x+p.eyeRX*.85)+' '+eyeY,'stroke-opacity':1-eyeAlpha});
   sa(tears[i],{cx:x,cy:eyeY+eyeHeight*.62,rx:p.eyeRX*.8,ry:2*e.te,'fill-opacity':Math.min(1,e.te*1.2)*.75});
+  // Keep the thin waterline attached to each projected lid. No falling
+  // droplet is restarted when the character is recovering.
+  var wetEye=e.afterTears&&!LITE&&R.K?e.afterTears*eyeAlpha:0;
+  if(wetEye&&!tears[i].sheen){
+   var shine=tears[i].sheen=mk('path',{'data-recovery-eye':i,fill:'none',stroke:'#d0f4ff','stroke-linecap':'round','stroke-width':.7});
+   tears[i].parentNode.insertBefore(shine,tears[i].nextSibling);
+  }
+  if(tears[i].sheen){
+   var base=eyeY+eyeHeight*.65,span=p.eyeRX*.66;
+   sa(tears[i].sheen,{d:'M'+(x-span)+' '+base+'q'+span+' 1.8 '+(span*2)+' 0',opacity:wetEye*.89});
+  }
   tearTrack(R,i,e,x,eyeY,eyeHeight,sign);
   var outer=x+sign*p.span,inner=x-sign*(p.span*.88+(e.browPull||0)),y=browY+(i?e.bz:0)+sign*bias;
   // Preserve the white space above a wide eye even with an angled brow.
@@ -14534,6 +14680,7 @@ parse=function(text){
   sc.pace=p;sc.playStart=sc.segmentOffset?p.start+p.output(sc.segmentOffset):p.opening;
   sc.playEnd=p.start+p.output((sc.segmentOffset||0)+sc.d);
  });
+ planAffectHistory(result.runtime||result.S);
  result.tot=total;return result;
 };
 function outputAt(sc,sourceTime){
@@ -22715,6 +22862,7 @@ function actorCore(sc,q,t,globalTime){
  var upright=q.v?1-clamp(P.lie||0,0,1):1-clamp(Math.abs(P.ph)/85,0,1),breath=.2+.8*upright,ambient=q.m==='bangun'&&st.riseMode!=='floor'?ex(actionClock(q,t),recoveryDuration(q)):1;if(q.v)P.tl+=(Math.sin(globalTime*(2.2*breathTempo)+seed)*.6*breath+(CH[q.id].badan==='tua'?5*upright:0))*ambient;else{P.ph+=(Math.sin(globalTime*(2.2*breathTempo)+seed)*.55*breath+(CH[q.id].badan==='tua'?9*upright:0))*ambient;P.ua+=Math.sin(globalTime*(2.2*breathTempo)+seed)*.9*ambient;P.ub+=Math.sin(globalTime*(2.2*breathTempo)+seed+.4)*.7*ambient}
  var attention=attentionFor(sc,q,t),pairResponse=addressedListenerResponse(sc,q,t,attention),quiet=!RM&&livingIdleEligible(q)&&!q.b&&!st.move&&!attention.target;
  emotionalSeat(q,P,t);applyEmotionalResidue(q,P,memory,quiet);
+ memoryPosture(q,P,t,affectAt(q,t),memory);
  var facing=conversationFacing(sc,q,t,attention),dialogue=conversationGesture(sc,q,t,attention,facing);if(facing&&!facing.addressed&&!q.v&&q.m!=='duduk')dir=facing.turn&&turnClock(facing.turn,t)<0?facing.turn.from:facing.dir;var response=listeningResponse(q,dialogue,attention,t,facing);if(dialogue){dialogue.response=response;prepareListenerGesture(q,dialogue,response,t)}applyConversationPose(q,P,dialogue);applyDialogueStroke(q,P,dialogue);speakerInflection(q,P,dialogue);playLineAction(q,P,dialogue);applyListeningResponse(q,P,response);socialBodyPose(q,P,t);var petFocus=PetInteraction.pose(sc,q,P,t);
  var directed=directedGesturePose(sc,q,t,x,scale,dir);
  var reply=greetingReply(sc,q,t,dir,dialogue);
@@ -23864,6 +24012,7 @@ function expressionFor(sc,q,t,state,baseOnly){
  freeGestureEyes(q,state,t,e);quietFaceDetail(q,t,state,e);facialPerformance(q,t,state,e);facialAccents(q,t,e);
  transitionFace(q,state,e);
  eyeIntent(sc,q,t,state,e);
+ memoryFace(q,t,e,state);
  var windLoad=weatherLoad(sc,q,t,state.dir);
  if(windLoad)e.sq=clamp((e.sq||0)+windLoad.squint*(1-e.blink),0,1);
  e.worldGaze=true;return e;
@@ -29498,7 +29647,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:674,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:675,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -29580,6 +29729,22 @@ function scriptGuide(characters){
     '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
     '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
+  emotionalMemory:{version:1613,automatic:true,style:'kartun',
+   rules:['Riwayat emosi mengikuti ID karakter dan waktu naskah, termasuk saat karakter tidak tampak atau pindah lokasi. Memuat naskah menghitung ulang seluruh riwayat.',
+    'Gunakan ~halus atau ~kuat untuk mengatur intensitas. Beri waktu diam setelah peristiwa berat. Contoh sedih~kuat@2>senang~halus. Untuk campuran yang disengaja gunakan senang+sedih.',
+    'Sisa emosi terlihat paling jelas saat diam dengan tangan kosong. Tatapan manual, dialog dan kontak benda diprioritaskan. Gunakan pasif untuk menonaktifkan lapisan respons pada baris itu. Mode pengurangan gerak mematikannya.'],
+   examples:[
+    "3 | kamar | malam,lampu_hangat | A:menangis:diam:depan | reaksi:A:halus | | Tiga bulan gue nyari kerja.",
+    "3 | kamar | malam,lampu_hangat | A:sedih~kuat:diam:depan | reaksi:A:halus | | Hari ini ditolak lagi.",
+    "3 | kafe | sore | B:tenang:diam:depan | reaksi:B:halus | | Temen gue ngasih lihat pesan Ibu.",
+    "3 | kamar | malam,lampu_hangat | A:senang~halus:diam:depan | reaksi:A:halus | | Ibu masak kesukaan kamu.",
+    "3 | kamar | malam,lampu_hangat | A:senang+sedih:diam:depan | reaksi:A:halus | | Pulang aja dulu, Nak.",
+    "3 | kamar | malam,lampu_hangat | A:lega:diam:depan | reaksi:A:halus | | Gue kira Ibu bakal kecewa.",
+    "3 | kafe | sore | B:marah~kuat:diam:depan | reaksi:B:halus | | Lo pikir nyokap lo marah?",
+    "3 | kafe | sore | B:tenang:diam:depan | reaksi:B:halus | | Dia cuma khawatir, Di.",
+    "3 | kamar | malam,lampu_hangat | A:takut@1.8>lega:diam:depan | reaksi:A:halus | | Jadi gue boleh pulang?",
+    "3 | kamar | malam,lampu_hangat | A:senang:diam:depan | reaksi:A:halus | | Gue pulang, Bu."
+]},
   atmosphericRendering:{version:1612,automatic:true,
    rules:['Gunakan gaya Kartun. Pilih hujan atau gerimis, kabut serta angin_sepoi, angin_sedang, angin_kencang atau badai. Untuk arah, pilih angin_kiri atau angin_kanan.',
     'Taman dan hutan malam yang tenang menampilkan kunang-kunang. Saat hujan deras atau angin kuat serangga berkurang. Lampu jalan dan kendaraan menyebarkan cahaya di kabut.',
