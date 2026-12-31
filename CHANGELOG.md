@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1610 — Visual Revolution, fase 13, Object Evolution
+
+- Tambah detail SVG pada 31 objek dan 14 properti tangan tanpa mengubah batas gambar. Perbarui genggaman mangkuk, embun minuman, respons sentuhan HP dan variasi bekas pakai furnitur.
+- Pisahkan gerak bodi taksi dari roda, tambahkan detail jari-jari roda dan sesuaikan respons tiga jenis kotak saat diletakkan.
+- Tambah 15 kondisi visual untuk lima objek, kesinambungan antaradegan dan opsi tas terbuka. Panduan AI 672 memuat aturan dan 11 contoh.
+- Tambah tes regresi di `tests/object-evolution.cjs`.
+
 ## V1609 — Visual Revolution, fase 12, Environmental Depth
 
 - Garis lantai mengikuti titik hilang ruangan. Trotoar dekat dan jauh memakai perspektif jalan yang sama. Kaki tiang, rambu, bayangan roda dan pejalan kaki mengikuti bidang masing-masing.

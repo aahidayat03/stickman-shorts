@@ -87,7 +87,34 @@ Gunakan delapan baris `environmentalDepth.examples` dalam Panduan AI 671. Naskah
 
 **Pengujian.** Jalankan `node tests/environmental-depth.cjs` dengan Playwright dan Chromium. Uji ini mencakup 40 sampel adegan, peralihan kamera dua arah, kontak roda, kaki pejalan kaki, skala belakang, penempatan dan peringatan ruang sempit. Uji pendamping ada di `tests/world-scale.cjs`, `tests/environment-2.cjs`, `tests/stage.cjs` dan `tests/cinematic.cjs`.
 
-Fase berikutnya adalah **13 — Object Evolution**.
+### Fase 13 — Object Evolution (V1610)
+
+Pakai naskah lama untuk melihat detail otomatis. Perubahan gambar mencakup **31 objek lokasi dan 14 properti tangan**. Contohnya anyaman kursi, sambungan meja, lipatan kasur, keyboard laptop, roda kendaraan, isi mangkuk mi dan embun di gelas. Delapan jenis furnitur punya variasi bekas pakai yang tetap sama saat video diputar ulang. Tangan menyangga mangkuk dari bawah agar isi terlihat.
+
+**Coba di aplikasi.** Unduh Panduan AI 672 dan salin baris dari `scriptGuide.objectEvolution.examples`. Sebelas adegan berdurasi 33 detik. Perhatikan laptop pada detik 6–12, HP pada 12–15, taksi dan skuter pada 15–21, lalu minuman, mi, tas dan kotak pendingin pada 21–33.
+
+Untuk memilih kondisi awal, tambahkan satu token opsional di kolom objek.
+
+| Objek | Pilihan |
+| --- | --- |
+| `laptop_besar` | `kondisi_tertutup`, `kondisi_terbuka`, `kondisi_mati`, `kondisi_aktif` |
+| `komputer_desktop` | `kondisi_mati`, `kondisi_aktif` |
+| `hp_besar` | `kondisi_mati`, `kondisi_terkunci`, `kondisi_aktif`, `kondisi_notifikasi` |
+| `buku_terbuka` | `kondisi_tertutup`, `kondisi_terbuka` |
+| `lampu_meja` | `kondisi_redup`, `kondisi_nyala`, `kondisi_mati` |
+
+```text
+3 | kantor | siang | D:tenang:diam | makro_objek:laptop_besar:cut | meja_belajar:tengah:besar, laptop_besar:tengah:sedang:meja:kondisi_tertutup
+3 | kantor | siang | D:tenang:diam | makro_objek:laptop_besar:cut | meja_belajar:tengah:besar, laptop_besar:tengah:sedang:meja:kondisi_aktif
+```
+
+Pertahankan lokasi, ID, posisi, ukuran dan urutan benda sejenis untuk meneruskan kondisi ke baris berikutnya. Pisahkan kondisi awal dari aksi memakai benda. Hindari kombinasi dengan gerak fisika atau posisi atas. Untuk tas di tangan, tulis `A:tenang:diam:tas_punggung:tas_terbuka` dan ulangi penanda selama tas terbuka. Berlaku juga untuk `tas`.
+
+**Batasan.** Perubahan tutup laptop dan buku berupa pergantian gambar antaradegan, tanpa gerakan tangan membuka engsel. Suspensi tambahan khusus taksi mengikuti laju dan dimatikan dalam mode ringan atau pengurangan gerakan. Lampu peringatan taksi mengikuti aksi pintu. Naskah tetap mengatur isi pesan melalui `@isi`.
+
+**Pengujian.** Jalankan `node tests/object-evolution.cjs` dengan Playwright dan Chromium. Tes memeriksa batas gambar SVG, 22 cuplikan saat maju dan mundur, gerak roda dan bodi, mode ringan, pengurangan gerakan, 15 kondisi beserta kelanjutannya dan penolakan kondisi yang salah.
+
+Fase berikutnya adalah **14 — Lighting 3.0**.
 
 ### Roadmap 3.0
 
