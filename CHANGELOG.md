@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1617 — Intelligent Acting, fase 20, Silent Acting
+
+- Susun reaksi hening per karakter dan teruskan waktunya ketika kamera berganti. Gunakan gerakan mata, kepala, bahu, jari dan lengan untuk menunjukkan keraguan, upaya menahan emosi, atau kelegaan.
+- Saat emosi berubah menjadi sedih dalam aksi membaca HP, turunkan HP melalui kendali genggaman yang sudah ada. Redam gestur kebiasaan yang mengganggu aksi.
+- Tambahkan balasan tatapan dan anggukan untuk sapaan tanpa dialog, sisa reaksi setelah percakapan, dan gerak kamera perlahan saat potret hening.
+- Gabungkan aturan Silent Acting lama dan tujuh contoh baru dalam Panduan AI 679 dan database aset. Tambahkan pengujian di `tests/silent-acting.cjs`.
+
 ## V1616 — Intelligent Acting, fase 19, Dialogue Performance
 
 - Bedakan vokal i/e dan u/o, pertahankan penutupan bibir m/b/p, dan sesuaikan durasi vokal menurut emosi dan penekanan. Gunakan waktu tiap kata untuk perpindahan halaman subtitle dalam percakapan mode sutradara.

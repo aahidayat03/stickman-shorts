@@ -235,7 +235,31 @@ Gunakan gaya **Kartun**. Matikan mode ringan dan pengurangan gerak untuk melihat
 
 Jalankan `node tests/dialogue-performance.cjs` dengan Playwright dan Chromium untuk menguji bentuk bibir, urutan aksen, jeda audio, dialog cepat dan panjang, pengulangan frame, mode ringan dan 40 karakter.
 
-Fase berikutnya adalah **20 — Silent Acting**.
+### Fase 20 — Silent Acting (V1617)
+
+Dalam gaya **Kartun**, kosongkan kolom narasi dan hilangkan `bicara`, monolog serta suara impor. Matikan mode ringan dan pengurangan gerak. Contoh berikut memakai waktu perubahan emosi untuk menentukan kapan Adi menerima kabar buruk.
+
+```text
+8 | kamar | malam,lampu_hangat | A:senang~halus@1.2>sedih:membaca_hp:hp:depan | reaksi:A:halus
+```
+
+Mesin mengikuti emosi dalam naskah. Isi pesan di layar tidak dianalisis. Saat membaca, Adi berkedip, merapatkan bibir dan menarik napas. HP kemudian turun dan bahunya mengendur. Aksi mengetik serta menggulir tetap berjalan seperti biasa.
+
+**Demo 30 detik** tersedia di `scriptGuide.silentActing.examples` dalam Panduan AI 679 dan database aset.
+
+| Waktu | Gerakan yang bisa diperiksa |
+| --- | --- |
+| 0–8 detik | Perubahan ekspresi saat membaca HP dan genggaman ketika HP turun. |
+| 8–14 detik | Jari menekuk, bibir menegang, lalu senyum terpaksa muncul. |
+| 14–18 detik | Tatapan mencari arah sebelum kepala miring. Kamera `sutradara` mendekat perlahan. |
+| 18–22 detik | Tangan mulai terangkat lalu ditarik kembali. |
+| 22–30 detik | A mengarahkan tatapan ke B dengan `ke_B`. B melihat balik dan mengangguk. |
+
+Gunakan `diam:depan` selama 3–4 detik dengan tangan bebas. Pertahankan ID, lokasi, aksi, arah dan emosi untuk menyambung reaksi di dua shot. Setelah emosi berat atau sapaan langsung, coba `netral` atau `tenang` untuk melihat sisa reaksi. Gunakan `pasif` untuk mematikan respons otomatis karakter.
+
+Jalankan `node tests/silent-acting.cjs` dengan Playwright dan Chromium untuk memeriksa 40 karakter, pemutaran maju dan mundur, respons antarkarakter, transisi HP, kamera, dan batasan gerak.
+
+Bab 4 selesai. Bab 5 **Cinematic Storytelling** dimulai dengan fase **21 — Cinematic Composition**.
 
 ### Roadmap 3.0
 
