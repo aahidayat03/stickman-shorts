@@ -73,3 +73,31 @@ Hasil pengukuran ulang berurutan dalam milidetik, dengan waktu lebih kecil berar
 | Ekspresi | 5,7 | 5,6 | 9,7 | 10,5 |
 
 Waktu berubah antarpengulangan. Pada pengukuran awal, P95 saat mengangkat kotak mencapai 47,3 ms di V1606 dan 41,2 ms di V1601. Periksa kembali beban animasi tas dan kotak pada perangkat tujuan sebelum menyimpulkan perubahan fps.
+
+## Audit ekstrem BAB 2 pada V1607
+
+Jalankan `node tests/extreme-motion.cjs` untuk memeriksa rangkaian sulit. Audit memakai gaya Kartun dan koordinat animasi pada kanvas 360 × 640. Angka selisih yang mendekati nol di bawah menunjukkan ketelitian perhitungan posisi, bukan skor kualitas visual.
+
+| Rangkaian | Temuan V1606 | Hasil V1607 |
+|---|---|---|
+| Lari berbalik arah dengan koper | Kaki sudah diproyeksikan saat berputar, tetapi transfer beban dilewati pada pembawa koper. Perpindahan puncak koper A mencapai 9,65 unit per 1/60 detik. | Kaki menerima tekanan bergantian. Jalur pergelangan dan koper mengikuti arah putar, puncak 7,63 unit. Lolos 354 sampel pivot enam karakter. |
+| Bangkit dari kursi lalu lari | Titik tumpu A bergeser dari x 83,85 ke 80,42 dalam 8 sampel pertama. | Pilih kaki tumpu dari langkah awal lalu tahan hingga 37% fase keberangkatan. Selisih maksimum di bawah 0,001 unit pada 126 sampel. |
+| Diam sambil membawa koper | Tekanan kaki pertama A dari depan sempat hilang dan kembali ke 0,5 saat adegan berlanjut. | Pangkal gerakan memakai tekanan akhir adegan sebelumnya. Nilai tetap 0,365 pada batas adegan. Lolos 48 pemeriksaan. |
+| Angkat, bawa sambil berjalan, lalu taruh kotak | Perlu memeriksa kedua tangan pada setiap pergantian aksi. | Selisih posisi pergelangan kedua dari pegangan yang dihitung di bawah 0,001 unit pada 1.897 sampel saat pegangan terkunci. |
+| Ekspresi diam selama 93 detik | Tanda akhir baris dianggap sebagai akhir ekspresi. Bukaan jari A yang gugup meloncat dari 0,001 ke 0,509 pada detik 2,99–3,00. | Bukaan berubah dari 0,488 ke 0,509. Uji 90 sambungan pada tiga rangkaian emosi, masing-masing 31 adegan. |
+| Ganti sudut dan angin | Risiko posisi aksesori berbeda saat pemutar digeser mundur. | Pose saat pergantian sudut dan ayunan tas tiga pemeran saat angin berbalik dapat diulang. Uji kelompok mencakup mode detail dan ringan. |
+
+Untuk putaran 180°, periksa model yang terlihat di SVG. Pergantian model samping dan depan dapat membuat koordinat lokal pergelangan berubah mendadak walau gambar bergerak mulus. Uji kursi mencakup kondisi Dimas yang belum sempat duduk dalam 3 detik. Gunakan 5 detik untuk memberinya waktu mencapai kursi.
+
+### Performa pratinjau
+
+Satu perbandingan berurutan di Chromium dengan profil iPhone 13. Waktu median dan persentil ke-95 dalam milidetik untuk pemutakhiran SVG dan tata letak.
+
+| Skenario | Median V1606 → V1607 | P95 V1606 → V1607 |
+|---|---|---|
+| Gestur | 5,9 → 6,6 | 10,3 → 16,1 |
+| Lari membawa tas | 7,4 → 6,7 | 9,4 → 9,1 |
+| Kotak | 8,3 → 6,3 | 10,4 → 7,8 |
+| Ekspresi | 4,7 → 4,5 | 11,1 → 5,9 |
+
+Pengukuran gestur memburuk pada putaran ini. Waktu bergantung pada mesin dan beban saat pengujian. Kecepatan di Safari pada iPhone fisik masih perlu diuji. Audit tidak mengukur semua kemungkinan tabrakan benda, pakaian atau kombinasi karakter.

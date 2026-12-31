@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1606</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1607</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -19921,7 +19921,9 @@ function planTravelReversalFeet(sc,q){
 // the centre of the body only; the two pivot anchors stay in world space.
 function pivotTransfer(q,state,t){
  var turn=q.stage.turn;
- if(RM||STY!=='kartun'||!turn||!turn.reversal||q.p||q.use)return;
+ if(RM||STY!=='kartun'||!turn||!turn.reversal||q.use)return;
+ var cargo=q.p&&carryLoad(q);
+ if(q.p&&(!cargo||cargo.two||cargo.kind!=='handle'))return;
  var u=turnClock(turn,t)/turn.duration;
  if(u<=0||u>=1)return;
  var first=Math.sin(Math.PI*turnFootProgress(u,1)),second=Math.sin(Math.PI*turnFootProgress(u,0));
@@ -19930,8 +19932,9 @@ function pivotTransfer(q,state,t){
  if(!anchors)return;
  // After the first step the support foot has already changed direction.
  var offset=first*(anchors[0].before.x-state.x)+second*(anchors[1].after.x-state.x);
- var shift=clamp(offset,-4*state.scale,4*state.scale)*.78;
- var dip=(first+second)*state.scale*2.8*style.spring;
+ var mass=cargo?cargo.load:0;
+ var shift=clamp(offset,-4*state.scale,4*state.scale)*(.78-.24*mass);
+ var dip=(first+second)*state.scale*(2.8+mass*1.65)*style.spring;
  state.x+=shift;state.y+=dip;state.head[0]+=shift;state.head[1]+=dip;
  state.footLoad=[.5+.5*load,.5-.5*load];
 }
@@ -19948,17 +19951,44 @@ function settleTravelTurn(q,state,t){
 function planRouteDeparture(sc,q){
  var st=q.stage,m=st.move,nav=st.nav,settled=st.reversal||st.crouchContact;
  if(!naturalGait(q)||!m||!m.rampIn||m.virtual||m.precision||st.continueIn||st.support||st.activity||
-    st.partner||st.ride||st.turn&&m.start<turnEnd(st.turn)+.02||st.viewTurn&&!st.crouchContact||st.seatRise||
-    st.posturePause&&!st.crouchContact||!nav||nav.blocked||nav.length<(settled?7:16))return;
+    st.partner||st.ride||st.turn&&m.start<turnEnd(st.turn)+.02||st.viewTurn&&!st.crouchContact||
+    st.seatRise&&(RM||STY!=='kartun'||m.start<st.seatRise.duration)||
+    st.posturePause&&!st.crouchContact&&!st.seatRise||!nav||nav.blocked||nav.length<(settled?7:16))return;
  var start=m.start,duration=Math.min(q.m==='lari'?.38:.46,m.duration*.45);
  if(st.routeLanding)duration=Math.min(duration,st.routeLanding.start-start);
  if(duration<(settled?.105:.16))return;
  var initial=positionedCore(sc,q,start,sc.s+start);
- st.routeDeparture={start:start,end:start+duration,feet:[routeFootPoint(initial,false),routeFootPoint(initial,true)]};
+ var departure={start:start,end:start+duration,feet:[routeFootPoint(initial,false),routeFootPoint(initial,true)]};
+ if(st.seatRise){
+  // Select the support ankle from the first actual stride, not a fixed side.
+  var trial=positionedCore(sc,q,start+duration*.34,sc.s+start+duration*.34);
+  departure.support=routeFootPoint(trial,false).y>=routeFootPoint(trial,true).y?0:1;
+ }
+ st.routeDeparture=departure;
+}
+function settleSeatDeparture(q,state,t,plan){
+ var u=(t-plan.start)/(plan.end-plan.start),scale=state.scale;
+ var reach=119.98*scale,drop=0;
+ var feet=plan.feet.map(function(anchor,i){
+  var foot=routeFootPoint(state,i),support=i===plan.support;
+  // Let the free knee lift first. Keep the loaded sole planted during
+  // thrust, then release it into the route without a second artificial hop.
+  var blend=support?naturalSwing((u-.37)/.63):smoothUnit(u/.48);
+  var x=mixNumber(anchor.x,foot.x,blend),y=mixNumber(anchor.y,foot.y,blend);
+  var dx=x-state.x;
+  drop=Math.max(drop,y-Math.sqrt(Math.max(0,reach*reach-dx*dx))-state.y);
+  state.P['shoe'+(i+1)]*=blend;
+  return {x:x,y:y};
+ });
+ state.y+=drop;state.head[1]+=drop;
+ feet.forEach(function(f,i){seatLeg(q,state,i,f,1)});
 }
 function finishRouteDeparture(q,state,t,passing){
  var plan=passing||q.stage.routeDeparture;
  if(!plan||t<=plan.start||t>=plan.end)return;
+ if(plan.support!==undefined){
+  settleSeatDeparture(q,state,t,plan);return;
+ }
  var u=(t-plan.start)/(plan.end-plan.start),firstStep=clamp(u/.57,0,1),secondStep=clamp((u-.57)/.43,0,1),
   lift=(q.m==='lari'?12:7)*state.scale*(q.stage.depthStepScale||1),front=routeFootPoint(state,false),back=routeFootPoint(state,true),
   stride=transferTravel(firstStep),release=transferTravel(secondStep),
@@ -21157,8 +21187,10 @@ function behaviorCue(q,t){
  if(!shape||cue&&/^melirik_/.test(cue.secondary))return null;
  var other=cue&&BODY_RESPONSES[RELATED_RESPONSES[cue.secondary]||cue.secondary];
  function value(i){return other?mixNumber(shape[i],other[i],FACE_SECONDARY_WEIGHT):shape[i]}
- var age=expressionAge(null,q,t),next=q.tb[slot]-(q.expressionOffset||0)-t;
- var end=(st.habitEnd||st.sceneStart+st.duration)-st.sceneStart-t;
+ // The last tb entry marks the end of the shot, not a change of mood.
+ var age=slot?t+(q.expressionOffset||0)-q.tb[slot-1]:t+(st.heldMoodAge??q.expressionOffset??0);
+ var next=slot+1<q.e.length?q.tb[slot]-(q.expressionOffset||0)-t:Infinity;
+ var end=(st.behaviorEnd||st.sceneStart+st.duration)-st.sceneStart-t;
  var gate=smoothUnit((age-.14)/.36)*smoothUnit(Math.min(end,Number.isFinite(next)?next:end)/.33);
  var seed=movementSeed(q.id),duration=value(0)*d.duration;
  var beat=Math.floor(age/duration),u=age/duration-beat;
@@ -21302,7 +21334,23 @@ function planHabitEnd(scenes){
      q.target||old.target||q.response==='pasif'||old.response==='pasif'||
      st.gestureAudience||old.stage.gestureAudience||st.quietStart!==old.stage.quietStart)return;
   old.stage.habitEnd=st.habitEnd||st.sceneStart+st.duration;
+  var last=seg(old,Math.max(0,old.stage.duration-1e-7))[0],first=seg(q,0)[0];
+  var a=old.faceCues&&old.faceCues[last],b=q.faceCues&&q.faceCues[first];
+  if(old.e[last]===q.e[first]&&a?.level===b?.level&&a?.secondary===b?.secondary){
+   st.continueMood=true;
+   old.stage.behaviorEnd=first+1<q.e.length?st.sceneStart+q.tb[first]-(q.expressionOffset||0):
+    st.behaviorEnd||st.sceneStart+st.duration;
+  }
  });
+ // Accumulate age once per shot rather than walking the whole preceding
+ // script for each wrist and torso on every rendered frame.
+ scenes.forEach(function(sc){sc.cs.forEach(function(q){
+  var st=q.stage,old=st.previous;
+  if(!st.continueMood||!old)return;
+  var t=old.stage.duration,last=seg(old,Math.max(0,t-1e-7))[0];
+  st.heldMoodAge=t+(last?(old.expressionOffset||0)-old.tb[last-1]:
+    old.stage.heldMoodAge??old.expressionOffset??0);
+ })});
 }
 function signaturePose(q,P,t,g){
  var c=CH[q.id],habit=c.kebiasaan;
@@ -21561,8 +21609,9 @@ function balanceCarrier(sc,q,state,t){
  var floor=BG[sc.bg].g+state.groundDepth,sole=crouchSole(front);
  if(Math.abs(hip)>15||(floor-state.y)/scale<104)return;
  // A cut inherits the outgoing pose. Do not solve the same offset twice.
- var w=st.previous?naturalSwing(t/.48):1;
- if(!w)return;
+ var prior=state.priorLoad;
+ var w=prior?prior.mix:st.previous?naturalSwing(t/.48):1;
+ if(!w&&!prior)return;
  var cargo=carriedMoment(q,state,t,load),body=stanceMass(q,p,state.dir,hip);
  var center=(body.center+cargo.ratio*(hip+cargo.x))/(1+cargo.ratio);
  var half=front?12:120*Math.sin(Math.PI/90),base=front?0:2*dir,limit=front?10.8:8.8;
@@ -21578,8 +21627,9 @@ function balanceCarrier(sc,q,state,t){
  var corrected=center+shift*gain,ratio=(corrected-base)/limit;
  var pressure=clamp(ratio,-1,1)*w;
  var first=.5+.5*pressure*(front?-1:dir);
+ if(prior)first+=(prior.weight-.5)*(1-w);
  state.footLoad=[first,1-first];
- var roll=front?pressure*1.86:0;
+ var roll=front?(1-2*first)*1.86:0;
  var depth=load.load*(1.65+1.7*Math.abs(pressure)+1.3*Math.abs(release));
  var newX=state.x+shift*scale;
  var feet=[0,1].map(function(i){return origin+half*scale*(i?1:-1)*(front?1:-dir)});
@@ -22295,7 +22345,8 @@ function actorCore(sc,q,t,globalTime){
  if(st.seatRise&&t<st.seatRise.duration){var rise=st.seatRise,beforeRise=actorState(st.previousScene,rise.from,rise.from.stage.duration,st.sceneStart),up=ex(t/rise.duration-.28,.72),standY=bodyGeometry(q,q.v?MF():M(),scale,sc.bg).y+groundDepth;y=mixNumber(beforeRise.y,standY,up)-groundDepth}
  y+=groundDepth;
  if(previousState){y=mixNumber(previousState.y,y,join);if(!st.perspective)scale=mixNumber(previousState.scale,scale,join)}
- return {angleView:view,pairResponse:pairResponse,reply:reply,directedGesture:directed,departureRest:departureDelta?(q.v?['s1','e1','s2','e2']:['ua','fa','ub','fb']).map(function(k,i){return P[k]-departureDelta[i]}):null,routeWeight:!st.bedDepthApproach&&st.nav&&st.move&&!st.move.virtual&&!st.move.precision?motionSample(q,t).weight:0,routeStride:!!(!st.bedDepthApproach&&st.nav&&st.move&&!st.move.virtual&&motionSample(q,t).weight>.9999),x:x,y:y,dir:dir,depth:depthAt(q,t),groundDepth:groundDepth,scale:scale,P:P,support:support,supportWeight:support?ex(restProgress(q,t),.5):0,head:[x+(q.v?1:dir)*geometry.h[0]*scale*(facing&&!q.v?Math.cos(Math.PI*facing.seatFold):1),y+geometry.h[1]*scale],footY:y+geometry.bottom*scale,attention:attention,dialogue:dialogue,silentBeat:silent,petFocus:petFocus,emotionFlow:emotionFlow,emotionMemory:memory,temperament:characterStyle.key,facing:facing,turnHeadFrom:prev&&!prev.v&&prev.m==='duduk'&&conversationIntent(st.previousScene,prev,st.previousScene.d)?conversationIntent(st.previousScene,prev,st.previousScene.d).dir*.72:undefined,conversationTurn:facing&&facing.turn};
+ return {priorLoad:previousState&&previousState.balance&&previousState.footLoad?
+  {weight:previousState.footLoad[0],mix:join}:null,angleView:view,pairResponse:pairResponse,reply:reply,directedGesture:directed,departureRest:departureDelta?(q.v?['s1','e1','s2','e2']:['ua','fa','ub','fb']).map(function(k,i){return P[k]-departureDelta[i]}):null,routeWeight:!st.bedDepthApproach&&st.nav&&st.move&&!st.move.virtual&&!st.move.precision?motionSample(q,t).weight:0,routeStride:!!(!st.bedDepthApproach&&st.nav&&st.move&&!st.move.virtual&&motionSample(q,t).weight>.9999),x:x,y:y,dir:dir,depth:depthAt(q,t),groundDepth:groundDepth,scale:scale,P:P,support:support,supportWeight:support?ex(restProgress(q,t),.5):0,head:[x+(q.v?1:dir)*geometry.h[0]*scale*(facing&&!q.v?Math.cos(Math.PI*facing.seatFold):1),y+geometry.h[1]*scale],footY:y+geometry.bottom*scale,attention:attention,dialogue:dialogue,silentBeat:silent,petFocus:petFocus,emotionFlow:emotionFlow,emotionMemory:memory,temperament:characterStyle.key,facing:facing,turnHeadFrom:prev&&!prev.v&&prev.m==='duduk'&&conversationIntent(st.previousScene,prev,st.previousScene.d)?conversationIntent(st.previousScene,prev,st.previousScene.d).dir*.72:undefined,conversationTurn:facing&&facing.turn};
 }
 /* Resolve the final blended feet before contacts, so hands still solve against world-space targets. */
 /* Close the small side-action sole gap gradually after arrival, before returning to rest. */
@@ -23556,7 +23607,7 @@ function stepFollow(q,t){
 function delayedStride(q,clock,delay){
  var at=clock-delay;
  while(q&&at<q.stage.sceneStart)q=q.stage.previous;
- if(!q||at>=q.stage.sceneStart+q.stage.duration)return null;
+ if(!q||at<q.stage.sceneStart||at>=q.stage.sceneStart+q.stage.duration)return null;
  return stepFollow(q,at-q.stage.sceneStart);
 }
 // Damped response in story time. The samples are velocity changes over
@@ -23651,13 +23702,14 @@ function secondaryMotionFor(sc,q,t,T,current,air){
  if(STY==='kartun'&&!LITE){
   var cloth=delayedStride(q,clock,.076*hemFlex(CH[q.id]));
   var lock=delayedStride(q,clock,.062+.107*length);
-  var bag=q.p&&delayedStride(q,clock,.14+.12*mass);
+  var suspended=q.p&&PROP_LOADS[q.p]?.[0]==='handle';
+  var bag=suspended&&delayedStride(q,clock,.14+.12*mass);
   // Two samples approximate a damped travelling wave. Separate the
   // proximal and distal response without drifting any attachment points.
   var clothBeat=cloth?cloth.impact:0,lockBeat=lock?lock.impact:0;
   hemSwing=.38*swing+.62*(cloth?cloth.swing:0);
   tieTrail=.36*trail+.64*clothBeat;
-  if(q.p)bagSwing=.24*swing+.76*(bag?bag.swing:0);
+  if(suspended)bagSwing=.24*swing+.76*(bag?bag.swing:0);
   tip+=length*(lockBeat-impact)*1.18;
   hair+=length*(clothBeat-impact)*.52;
   if(st.move||stopAge<1.2||early||middle||late){
@@ -23845,6 +23897,12 @@ function viewSimilarity(a,b,c,d){var x=b[0]-a[0],y=b[1]-a[1],tx=d[0]-c[0],ty=d[1
 function viewColor(a,b,w){function rgb(s){if(/^#/.test(s)){var n=parseInt(s.slice(1),16);return[n>>16,n>>8&255,n&255]}return (s.match(/[\d.]+/g)||[0,0,0]).map(Number)}var x=rgb(a),y=rgb(b);return 'rgb('+x.map(function(v,i){return Math.round(mixNumber(v,y[i],w))}).join(',')+')'}
 function pivotProgress(u,part){return part==='upper'?ex(u,.88):part==='hips'?ex(u-.06,.94):part==='foot1'?ex(u-.1,.9):ex(u-.18,.82)}
 function pivotPoint(a,b,side,root,u,part,carried){
+ // A handle sweeps around the hips. A linear projection in screen space
+ // avoids a speed spike as the wrist crosses the centre of the body.
+ if(carried==='handle'){
+  var turn=smoothUnit(u),arc=4*turn*(1-turn),offset=(a[0]-root)/side.dir*side.from;
+  return [root+offset*(1-2*turn)+(b[0]-root)*arc,mixNumber(a[1],b[1],arc)];
+ }
  var p=pivotProgress(u,part),lateral=Math.sin(Math.PI*p),
   from=(a[0]-root)/side.dir*Math.cos(Math.PI*p)*side.from,to=b[0]-root,
   x=carried?mixNumber(from,to*.45,lateral):from+to*lateral;
@@ -23881,7 +23939,9 @@ function projectOneBody(from,to,w,headYaw,headProgress,pivot,floor){
   var axes={dir:a.dir,from:pivot.from},root=pivot.x,u=pivot.u,spec=a.R.renderSpec,
    held=spec&&(spec.carriedAsset||spec.transferVisual)&&!spec.stage.activity&&!spec.stage.handover&&!spec.stage.selfTransfer&&
     !(spec.carriedAsset&&spec.carriedAsset.supportGrip);
-  lines.forEach(function(line,i){var one=i===0?'hips':i===2||i===4?'hips':i===3||i===5?'hips':'upper',two=i===2||i===4?'foot1':i===3||i===5?'foot2':'upper';if(i===4){one='foot1';two='foot1'}if(i===5){one='foot2';two='foot2'}line.a=pivotPoint(a.lines[i].a,b.lines[i].a,axes,root,u,one,held&&i===8);line.b=pivotPoint(a.lines[i].b,b.lines[i].b,axes,root,u,two,held&&(i===6||i===8));var widthWeight=Math.sin(Math.PI*pivotProgress(u,i>=2&&i<=5?'hips':'upper'));line.width=mixNumber(a.lines[i].width,b.lines[i].width,widthWeight)});center=pivotPoint(a.head,b.head,axes,root,u,'upper');var lift=3*Math.sin(Math.PI*clamp((u-.2)/.65,0,1));lines[5].b[1]-=lift;lines[5].a[1]-=lift*.45;lines[3].b[1]-=lift*.45;}
+  if(!RM&&STY==='kartun'&&spec&&!held&&PROP_LOADS[spec.p]?.[0]==='handle'&&!spec.stage.activity&&
+     !spec.stage.handover&&!spec.stage.selfTransfer&&!spec.carriedAsset&&!spec.transferVisual)held='handle';
+  lines.forEach(function(line,i){var one=i===0?'hips':i===2||i===4?'hips':i===3||i===5?'hips':'upper',two=i===2||i===4?'foot1':i===3||i===5?'foot2':'upper';if(i===4){one='foot1';two='foot1'}if(i===5){one='foot2';two='foot2'}line.a=pivotPoint(a.lines[i].a,b.lines[i].a,axes,root,u,one,i===8&&held);line.b=pivotPoint(a.lines[i].b,b.lines[i].b,axes,root,u,two,(i===6||i===8)&&held);var widthWeight=Math.sin(Math.PI*pivotProgress(u,i>=2&&i<=5?'hips':'upper'));line.width=mixNumber(a.lines[i].width,b.lines[i].width,widthWeight)});center=pivotPoint(a.head,b.head,axes,root,u,'upper');var lift=3*Math.sin(Math.PI*clamp((u-.2)/.65,0,1));lines[5].b[1]-=lift;lines[5].a[1]-=lift*.45;lines[3].b[1]-=lift*.45;}
  if(pivot&&pivot.feet){
   pivot.feet.forEach(function(foot,i){
    var upper=lines[2+i],lower=lines[4+i],dx=foot[0]-lower.b[0],dy=foot[1]-lower.b[1];
@@ -28582,7 +28642,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:668,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:669,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -28664,6 +28724,9 @@ function scriptGuide(characters){
     '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
     '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
+  extremeMotion:{version:1607,automatic:true,style:'kartun',
+   rules:['Saat berbalik dengan koper, pakai ID dan barang yang sama. Beri waktu untuk mengerem dan menapak kembali. Adegan singkat bisa berakhir sebelum langkah berikutnya.','Untuk keluar dari kursi gunakan lari atau jalan di baris berikutnya. Sediakan ruang di depan kursi.','Ekspresi, intensitas, arah dan aksi yang sama mempertahankan gerak spontan saat adegan diam berlanjut.'],
+   examples:['3 | taman | siang | A:tenang:lari:koper_kecil:kanan | statis','3 | taman | siang | A:tenang:lari:koper_kecil:kiri | statis','3 | taman | siang | A:tenang:diam:koper_kecil | statis','3 | kafe | siang | D:tenang:duduk:pakai_kursi_makan | statis | kursi_makan:kiri:sedang','3 | kafe | siang | D:tenang:lari:kanan | statis | kursi_makan:kiri:sedang','3 | taman | siang | A:gugup:diam:depan | statis','3 | taman | siang | A:gugup:diam:depan | statis']},
   motionStudy6:{version:1602,automatic:true,style:"kartun",rules:["Gerak bebas memakai kecepatan akhir sendi, jarak ayun, arah siku dan tempo karakter. Diam sebelum aksi memberi waktu untuk ancang-ancang.", "Pertahankan arah dan lokasi. Saat ada dialog, benda, perpindahan sudut atau interaksi, mesin memakai jalur khusus."],
    examples:["1.6 | taman | siang | A:tenang:diam:depan | statis", "1.6 | taman | siang | A:tenang:melambai:depan | statis", "1.6 | taman | siang | A:tenang:menunjuk:depan | statis", "1.6 | taman | siang | A:tenang:mengangguk:depan | statis", "1.6 | taman | siang | A:tenang:angkat_tangan:depan | statis", "1.6 | taman | siang | A:tenang:diam:depan | statis"]},
   motionStudy7:{version:1603,automatic:true,style:"kartun",rules:["Saat berdiri membawa beban, pinggul dan lutut mengimbangi posisi genggaman, berat dan bentuk benda.", "Gunakan koper_kecil atau tas_belanja. Tekanan telapak bergeser sesuai letak beban. Minuman dan aktivitas berkontak memakai kontrol terpisah."],

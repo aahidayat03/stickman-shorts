@@ -20,6 +20,8 @@ Fase 5 **Character DNA** dirilis pada V1551. Bandingkan A dan B dengan perubahan
 
 ### Human Motion
 
+**V1607 — Audit ekstrem BAB 2.** Coba tujuh adegan di `extremeMotion.examples` dalam Panduan AI 669. Jalankan `node tests/extreme-motion.cjs` untuk memeriksa putaran membawa koper, langkah setelah bangkit dari kursi, kotak dua tangan, angin, perubahan sudut dan kesinambungan emosi. [Laporan audit](HUMAN-MOTION.md#audit-ekstrem-bab-2-pada-v1607).
+
 [Lihat rincian gerak, batasan dan cara membandingkan dengan V1601](HUMAN-MOTION.md).
 
 Jalankan `node tests/human-motion.cjs` dengan Playwright dan Chromium.

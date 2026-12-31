@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1607 — Audit ekstrem BAB 2
+
+- Pertahankan tumpuan saat mulai berlari setelah bangkit dari kursi. Batasi ayunan pegangan saat pembawa koper berputar.
+- Teruskan tekanan kaki dan gerakan spontan pada sambungan adegan yang cocok. Hitung usia emosi saat menyusun naskah.
+- Tambahkan uji 93 detik, gerak mundur pemutar, mode ringan, pergantian arah angin dan genggaman dua tangan. Panduan AI 669 dan database menyertakan tujuh adegan uji.
+
 ## V1606 — Bahasa tubuh berbasis emosi
 
 Gunakan diam atau berdiri dengan tangan kosong. Intensitas halus dan kuat serta emosi campuran mengatur kepala, bahu, badan, siku, pergelangan dan jari. Gerakan spontan mereda menjelang perubahan emosi. Reaksi kaget, ide dan takjub tidak diulang selama ekspresi ditahan. Tidur, lirikan manual, dialog dan kontak benda tetap memakai jalur khusus. Panduan AI 668.
