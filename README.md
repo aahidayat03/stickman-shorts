@@ -20,6 +20,8 @@ Fase 5 **Character DNA** dirilis pada V1551. Bandingkan A dan B dengan perubahan
 
 ### Human Motion
 
+[Lihat rincian gerak, batasan dan cara membandingkan dengan V1601](HUMAN-MOTION.md).
+
 Jalankan `node tests/human-motion.cjs` dengan Playwright dan Chromium.
 
 **Fase 6 — Motion Matching (V1561)**. Sambungan jalan dan lari mengikuti fase kaki dan laju langkah. Badan memimpin perubahan tempo, lalu siku menyusul. Jalur yang terhalang tetap memakai navigasi lama.
@@ -39,6 +41,10 @@ Jalankan `node tests/human-motion.cjs` dengan Playwright dan Chromium.
 **V1604 — Dua tangan pada satu benda**. Kedua tangan mendekati sisi kotak pendingin secara terpisah lalu mempertahankan jarak pegangan saat diangkat, dibawa dan diturunkan.
 
 **V1605 — Respons kain dan aksesori**. Jaket, hoodie, rok, gamis, sarung dan kaus longgar memiliki respons gerak berbeda di mode detail.
+
+**V1606 — Bahasa tubuh berbasis emosi**. Gunakan diam atau berdiri dengan tangan kosong. Intensitas halus dan kuat serta emosi campuran mengatur kepala, bahu, badan, siku, pergelangan dan jari.
+
+Uji tambahan dengan `node tests/motion-depth.cjs` meliputi gestur, tumpuan, pegangan dua tangan, kain, emosi dan respons pendengar. Dalam dialog kelompok, gunakan `sutradara`, `bicara` dan `ke_ID` untuk mengarahkan penerima pesan. Pengamat mengikuti aksen dengan jeda dan kekuatan sesuai posisi mereka.
 
 Fase berikutnya adalah Material 3.0 (V1602–V1611).
 

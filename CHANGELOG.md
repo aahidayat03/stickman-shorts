@@ -1,5 +1,9 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1606 — Bahasa tubuh berbasis emosi
+
+Gunakan diam atau berdiri dengan tangan kosong. Intensitas halus dan kuat serta emosi campuran mengatur kepala, bahu, badan, siku, pergelangan dan jari. Gerakan spontan mereda menjelang perubahan emosi. Reaksi kaget, ide dan takjub tidak diulang selama ekspresi ditahan. Tidur, lirikan manual, dialog dan kontak benda tetap memakai jalur khusus. Panduan AI 668.
+
 ## V1605 — Respons kain dan aksesori
 
 Jaket, hoodie, rok, gamis, sarung dan kaus longgar memiliki respons gerak berbeda di mode detail. Saat lari berhenti, tas tangan, ransel, dasi, tepi baju dan rambut mereda dengan irama masing-masing. Angin tetap mengikuti tag suasana. Panduan AI 667.

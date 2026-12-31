@@ -103,6 +103,42 @@ const path = require('node:path');
         LITE=true;check(!force(0,.16).ripple,'lite fabric');LITE=false;
         report.spring=peak;
       }
+      {
+        const [q]=play(guide.motionStudy10.examples);
+        const actor=(id,name,level='normal',secondary=null)=>({...q,id,e:[name],tb:[],
+          faceCues:[{level,secondary}],stage:{...q.stage,dna:characterDNA(id,CH),previous:null}});
+        let cues=0,signatures=new Set();
+        for(const id of Object.keys(CH)){
+          const r=actor(id,'marah');
+          signatures.add(JSON.stringify(behaviorCue(r,.92)));
+          for(const name of Object.keys(EX)){
+            const a=actor(id,name);
+            for(const t of [.15,.61,1.48,2.48]){
+              const response=behaviorCue(a,t);
+              if(/^(netral|diam|tenang|tidur|melirik_kiri|melirik_kanan)$/.test(name)){
+                check(!response,'manual '+name);continue;
+              }
+              check(response&&Object.values(response).every(Number.isFinite),id+' '+name);
+              cues++;
+            }
+          }
+        }
+        const gentle=behaviorCue(actor('A','marah','halus'),.88);
+        const strong=behaviorCue(actor('A','marah','kuat'),.88);
+        const mixed=behaviorCue(actor('A','marah','kuat','sedih'),.88);
+        check(strong.brace>gentle.brace&&mixed.brace<strong.brace,'intensity');
+        check(signatures.size===Object.keys(CH).length,'cast variety');
+        RM=true;check(!behaviorCue(q,.91),'reduced');RM=false;
+        report.behavior={cues,signatures:signatures.size};
+      }
+      {
+        play(guide.motionStudy10.examples.slice(-1));
+        const sc=SC[0],[speaker,b,c]=sc.cs;
+        const at=dialogueScore(sc,speaker).primary.heardAt;
+        const hear=(q,dt)=>listenerBeat(sc,q,at+dt,characterTemperament(q.id));
+        check(!hear(c,0)&&hear(b,.55).gain>hear(c,.55).gain,'crowd reaction');
+        check(!hear({...b,response:'pasif'},.55),'silent observer');
+      }
       return report;
     },guide);
     assert.deepEqual(errors,[]);console.log(guide.appVersion,result);

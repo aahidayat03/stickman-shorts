@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1605</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1606</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -21127,24 +21127,57 @@ function greetingReply(sc,q,t,dir,dialogue){
 }
 // Small spontaneous actions use the authored expression clock. Keep the
 // same timing across a split, then leave space before the next explicit cue.
+// Columns: period, head pitch, shoulder lift, torso pitch, elbow closure,
+// palm opening, lateral shift, sustained tension. Angles are in degrees.
+var BODY_RESPONSES={
+ gugup:[2.38,1,1.5,-.6,7,1,0,.3],cemas:[2.7,2,1.8,-1.3,9,.8,.14,.5],
+ sedih:[3.84,4.6,-1.3,2.8,2,0,0,.24],kecewa:[3.6,3.8,-2,1.5,3,0,.25,.23],
+ lelah:[4.1,5.4,-2.3,3,1,0,.4,.18],bosan:[3.84,1,-1.4,.4,2,0,1,.1],
+ marah:[2.7,-1.8,2.5,3.2,11,0,.21,.95],kesal:[3,1,1.8,1.6,6,0,.42,.73],
+ panik:[1.8,-3.1,3,-2.2,14,.88,.48,.7],takut:[2.5,-2.4,2.7,-3.1,14,.58,.24,.85],
+ kaget:[2.1,-4,3,-3,13,.88,.16,.35],terharu:[3.7,2.8,.8,.5,6,.23,.18,.18],
+ bingung:[3.3,3,1.5,-1,6,.46,.31,.17],curiga:[3.9,1.2,1,2,4,0,.36,.5],
+ lega:[3.4,-3,-2.8,-1,2,.56,.1,.08],senang:[3.2,-2.2,.7,-1.3,5,.45,.31,.11],
+ bangga:[4.2,-4.7,-1,-2.3,6,0,.31,.35],semangat:[2.4,-3,1.8,2,13,.22,.55,.65],
+ malu:[3.6,4.3,1.7,-1.8,8,.28,.5,.34],jijik:[2.8,-2.2,2,-3,9,.37,.36,.22],
+ sakit:[3.5,3.6,1.8,3.2,6,0,.18,.54],pusing:[4.1,3.5,1,1.6,4,.18,.5,.3],
+ serius:[4.6,.8,.46,1.8,4,0,.08,.4],heran:[3.3,-2,1.6,-1,6,.48,.21,.23],
+ ide:[2.7,-2.2,.7,1.8,9,.58,.16,.13],nakal:[3.2,-1.6,1.2,1.6,7,.35,.46,.33],
+ mengelak:[2.9,2,1.8,-2.5,9,.64,.53,.21],ngantuk:[4.4,6,-2,2.4,1,0,.3,.15],
+ tahan_tangis:[3.1,2.9,1.3,1.2,7,0,.1,.68],senyum_terpaksa:[3.2,1.6,1.4,-.6,4,.22,.24,.56]
+};
+var RELATED_RESPONSES={putus_asa:'sedih',galau:'kecewa',takjub:'heran',cemberut:'kesal',
+ ngakak:'senang',nangis:'tahan_tangis',berkaca:'terharu',menyipit:'curiga'};
 function behaviorCue(q,t){
  var st=q.stage,d=st.dna;
  if(!d||RM||STY!=='kartun'||q.b||q.target||q.response==='pasif'||st.gestureAudience||
     !fixedStance(q)||!livingIdleEligible(q)||SpeechTrack.has())return null;
- var slot=seg(q,t)[0],name=q.e[slot],nervous=/^(gugup|cemas)$/.test(name);
- if(!nervous&&!/^(bosan|sedih|kecewa|lelah)$/.test(name))return null;
+ var slot=seg(q,t)[0],name=q.e[slot],cue=q.faceCues&&q.faceCues[slot];
+ var shape=BODY_RESPONSES[RELATED_RESPONSES[name]||name];
+ if(!shape||cue&&/^melirik_/.test(cue.secondary))return null;
+ var other=cue&&BODY_RESPONSES[RELATED_RESPONSES[cue.secondary]||cue.secondary];
+ function value(i){return other?mixNumber(shape[i],other[i],FACE_SECONDARY_WEIGHT):shape[i]}
  var age=expressionAge(null,q,t),next=q.tb[slot]-(q.expressionOffset||0)-t;
  var end=(st.habitEnd||st.sceneStart+st.duration)-st.sceneStart-t;
  var gate=smoothUnit((age-.14)/.36)*smoothUnit(Math.min(end,Number.isFinite(next)?next:end)/.33);
- var seed=movementSeed(q.id),duration=(nervous?2.38:3.84)*d.duration;
+ var seed=movementSeed(q.id),duration=value(0)*d.duration;
  var beat=Math.floor(age/duration),u=age/duration-beat;
- var strength=gate*d.intensity*(.74+.24*hs(seed+19*beat));
+ // Surprise resolves once. For longer holds, vary emphasis and skip
+ // occasional gestures while retaining a small amount of muscle tone.
+ var energy=beat===0?1:/^(kaget|ide|takjub)$/.test(name)?0:hs(seed*17+beat)<.23?.22:.78;
+ var intensity=cue?FACE_INTENSITY[cue.level]||1:1;
+ var strength=gate*d.intensity*intensity*(.74+.24*hs(seed+19*beat));
  var side=d.side*(beat%2?-1:1),first=motionEasePulse((u-.11)/.31);
  var second=motionEasePulse((u-.43)/.23)*(.38+.53*hs(seed+beat*13));
- var open=nervous?clamp(strength*(first+second),0,.86):0;
- var shift=name==='bosan'?side*strength*naturalSwing((u-.1)/.26)*(1-naturalSwing((u-.69)/.28)):0;
- var down=!nervous&&name!=='bosan'?strength*motionEasePulse((u-.12)/.84):0;
- return {index:side<0?1:0,open:open,trail:second-first,shift:shift,down:down};
+ var hold=naturalSwing((u-.1)/.26)*(1-naturalSwing((u-.69)/.28));
+ var head=motionEasePulse((u-(d.lead==='kepala'?.045:.12))/.82);
+ var shoulders=motionEasePulse((u-(d.lead==='bahu'?.04:.14))/.8);
+ var reach=motionEasePulse((u-.18)/.78);
+ var pulse=energy*strength,brace=clamp(gate*intensity*value(7)*(.4+.6*energy*hold),0,1.15);
+ var open=clamp(pulse*value(5)*(first+second),0,.86);
+ return {index:side<0?1:0,open:open,trail:second-first,shift:side*pulse*value(6)*hold,
+  down:pulse*head*value(1)/4.6,shoulder:pulse*shoulders*value(2),lean:pulse*reach*value(3),
+  elbow:pulse*reach*value(4),brace:brace};
 }
 function prepareGestureHands(q,R,state,t){
  var hands=R.F?[R.h1,R.h2]:[R.h,R.bh];
@@ -21164,6 +21197,10 @@ function prepareGestureHands(q,R,state,t){
  });
  if(!state.reply&&!authoredGesture(q)){
   var cue=!state.dialogue&&behaviorCue(q,t);
+  if(cue){
+   hands[0].waveAngle-=cue.brace*4.5;
+   hands[1].waveAngle+=cue.brace*3.8;
+  }
   if(cue&&cue.open>0){
    var hand=hands[cue.index];
    hand.waveAngle+=cue.open*7;
@@ -21670,11 +21707,18 @@ function balanceStance(q,P,t,clock,dir,dialogue){
  var action=!dialogue&&behaviorCue(q,t);
  if(action){
   shift+=action.shift*(q.v?3.7:2.35);
-  P.shrug-=1.4*Math.abs(action.shift)+action.down;
+  P.shrug+=action.shoulder-.48*Math.abs(action.shift)+.64*action.brace;
   P.ht+=action.down*4.6+(q.v?1:dir)*action.shift*2.3;
-  if(q.v)P.tl-=action.shift*2.1;
-  else P.ph+=action.down*2.8;
-  P[q.v?(action.index?'e2':'e1'):(action.index?'fb':'fa')]+=action.open*11;
+  if(q.v){
+   P.tl-=action.shift*2.1;
+   P.bend=clamp(P.bend+Math.max(0,action.lean)*.021,0,1);
+   P.s1+=2.25*action.brace;P.s2+=2.25*action.brace;
+  }else{
+   P.ph+=action.lean;
+   P.ua-=2.1*action.brace;P.ub+=1.8*action.brace;
+  }
+  P[q.v?(action.index?'e2':'e1'):(action.index?'fb':'fa')]+=action.open*7+action.elbow;
+  P[q.v?(action.index?'e1':'e2'):(action.index?'fa':'fb')]+=action.brace*4.2;
  }
  var crossing=1-transfer*transfer;
  var sink=bow?(q.v?1:5)*amount:.32*crossing+Math.abs(shift)*.12;
@@ -21836,17 +21880,21 @@ function emotionalTurn(name,u){
 }
 function listenerBeat(sc,q,t,style){
  if(!stagedConversation(sc)||q.b||q.inner||q.gesture||q.response==='pasif'||
-    !/^(netral|tenang)$/.test(q.e[seg(q,t)[0]])||sc.cs.length!==2)return null;
- var speaker=sc.cs.find(function(a){return a!==q&&isDialogueSpeaker(a)});
+    !/^(netral|tenang)$/.test(q.e[seg(q,t)[0]])||sc.cs.length<2)return null;
+ var group=sc.cs.length>2&&STY==='kartun'?ensembleAttention(sc,q):null;
+ if(sc.cs.length>2&&(!group||group.role==='speaker'))return null;
+ var speaker=group?group.target:sc.cs.find(function(a){return a!==q&&isDialogueSpeaker(a)});
  if(!speaker||speaker.gesture||speaker.inner||speaker.monologue||q.target&&q.target!==speaker.id)return null;
  var score=dialogueScore(sc,speaker);
  if(!score)return null;
- var clock=t+(sc.segmentOffset||0)-style.delay;
+ // The addressee responds first. More distant listeners pick up only
+ // part of the beat and do not mirror the lead character at full amplitude.
+ var clock=t+(sc.segmentOffset||0)-(group&&group.role==='bystander'?group.lag:style.delay);
  for(var i=score.beats.length-1;i>=0;i--){
   var beat=score.beats[i],age=clock-beat.heardAt;
   if(age>1.48)break;
   if(age>=0&&beat.duration>=.16&&(beat.tone||Number.isFinite(beat.emphasis)))
-   return {age:age,tone:beat.tone||'accent'};
+   return {age:age,tone:beat.tone||'accent',gain:group?group.strength:1};
  }
  return null;
 }
@@ -21872,14 +21920,14 @@ function emotionalPosture(sc,q,P,t,style,side){
  var warm=/^(warm|apology)$/.test(beat.tone),shock=/^(conflict|reveal)$/.test(beat.tone);
  // Let the eyes read the cue first, then follow at the listener's pace.
  var id=motionIdentity(q),react=(beat.age-.18)/(1-.11*id.age+.09*id.reserve);
- var nod=motionEasePulse(react/.68)-.38*motionEasePulse((react-.43)/.54);
- var brace=motionEasePulse((beat.age-.26)/1.08);
+ var nod=beat.gain*(motionEasePulse(react/.68)-.38*motionEasePulse((react-.43)/.54));
+ var brace=beat.gain*motionEasePulse((beat.age-.26)/1.08);
  P.ht+=(q.v?side:1)*nod*(warm?3.8:shock?-3:1.9)*style.head;
  P.shrug+=brace*(shock?2.15:warm?-1.75:-.7)*style.amplitude;
  if(STY==='kartun'&&q.stage.dna){
   // Answer a heard beat after the first nod, without changing eye contact.
   var d=q.stage.dna,release=motionEasePulse((beat.age-.46-d.delay)/(.58*d.duration));
-  var echo=release*d.intensity*(shock?-.85:warm?1.18:.62);
+  var echo=release*beat.gain*d.intensity*(shock?-.85:warm?1.18:.62);
   P.ht+=(q.v?d.side:1)*echo*(d.lead==='kepala'?1.85:1);
   P.shrug-=echo*(d.lead==='bahu'?1.2:.55);
  }
@@ -22768,15 +22816,15 @@ function faceSubtext(sc,q,t,state,e){
   if(state.attention.target&&!q.gesture&&!q.stage.move&&/^(diam|berdiri|duduk)$/.test(q.m)){
    var beat=listenerBeat(sc,q,t,characterTemperament(q.id));
    if(beat){
-    var follow=motionEasePulse((beat.age-.06)/.44)*state.attention.weight;
+    var follow=motionEasePulse((beat.age-.06)/.44)*beat.gain*state.attention.weight;
     e.browBias+=.85*follow;e.pu-=.067*follow;
-    var response=motionEasePulse((beat.age-.19)/.76)*state.attention.weight;
+    var response=motionEasePulse((beat.age-.19)/.76)*beat.gain*state.attention.weight;
     if(beat.tone==='warm'){
      e.cheek+=.29*response;e.sq+=.09*response;e.c+=.86*response;
     }else{
      e.op+=.09*follow;e.browArch+=.46*response;
     }
-    e.lookY+=.17*motionEasePulse((beat.age-.35)/.69)*state.attention.weight;
+    e.lookY+=.17*motionEasePulse((beat.age-.35)/.69)*beat.gain*state.attention.weight;
    }
   }
  }
@@ -28534,7 +28582,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:667,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:668,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -28624,6 +28672,8 @@ function scriptGuide(characters){
    examples:["5 | taman | siang | D:tenang:mengambil:pakai_kotak_pendingin:depan | statis | kotak_pendingin:kanan:sedang:lantai", "5 | taman | siang | D:tenang:diam:depan | statis | kotak_pendingin:kanan:sedang:lantai", "5 | taman | siang | D:tenang:meletakkan:pakai_kotak_pendingin:depan | statis | kotak_pendingin:kanan:sedang:lantai"]},
   motionStudy9:{version:1605,automatic:true,style:"kartun",rules:["Jaket, hoodie, rok, gamis, sarung dan kaus longgar memiliki respons gerak berbeda di mode detail.", "Saat lari berhenti, tas tangan, ransel, dasi, tepi baju dan rambut mereda dengan irama masing-masing. Angin tetap mengikuti tag suasana."],
    examples:["3 | taman | siang | O:tenang:lari:tas_belanja | statis", "3 | taman | siang | O:tenang:diam:tas_belanja | statis"]},
+  motionStudy10:{version:1606,automatic:true,style:"kartun",rules:["Untuk dialog kelompok gunakan sutradara, bicara dan ke_ID agar penerima pesan merespons lebih kuat daripada pengamat.","Gunakan diam atau berdiri dengan tangan kosong. Intensitas halus dan kuat serta emosi campuran mengatur kepala, bahu, badan, siku, pergelangan dan jari.", "Gerakan spontan mereda menjelang perubahan emosi. Reaksi kaget, ide dan takjub tidak diulang selama ekspresi ditahan. Tidur, lirikan manual, dialog dan kontak benda tetap memakai jalur khusus."],
+   examples:["4 | taman | siang | A:marah~kuat:diam:depan | reaksi:A:halus", "4 | taman | siang | A:marah+sedih~halus:diam:depan | reaksi:A:halus", "4 | taman | siang | A:lega:diam:depan | reaksi:A:halus", "4 | taman | siang | A:gugup@2>senang:diam:depan | reaksi:A:halus","4 | taman | siang | A:senang:diam:bicara:ke_B, B:tenang:diam, C:tenang:diam | sutradara:A:halus | | Gue bangga sama lo!"]},
   motionMatching:{version:1561,automatic:true,rules:["Pertahankan ID, arah dan properti di lokasi yang sama. Gunakan jalan lalu lari untuk menyambung langkah."],
    examples:["3 | taman | siang | A:tenang:jalan | statis", "3 | taman | siang | A:tenang:lari | statis", "3 | taman | siang | A:tenang:jalan | statis"]},
   physicalIntelligence:{version:1571,automatic:true,rules:["Untuk membandingkan beban gunakan jalan dengan koper_kecil atau tangan kosong. Tekanan telapak mengikuti kontak langkah."],
