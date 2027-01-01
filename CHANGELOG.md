@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1629 — Master Audit, tahap 3 dari 3
+
+- Indeks efek per detik mempercepat pencarian suara untuk pratinjau dan ekspor. Sumber pratinjau yang sudah selesai dilepas.
+- Bersihkan label dan isi subtitle saat adegan tanpa narasi, termasuk ketika waktu digeser mundur.
+- Tambahkan saran panjang potongan ketika bitrate terbatas dan peringatan pemakaian RAM untuk ekspor panjang.
+- Perbarui Panduan AI 691 dan database. Tambahkan [laporan produksi](docs/master-audit-3.md), tolok ukur audio, uji ekspor satu menit dan uji proyek panjang.
+
 ## V1628 — Master Audit, tahap 2 dari 3
 
 - Cegah kartu pesan HP menutupi subtitle yang berpindah otomatis untuk menghindari wajah. Sesuaikan zoom HP untuk posisi subtitle tengah dan atas.

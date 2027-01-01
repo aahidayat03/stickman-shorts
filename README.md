@@ -446,7 +446,13 @@ Uji dengan `node tests/rendering-3.cjs`, `node tests/professional-rendering.cjs`
 
 ### Fase 30 — Master Audit, tahap 2 (V1628)
 
-[Laporan visual dan sinematografi](docs/master-audit-2.md) mencakup skala latar, cahaya, kamera, kontinuitas dan teks. Coba posisi subtitle tengah dengan dua baris `masterAudit2.examples` di Panduan AI 690. Kamera dan subtitle kini menyisakan ruang untuk kartu pesan sebelum notifikasi muncul. Berikutnya tahap 3 untuk sistem dan produksi.
+[Laporan visual dan sinematografi](docs/master-audit-2.md) mencakup skala latar, cahaya, kamera, kontinuitas dan teks. Coba posisi subtitle tengah dengan dua baris `masterAudit2.examples` di Panduan AI 690. Kamera dan subtitle kini menyisakan ruang untuk kartu pesan sebelum notifikasi muncul.
+
+### Fase 30 — Master Audit, tahap 3 (V1629)
+
+[Laporan sistem dan produksi](docs/master-audit-3.md) mencakup audio, memori, ekspor, beban sampai 10 menit dan kompatibilitas JSON versi 1. Coba tiga baris `masterAudit3.examples` di Panduan AI 691. Proyek panjang menampilkan perkiraan durasi per bagian bila bitrate dibatasi. Durasi dan resolusi yang aman tetap bergantung pada perangkat.
+
+Ketiga tahap audit menutup roadmap 3.0. Pengujian Safari di iPhone fisik dan ekspor penuh 3–10 menit belum tercakup.
 
 ### Roadmap 3.0
 
