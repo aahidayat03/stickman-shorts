@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1618 — Cinematic Storytelling, fase 21, Cinematic Composition
+
+- Sisakan ruang ke arah pandang dalam potret otomatis tiga perempat dan tatapan manual yang bertahan.
+- Pertahankan bingkai bersama untuk dua orang yang saling menatap dan grup 3–5 orang. Ukur batas kepala, bahu dan kaki di beberapa waktu agar kamera stabil ketika karakter diam.
+- Sesuaikan bingkai dengan posisi subtitle. Pertahankan transisi kamera dan prioritas kamera manual.
+- Tambahkan enam contoh ke Panduan AI 680 dan database aset serta pengujian di `tests/cinematic-composition.cjs`.
+
 ## V1617 — Intelligent Acting, fase 20, Silent Acting
 
 - Susun reaksi hening per karakter dan teruskan waktunya ketika kamera berganti. Gunakan gerakan mata, kepala, bahu, jari dan lengan untuk menunjukkan keraguan, upaya menahan emosi, atau kelegaan.

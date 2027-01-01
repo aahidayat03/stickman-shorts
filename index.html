@@ -1215,7 +1215,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1617</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1618</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -27423,6 +27423,78 @@ function conversationShot(sc,q,peer,t,wide){
 // A solo shot is anchored to the performer's mark, not to each nod.
 // Cache world coordinates only. Captions and screen margins may change on seek.
 var soloMarks=new WeakMap();
+// A free director uses stable staging marks. Never chase a blink, an idle
+// shoulder or a short glance. Keep manual and prop-specific shots intact.
+function compositionLead(sc,q,mark){
+ if(RM||LITE||STY!=='kartun'||!freeDirector(sc)||sc.theme||sc.cameraFrame.fixed||
+    q.response==='pasif'||q.gesture||!fixedStance(q))return mark.lead;
+ var view=CHARACTER_VIEWS[q.angleView],yaw=view?Math.sin(view.angle):0;
+ var gaze=manualGaze(q,sc.d*.5);
+ if(gaze.amount>.95&&manualGaze(q,sc.d*.28).direction===gaze.direction&&
+    manualGaze(q,sc.d*.72).direction===gaze.direction)yaw=gaze.direction;
+ return yaw?Math.sign(yaw)*(14+9*Math.abs(yaw))*q.stage.scale:mark.lead;
+}
+var castMarks=new WeakMap();
+function castMark(sc,q){
+ var saved=castMarks.get(q);
+ if(saved)return saved;
+ var box=null,x=0,y=0,foot=-Infinity;
+ // Sample a fixed set of authored positions, including the endpoints of
+ // automatic spacing moves. Store only the geometry, never screen coordinates.
+ var times=[0,sc.d*.24,sc.d*.5,sc.d*.76,sc.d];
+ times.forEach(function(t){
+  var state=actorState(sc,q,t,sc.s+t),head=state.head;
+  var contour=cameraPortraitBounds(q,state,74,false);
+  var safe=cameraRect([head],headEnvelope(q,state.scale)+4*state.scale);
+  box=cameraUnion(box,cameraUnion(contour,safe));
+  foot=Math.max(foot,state.footY+5*state.scale);
+  x+=head[0];y+=head[1];
+ });
+ saved={box:box,foot:foot,x:x/times.length,y:y/times.length};
+ castMarks.set(q,saved);
+ return saved;
+}
+function castComposition(sc){
+ if(RM||LITE||STY!=='kartun'||SpeechTrack.has()||!freeDirector(sc)||sc.theme||
+    sc.cameraFrame.fixed||sc.segmentIndex||sc.d<1.8||sc.d<(sc.sourceDuration||sc.d)-.001||
+    sc.cs.length<2||sc.cs.length>5||sc.itemText||sc.addressedPair)return null;
+ var cast=sc.cs,duo=cast.length===2;
+ if(!cast.every(function(q){
+  var s=q.stage;
+  return /^(diam|berdiri)$/.test(q.m)&&!q.p&&!q.use&&!q.gesture&&!q.petAnimal&&!q.inner&&
+   !q.monologue&&!q.a&&!q.carriedAsset&&!s.activity&&!s.partner&&!s.ride&&!s.support&&
+   !s.handover&&!s.invitation&&!s.selfTransfer&&!s.seatRise&&!s.preparationOnly&&
+   !s.gestureAudience&&q.response!=='pasif';
+ }))return null;
+ var speakers=cast.filter(isDialogueSpeaker);
+ if(speakers.length>1||duo&&(speakers.length||(sc.nar||'').trim()))return null;
+ var lead=speakers[0]||cast.find(function(q){return q.target});
+ var peer=lead&&ensembleRecipient(sc,lead);
+ if(duo&&(!peer||quietContinuation(sc,lead,0)))return null;
+ var box=null,weight=0,x=0,y=0,feet=-Infinity;
+ cast.forEach(function(q){
+  var mark=castMark(sc,q),w=q===lead?1.48:q===peer?1.26:1;
+  box=cameraUnion(box,mark.box);feet=Math.max(feet,mark.foot);
+  x+=mark.x*w;y+=mark.y*w;weight+=w;
+ });
+ var band=cameraSafeBand(sc),height=band.bottom-band.top;
+ var center=x/weight,eye=y/weight;
+ // Prefer a shared eyeline. A middle subtitle has a much smaller safe band.
+ var maxZoom=duo?2.04:1.62;
+ var fit=cameraFitTarget(box,maxZoom,sc,band);
+ // For full figures leave floor below the lowest shoe, without sacrificing
+ // the face-safe band to an arbitrary baseline.
+ var floor=captionEnabled(sc)&&$('cpp').value==='bawah'?band.bottom:615;
+ var z=Math.min(fit.z,(floor-band.top-10)/Math.max(1,feet-box.top)),room=Math.max(0,302-z*(box.right-box.left));
+ var inset=Math.min(12,room*.32);
+ var eyeLine=band.top+height*(duo ? .38 : .42);
+ var shot={z:z,
+  x:clamp(center,box.right-(152-inset)/z,box.left+(152-inset)/z),
+  y:clamp(eye-(eyeLine-320)/z,Math.max(feet-(floor-320)/z,
+    box.bottom-(band.bottom-10-320)/z),box.top-(band.top+10-320)/z)};
+ return {camera:shot,kind:duo?'Tatapan berdua':'Percakapan grup',cover:box,
+  focus:lead?lead.id:null,amount:0};
+}
 function soloMark(sc,q){
  var key=[RM,LITE,STY,sc.d,q.stage.scale].join('/'),mark=soloMarks.get(q);
  if(mark&&mark.key===key)return mark;
@@ -27473,8 +27545,9 @@ function soloPortrait(sc,q,t,wide,clock,duration){
  var hit=beat&&Number.isFinite(beat.emphasis)?elapsed(beat.at+beat.duration*beat.emphasis):null;
  var accent=hit!==null&&hit>start+.7&&end-hit>.44?cameraRamp(now-hit+.68,.8):0;
  var push=short?0:Math.max(.075*accent,reactionDolly(sc,q,t));
- var close=cameraPortraitFit(mark.box,sc,base*(1+push),mark.eye,mark.lead);
- var startShot=place||(sc.theme?wide:cameraPortraitFit(mark.box,sc,1.42,mark.eye,mark.lead*.6));
+ var lead=compositionLead(sc,q,mark);
+ var close=cameraPortraitFit(mark.box,sc,base*(1+push),mark.eye,lead);
+ var startShot=place||(sc.theme?wide:cameraPortraitFit(mark.box,sc,1.42,mark.eye,lead*.6));
  var shot=blendDialogueCamera(startShot,close,entry);
  var state=actorState(sc,q,t,sc.s+t),face=cameraRect([state.head],headEnvelope(q,state.scale)+4*state.scale);
  return {camera:shot,cover:face,kind:entry<.45?'Pembuka':speaking?'Pembicara':'Tokoh',
@@ -27577,7 +27650,7 @@ function coverageShot(sc,t,wide){
  if(plan.kind==='solo'){
   var limit=mixNumber(base,peak?3.12:sad?2.89:2.72,accent);
   if(release)limit=mixNumber(limit,1.76,cameraRamp(now-beat-.42,Math.min(1.23,Math.max(.84,end-beat-.42))));
-  var single=cameraPortraitFit(mark.box,sc,limit,mark.eye,mark.lead);
+  var single=cameraPortraitFit(mark.box,sc,limit,mark.eye,compositionLead(sc,q,mark));
   return {camera:blendDialogueCamera(wide,single,entry),cover:entry===1?mark.box:null,
    kind:entry<.4?'Pembuka':release?'Lega':accent>.5?'Reaksi':alternate?'Sedang':'Tokoh',focus:q.id,amount:entry*(.48+.3*accent)};
  }
@@ -27601,7 +27674,7 @@ function coverageShot(sc,t,wide){
   shift:focusTravel(q,peer,w),amount:entry*(.66+.13*accent)*(1-3*w*(1-w))};
 }
 function directorShot(sc,t,wide){
- var planned=coverageShot(sc,t,wide);
+ var planned=coverageShot(sc,t,wide)||castComposition(sc);
  if(planned)return planned;
  var spec=sc.cameraSpec,clock=clamp(t+(sc.segmentOffset||0),0,sc.sourceDuration||sc.d),duration=sc.sourceDuration||sc.d;
  var q=sc.cs.find(function(a){return a.id===spec.actor})||sc.cs.find(isDialogueSpeaker)||
@@ -28073,7 +28146,7 @@ function cameraFor(sc,t){
   // The insert only owns the frame after the pan has landed.
   if(sc.cam==='sutradara'&&sc.cs.length===1&&result.reactionFocus&&continuousSolo(sc,sc.cs[0]))
    result.cover=null;
-  if(coveragePlans.has(sc))result.cover=null;
+  if(coveragePlans.has(sc)||result.shot==='Percakapan grup'||result.shot==='Tatapan berdua')result.cover=null;
   result.lensEntry=returning?pan:entry;
   if(!reset&&!LITE&&sc.cam==='sutradara'&&previous.cam==='sutradara'&&sc.cs.length===2&&
      outgoing.focus&&result.focus&&outgoing.focus!==result.focus&&sc.cs.every(fixedStance)){
@@ -30235,7 +30308,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:679,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:680,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -30317,6 +30390,18 @@ function scriptGuide(characters){
     '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
     '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
+  cinematicComposition:{version:1618,automatic:true,style:'kartun',
+   rules:['Gunakan kamera sutradara tanpa target untuk komposisi otomatis. Pilih tiga_perempat_kiri atau tiga_perempat_kanan agar potret menyisakan ruang ke arah pandang.',
+    'Untuk dua tokoh saling pandang, kosongkan narasi dan beri ke_ID tanpa bicara. Untuk 3–5 tokoh diam atau berdiri, gunakan satu pembicara dengan bicara:ke_ID.',
+    'Beri adegan grup minimal dua detik. Mesin mempertahankan wajah dalam bingkai dan menyesuaikan ruang dengan posisi subtitle. Untuk satu wajah gunakan reaksi:ID:halus.'],
+   examples:[
+    "5 | kafe | sore | A:bingung:diam:tiga_perempat_kanan | sutradara",
+    "5 | kafe | sore | B:senang:diam:tiga_perempat_kiri:bicara | sutradara | | Di, ternyata kafe kita masuk **koran**!",
+    "5 | kafe | sore | A:kaget:diam:depan:ke_B, B:senang:diam:depan | sutradara",
+    "5 | kafe | sore | A:netral:diam:depan, B:netral:diam:depan, C:senang:diam:depan:bicara:ke_A | sutradara | | Iya, gue baca tadi pagi.",
+    "5 | kafe | sore | A:curiga:diam:depan:bicara:ke_C, B:netral:diam:depan, C:netral:diam:depan | sutradara | | Mereka suka kopi buatan gue?",
+    "5 | kafe | sore | A:bingung:diam:depan, B:senang:diam:depan:bicara:ke_A, C:senang:diam:depan | sutradara | | Yang masuk koran itu **iklan lowongan** kita."
+]},
   silentActing:{version:1617,automatic:true,style:'kartun',
    rules:['Saat karakter diam, berdiri atau duduk tanpa dialog atau kontak aktif, kaget dan heran mulai dari mata lalu disusul kepala dan bahu.','Bingung dan curiga menahan tatapan sebelum kepala ikut miring; lega mereda lewat bahu dan napas.','Cue ekspresi bisa ditulis berurutan dengan @. Tatapan manual dan pengaturan Kurangi gerakan tetap berlaku.',
     'Kosongkan narasi dan jangan gunakan bicara, monolog atau suara impor. Pilih diam:depan dan kamera sutradara tanpa target untuk potret hening.',

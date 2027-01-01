@@ -261,6 +261,23 @@ Jalankan `node tests/silent-acting.cjs` dengan Playwright dan Chromium untuk mem
 
 Bab 4 selesai. Bab 5 **Cinematic Storytelling** dimulai dengan fase **21 — Cinematic Composition**.
 
+### Fase 21 — Cinematic Composition (V1618)
+
+Pilih gaya **Kartun** dan kamera `sutradara` tanpa ID target. Matikan mode ringan dan pengurangan gerak. Mesin memberi ruang ke arah pandang di potret tiga perempat, menahan bingkai bersama saat dua orang saling menatap, dan menjaga wajah peserta percakapan grup tetap terlihat.
+
+```text
+5 | kafe | sore | A:curiga:diam:depan:bicara:ke_C, B:netral:diam:depan, C:netral:diam:depan | sutradara | | Mereka suka kopi buatan gue?
+```
+
+- Untuk potret satu orang, gunakan `tiga_perempat_kanan` atau `tiga_perempat_kiri`. Tatapan manual yang bertahan cukup lama juga memengaruhi ruang pandang.
+- Untuk dua orang tanpa dialog, gunakan `ke_ID` dan kosongkan narasi. Untuk 3–5 orang, gunakan maksimal satu pembicara per baris. Pertahankan aksi `diam` atau `berdiri` dengan tangan bebas selama setidaknya dua detik.
+- Komposisi grup memakai posisi kepala dan kaki di beberapa waktu tetap. Mesin menghitung ulang ruang ketika letak subtitle berubah. Saat pergantian adegan, kamera tetap boleh bergerak untuk menyambut tokoh berikutnya.
+- Komposisi grup otomatis tidak mengambil alih adegan dengan judul pembuka, kamera bertarget, gerakan berjalan, aktivitas benda atau rekaman suara.
+
+**Demo 30 detik** tersedia di `scriptGuide.cinematicComposition.examples` dalam Panduan AI 680 dan database aset. Bandingkan arah potret pada detik 0–10, tatapan berdua pada detik 10–15 dan percakapan bertiga pada detik 15–30.
+
+Jalankan `node tests/cinematic-composition.cjs` dengan Playwright dan Chromium. Fase berikutnya adalah **22 — Smart Blocking**.
+
 ### Roadmap 3.0
 
 | Bab | Fase | Urutan |
