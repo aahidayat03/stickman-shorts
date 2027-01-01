@@ -415,7 +415,18 @@ Tulis `lanjut` pada kolom suasana mulai baris kedua untuk menyambung keadaan ant
 
 Saat tokoh kembali setelah sisipan singkat di lokasi sama, mesin mencoba memakai posisi sebelumnya jika ruangnya cukup. Sisa napas setelah lari, postur setelah sedih dan efek basah mereda seiring waktu. Baris dengan arahan eksplisit tetap didahulukan. Periksa catatan di bawah video dan hasil audit jika kursi dihapus, dipindahkan atau dipakai orang lain.
 
-Jalankan `node tests/smart-continuity.cjs` dengan Playwright dan Chromium. Berikutnya **28 — Audio Intelligence 2.0**.
+Jalankan `node tests/smart-continuity.cjs` dengan Playwright dan Chromium.
+
+### Fase 28 — Audio Intelligence 2.0 (V1625)
+
+Gunakan contoh `audioIntelligence2.examples` di Panduan AI 687. Tempel tiga baris sekaligus. Di **Suara & efek**, aktifkan efek otomatis. Bila ada rekaman, pilih satu berkas dialog bersih dan tandai tokoh dengan `bicara`. Ucapkan baris pertama dalam enam detik. Untuk proyek dengan pembuka, rekaman tetap dimulai setelah pembuka.
+
+- Analisis lokal per 20 milidetik mengukur energi, perubahan cepat dan kecerahan bunyi. Gerak rahang, bibir, gigi dan aksen gestur memadukan sinyal itu dengan teks serta ekspresi yang ditulis. Tanpa rekaman, gerak bicara tetap mengikuti naskah.
+- Suara langkah memakai posisi kaki dan perkiraan permukaan. Taman terdengar lebih lembut, kafe punya pantulan pendek, dan hujan luar ruang mengubah warna pijakan. Suara minum dipicu saat kontak dan berhenti ketika minuman habis.
+- Gerakan kendaraan mengikuti posisi panggung kiri dan kanan. Dengarkan taksi dengan headphone. Posisi ini tidak menghitung zoom kamera. Latar sejenis dengan volume sama menyambung. Satu `sfx` eksplisit tetap mengambil alih baris tersebut.
+- Ekspor WebCodecs mencoba stereo lalu mono per codec. Campuran PCM membatasi puncak tinggi secara bertahap. Audit menandai rekaman yang sangat pelan atau sering mendekati batas amplitudo. Selalu dengarkan hasil di perangkat tujuan.
+
+Jalankan `node tests/audio-intelligence.cjs`, `node tests/audio-intelligence-2.cjs` dan `node tests/production-audit.cjs` dengan Playwright dan Chromium. Berikutnya **29 — Rendering 3.0**.
 
 ### Roadmap 3.0
 

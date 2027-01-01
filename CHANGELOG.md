@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1625 — Production Mastery, fase 28, Audio Intelligence 2.0
+
+- Analisis lokal suara memperhalus artikulasi dan tekanan gestur. Audit memberi peringatan untuk rekaman pelan atau berisiko distorsi.
+- Efek otomatis mengikuti permukaan, kontak minum, notifikasi objek dan gerak kendaraan. Latar identik menyambung tanpa mulai ulang.
+- Pratinjau dan ekspor mendukung posisi stereo. Ekspor WebCodecs tetap bisa memilih mono. Panduan AI 687 dan database menyertakan contoh tiga adegan.
+
 ## V1624 — Production Mastery, fase 27, Smart Continuity
 
 - Tambahkan `lanjut` di kolom suasana untuk meneruskan set statis, busana, suasana dan kamera umum. Simpan arahan asli ketika naskah diedit.
