@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1622 — Cinematic Storytelling, fase 25, Dramatic Rhythm
+
+- Pilih satu klimaks per rangkaian sutradara dari perubahan ekspresi dan petunjuk naskah. Enam profil mengatur kecepatan mendekati klimaks dan selama reaksi.
+- Pertahankan waktu ekspresi, efek suara, serta durasi baris dengan kurva tempo terpisah di antara penanda waktu. Tambahkan antisipasi, napas, jeda kamera dan gerak penutup.
+- Sinkronkan Panduan AI 684 dengan database aset. Tambahkan contoh 20 detik dan pengujian ritme, kamera, suara, judul serta prioritas arahan manual.
+
 ## V1621 — Cinematic Storytelling, fase 24, Visual Storytelling
 
 - Kenali satu tema pesan HP di kamar dan pertahankan map CV, buku atau tagihan pada adegan diam yang bersebelahan.

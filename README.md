@@ -330,7 +330,32 @@ Di kamar, Adi melirik map CV sebelum notifikasi. Kamera memperlihatkan isi pesan
 
 Mesin mencocokkan kata kunci di `@isi` dengan satu tema (lamaran kerja, ujian atau tagihan). Emosi ditentukan penulis. Meja adalah dekorasi otomatis yang tidak bisa dipegang. Petunjuk dan reaksi memakai maksimal satu baris diam yang cocok di masing-masing sisi pesan. Pakai satu tokoh depan, kamera `sutradara` tanpa target dan kolom objek kosong. Hindari judul, dialog dan rekaman suara eksternal pada rangkaian ini. Mode ringan dan pengurangan gerak mempertahankan dekorasi tanpa tambahan gerak dan warna.
 
-Contoh ada di `scriptGuide.visualStorytelling.examples` pada Panduan AI 683 dan database aset. Jalankan `node tests/visual-storytelling.cjs` dengan Playwright dan Chromium. Fase berikutnya adalah **25 — Dramatic Rhythm**.
+Contoh ada di `scriptGuide.visualStorytelling.examples` pada Panduan AI 683 dan database aset. Jalankan `node tests/visual-storytelling.cjs` dengan Playwright dan Chromium.
+
+### Fase 25 — Dramatic Rhythm (V1622)
+
+Pakai tiga baris atau lebih dengan kamera `sutradara` tanpa target, durasi tiap baris minimal 1,6 detik. Pertahankan setidaknya satu tokoh dari baris sebelumnya. Tempatkan perubahan emosi di baris tengah. Sisakan 0,72 detik sebelum perubahan dan 0,82 detik sesudahnya. Contoh 20 detik dari Panduan AI 684 dan database aset (`scriptGuide.dramaticRhythm.examples`).
+
+```text
+3 | kamar | malam,lampu_hangat | A:tenang:diam:depan | sutradara
+12 | kamar | malam,lampu_hangat | A:senang~halus@6.4>sedih:membaca_hp:hp:depan | sutradara | | | sfx:notifikasi@1.4:27 | @isi: A.hp=Maaf, lamaran kerja kamu belum lolos seleksi.
+5 | kamar | malam,lampu_hangat | A:sedih:diam:depan:tanpa_properti | sutradara
+```
+
+Notifikasi berbunyi pada detik 4,4. Ekspresi berubah pada detik 9,4 dan kamera menahan wajah sebelum mundur. Waktu bergerak lebih lambat di sekitar perubahan ini dan sedikit lebih cepat di bagian lain. Mesin mempertahankan batas setiap baris, waktu ekspresi dan efek suara. Jeda kamera tetap memberi ruang untuk gerak napas. Untuk menguji dampak serentak, coba rangkaian berikut.
+
+```text
+4 | taman | pagi | A:tenang:diam:depan | sutradara
+4 | taman | pagi | A:tenang@2>kaget:diam:depan | sutradara | | Ternyata dia cuma bercanda! | sfx:bel@2:25
+4 | taman | pagi | A:lega:diam:depan | sutradara
+```
+
+- Mesin memilih satu klimaks dari perubahan emosi yang memenuhi syarat. Pesan HP, bunyi dekat perubahan dan kata seperti “ternyata” menambah prioritas. Jika nilainya sama, perubahan terakhir menang.
+- Profil memakai aturan kata kunci dan aksi. Urutannya Horor, Komedi, Romantis, Motivasi, Aksi, lalu Drama sebagai bawaan. Cek profil dan tahap di indikator tempo.
+- Judul baru memulai rangkaian baru. Kamera manual, pergantian seluruh pemeran, gerak berurutan dalam satu baris dan tempo manual memisahkan rangkaian. Pakai `@tempo: normal` untuk mematikan pengaturan otomatis pada satu baris.
+- Gerak napas dan penekanan kamera tambahan diprioritaskan untuk tokoh depan yang diam atau membaca HP. Mode ringan dan rekaman suara eksternal membatasi efek tambahan. Pengurangan gerak saat memuat naskah menonaktifkan ritme antarscene.
+
+Jalankan `node tests/dramatic-rhythm.cjs` dengan Playwright dan Chromium. Bab 5 selesai. Berikutnya **26 — Animation Optimizer**.
 
 ### Roadmap 3.0
 

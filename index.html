@@ -1249,7 +1249,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1621</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1622</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -4536,6 +4536,8 @@ function visualTableau(sc,t,wide,p){
  // Keep the prop and the eyes in the same frame. A slow retreat follows loss.
  var setup=p.role==='petunjuk',u=cameraEase((t-.32)/(sc.d-.48));
  var close={x:135,y:401,z:1.46};
+ var arc=sc.pace&&sc.pace.arc;
+ if(arc&&arc.role==='Penutup')u=cameraEase((sc.pace.output(t)-.32)/(sc.d*.84-.32));
  var view=screenTravel(wide,close,setup?u:p.sign>0?u*.85:1-u);
  return Object.assign(view,{shot:setup?'Petunjuk visual':'Reaksi dan benda',cinema:true});
 }
@@ -14980,6 +14982,123 @@ function paceCurve(rates){
  }
  return {sample:sample,mean:areas[steps]};
 }
+// A chapter needs a setup, an authored turn and room for a reaction.
+// Ratios describe the approach, recovery, breath and portrait hold in seconds.
+var RHYTHM_STYLES={
+ Drama:[.24,.30,.86,1.65],Komedi:[.34,.14,.37,1.15],Horor:[.31,.38,.54,1.48],
+ Motivasi:[.14,.21,.73,1.26],Romantis:[.21,.25,1.05,1.82],Aksi:[.12,.35,.32,1.13]
+};
+function rhythmGenre(rows){
+ var text=rows.map(s=>[s.nar,s.itemText&&s.itemText.text].join(' ')).join(' ');
+ var actors=rows.flatMap(s=>s.cs);
+ if(/\b(hantu|merinding|horor|menyeramkan|suara aneh|penampakan)\b/i.test(text))return 'Horor';
+ if(/\b(lucu|bercanda|haha\w*|wkwk\w*|ngakak)\b/i.test(text)||actors.some(q=>q.e.includes('ngakak')))return 'Komedi';
+ if(/\b(cinta|sayang kamu|jatuh hati|rindu|menikah|kencan)\b/i.test(text))return 'Romantis';
+ if(/\b(jangan menyerah|bangkit|terus berjuang|pantang menyerah|berhasil|impian)\b/i.test(text))return 'Motivasi';
+ if(/\b(kejar|serang|awas|ledakan)\b/i.test(text)||actors.some(q=>/^(lari|melompat|memukul|menendang)$/.test(q.m)))return 'Aksi';
+ return 'Drama';
+}
+function dramaticArcs(result){
+ var arcs=new Map(),split=new Set(),rows=[];
+ if(RM)return arcs;
+ (result.runtime||[]).forEach(s=>{if(s.segmentIndex)split.add(s.sourceIndex)});
+ function finish(){
+  var group=rows;rows=[];
+  if(group.length<3)return;
+  var best=null;
+  // Prefer an explicit change of expression that follows a reveal. Keep the
+  // last equally strong beat, leaving the final row for the aftermath.
+  for(var i=1;i<group.length-1;i++){
+   var s=group[i],twist=/\b(ternyata|padahal|rupanya)\b/i.test(s.nar||'');
+   for(var q of s.cs){
+    for(var j=1;j<q.e.length;j++){
+     var t=q.tb[j-1],mood=q.e[j],family=emotionFamily(mood);
+     if(t<.72||s.d-t<.82||q.e[j-1]===mood||!family||family==='rest'||q.response==='pasif')continue;
+     var sound=s.sfx.some(c=>!c.loop&&Math.abs(t-c.at)<.28);
+     var score=(s.itemText&&s.itemText.target===q.id+'.hp'?5:0)+(sound?3:0)+(twist?2:0)+
+       (family==='alarm'||family==='low'?2:1);
+     if(!best||score>=best.score)best={i,t,id:q.id,score,family};
+    }
+   }
+  }
+  if(!best)return;
+  var genre=rhythmGenre(group),style=RHYTHM_STYLES[genre];
+  group.forEach(function(s,k){
+   var role=k===best.i?'Klimaks':!k?'Pembuka':k<best.i?'Tegang':k===group.length-1?'Penutup':'Reda';
+   var strength=k<best.i?(k+1)/(best.i+1):1/(1+.42*(k-best.i));
+   arcs.set(s,{genre,style,role,strength,id:best.id,family:best.family,hit:k===best.i?best.t:null});
+  });
+ }
+ result.S.forEach(function(s,i){
+  if(!freeDirector(s)||split.has(i)||!s.paceSpec.automatic||s.paceSpec.hold||s.d<1.6||!s.cs.length){finish();return}
+  var prev=rows[rows.length-1];
+  if(prev&&(s.theme||!s.cs.some(q=>prev.cs.some(a=>a.id===q.id))))finish();
+  rows.push(s);
+ });
+ finish();return arcs;
+}
+// Use independent unit-mean curves between protected cues. Both ends have
+// speed 1 and zero acceleration, including adjacent sound and expression cues.
+function dramaticPace(sc,start,arc){
+ var points=new Set([0,sc.d]);
+ sc.cs.forEach(q=>q.tb.forEach(t=>{if(t>0&&t<sc.d)points.add(t)}));
+ sc.sfx.forEach(c=>{if(c.at>0&&c.at<sc.d)points.add(c.at)});
+ if(arc.hit!==null){
+  // Keep the accent local even in long shots.
+  points.add(Math.max(0,arc.hit-2.4));points.add(Math.min(sc.d,arc.hit+2.4));
+ }
+ var marks=Array.from(points).sort((a,b)=>a-b),spans=[];
+ for(var i=1;i<marks.length;i++){
+  var a=marks[i-1],b=marks[i],len=b-a,amount=arc.strength*smoothUnit(len/1.35);
+  var v=arc.style,turn=arc.hit,delta;
+  if(turn!==null){
+   // Ease into the reveal, breathe after it, then regain the time locally.
+   delta=b===turn?v[0]:a===turn?-v[1]:.075;
+  }else if(arc.role==='Penutup')delta=.27;
+  else if(arc.role==='Reda')delta=-.17;
+  else delta=(arc.genre==='Aksi'||arc.genre==='Motivasi'?-.22:.19);
+  if(sc.cs.some(q=>q.b||q.monologue||q.inner))amount*=.45;
+  var w=delta*amount;
+  spans.push({a,b,len,curve:paceCurve([1,1+w,1-w,1])});
+ }
+ function span(t){return spans.find(p=>t<=p.b)||spans[spans.length-1]}
+ function sample(t,speed){
+  var p=span(t);
+  if(t<=p.a||t>=p.b)return speed?1:clamp(t,0,sc.d);
+  var value=p.curve.sample((t-p.a)/p.len,speed);
+  return speed?value:p.a+p.len*value;
+ }
+ function output(t){
+  var p=span(t),lo=p.a,hi=p.b;
+  if(t<=lo||t>=hi)return clamp(t,0,sc.d);
+  for(var k=0;k<36;k++){
+   var mid=(lo+hi)*.5;
+   if(p.curve.sample((mid-p.a)/p.len)*p.len<t-p.a)lo=mid;else hi=mid;
+  }
+  return (lo+hi)*.5;
+ }
+ return {start,duration:sc.d,length:sc.d,base:sc.s,arc,hold:0,point:sample(sc.d/2,false),
+  source:t=>sample(t,false),speed:t=>sample(t,true),output,active:true,label:arc.genre+' · '+arc.role};
+}
+function dramaticActing(sc,q,t,P){
+ var arc=sc.pace&&sc.pace.arc;
+ if(!arc||arc.id!==q.id||RM||LITE||SpeechTrack.has()||q.gesture||q.b||q.target||q.inner||q.monologue||
+    q.response==='pasif'||q.stage.move||q.stage.partner||q.stage.activity||!q.v||
+    !/^(diam|berdiri|membaca_hp)$/.test(q.m))return;
+ var now=sc.pace.output(t),length=sc.d,breath=arc.style[2];
+ if(arc.hit!==null){
+  var age=now-arc.hit,anticipate=motionEasePulse(1+age/Math.min(arc.hit,breath));
+  var impact=motionEasePulse(age/Math.min(.46,breath)),relax=motionEasePulse((age-.24)/Math.min(length-arc.hit-.24,breath*2));
+  var gain=arc.family==='alarm'||arc.genre==='Aksi'?1.18:arc.genre==='Romantis'?.48:.78;
+  P.shrug+=gain*(1.25*anticipate+2.35*impact-1.72*relax);
+  P.fy=(P.fy||0)+gain*(anticipate-1.45*impact+(arc.family==='warm'?-.9:1.42)*relax);
+ }else{
+  var closing=arc.role==='Penutup'||arc.role==='Reda';
+  var phase=motionEasePulse(now/Math.min(length,closing?breath*2.6:length));
+  P.shrug+=closing?-1.62*phase:1.85*phase*arc.strength;
+  P.fy=(P.fy||0)+(closing&&arc.family==='low'?1.8:-.8)*phase;
+ }
+}
 function scenePace(sc,start){
  var spec=sc.paceSpec,auto=spec.automatic?autoRhythm(sc):null,rates=spec.rates||auto&&auto.rates||[1];
  var curve=paceCurve(rates),d=sc.d,hold=spec.hold,run=auto?d:d/curve.mean;
@@ -15036,12 +15155,12 @@ function sourcePhraseEnd(sc,q,from,to){
 var parseSourceScenes=parse;
 parse=function(text){
  var result=parseSourceScenes(text);if(result.er.length)return result;
- var total=0,air=null,titleDelay=0;
+ var total=0,air=null,titleDelay=0,arcs=dramaticArcs(result);
  result.S.forEach(function(sc){
   air=sc.air=windTrack(sc,air);
   var intro=themeSeconds(sc);
   titleDelay+=intro;
-  sc.pace=scenePace(sc,total+intro);
+  sc.pace=arcs.has(sc)?dramaticPace(sc,total+intro,arcs.get(sc)):scenePace(sc,total+intro);
   sc.pace.opening=total;
   sc.pace.titleDelay=titleDelay;
   total=sc.pace.start+sc.pace.duration;
@@ -23719,6 +23838,7 @@ function actorCore(sc,q,t,globalTime){
  transitionPosture(q,P,dialogue,emotionFlow,characterStyle);
  performanceBeat(sc,q,P,t,dialogue,characterStyle);
  storyPosture(q,P,storyCue(sc,q,t));
+ dramaticActing(sc,q,t,P);
  var imageBeat=visualBeat(sc,t);
  if(imageBeat){
   P.shrug=(P.shrug||0)+2.6*imageBeat.weight+2*imageBeat.alert;
@@ -28062,7 +28182,9 @@ function phoneSequence(sc,t,wide){
  var face=cameraPortraitFit(p.face,sc,p.urgent?3.67:3.38,p.eye,a.look*.48);
  var intro=lensTravel(now,Math.min(p.start,1.58)),into=lensTravel(now-p.start,p.span);
  var out=lensTravel(now-p.turn,p.back),quiet=emotionFamily(p.mood)==='low';
- var after=p.end-p.hit,release=after>2.32?cameraRamp(now-p.hit-1.13,Math.max(1.1,after-1.18)):0;
+ var after=p.end-p.hit,arc=sc.pace&&sc.pace.arc;
+ var hold=arc&&arc.hit!==null?Math.min(arc.style[3],Math.max(1.13,after-1.22)):1.13;
+ var release=after>2.32?cameraRamp(now-p.hit-hold,Math.max(1.1,after-hold-.05)):0;
  var camera=screenTravel(screenTravel(screenTravel(wide,reader,intro),insert,into),face,out);
  var ending=quiet?wide:reader;
  camera=screenTravel(camera,ending,release);
@@ -28078,6 +28200,43 @@ function phoneSequence(sc,t,wide){
 }
 // Suggest height by shifting the eyeline within the available safe band.
 // A short roll is restricted to a settled, single-person alarm reaction.
+// Ease the camera to rest while the actor continues to breathe. Leave
+// inserts, group coverage, movement and hand-authored shots to their rigs.
+function rhythmLens(sc,t,camera){
+ var arc=sc.pace&&sc.pace.arc,q=sc.cs[0];
+ if(!arc||camera.cinema||RM||LITE||SpeechTrack.has()||sc.cs.length!==1||q.id!==arc.id||sc.theme||
+    sc.cameraFrame.fixed||camera.insert||camera.cover||q.stage.move||q.stage.partner||q.gesture||
+    q.p||q.b||! /^(diam|berdiri)$/.test(q.m))return;
+ var now=sc.pace.output(t),span=sc.d;
+ if(arc.hit!==null){
+  var lead=Math.min(1.32,arc.hit),age=now-arc.hit;
+  var inShot=cameraEase(1+age/lead),outShot=cameraEase(age/Math.min(span-arc.hit,arc.style[3]+.6));
+  camera.z*=1-.042*motionEasePulse(now/span)*(1-inShot+outShot);
+ }else if(arc.role==='Penutup'&&!visualPlan(sc)){
+  var retreat=arc.family==='low'?.088:.032;
+  camera.z*=1-retreat*cameraEase(now/(span*.82));
+ }else if(arc.role==='Tegang'||arc.role==='Pembuka'){
+  camera.z*=1-.055*arc.strength*motionEasePulse(now/span);
+ }
+}
+function rhythmPortrait(sc,t,wide){
+ var arc=sc.pace&&sc.pace.arc,q=sc.cs[0];
+ if(!arc||RM||LITE||STY!=='kartun'||SpeechTrack.has()||sc.theme||sc.cameraExit||
+    !q||!soloEligible(sc,q)||!q.v||q.p||q.b||q.inner||q.monologue||q.use||q.petAnimal||sc.ob.length)return null;
+ var now=sc.pace.output(t),mark=soloMark(sc,q),peak=arc.hit!==null;
+ var ending=arc.role==='Penutup';
+ if(!peak&&!ending)return null;
+ var limit=peak?(arc.genre==='Horor'?3.1:2.84):2.02;
+ var close=cameraPortraitFit(mark.box,sc,limit,mark.eye,compositionLead(sc,q,mark));
+ // Lock on the eyes before impact. The actor can still blink and breathe.
+ var arrive=peak?cameraEase(now/Math.max(.6,arc.hit-.12)):1;
+ var start=peak?arc.hit+arc.style[3]:sc.d*.18;
+ var pull=peak&&sc.d-start<.9?0:cameraEase((now-start)/Math.max(.9,(sc.d-start)*.82));
+ var distance=ending&&arc.family==='warm'?.12:peak?.36:1;
+ var weight=arrive*(1-distance*pull);
+ return {camera:screenTravel(wide,close,weight),kind:peak?'Reaksi klimaks':'Penutup',
+  focus:q.id,amount:weight*.64,cinema:true};
+}
 function lensAngle(sc,t,camera){
  if(RM||LITE||STY!=='kartun'||!freeDirector(sc)||sc.cs.length!==1||sc.theme||
     sc.cameraFrame.fixed||sc.segmentIndex||camera.z<1.65||camera.insert||camera.cinema||
@@ -28109,7 +28268,7 @@ function lensAngle(sc,t,camera){
  camera.roll=roll*gate*1.48*(q.stage.dna?.side||1);
 }
 function directorShot(sc,t,wide){
- var planned=phoneSequence(sc,t,wide)||coverageShot(sc,t,wide)||castComposition(sc);
+ var planned=phoneSequence(sc,t,wide)||rhythmPortrait(sc,t,wide)||coverageShot(sc,t,wide)||castComposition(sc);
  if(planned)return planned;
  var spec=sc.cameraSpec,clock=clamp(t+(sc.segmentOffset||0),0,sc.sourceDuration||sc.d),duration=sc.sourceDuration||sc.d;
  var q=sc.cs.find(function(a){return a.id===spec.actor})||sc.cs.find(isDialogueSpeaker)||
@@ -28612,6 +28771,7 @@ function cameraFor(sc,t){
    }
   }
   lensAngle(sc,t,result);
+  rhythmLens(sc,t,result);
   return cameraTableContact(sc,t,result);
  }
  var bounds=sc.cam==='zoom_wajah'?faceCameraBounds(sc,t):sc.cameraFrame||framingBounds(sc,t),heads=bounds.heads||[],box=sc.cameraFrame||bounds;
@@ -30754,7 +30914,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:683,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:684,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -30836,6 +30996,18 @@ function scriptGuide(characters){
     '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
     '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
+  dramaticRhythm:{version:1622,automatic:true,
+   rules:[
+    'Gunakan minimal tiga baris sutradara tanpa target, masing-masing 1,6 detik atau lebih. Pertahankan minimal satu tokoh dari baris sebelumnya. Letakkan tema di awal rangkaian.',
+    'Di baris tengah tulis perubahan ekspresi seperti tenang@2>kaget. Sisakan minimal 0,72 detik sebelum dan 0,82 detik sesudahnya. Untuk dampak serentak, beri sfx:bel@2:25. Akhiri dengan reaksi diam.',
+    'Satu klimaks per rangkaian. Isi HP, suara dekat perubahan emosi dan kata ternyata memperkuat prioritas. Detik suara dan ekspresi tetap. Gunakan @tempo: normal untuk memisahkan rangkaian.',
+    'Petunjuk genre dari narasi, pesan atau aksi. Contoh hantu, bercanda, cinta, bangkit, lari. Drama dipakai jika petunjuk lain tidak ditemukan. Hindari menuliskan nama genre sebagai perintah.',
+    'Untuk kontrol manual gunakan @ramp, @freeze, @slowmo atau kamera bertarget. Gerakan bertahap dalam satu baris memakai tempo lama.'],
+   examples:[
+    "3 | kamar | malam,lampu_hangat | A:tenang:diam:depan | sutradara",
+    "12 | kamar | malam,lampu_hangat | A:senang~halus@6.4>sedih:membaca_hp:hp:depan | sutradara | | | sfx:notifikasi@1.4:27 | @isi: A.hp=Maaf, lamaran kerja kamu belum lolos seleksi.",
+    "5 | kamar | malam,lampu_hangat | A:sedih:diam:depan:tanpa_properti | sutradara"
+]},
   visualStorytelling:{version:1621,automatic:true,style:'kartun',
    rules:[
     'Ceritakan satu kejadian dalam tiga baris di kamar dengan sutradara, satu tokoh depan yang sama, tanpa objek panggung, dialog atau judul.',
