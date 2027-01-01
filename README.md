@@ -294,7 +294,27 @@ Dalam gaya **Kartun**, gunakan `masuk_kiri:ke_B` atau `masuk_kanan:ke_B` untuk m
 
 **Demo 30 detik** tersedia di `scriptGuide.smartBlocking.examples` dalam Panduan AI 681 dan database aset. Amati pendekatan A pada detik 0–5, posisi saat berganti pembicara pada detik 5–15, kepergian A pada detik 15–20 dan kedatangan orang ketiga pada detik 25–30.
 
-Jalankan `node tests/smart-blocking.cjs` dengan Playwright dan Chromium. Fase berikutnya adalah **23 — Advanced Camera**.
+Jalankan `node tests/smart-blocking.cjs` dengan Playwright dan Chromium.
+
+### Fase 23 — Advanced Camera (V1620)
+
+Untuk memperlihatkan isi HP, pilih gaya **Kartun** dan kamera `sutradara` tanpa ID. Gunakan satu pembaca HP menghadap depan, pesan `@isi` dan perubahan ekspresi. Contoh ini bisa langsung ditempel.
+
+```text
+12 | kamar | malam,lampu_hangat | A:senang~halus@6.4>sedih:membaca_hp:hp:depan | sutradara | | | sfx:notifikasi@1.6:27 | @isi: A.hp=Maaf, kamu belum lolos seleksi.
+```
+
+Kamera membuka dengan suasana kamar, mendekati layar, menahan bingkai selama pesan dibaca, lalu kembali ke wajah Adi. Saat Adi menurunkan HP, kamera tetap memperlihatkan wajahnya. Kamera kemudian mundur untuk menutup adegan.
+
+- Beri waktu 10–15 detik. Sisakan sekitar lima detik antara notifikasi dan perubahan ekspresi, lalu minimal tiga detik untuk reaksi. Tambahkan waktu untuk membaca pesan panjang. Jika waktunya kurang, mesin memakai urutan kamera sebelumnya.
+- Naskah menentukan emosi. Tulis `tanpa_properti` di adegan berikutnya jika HP tidak lagi dibawa. Untuk kendali manual gunakan `dekati_objek:A.hp:halus` dan `reaksi:A:halus` di dua baris terpisah.
+- Gerak kamera mengikuti arah langkah dan mereda saat pengereman. Dialog dua orang dapat menampilkan bahu lawan bicara jika bingkai cukup lebar. Arah fokus mengikuti pergantian pembicara.
+- Pada potret tunggal, emosi menggeser garis mata. Perubahan ke `kaget`, `panik` atau `takut` dapat memiringkan gambar sesaat. Lapisan teks tetap tegak. Efek sudut dan kedalaman memakai komposisi 2D dan paralaks.
+- Matikan mode ringan dan pengurangan gerak untuk melihat detail. Urutan pesan otomatis tidak mengambil alih judul pembuka, kamera bertarget atau rekaman suara impor. Saat zoom tinggi, latar jauh memakai pengurangan kontras untuk mengurangi beban filter.
+
+**Demo 30 detik** tersedia di `scriptGuide.advancedCamera.examples` dalam Panduan AI 682 dan database aset. Periksa adegan HP pada detik 0–12, tracking pada detik 12–16, dialog pada detik 16–24 dan reaksi Adi pada detik 24–30.
+
+Jalankan `node tests/advanced-camera.cjs` dengan Playwright dan Chromium. Fase berikutnya adalah **24 — Visual Storytelling**.
 
 ### Roadmap 3.0
 

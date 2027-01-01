@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1620 — Cinematic Storytelling, fase 23, Advanced Camera
+
+- Rencanakan perpindahan dari pembaca ke layar, ke wajah dan kembali ke bingkai lebar berdasarkan notifikasi, panjang pesan dan waktu perubahan emosi. Pertahankan fokus saat HP turun.
+- Perbaiki kartu pesan dan ruang baca untuk properti HP yang ditulis eksplisit. Hindari filter buram besar saat zoom tinggi.
+- Perhalus antisipasi langkah dan pengereman, paralaks, perpindahan fokus serta bahu di tepi bingkai. Simulasikan perubahan sudut dengan garis mata dan kemiringan singkat yang terbatas pada gambar adegan.
+- Perbarui Panduan AI 682 dan database aset dengan enam adegan. Tambahkan pengujian kamera untuk 40 karakter di `tests/advanced-camera.cjs`.
+
 ## V1619 — Cinematic Storytelling, fase 22, Smart Blocking
 
 - Tentukan titik berhenti sebelum menghitung rute. Perhitungkan arah masuk, penerima sapaan, jarak percakapan, ruang gerak dan furnitur.
