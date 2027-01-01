@@ -442,7 +442,11 @@ Uji dengan `node tests/rendering-3.cjs`, `node tests/professional-rendering.cjs`
 
 ### Fase 30 — Master Audit, tahap 1 (V1627)
 
-[Laporan audit karakter dan gerakan](docs/master-audit-1.md) mencakup anatomi, wajah dan rambut, gerak, interaksi serta akting. Waktu putar balik dengan properti bergagang kini menyesuaikan beban dan waktu yang tersedia. Coba tiga baris `masterAudit1.examples` di Panduan AI 689. Lanjut ke tahap 2 untuk visual dan sinematografi.
+[Laporan audit karakter dan gerakan](docs/master-audit-1.md) mencakup anatomi, wajah dan rambut, gerak, interaksi serta akting. Waktu putar balik dengan properti bergagang kini menyesuaikan beban dan waktu yang tersedia. Coba tiga baris `masterAudit1.examples` di Panduan AI 689.
+
+### Fase 30 — Master Audit, tahap 2 (V1628)
+
+[Laporan visual dan sinematografi](docs/master-audit-2.md) mencakup skala latar, cahaya, kamera, kontinuitas dan teks. Coba posisi subtitle tengah dengan dua baris `masterAudit2.examples` di Panduan AI 690. Kamera dan subtitle kini menyisakan ruang untuk kartu pesan sebelum notifikasi muncul. Berikutnya tahap 3 untuk sistem dan produksi.
 
 ### Roadmap 3.0
 

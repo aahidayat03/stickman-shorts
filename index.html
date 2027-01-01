@@ -1249,7 +1249,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1627</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1628</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -4366,6 +4366,9 @@ function captionPlacement(sc,position,style,pages,title){
  })));
  var padding=title?title.height/2+9:pages.some(function(p){return p.lines.length>1})?37:25, samples=[];
  if(title)width=title.width;
+ // The card is in screen coordinates. Reserve its full occupied band across
+ // the authored line, including time before a notification and after a seek.
+ var cardTop=Infinity,cardBottom=-Infinity;
  var segments=sc.sourceIndex===undefined?[sc]:SC.filter(function(s){return s.sourceIndex===sc.sourceIndex});
  segments.forEach(function(s){
   var times=[0,.2,.55,1,s.d*.25,s.d*.5,s.d*.75,s.d];
@@ -4374,6 +4377,15 @@ function captionPlacement(sc,position,style,pages,title){
   Array.from(new Set(times.map(function(t){return clamp(t,0,s.d)}))).forEach(function(t){
    if(title&&(s.segmentOffset||t!==0))return;
    var camera=cameraFor(s,t),areas=[];
+   var target=s.cameraTarget||camera.insert;
+   if(!title&&target&&target.type==='held'&&/^hp/.test(target.id)){
+    var owner=s.cs.find(function(q){return q.id===target.owner});
+    var card=messageReservation(s,owner);
+    if(card){
+     cardTop=Math.min(cardTop,card.y);
+     cardBottom=Math.max(cardBottom,card.y+card.height);
+    }
+   }
    function protect(b,weight){
     var x=180+(b.left-camera.x)*camera.z,y=320+(b.top-camera.y)*camera.z;
     var w=(b.right-b.left)*camera.z,h=(b.bottom-b.top)*camera.z;
@@ -4416,9 +4428,11 @@ function captionPlacement(sc,position,style,pages,title){
  var best=preferred,min=Infinity;
  var choices=[preferred,90,132,174,216,258,300,342,366,384,426,450,468,510,528];
  if(!title)choices.push(40+padding,550-padding);
+ if(cardBottom>=0)choices.push(cardTop-padding-8,cardBottom+padding+8);
  if(title)for(var at=40+padding;at+padding<=550;at+=8)choices.push(at);
  choices.forEach(function(y){
   if(!title&&(y-padding<40||y+padding>550))return;
+  if(y+padding>cardTop-8&&y-padding<cardBottom+8)return;
   if(title&&(y-padding<40||y+padding>550||Math.abs(y-title.caption)<padding+45))return;
   var total=0,peak=0;
   samples.forEach(function(areas){
@@ -27400,23 +27414,32 @@ function cameraSafeBand(sc){
  var clearance=captionLayout(sc,style).halfHeight+25;
  return position==='atas'?{top:anchor+clearance,bottom:540}:{top:65,bottom:anchor-clearance};
 }
+function messageReservation(sc,q){
+ if(!phoneCardEligible(q))return null;
+ var item=storyNotice(sc,sc.d)||sc.itemText;
+ if(!item||item.target!==q.id+'.hp')return null;
+ var height=itemLines(item.text).length*21+18;
+ return {height:height,y:messageCardY(sc,height)};
+}
 function messageCardY(sc,height){
  if(captionEnabled(sc)&&$('cpp').value==='tengah')return 64;
  return Math.min(438,cameraSafeBand(sc).bottom-height-6);
 }
 // Reserve the same space before and after the notification, so that the
-// device doesn't jump when its text appears. A middle caption needs room below.
+// device doesn't jump when its text appears. Keep a lower caption lane clear when the face displaces a middle caption.
 function insertBand(sc,target,q){
  var band=cameraSafeBand(sc);
- if(!/^hp/.test(target.id)||!phoneCardEligible(q))return band;
- var item=sc.itemText||storyNotice(sc,sc.d);
- if(!item||item.target!==q.id+'.hp')return band;
- var height=itemLines(item.text).length*21+18,y=messageCardY(sc,height);
+ var card=/^hp/.test(target.id)&&messageReservation(sc,q);
+ if(!card)return band;
+ var height=card.height,y=card.y;
  if(captionEnabled(sc)&&$('cpp').value==='tengah'){
-  var below=320+captionLayout(sc,captionStyle()).halfHeight+25;
-  return {top:below,bottom:586};
+  var half=captionLayout(sc,captionStyle()).halfHeight;
+  return {top:Math.max(y+height+12,300),bottom:510-half-18};
  }
- if(y>64)band.bottom=Math.min(band.bottom,y-12);
+ if(y>64){
+  band.bottom=Math.min(band.bottom,y-12);
+  if(captionEnabled(sc)&&$('cpp').value==='atas')band.top=Math.max(band.top,band.bottom-154);
+ }
  else band.top=Math.max(band.top,y+height+12);
  return band;
 }
@@ -31292,7 +31315,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:689,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:690,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -32136,6 +32159,13 @@ function scriptGuide(characters){
   ],examples:[
    '3 | jalan_kota | senja,gerimis | A:panik:lari:kanan | sutradara:A:halus | | Bus terakhir sudah pergi.',
    '4 | kafe | malam | A:lega:diam:depan:bicara | reaksi:A:halus | | Bu, aku sudah sampai.'
+  ]},
+  masterAudit2:{version:1628,rules:[
+   'Judul tampil sendiri selama 2,2 detik sebelum narasi. Kartu pesan mendapat ruang terpisah dari subtitle saat kamera memperlihatkan HP. Tidak perlu menambah baris jeda.',
+   'Untuk mengecek keterbacaan, gunakan tampilan depan, @isi dan dekati_objek. Coba posisi subtitle tengah lalu geser mundur melewati notifikasi.'
+  ],examples:[
+   '5 | kamar | malam | A:curiga:membaca_hp:hp:depan | dekati_objek:A.hp:halus | | Gue baru sadar kalau pesan itu dari Ibu. | sfx:notifikasi@0.6:22 | @isi: A.hp=Pulang ya, Nak. | @tema: Kenapa Ibu Menelepon?',
+   '3 | kamar | malam | A:sedih:diam:depan | reaksi:A:halus | | Sudah tiga tahun gue nggak pulang.'
   ]},
   masterAudit1:{version:1627,rules:[
    'Untuk putar balik sambil membawa koper, pertahankan properti dan lokasi di kedua baris. Gunakan arah berlawanan. Mesin menyesuaikan waktu putaran dengan beban dan waktu langkah yang tersedia.',

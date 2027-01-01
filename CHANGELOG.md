@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1628 — Master Audit, tahap 2 dari 3
+
+- Cegah kartu pesan HP menutupi subtitle yang berpindah otomatis untuk menghindari wajah. Sesuaikan zoom HP untuk posisi subtitle tengah dan atas.
+- Uji 72 kombinasi kamera, isi pesan, posisi dan gaya teks, termasuk putar mundur dan akhir judul.
+- Panduan AI 690 dan database menyertakan contoh uji notifikasi. Lihat [laporan tahap 2](docs/master-audit-2.md).
+
 ## V1627 — Master Audit, tahap 1 dari 3
 
 - Perhalus putar balik dengan properti bergagang sambil mempertahankan durasi adegan dan waktu untuk mulai melangkah.
