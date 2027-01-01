@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1619 — Cinematic Storytelling, fase 22, Smart Blocking
+
+- Tentukan titik berhenti sebelum menghitung rute. Perhitungkan arah masuk, penerima sapaan, jarak percakapan, ruang gerak dan furnitur.
+- Sisakan waktu untuk memperlambat langkah dan berhenti. Arahkan perhatian saat seseorang datang dan lepaskan tatapan ketika orang itu keluar.
+- Atur kedalaman grup, pertahankan posisi saat urutan ID berubah dan cari tempat kosong untuk satu orang yang baru bergabung.
+- Tambahkan contoh 30 detik ke Panduan AI 681 dan database aset serta pengujian di `tests/smart-blocking.cjs`.
+
 ## V1618 — Cinematic Storytelling, fase 21, Cinematic Composition
 
 - Sisakan ruang ke arah pandang dalam potret otomatis tiga perempat dan tatapan manual yang bertahan.

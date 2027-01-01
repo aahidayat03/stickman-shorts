@@ -276,7 +276,25 @@ Pilih gaya **Kartun** dan kamera `sutradara` tanpa ID target. Matikan mode ringa
 
 **Demo 30 detik** tersedia di `scriptGuide.cinematicComposition.examples` dalam Panduan AI 680 dan database aset. Bandingkan arah potret pada detik 0–10, tatapan berdua pada detik 10–15 dan percakapan bertiga pada detik 15–30.
 
-Jalankan `node tests/cinematic-composition.cjs` dengan Playwright dan Chromium. Fase berikutnya adalah **22 — Smart Blocking**.
+Jalankan `node tests/cinematic-composition.cjs` dengan Playwright dan Chromium.
+
+### Fase 22 — Smart Blocking (V1619)
+
+Dalam gaya **Kartun**, gunakan `masuk_kiri:ke_B` atau `masuk_kanan:ke_B` untuk mendatangi B. Matikan mode ringan dan pengurangan gerak. Biarkan B diam atau berdiri dengan tangan kosong. Urutan karakter tidak menentukan dari sisi mana A datang.
+
+```text
+5 | kafe | sore | B:tenang:diam:depan, A:senang:jalan:masuk_kiri:ke_B | sutradara | meja_kopi:tengah:sedang, kursi_makan:kiri:kecil
+5 | kafe | sore | A:gugup:diam:depan:bicara:ke_B, B:netral:diam:depan | sutradara | meja_kopi:tengah:sedang, kursi_makan:kiri:kecil | Rahasia ya, besok teman kita ulang tahun.
+```
+
+- A memilih tempat di sisi kedatangannya jika ada ruang. Mesin memperhitungkan lebar tubuh, ruang untuk kepala, posisi B dan kedalaman furnitur. A memperlambat langkah dan menyisakan waktu untuk berhenti. B dapat mengikuti A dengan mata dan kepala saat datang atau pergi.
+- Untuk percakapan baru dengan `sutradara` tanpa target kamera, kata seperti *rahasia*, *tenang aja*, *mundur* serta emosi awal membantu menentukan jarak. Pertahankan ID, lokasi dan penempatan benda untuk menyambung posisi. Dua orang yang sudah berdiri tidak bergeser hanya karena nada percakapan berubah.
+- Untuk grup 3–5 orang, gunakan `diam` atau `berdiri` dan tangan kosong. Mesin mengatur barisan dan kedalaman pada awal pertemuan. Jika satu orang bergabung, mesin mencari celah di antara atau di sisi karakter yang sudah ada. Jika ruang tidak cukup, aturan navigasi biasa tetap berlaku.
+- Kursi, gerakan kontak, instruksi arah dan properti tetap memakai pengaturan khususnya. Gunakan `duduk:pakai_kursi_makan` untuk menentukan kursi. Hindari menumpuk furnitur di jalur masuk.
+
+**Demo 30 detik** tersedia di `scriptGuide.smartBlocking.examples` dalam Panduan AI 681 dan database aset. Amati pendekatan A pada detik 0–5, posisi saat berganti pembicara pada detik 5–15, kepergian A pada detik 15–20 dan kedatangan orang ketiga pada detik 25–30.
+
+Jalankan `node tests/smart-blocking.cjs` dengan Playwright dan Chromium. Fase berikutnya adalah **23 — Advanced Camera**.
 
 ### Roadmap 3.0
 
