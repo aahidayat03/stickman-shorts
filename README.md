@@ -1,5 +1,9 @@
 # stickman-shorts
 
+## V1630 · Pemeriksaan hak cipta
+
+Buka **Simpan, buka & panduan AI → Hak cipta & lisensi** untuk memuat dan memeriksa referensi naskah secara lokal atau mengunduh inventaris seluruh katalog. [Catatan audit dan cara melengkapi bukti](docs/rights-audit.md) mencakup batas pemeriksaan dan tindak lanjut sumber encoder.
+
 ## Stickman Studio 3.0
 
 Fase 1 **Anatomy 3.0** dirilis pada V1511. Gunakan gaya Kartun. Bentuk bahu, leher, dada, pinggang, pinggul dan anggota gerak menyesuaikan profil tubuh serta pose. Karakter lama tanpa tipe badan memakai profil normal. Format naskah tetap sama. Mode ringan menyederhanakan kontur pakaian dan celana.

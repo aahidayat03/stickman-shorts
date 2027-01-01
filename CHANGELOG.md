@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1630 — Kesiapan monetisasi, fase 1
+
+- Pemeriksaan lokal karakter, latar, objek, properti dan suara aktif per naskah.
+- Inventaris hak terpisah, di database dan ZIP. Panduan AI 692 memuat aturan penggunaan komersial.
+- [Catatan lisensi dan batas pemindaian SVG](docs/rights-audit.md).
+
 ## V1629 — Master Audit, tahap 3 dari 3
 
 - Indeks efek per detik mempercepat pencarian suara untuk pratinjau dan ekspor. Sumber pratinjau yang sudah selesai dilepas.

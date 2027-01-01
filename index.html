@@ -1249,7 +1249,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1629</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1630</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -1356,6 +1356,12 @@ self.onmessage=async function(event){
 <p class="mut">JSON untuk pindah perangkat; HTML untuk salinan offline.</p>
 <button id="saveScriptGuide" type="button" class="p">Unduh panduan AI (.json)</button>
 <details id="helpPanel"><summary>Format naskah singkat</summary><div id="hp"></div></details>
+<details id="rightsPanel"><summary>Hak cipta &amp; lisensi</summary>
+<p class="mut">Cek referensi visual dan suara aktif di perangkat ini. Pemeriksaan memuat ulang naskah dari awal. Izin komersial perlu bukti dari pembuat aset.</p>
+<button type="button" id="checkRights">Muat &amp; cek naskah</button>
+<div id="rightsResult" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
+<p class="mut">Inventaris seluruh katalog berisi kolom bukti kosong. Simpan dan lengkapi salinan sendiri. Saat membagikan aplikasi, periksa juga akses sumber encoder MPL.</p>
+<button type="button" id="saveRights">Unduh inventaris hak (.json)</button></details>
 <details id="assetDownloads"><summary>Database aset &amp; SVG</summary><p id="assetCounts" class="mut"></p><div class="row"><button id="saveAssetDB" type="button">Database (.json)</button><button id="saveAssetZIP" type="button">SVG + suara (.zip)</button></div><p class="mut">Paket aset menyertakan panduan naskah. Proyek pribadi disimpan terpisah.</p></details>
 <details id="savedProjects"><summary>Naskah tersimpan di browser</summary>
 <div class="row"><select id="pj"></select></div>
@@ -31303,6 +31309,86 @@ $('characterPanel').addEventListener('toggle',window.previewLook);
 $('characterAppearance').addEventListener('input',window.previewLook);
 window.previewLook();
 function motionSampleAsset(id,front,characters){var previous=CH;try{CH=characters;var pair=HANDOVER_MOTIONS.test(id);if(pair){CH=Object.assign({},characters);if(!CH.A)CH.A=Object.assign({},characters[Object.keys(characters)[0]]);if(!CH.B)CH.B=Object.assign({},CH.A)}var source=pair?'3 | jalan_kota | siang | '+(id==='memberikan'?'A:netral:memberikan:hp, B:netral:menerima':'B:netral:memberikan:hp, A:netral:menerima'):'3 | jalan_kota | siang | A:netral:'+id;if(front)source=source.replace(/A:netral:[^,|]+/,function(s){return s+':depan'}).replace(/B:netral:[^,|]+/,function(s){return s+':depan'});var sample=parse(source+' | statis'+(id==='memukul_palu'?' | meja_belajar:kanan:sedang':''));if(sample.er.length)throw Error(sample.er[0]);if(!sample.planned)planScenes(sample.S);var q=sample.S[0].cs.find(function(q){return q.id==='A'}),frames=[],fullPose=pair||livingIdleEligible(q)||HAND_SWAP_MOTIONS.test(id)||TOOL_USE.test(id)||PERSONAL_USE.test(id);for(var i=0;i<=45;i++){var pose=fullPose?actorState(sample.S[0],q,i/15,i/15).P:actorPose(q,i/15),rounded={};Object.keys(pose).forEach(function(k){rounded[k]=Math.round(pose[k]*10000)/10000});frames.push({time:Math.round(i/15*10000)/10000,pose:rounded})}return {id:id,durationSeconds:3,sampleRate:15,samples:frames}}finally{CH=previous}}
+function rightsPolicy(){
+ return {
+  version:1630,scope:'Inventaris referensi lokal. Status awal semua aset belum terverifikasi untuk penggunaan komersial.',
+  rules:[
+   'Untuk publikasi komersial, tulis cerita dan dialog orisinal. Hindari peniruan tokoh, logo dan karya pihak lain tanpa izin.',
+   'Gunakan musik hanya jika hak komposisi dan rekamannya sudah diperiksa. Jika belum ada bukti, jangan tambahkan musik. Periksa juga suara otomatis dan rekaman unggahan.',
+   'Simpan nama pembuat, sumber, izin komersial, syarat kredit dan bukti per ID. Periksa izin distribusi terpisah jika membagikan aset.',
+   'Periksa hasil akhir secara manual. Inventaris tidak membuktikan orisinalitas, memeriksa Content ID atau menjamin monetisasi.'
+  ],
+  sources:{
+   characters:'CH dan rig SVG, termasuk perubahan lokal',backgrounds:'BG dan WORLD_LANDMARKS_V143',objects:'OD',props:'PROP',
+   music:'SoundEffects.catalog · komposisi dan sintesis lokal',ambient:'SoundEffects.catalog · suasana',effects:'SoundEffects.catalog · efek',
+   expressions:'EX',sideMotions:'MV',frontMotions:'MVF'
+  },
+  fonts:'Font sistem perangkat. Cek izin terpisah jika menyertakan berkas font.',
+  software:'Untuk distribusi aplikasi, pertahankan pemberitahuan pustaka dan periksa akses sumber encoder MPL 1.1. Lihat docs/rights-audit.md.'
+ };
+}
+function rightsCatalog(characters){
+ var assets=[],policy=rightsPolicy();
+ function add(category,id,review){
+  assets.push({category:category,id:id,status:'belum_diverifikasi',review:review||'asal dan izin',author:'',sourceURL:'',commercialTerms:'',credit:'',evidence:'',checkedOn:''});
+ }
+ var groups={characters:characters,backgrounds:BG,objects:OD,props:PROP,expressions:EX,sideMotions:MV,frontMotions:MVF};
+ Object.keys(groups).forEach(function(k){
+  Object.keys(groups[k]).forEach(function(id){add(k,id,k==='backgrounds'&&WORLD_LANDMARKS_V143[id]?'landmark, arsitektur dan merek':'')});
+ });
+ SoundEffects.catalog.forEach(function(c){add(c.music?'music':c.ambient?'ambient':'effects',c.id,c.music?'komposisi dan rekaman':'')});
+ return {kind:'stickman-rights-inventory',appVersion:APP_VERSION,policy:policy,assets:assets};
+}
+function projectRights(){
+ var rows=rightsCatalog(CH).assets,used=new Map(),music=new Set(),landmarks=new Set();
+ var audio=new Map(SoundEffects.catalog.map(function(c){return [c.id,c.music?'music':c.ambient?'ambient':'effects']}));
+ function mark(k,id){
+  if(!id)return;
+  if(!used.has(k))used.set(k,new Set());
+  used.get(k).add(id);
+ }
+ SC.forEach(function(sc){
+  mark('backgrounds',sc.bg);
+  sc.ob.forEach(function(o){mark('objects',o.n)});
+  sc.cs.forEach(function(q){
+   mark('characters',q.id);
+   if(q.p)mark(PROP[q.p]?'props':'objects',q.p);
+   if(q.carriedAsset)mark(PROP[q.carriedAsset.id]?'props':'objects',q.carriedAsset.id);
+  });
+ });
+ if($('sfxEnabled').checked)SoundEffects.events().forEach(function(e){
+  if(e.volume>0&&e.time<TOT)mark(audio.get(e.id)||'unknown',e.id);
+ });
+ var labels={characters:'Karakter',backgrounds:'Latar',objects:'Objek',props:'Properti',music:'Musik',ambient:'Suasana',effects:'Efek',unknown:'Audio lain'};
+ var lines=['Hasil saat dicek · izin belum terverifikasi'];
+ var known=new Set(rows.map(function(r){return r.category+'/'+r.id}));
+ used.forEach(function(ids,k){
+  lines.push(labels[k]+' · '+Array.from(ids).map(function(id){
+   if(k==='backgrounds'&&WORLD_LANDMARKS_V143[id])landmarks.add(id);
+   if(k==='music')music.add(id);
+   return id+(known.has(k+'/'+id)?'':' (di luar katalog)');
+  }).join(', '));
+ });
+ if(music.size)lines.push('Cek hak komposisi dan rekaman. Hapus musik jika belum ada izin.');
+ if(landmarks.size)lines.push('Tinjau bangunan dan merek di '+Array.from(landmarks).join(', ')+'.');
+ if(SpeechTrack.has())lines.push('Audio unggahan · cek sumber dan persetujuan pengisi suara.');
+ if(!$('sfxEnabled').checked)lines.push('Suara bawaan nonaktif saat dicek.');
+ lines.push('Periksa juga teks, kostum, detail turunan dan hasil akhir. Ulangi setelah perubahan.');
+ return lines.join('\n');
+}
+$('checkRights').onclick=async function(){
+ var out=$('rightsResult');
+ out.textContent='Memeriksa…';
+ try{await SpeechTrack.ready();out.textContent=load()?projectRights():$('err').textContent}
+ catch(e){out.textContent='Pemeriksaan gagal. '+e.message}
+};
+['tx','sfxEnabled','autoSound'].forEach(function(id){
+ $(id).addEventListener('input',function(){$('rightsResult').textContent=''});
+});
+$('saveRights').onclick=function(){work(async function(){
+ offer(new Blob([json(rightsCatalog(CH))],{type:'application/json'}),'inventaris-hak.json');
+ status.textContent='Inventaris siap. Isi kolom bukti di salinan Anda.';
+})};
 function scriptGuide(characters){
  var ids=Object.keys(characters),a=ids.indexOf('A')>=0?'A':ids[0],b=ids.filter(function(id){return id!==a})[0],examples=[];
  function sample(id,title,script,note){script=script.split(/\r?\n/).map(function(line){return formatScriptColumns(scriptColumns(line))}).join('\n');var parsed=parse(script);if(parsed.er.length)throw Error('Contoh panduan '+id+' tidak valid: '+parsed.er[0]);var entry={id:id,title:title,script:script,sceneCount:parsed.S.length,totalDurationSeconds:parsed.tot};if(note)entry.note=note;examples.push(entry)}
@@ -31359,7 +31445,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:691,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:692,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -32204,6 +32290,7 @@ function scriptGuide(characters){
    '3 | jalan_kota | senja,gerimis | A:panik:lari:kanan | sutradara:A:halus | | Bus terakhir sudah pergi.',
    '4 | kafe | malam | A:lega:diam:depan:bicara | reaksi:A:halus | | Bu, aku sudah sampai.'
   ]},
+  rightsAudit:Object.assign(rightsPolicy(),{examples:['5 | kamar | malam | '+a+':sedih:lihat_hp | statis | | Pesan itu belum terkirim.','4 | taman | siang | '+a+':tenang:jalan | statis | | Hari ini aku bicara langsung.']}),
   masterAudit3:{version:1629,rules:[
    'Untuk naskah panjang, periksa estimasi memori di Resolusi & format dan coba satu bagian sebelum mengekspor seluruh cerita. Durasi yang disarankan merupakan perkiraan.',
    'Efek otomatis mengikuti aksi. Batas 256 efek manual per proyek tetap berlaku. Unduh cadangan JSON sebelum memindahkan proyek ke perangkat lain.'
@@ -32573,7 +32660,7 @@ function scriptGuide(characters){
 }
 
 function guideDocument(guide){return {kind:'stickman-shorts-script-guide',version:1,createdAt:new Date().toISOString(),scriptGuide:guide||scriptGuide(clone(CH))}}
-async function database(){var characters=clone(CH),style=STY,outline=OUT,data={kind:'stickman-shorts-assets',version:1,createdAt:new Date().toISOString(),scriptGuide:scriptGuide(characters),coordinateSystem:{width:360,height:640,angleUnit:'degree'},sharedSvgDefs:sharedDefs,characters:[],characterViews:Object.keys(CHARACTER_VIEWS),characterPresets:clone(CHARACTER_PRESETS),professionPresets:clone(PROFESSION_PRESETS),outfits:clone(OUTFITS),backgrounds:[],props:[],objects:[],expressions:{defaults:clone(EXD),presets:clone(EX),muscles:clone(FACE_MUSCLES),intensities:clone(FACE_INTENSITY),secondaryWeight:FACE_SECONDARY_WEIGHT},soundEffects:clone(SoundEffects.catalog),objectMotions:clone(OBJECT_MOTIONS),motions:{note:'Sampel pose netral 3 detik pada 15 fps. Mesin gerakan prosedural lengkap tersedia di file HTML.',side:[],front:[]},environment:{times:clone(TM),presets:clone(SZ),particles:clone(PT)},options:{camera:KAM.slice(),directions:ARH.slice(),atmosphere:TAGS.slice(),accessories:ACS.slice(),hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),faceShapes:FACE_SHAPES.slice(),temperaments:clone(TEMPERAMENTS),defaultTemperaments:clone(DEFAULT_TEMPERAMENTS),professionTemperaments:clone(PROFESSION_TEMPERAMENTS)},aliases:{background:clone(BGA),expression:clone(EXA),motion:clone(MVA),object:clone(OBA),prop:clone(PRA)}};
+async function database(){var characters=clone(CH),style=STY,outline=OUT,data={kind:'stickman-shorts-assets',version:1,createdAt:new Date().toISOString(),scriptGuide:scriptGuide(characters),rightsInventory:rightsCatalog(characters),coordinateSystem:{width:360,height:640,angleUnit:'degree'},sharedSvgDefs:sharedDefs,characters:[],characterViews:Object.keys(CHARACTER_VIEWS),characterPresets:clone(CHARACTER_PRESETS),professionPresets:clone(PROFESSION_PRESETS),outfits:clone(OUTFITS),backgrounds:[],props:[],objects:[],expressions:{defaults:clone(EXD),presets:clone(EX),muscles:clone(FACE_MUSCLES),intensities:clone(FACE_INTENSITY),secondaryWeight:FACE_SECONDARY_WEIGHT},soundEffects:clone(SoundEffects.catalog),objectMotions:clone(OBJECT_MOTIONS),motions:{note:'Sampel pose netral 3 detik pada 15 fps. Mesin gerakan prosedural lengkap tersedia di file HTML.',side:[],front:[]},environment:{times:clone(TM),presets:clone(SZ),particles:clone(PT)},options:{camera:KAM.slice(),directions:ARH.slice(),atmosphere:TAGS.slice(),accessories:ACS.slice(),hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),faceShapes:FACE_SHAPES.slice(),temperaments:clone(TEMPERAMENTS),defaultTemperaments:clone(DEFAULT_TEMPERAMENTS),professionTemperaments:clone(PROFESSION_TEMPERAMENTS)},aliases:{background:clone(BGA),expression:clone(EXA),motion:clone(MVA),object:clone(OBA),prop:clone(PRA)}};
  for(var id of Object.keys(characters)){status.textContent='Menyiapkan karakter '+id+'…';data.characters.push({id:id,name:characterName(id,characters),definition:characters[id],portrait:castCatalog(characters[id],id),style:style,outline:outline,svgSide:characterSVG(id,false,characters,style,outline),svgFront:characterSVG(id,true,characters,style,outline),svgViews:{}});var entry=data.characters[data.characters.length-1];await yieldUI();for(var angle of data.characterViews){entry.svgViews[angle]=characterSVG(id,true,characters,style,outline,angle);await yieldUI()}}
  for(var id of Object.keys(BG)){var bg=BG[id],furniture=backgroundFurniture(id);data.backgrounds.push({id:id,furniture:clone(furniture),foreground:roomForegroundBounds(id),localDetail:LOCAL_SCENES[id],groundY:bg.g,tileWidth:bg.tw,hasSky:!!bg.sk,layout:ROOM_LAYOUTS_V137[id]||null,landmark:clone(WORLD_LANDMARKS_V143[id]||null),midSvg:bg.mid,farSvg:bg.far,nearSvg:bg.near,obstacles:clone(SOLID_LIBRARY[id]||[]),svg:backgroundSVG(bg,id)})}
  status.textContent='Menyiapkan properti dan objek SVG…';await yieldUI();Object.keys(PROP).forEach(function(id){data.props.push({id:id,placement:clone(PROP_SIZE_INFO[id]),shapeSvg:PROP[id],svg:shapeSVG(PROP[id])})});Object.keys(OD).forEach(function(id){var o=OD[id];data.objects.push({id:id,interaction:publicAssetProfile(id),animation:AnimalActors.isAnimal(id)?{type:'animal',motions:AnimalActors.motions(id),species:ANIMAL_TYPES[id].species}:clone(OBJECT_MOTIONS[id]||null),placement:{baseScale:objectBaseScale(id),mediumHeight:Math.round(fullObjectBounds(id).height*objectBaseScale(id)*.8*100)/100,calibrated:!!OBJECT_SIZE_PROFILES[id],mediumWidth:Math.round(fullObjectBounds(id).width*objectBaseScale(id)*.8*100)/100,category:OBJECT_SIZE_PROFILES[id][2],surfacePreference:WALL_PLACEMENTS[id]?'indoor-wall':tabletopObject(id)||/^(pickup|computer|pot)$/.test((assetProfile(id)||{}).role)?'tabletop':'floor',wallKind:WALL_PLACEMENTS[id]||null,overrides:['lantai'].concat(WALL_PLACEMENTS[id]?['dinding']:[]).concat(tabletopObject(id)||/^(pickup|computer|pot)$/.test((assetProfile(id)||{}).role)?['meja']:[])},verticalOffset:o.fy,sway:o.sw||0,shapeSvg:o.s,svg:shapeSVG(o.s)})});
@@ -32595,7 +32682,7 @@ var crcTable=new Uint32Array(256);for(var i=0;i<256;i++){var c=i;for(var j=0;j<8
 function crc32(bytes){var c=0xffffffff;for(var i=0;i<bytes.length;i++)c=crcTable[(c^bytes[i])&255]^(c>>>8);return (c^0xffffffff)>>>0}
 async function zipStore(files){var encoder=new TextEncoder(),parts=[],central=[],offset=0,centralSize=0;for(var i=0;i<files.length;i++){var name=encoder.encode(files[i].name),bytes=files[i].bytes||encoder.encode(files[i].text),crc=crc32(bytes),local=new Uint8Array(30+name.length),l=new DataView(local.buffer);l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x0800,true);l.setUint16(12,33,true);l.setUint32(14,crc,true);l.setUint32(18,bytes.length,true);l.setUint32(22,bytes.length,true);l.setUint16(26,name.length,true);local.set(name,30);parts.push(local,bytes);var header=new Uint8Array(46+name.length),h=new DataView(header.buffer);h.setUint32(0,0x02014b50,true);h.setUint16(4,20,true);h.setUint16(6,20,true);h.setUint16(8,0x0800,true);h.setUint16(14,33,true);h.setUint32(16,crc,true);h.setUint32(20,bytes.length,true);h.setUint32(24,bytes.length,true);h.setUint16(28,name.length,true);h.setUint32(42,offset,true);header.set(name,46);central.push(header);centralSize+=header.length;offset+=local.length+bytes.length;if(i%15===0)await yieldUI()}
 var end=new Uint8Array(22),e=new DataView(end.buffer);e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,centralSize,true);e.setUint32(16,offset,true);return new Blob(parts.concat(central,[end]),{type:'application/zip'})}
-$('saveAssetZIP').onclick=function(){work(async function(){updateCounts();var data=await database(),files=[{name:'database-aset.json',text:json(data)},{name:'panduan-script-ai.json',text:JSON.stringify(guideDocument(data.scriptGuide))},{name:'BACA-DULU.txt',text:'DATABASE ASET MESIN STICKMAN SHORTS\n\nSVG adalah aset vektor yang dapat diperbesar. Karakter memakai gaya yang dipilih saat unduh. Latar berupa pratinjau siang; preset suasana tersedia di JSON. Data gerakan adalah sampel pose 3 detik, 15 fps. Mesin animasi lengkap tersedia melalui tombol Simpan HTML + proyek aktif. Animasi komponen objek tersedia pada HTML; SVG unduhan adalah gambar statis. Format, aturan, dan contoh naskah tersedia pada scriptGuide di database-aset.json serta pada panduan-script-ai.json yang lebih ringan. Unggah panduan-script-ai.json ke AI untuk membuat naskah tanpa memuat seluruh SVG. Efek sintetis bawaan tersedia pada efek-suara/*.wav; format penjadwalan ada pada scriptGuide.soundEffects. Naskah proyek aktif tidak disertakan dalam paket aset.\n'}];for(var sound of SoundEffects.catalog){files.push({name:'efek-suara/'+sound.id+'.wav',bytes:new Uint8Array(await SoundEffects.wav(sound.id).arrayBuffer())})}data.characters.forEach(function(c){files.push({name:'karakter/'+safeName(c.id)+'-samping.svg',text:c.svgSide},{name:'karakter/'+safeName(c.id)+'-depan.svg',text:c.svgFront});Object.keys(c.svgViews).forEach(function(angle){files.push({name:'karakter/'+safeName(c.id)+'-'+angle+'.svg',text:c.svgViews[angle]})})});data.backgrounds.forEach(function(a){files.push({name:'latar/'+safeName(a.id)+'.svg',text:a.svg})});data.props.forEach(function(a){files.push({name:'properti/'+safeName(a.id)+'.svg',text:a.svg})});data.objects.forEach(function(a){files.push({name:'objek/'+safeName(a.id)+'.svg',text:a.svg})});files.push({name:'gerakan/pose.json',text:json(data.motions)});status.textContent='Menyusun paket SVG dan database…';offer(await zipStore(files),'aset-stickman-v1.zip');status.textContent='Paket ZIP siap. Ekstrak untuk membuka SVG per aset dan database JSON.'})};
+$('saveAssetZIP').onclick=function(){work(async function(){updateCounts();var data=await database(),files=[{name:'inventaris-hak.json',text:json(data.rightsInventory)},{name:'database-aset.json',text:json(data)},{name:'panduan-script-ai.json',text:JSON.stringify(guideDocument(data.scriptGuide))},{name:'BACA-DULU.txt',text:'DATABASE ASET MESIN STICKMAN SHORTS\n\nSVG adalah aset vektor yang dapat diperbesar. Karakter memakai gaya yang dipilih saat unduh. Latar berupa pratinjau siang; preset suasana tersedia di JSON. Data gerakan adalah sampel pose 3 detik, 15 fps. Mesin animasi lengkap tersedia melalui tombol Simpan HTML + proyek aktif. Animasi komponen objek tersedia pada HTML; SVG unduhan adalah gambar statis. Format, aturan, dan contoh naskah tersedia pada scriptGuide di database-aset.json serta pada panduan-script-ai.json yang lebih ringan. Unggah panduan-script-ai.json ke AI untuk membuat naskah tanpa memuat seluruh SVG. Efek sintetis bawaan tersedia pada efek-suara/*.wav; format penjadwalan ada pada scriptGuide.soundEffects. Naskah proyek aktif tidak disertakan dalam paket aset.\n'}];for(var sound of SoundEffects.catalog){files.push({name:'efek-suara/'+sound.id+'.wav',bytes:new Uint8Array(await SoundEffects.wav(sound.id).arrayBuffer())})}data.characters.forEach(function(c){files.push({name:'karakter/'+safeName(c.id)+'-samping.svg',text:c.svgSide},{name:'karakter/'+safeName(c.id)+'-depan.svg',text:c.svgFront});Object.keys(c.svgViews).forEach(function(angle){files.push({name:'karakter/'+safeName(c.id)+'-'+angle+'.svg',text:c.svgViews[angle]})})});data.backgrounds.forEach(function(a){files.push({name:'latar/'+safeName(a.id)+'.svg',text:a.svg})});data.props.forEach(function(a){files.push({name:'properti/'+safeName(a.id)+'.svg',text:a.svg})});data.objects.forEach(function(a){files.push({name:'objek/'+safeName(a.id)+'.svg',text:a.svg})});files.push({name:'gerakan/pose.json',text:json(data.motions)});status.textContent='Menyusun paket SVG dan database…';offer(await zipStore(files),'aset-stickman-v1.zip');status.textContent='Paket ZIP siap. Ekstrak untuk membuka SVG per aset dan database JSON.'})};
 })();
 
 document.addEventListener('click',function(e){var a=e.target.closest('a[href^="#"]');if(!a)return;var target=document.getElementById(a.getAttribute('href').slice(1));if(target)for(var p=target.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true});
