@@ -355,7 +355,39 @@ Notifikasi berbunyi pada detik 4,4. Ekspresi berubah pada detik 9,4 dan kamera m
 - Judul baru memulai rangkaian baru. Kamera manual, pergantian seluruh pemeran, gerak berurutan dalam satu baris dan tempo manual memisahkan rangkaian. Pakai `@tempo: normal` untuk mematikan pengaturan otomatis pada satu baris.
 - Gerak napas dan penekanan kamera tambahan diprioritaskan untuk tokoh depan yang diam atau membaca HP. Mode ringan dan rekaman suara eksternal membatasi efek tambahan. Pengurangan gerak saat memuat naskah menonaktifkan ritme antarscene.
 
-Jalankan `node tests/dramatic-rhythm.cjs` dengan Playwright dan Chromium. Bab 5 selesai. Berikutnya **26 — Animation Optimizer**.
+Jalankan `node tests/dramatic-rhythm.cjs` dengan Playwright dan Chromium. Bab 5 selesai.
+
+### Fase 26 — Animation Optimizer (V1623)
+
+Naskah lama tetap berlaku. Saat pemutaran berat, pratinjau otomatis lebih dulu membatasi laju gambar mendekati 30 fps. Bila masih lambat, detail ringan diaktifkan sementara. Kamera tetap memperlihatkan kartu pesan HP yang memenuhi syarat. Setelah beban turun, kualitas pulih bertahap. Jeda dan ekspor melewati pembatasan otomatis. Pilihan mode ringan manual tetap terpisah.
+
+- Kamera memakai kembali sampel pose dan posisi kamera sebelumnya hanya selama satu frame. Teks HP dan dekorasi kamar membaca transformasi SVG lokal.
+- Pratinjau dapat melewati animasi bagian jam, rotor, roda dan pendulum di luar bingkai. Saat terlihat kembali, posisinya dihitung dari waktu naskah. Kamera miring dan adegan bercermin dikecualikan.
+- Pemuatan naskah melepas rig karakter yang tidak diperlukan. Menghapus naskah membersihkan adegan dan rig tanpa menghilangkan fitur Urungkan.
+
+#### Pengujian performa
+
+Dengan Playwright, Chromium dan `CHROMIUM_PATH` yang sesuai, jalankan perintah berikut dari akar repo.
+
+```sh
+node tests/animation-optimizer.cjs
+git show a004ebb:index.html > /tmp/stickman-v1622.html
+node tests/animation-benchmark.cjs /tmp/stickman-v1622.html
+```
+
+Tes pertama memeriksa perpindahan kualitas, kartu HP, animasi jam, 40 pergantian tokoh, 120 lompatan waktu dan penghapusan serta pemulihan proyek. Tes kedua mengukur waktu JavaScript dan tata letak SVG dengan viewport iPhone 13 di Chromium. Urutannya versi acuan, versi baru, versi baru dan versi acuan, masing-masing 180 frame setelah pemanasan per adegan. Tes ini tidak mengukur waktu pengecatan layar, enkode video atau FPS perangkat fisik.
+
+Hasil satu pengujian di Chromium, 360 frame per adegan per versi. Waktu dalam milidetik. P95 menunjukkan batas waktu untuk 95% frame yang diukur. Beban mesin dapat mengubah hasil antarpercobaan.
+
+| Adegan | Median V1622 | Median V1623 | P95 V1622 | P95 V1623 |
+|---|---:|---:|---:|---:|
+| Zoom HP | 7,9 | 6,7 | 11,4 | 10,0 |
+| Tiga tokoh di kafe | 12,8 | 12,8 | 23,1 | 21,3 |
+| Jalan saat hujan | 7,2 | 7,2 | 11,4 | 12,6 |
+
+Sembilan gambar sampel identik. Zoom HP membaik dalam pengujian ini. Median kafe dan hujan tetap sama, sedangkan P95 hujan meningkat 1,2 ms. Periksa kembali adegan hujan di perangkat fisik sebelum menarik kesimpulan tentang kelancaran pemutaran.
+
+Panduan AI 685 dan database aset memuat `scriptGuide.animationOptimizer`. Berikutnya **27 — Smart Continuity**.
 
 ### Roadmap 3.0
 

@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1623 — Production Mastery, fase 26, Animation Optimizer
+
+- Batasi laju pratinjau sebelum menurunkan detail. Pertahankan tampilan pesan HP saat kualitas otomatis berkurang dan pulihkan kualitas secara bertahap.
+- Gunakan kembali sampel kamera dalam satu frame, kurangi pengukuran SVG untuk latar, bayangan dan hujan, serta lewati beberapa animasi dekoratif di luar kamera selama pratinjau.
+- Lepaskan rig lama ketika naskah diganti atau dihapus. Tambahkan pengujian beban, perbandingan waktu dan gambar, serta catatan otomatisasi pada Panduan AI 685 dan database aset.
+
 ## V1622 — Cinematic Storytelling, fase 25, Dramatic Rhythm
 
 - Pilih satu klimaks per rangkaian sutradara dari perubahan ekspresi dan petunjuk naskah. Enam profil mengatur kecepatan mendekati klimaks dan selama reaksi.
