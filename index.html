@@ -1249,7 +1249,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1623</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1624</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -14899,7 +14899,129 @@ function depthScale(q,depth){
  var st=q.stage,stage=st.perspective;
  return st.scale*(CH[q.id].tinggi||1)*(stage?1-.44*clamp(-depth/stage.limit,0,1):1);
 }
-function parse(txt,skipPlanning){var S=[],er=[],t=0,off=0;
+// "lanjut" links source rows. Keep authored columns intact for editing and
+// reparse static object declarations, never the mutable asset instances.
+function continuityRow(previous,bg,cols){
+ var tags=cols[2].split(',').map(nm),linked=tags.includes('lanjut');
+ var same=!!(linked&&previous&&previous.bg===bg),prior=previous&&previous.continuity;
+ var row={linked,same,inheritedSet:false,wardrobe:new Map(linked&&prior?prior.wardrobe:[]),notes:[],warnings:[]};
+ if(linked&&!previous)throw Error('lanjut memerlukan scene sebelumnya.');
+ if(linked){
+  var override=tags.filter(v=>v&&v!=='lanjut');
+  if(!override.length&&!same)throw Error('Tulis suasana lokasi baru, misalnya lanjut,pagi.');
+  cols[2]=override.length?override.join(','):prior.air;
+  if(!override.length)row.notes.push('suasana');
+  if(same&&!cols[5]&&prior.set){
+   cols[5]=prior.set;row.inheritedSet=true;
+   row.notes.push('objek');
+  }
+  if(same&&!cols[4]&&prior.camera){
+   cols[4]=prior.camera;
+   row.notes.push('kamera');
+  }
+  if(cols[5]==='-')cols[5]='';
+ }
+ row.air=cols[2];
+ row.camera=/^(sutradara|statis|luas)(:halus)?$/.test(cols[4]||'')?cols[4]:'';
+ return row;
+}
+function rememberSet(row,cols,objects){
+ var source=(cols[5]||'').split(',').map(s=>s.trim()).filter(Boolean);
+ row.set=source.filter(function(value,i){
+  var o=objects[i];
+  return o&&!o.physics&&!o.animalMotion&&!AnimalActors.isAnimal(o.n)&&!isRoadVehicle(o.n);
+ }).join(', ');
+}
+function linkWardrobe(row,id,outfit){
+ if(!outfit&&row.wardrobe.has(id)){
+  outfit=row.wardrobe.get(id);
+  row.notes.push('busana '+id);
+ }
+ if(outfit==='bawaan')outfit='';
+ if(outfit)row.wardrobe.set(id,outfit);else row.wardrobe.delete(id);
+ return outfit;
+}
+// Retain the exact seat, including the slot on a shared bench. Explicit
+// movement or a new seat assignment wins over the previous posture.
+function resumeLinkedSeats(sc){
+ if(!sc.continuity?.same)return;
+ for(var q of sc.cs){
+  var st=q.stage,old=st.previous,seat=old&&seatModel(old);
+  if(seat&&q.m==='meletakkan'&&!st.seatRise)
+   sc.continuity.warnings.push('Sisipkan berdiri sebelum '+q.id+' meletakkan benda agar transisi dari kursi terlihat.');
+  if(!seat||st.support||q.a||q.use||q.gesture||q.petAnimal||q.rider||q.target&&q.m!=='diam'||
+     !/^(diam|minum|menoleh)$/.test(q.m)||old.v!==q.v||restProgress(old,old.stage.duration)<.98)continue;
+  var target=sc.assets.find(a=>a.key===seat.assetKey&&a.grounded&&a.profile.role==='seat');
+  if(!target||Math.abs(target.x-seat.asset.x)>1||Math.abs(target.y-seat.asset.y)>1||
+     sc.cs.some(a=>a.stage.support?.assetKey===seat.assetKey&&Math.abs(a.stage.support.x-seat.x)<1)){
+   sc.continuity.warnings.push('Kursi '+q.id+' bergeser, terisi atau hilang. Periksa posisi duduk.');
+   continue;
+  }
+  st.support={type:'seat',assetKey:seat.assetKey,x:seat.x,y:seat.y,groundY:seat.groundY,depth:seat.depth};
+  st.x1=seat.x;st.dir=old.stage.dir;st.assetTarget=target;
+  st.keptSeat=true;
+  sc.continuity.notes.push('kursi '+q.id);
+ }
+}
+function linkBody(sc,q,prior,old){
+ if(!sc.continuity?.linked)return;
+ var before=prior&&prior.actor;
+ if(!before)return;
+ var st=q.stage,elapsed=sc.s-prior.end;
+ if(sc.continuity.same&&!old&&sc.bg===prior.bg&&elapsed<=8&&!q.a&&!q.use&&
+    /^(diam|berdiri)$/.test(q.m)&&!before.stage.support&&prior.x>28&&prior.x<332){
+  if(sc.cs.every(p=>p===q||Math.abs((p.stage?.x0??180)-prior.x)>=80)){
+   st.x0=st.x1=prior.x;st.dir=prior.dir;
+   sc.continuity.notes.push('posisi '+q.id);
+  }
+ }
+ st.damp=q.busana===before.busana?Math.max(0,prior.damp-elapsed/12):0;
+ st.windDown=Math.max(0,prior.breath-elapsed);
+ st.sorrow=Math.max(0,prior.sorrow-elapsed);
+}
+function rememberBody(sc,q){
+ var st=q.stage,mood=q.e[q.e.length-1];
+ var rain=BG[sc.bg].sk&&q.p!=='payung'?sc.A.rain:0;
+ return {actor:q,bg:sc.bg,x:st.x1,dir:st.dir,end:sc.s+sc.d,
+  damp:Math.max(0,(st.damp||0)-sc.d/12,Math.min(sc.d/4,1)*(rain||0)),
+  breath:q.m==='lari'?Math.min(3.6,sc.d*1.3):Math.max(0,(st.windDown||0)-sc.d),
+  sorrow:/^(sedih|menangis|tahan_tangis)$/.test(mood)?2.6:emotionFamily(mood)==='rest'?Math.max(0,(st.sorrow||0)-sc.d):0};
+}
+function linkedPosture(q,t,P){
+ var st=q.stage;
+ if(RM||LITE||q.response==='pasif'||q.gesture||! /^(diam|berdiri|duduk)$/.test(q.m))return;
+ if(st.windDown>t){
+  var phase=st.windDown-t,pulse=Math.sin(phase*7)*smoothUnit(phase/2.8)*smoothUnit(t/.24);
+  P.shrug+=2.4*pulse;P.ht-=1.1*pulse;
+ }
+ if(st.sorrow>t&&q.e.length===1&&emotionFamily(q.e[0])==='rest'){
+  var settle=smoothUnit((st.sorrow-t)/2.6)*smoothUnit(t/.26);
+  P.shrug-=1.75*settle;P.ht+=2.25*settle;
+ }
+}
+// Carry text on the actual prop. A new notification or explicit text takes
+// priority and an accepted handover changes the owner for the next row.
+function linkHeldText(sc,prev){
+ if(!sc.continuity?.linked||!prev||sc.itemText||sc.sfx.some(c=>/^(notifikasi|uang_masuk)$/.test(c.id)))return;
+ var field=prev.itemText;
+ if(!field||!field.target.includes('.'))return;
+ var owner=prev.cs.find(q=>field.target===q.id+'.'+field.kind);
+ if(!owner||!owner.p)return;
+ var handover=owner.stage.handover;
+ if(handover&&handover.accepted&&handover.giver===owner)owner=handover.receiver;
+ if(!endsWithItem(owner))return;
+ var next=sc.cs.find(q=>q.id===owner.id&&!q.clearProp&&q.p===owner.p);
+ if(!next||next.m==='mengambil'||!personalPropId(next).startsWith(field.kind))return;
+ sc.itemText={kind:field.kind,text:field.text,target:next.id+'.'+field.kind};
+ sc.continuity.notes.push('isi '+field.kind+' '+next.id);
+}
+function keepSeatedShot(sc,t,view){
+ var q=sc.cs[0];
+ if(!freeDirector(sc)||sc.cs.length!==1||!q.stage.keptSeat||view.insert||sc.cameraFrame.fixed)return;
+ var state=lensPose(sc,q,t),box=cameraPortraitBounds(q,state,60,true);
+ Object.assign(view,keepActionInFrame(view,box,sc));
+}
+function parse(txt,skipPlanning,priorRow){var S=[],er=[],t=0,off=0;
 txt.split(/\r?\n/).forEach(function(ln,i){ln=ln.trim();if(!ln||ln[0]=='#')return;var n='Baris '+(i+1)+': ',p=scriptColumns(ln),bad=0;
 if(p.length<4){er.push(n+'harus punya minimal 4 bagian dipisah tanda |');return}
 var paceSpec;
@@ -14911,16 +15033,23 @@ if(themeField&&(!theme||Array.from(theme).length>SCENE_THEME_LIMIT)){
 var itemField=takeItemText(p),itemText=null;
 var d=parseFloat(p[0].replace(',','.'));if(!(d>0&&d<=120)){er.push(n+'durasi "'+p[0]+'" harus angka 0–120 detik');bad=1}
 var bg=nm(p[1]);bg=BGA[bg]||bg;if(!BG[bg]){er.push(n+'latar "'+p[1]+'" tidak ada. Pilihan: '+Object.keys(BG).join(', '));bad=1}
+var continuity;
+var preceding=S[S.length-1]||priorRow;
+try{continuity=continuityRow(preceding,bg,p)}catch(error){er.push(n+error.message);return}
 var tg=p[2].split(',').map(nm).filter(function(x){return x&&x!='-'}).map(function(x){return x=='lampu'?'lampu_hangat':(TGA[x]||x)});
 if(tg.includes('angin_kiri')&&tg.includes('angin_kanan')){er.push(n+'pilih satu arah angin, kiri atau kanan.');bad=1}
 tg.forEach(function(g){if(TAGS.indexOf(g)<0){er.push(n+'suasana "'+g+'" tidak dikenal. Pilihan: '+TAGS.join(', '));bad=1}});
 var cs=[],seen={};p[3].split(',').forEach(function(q){q=q.trim();if(!q)return;var z=q.split(':').map(function(s){return s.trim()});
 if(z.length<3){er.push(n+'karakter "'+q+'" harus format id:ekspresi:gerakan, boleh ditambah arah dan properti');bad=1;return}
 var bagOpen=false,outfit='',id=characterId(z[0]),e=[],et=[],faceCues=[],m=MA(nm(z[2])),ar='',pr='',bc=0,inner=false,monologue=false,fv=0,angleView='',response='otomatis',target='',use='',clearProp=false,gesture='',gestureAt=null,petAnimal='',petMode='',rider='';z[1].split('>').forEach(function(x){var y=x.split('@'),cue=parseFaceCue(y[0]);if(!cue){er.push(n+'ekspresi "'+y[0]+'" tidak valid. Gunakan ID ekspresi, maksimal dua ID berbeda dengan +, dan ~halus, ~normal, atau ~kuat. tidur dipakai sendiri.');bad=1}faceCues.push(cue);e.push(cue?cue.primary:'netral');et.push(y[1]!==undefined?parseFloat(y[1].replace(',','.')):null)});z.slice(3).forEach(function(w){w=nm(w);if(w==='tas_terbuka'){bagOpen=true;return}if(/^busana_/.test(w)){
- if(outfit||!OUTFITS[w.slice(7)]){er.push(n+'Busana tidak dikenal atau ganda. Contoh busana_denim_laut.');bad=1}
+ if(outfit||w!=='busana_bawaan'&&!OUTFITS[w.slice(7)]){er.push(n+'Busana tidak dikenal atau ganda. Contoh busana_denim_laut.');bad=1}
  else outfit=w.slice(7);
  return;
 }if(/^naik_/.test(w)){if(rider){bad=1;er.push(n+'pilih satu kendaraan.')}else rider=OBA[w.slice(5)]||w.slice(5);return}if(/^(amati_hewan_|panggil_hewan_|elus_hewan_)/.test(w)){var pet=w.match(/^(amati|panggil|elus)_hewan_(.+)$/),name=OBA[pet[2]]||pet[2];if(petAnimal||!ANIMAL_TYPES[name]){er.push(n+'pilih satu ID hewan yang dikenal untuk diamati/dipanggil.');bad=1}else{petAnimal=name;petMode=pet[1]}return}if(w.indexOf('gestur_')===0){var match=w.match(/^gestur_([a-z_]+)(?:@([0-9]+(?:\.[0-9]+)?))?$/);if(gesture||!match||DIALOGUE_GESTURES.indexOf(match[1])<0){er.push(n+'gestur tidak valid atau ganda. Pilih gestur_'+DIALOGUE_GESTURES.join(', gestur_')+'.');bad=1;return}gesture=match[1];gestureAt=match[2]===undefined?null:Number(match[2]);if(gestureAt!==null&&!(gestureAt>=0&&gestureAt<d)){er.push(n+'waktu gestur harus >= 0 dan sebelum akhir scene.');bad=1}return}if(w.indexOf('pakai_')===0){use=OBA[w.slice(6)]||w.slice(6);return}if(w==='tanpa_properti'){clearProp=true;return}w=PRA[w]||w;if(ARH.indexOf(w)>=0)ar=w;else if(PROP[w])pr=w;else if(w=='bicara')bc=1;else if(w==='monolog'||w==='bicara_sendiri'){bc=1;monologue=true}else if(w==='dalam_hati')inner=true;else if(w==='depan'||hasCharacterView(w)){if(angleView&&angleView!==w){er.push(n+'pilih satu sudut pandang per karakter.');bad=1}angleView=w;fv=1}else if(w==='tolak'||w==='pasif'||w==='terima')response=w;else if(/^ke_.+/.test(w))target=characterId(w.slice(3));else{er.push(n+'"'+w+'" bukan arah atau properti. Arah: '+ARH.join(', ')+'. Properti: '+Object.keys(PROP).join(', '));bad=1}});
+if(continuity.same&&!ar&&!angleView&&!target&&!use&&MVF[m]&&/^(diam|berdiri|minum|menoleh|membaca_hp|pegang_hp)$/.test(m)){
+ var lastView=preceding.cs.find(actor=>actor.id===id);
+ if(lastView&&lastView.v){fv=1;angleView=lastView.angleView}
+}
 var useError=usageError(m,pr);if(useError){er.push(n+useError);bad=1}
 if(inner&&bc){er.push(n+'dalam_hati tidak boleh digabung bicara/monolog.');bad=1}if((inner||monologue)&&(!/^(diam|berdiri|duduk)$/.test(m)||ar||target||response!=='otomatis')){er.push(n+'monolog/dalam_hati untuk diam/berdiri/duduk tanpa arah, ke_, atau respons.');bad=1}
 if(gesture&&(!(bc||inner)||!/^(diam|berdiri|duduk)$/.test(m)||pr||ar||use||response==='pasif')){er.push(n+'gestur_ untuk diam/berdiri/duduk:bicara/monolog/dalam_hati tanpa arah, properti, pakai_, atau pasif.');bad=1}
@@ -14936,7 +15065,7 @@ if(ar&&/^(hadap_kiri|hadap_kanan|berbalik)$/.test(ar)&&!/^(diam|berdiri|jongkok)
 if(depthDirection(ar)&&(!PERSPECTIVE_STAGE[bg]||!/^(jalan|lari)$/.test(m)||fv)){er.push(n+'menjauh/mendekat untuk jalan atau lari tampak samping pada '+Object.keys(PERSPECTIVE_STAGE).join(', ')+'.');bad=1}
 if(ar&&!/^(hadap_kiri|hadap_kanan|berbalik)$/.test(ar)&&m!='jalan'&&m!='lari'&&!PRECISE_MOTIONS.test(m)){er.push(n+'arah hanya untuk gerakan jalan atau lari');bad=1}if(ar&&fv&&!/^(langkah_kecil|langkah_samping)$/.test(m)){er.push(n+'arah hanya untuk tampak samping, kecuali langkah_kecil/langkah_samping');bad=1}if(fv&&!MVF[m]){er.push(n+'gerakan "'+z[2]+'" belum ada di tampak depan. Pilihan: '+Object.keys(MVF).join(', '));bad=1}if(seen[id]){er.push(n+'karakter '+id+' dipakai dua kali');bad=1}seen[id]=1;var bb=[],pv=0;for(var u=0;u<e.length-1;u++){var tv=et[u];if(tv===null||isNaN(tv))tv=pv+(d-pv)/(e.length-u);else if(!(tv>pv&&tv<d)){er.push(n+'waktu @'+tv+' harus antara '+pv+' dan '+d+' detik');bad=1;tv=pv+(d-pv)/(e.length-u)}bb.push(tv);pv=tv}bb.push(d);
 if(bagOpen&&pr!=='tas'&&pr!=='tas_punggung'){er.push(n+'tas_terbuka perlu tas atau tas_punggung.');bad=1}
-cs.push({id:id,bagOpen:bagOpen,busana:outfit,e:e,tb:bb,faceCues:faceCues,m:m,a:ar,explicitProp:!!pr,p:pr||(TOOL_USE.test(m)?TOOL_DEFAULTS[m]:m==='memasak'?'spatula':m==='menyapu'?'sapu':m=='lihat_hp'?'hp':m=='minum'?'gelas':HAND_SWAP_MOTIONS.test(m)?'hp_pegang':PHONE_ACTION.test(m)?'hp_pegang':/membaca/.test(m)?'buku_baca':/pegang_hp/.test(m)?'hp_pegang':''),b:bc,inner:inner,monologue:monologue,v:fv,angleView:angleView,response:response,target:target,use:use,clearProp:clearProp,gesture:gesture,gestureAt:gestureAt,petAnimal:petAnimal,petMode:petMode,rider:rider})});
+cs.push({id:id,bagOpen:bagOpen,busana:linkWardrobe(continuity,id,outfit),e:e,tb:bb,faceCues:faceCues,m:m,a:ar,explicitProp:!!pr,p:pr||(TOOL_USE.test(m)?TOOL_DEFAULTS[m]:m==='memasak'?'spatula':m==='menyapu'?'sapu':m=='lihat_hp'?'hp':m=='minum'?'gelas':HAND_SWAP_MOTIONS.test(m)?'hp_pegang':PHONE_ACTION.test(m)?'hp_pegang':/membaca/.test(m)?'buku_baca':/pegang_hp/.test(m)?'hp_pegang':''),b:bc,inner:inner,monologue:monologue,v:fv,angleView:angleView,response:response,target:target,use:use,clearProp:clearProp,gesture:gesture,gestureAt:gestureAt,petAnimal:petAnimal,petMode:petMode,rider:rider})});
 cs.forEach(function(q){if(q.target&&!cs.some(function(p){return p.id===q.target&&p!==q})){er.push(n+'target interaksi '+q.target+' tidak ada di scene');bad=1}});
 if(!cs.length){er.push(n+'minimal satu karakter');bad=1}
 var cameraSpec;try{cameraSpec=parseCameraDirection(p[4]||'statis')}catch(e){er.push(n+e.message);bad=1}var km=cameraSpec?cameraSpec.mode:'statis';
@@ -14951,7 +15080,8 @@ if(itemField)try{itemText=parseItemText(itemField,cs,ob)}catch(e){er.push(n+e.me
 var sfx=[],lastColumn=p[p.length-1];if(p.length>=8&&/^sfx:/i.test(lastColumn)){try{sfx=SoundEffects.parse(p.pop(),d,n)}catch(e){er.push(e.message);bad=1}}
 if(bad)return;
 var sp=cs[0].a?0:/^(jalan|lari)$/.test(cs[0].m)?(cs[0].m==='lari'?90:40)*gaitProfile(cs[0]).speedFactor:0;
-S.push({paceSpec:paceSpec,s:t,d:d,bg:bg,A:mkA(tg),cs:cs,cam:km,cameraSpec:cameraSpec,off:off,sp:sp,li:i,raw:ln,ob:ob,sfx:sfx,itemText:itemText,nar:p.slice(6).join(' | ').trim(),theme:theme});t+=d;off+=sp*d});
+rememberSet(continuity,p,ob);
+S.push({continuity:continuity,paceSpec:paceSpec,s:t,d:d,bg:bg,A:mkA(tg),cs:cs,cam:km,cameraSpec:cameraSpec,off:off,sp:sp,li:i,raw:ln,ob:ob,sfx:sfx,itemText:itemText,nar:p.slice(6).join(' | ').trim(),theme:theme});t+=d;off+=sp*d});
 if(S.reduce(function(n,sc){return n+(sc.sfx||[]).length},0)>256)er.push('Maksimal 256 efek suara per proyek.');
 var planned=false;if(!skipPlanning&&!er.length&&S.some(function(sc){return DIRECTED_CAMERAS.indexOf(sc.cam)>=0||sc.ob.some(function(o){return !!o.placement||!!o.physics})||sc.cs.some(function(q){return RESTRICTED_USE.test(q.m)||!!q.use||!!q.gesture||!!q.petAnimal||!!q.rider||HANDOVER_MOTIONS.test(q.m)})})){try{planScenes(S);planned=true}catch(e){if(!e.assetValidation)throw e;er.push(e.message)}}return{S:S,er:er,tot:t,planned:planned}}
 /* Action programs compile to render segments while authored scenes stay intact in the editor. */
@@ -14980,7 +15110,7 @@ parse=function(txt){
  var normalized=lines.map(function(line,i){var p=programs[i];if(!p)return line;var parts=p.parts.slice();parts[3]=p.specs.map(function(c){return c.program?actionSpec(c.parts,c.program[0]):c.parts.join(':')}).join(', ');return parts.join('|')}).join('\n');
  var result=parseBasic(normalized,true);if(result.er.length)return result;var runtime=[],scroll=0;
  result.S.forEach(function(source,sourceIndex){var program=programs[source.li];source.raw=lines[source.li].trim();var timing=program?program.timing:[{start:0,end:source.d,duration:source.d}];
-  timing.forEach(function(step,stepIndex){var sc=source;if(program){var parts=program.parts.slice();parts[3]=program.specs.map(function(c){return c.program?actionSpec(c.parts,c.program[stepIndex]):c.parts.join(':')}).join(', ');var checked=parseBasic(parts.join('|'),true);if(checked.er.length){checked.er.forEach(function(error){errors.push(error.replace(/^Baris 1:/,'Baris '+(source.li+1)+':'))});return}sc=checked.S[0];sc.s=source.s+step.start;sc.d=step.duration;sc.li=source.li;sc.raw=source.raw;sc.cs.forEach(function(q){q.expressionOffset=step.start});}
+  timing.forEach(function(step,stepIndex){var sc=source;if(program){var parts=program.parts.slice();parts[3]=program.specs.map(function(c){return c.program?actionSpec(c.parts,c.program[stepIndex]):c.parts.join(':')}).join(', ');var checked=parseBasic(parts.join('|'),true,result.S[sourceIndex-1]);if(checked.er.length){checked.er.forEach(function(error){errors.push(error.replace(/^Baris 1:/,'Baris '+(source.li+1)+':'))});return}sc=checked.S[0];sc.s=source.s+step.start;sc.d=step.duration;sc.li=source.li;sc.raw=source.raw;sc.cs.forEach(function(q){q.expressionOffset=step.start});}
    sc.sourceIndex=sourceIndex;sc.segmentIndex=stepIndex;sc.sourceStart=source.s;sc.sourceDuration=source.d;sc.segmentOffset=step.start;sc.off=scroll;scroll+=sc.sp*sc.d;runtime.push(sc);
   });
  });
@@ -20204,9 +20334,10 @@ function planSeatedApproach(sc,q){
  sc.placementNotes.push(characterName(q.id)+' masih menuju kursi. Panjangkan scene untuk menyelesaikan gerak duduk.');
 }
 function planScenes(scenes){
- installSolids();var held={},world={};
+ installSolids();var held={},world={},bodyHistory=new Map();
  scenes.forEach(function(sc,index){
   var prev=index?scenes[index-1]:null,same=prev&&prev.bg===sc.bg,n=sc.cs.length,sitting=sc.cs.some(function(q){return /duduk/.test(q.m)}),xs=n===1?[180]:n===2?(sitting?[95,265]:[115,245]):sc.cs.map(function(q,j){return 180+(j-(n-1)/2)*110});
+  if(!sc.continuity?.linked)bodyHistory.clear();
   sc.same=!!same;sc.previousScene=same?prev:null;
   dialogueMarks(sc,sc.previousScene,xs);
   sc.cs.forEach(function(q,j){
@@ -20214,6 +20345,7 @@ function planScenes(scenes){
    validateUsage(sc,q,held);inheritCarried(q,held);validateUsage(sc,q);
    var seatedDrink=continueSeatedDrink(q,old);
    if(q.petAnimal&&q.p)assetError(sc,q,'interaksi hewan memerlukan tangan kosong; tambahkan tanpa_properti.');if(q.gesture&&q.p)assetError(sc,q,'gestur memerlukan tangan kosong; tambahkan tanpa_properti untuk melepas benda bawaan.');if(j===0)sc.sp=q.a||PRECISE_MOTIONS.test(q.m)?0:isLocomotion(q)?(q.m==='lari'?90:40)*gaitProfile(q).speedFactor:0;var base=old?old.stage.x1:xs[j],dr=old?old.stage.dir:(j%2?-1:1),speed=travelSpeed(q),st=q.stage={dna:characterDNA(q.id),motionIdentity:movementProfile(q.id),x0:base,x1:base,dir:dr,scale:old?old.stage.scale:characterRigScale(),bg:sc.bg,sceneStart:sc.s,duration:sc.d,phase:old&&old.m===q.m?old.stage.phase+prev.d:0,seatedDrink:seatedDrink,scrollSpeed:sc.sp,previous:old||null,previousScene:old?prev:null,support:null,partner:null};
+   linkBody(sc,q,bodyHistory.get(q.id),old);
    var depthDir=depthDirection(q.a);st.perspective=depthDir?PERSPECTIVE_STAGE[sc.bg]:old&&old.stage.perspective;
    if(depthDir){
     var stage=st.perspective,priorDepth=old?actorGroundDepth(old,old.stage.duration):0,next=scenes[index+1],
@@ -20238,11 +20370,12 @@ function planScenes(scenes){
   if(sc.bg==='ruang_tamu'&&seated.length){var standing=sc.cs.filter(function(q){return !q.stage.support&&!q.a});standing.forEach(function(q,j){var center=seated.reduce(function(sum,p){return sum+p.stage.x0},0)/seated.length;q.stage.x1=q.stage.x0<center?65-j*75:365+j*75;q.stage.dir=q.stage.x1<230?1:-1})}
   var bed=sc.bg==='kamar'?{x:185,y:470}:sc.bg==='rumah_sakit'?{x:185,y:424}:null;
   if(bed){var sleeper=sc.cs.find(function(q){return q.m==='tidur'});if(sleeper){sleeper.stage.support={type:'bed',x:bed.x,y:bed.y};sleeper.stage.x1=bed.x;sleeper.stage.dir=1}}
-  planAssetActions(sc,held,world);bindRoadRiders(sc);sc.cs.forEach(function(q){validateUsage(sc,q)});bindSeatModels(sc);sc.cs.forEach(function(q){bindBedExit(q);planSeatedApproach(sc,q)});planHandSwaps(sc,held);planHandovers(sc,held);pairInteractions(sc);
+  planAssetActions(sc,held,world);resumeLinkedSeats(sc);bindRoadRiders(sc);sc.cs.forEach(function(q){validateUsage(sc,q)});bindSeatModels(sc);sc.cs.forEach(function(q){bindBedExit(q);planSeatedApproach(sc,q)});planHandSwaps(sc,held);planHandovers(sc,held);pairInteractions(sc);
   PetInteraction.facing(sc);planAddressedPair(sc);collectStageSolids(sc);
   if(!planBlocking(sc,scenes[index+1]))planConversationSpacing(sc);
   reserveReachSpace(sc);finalizeMotion(sc,scenes[index+1]);planStandOffs(sc,scenes[index+1]);coordinateConversationSteps(sc);planNavigation(sc);sc.cs.forEach(function(q){if(q.stage.ride){q.stage.x1=riderPoint(q,sc.d,'seat').x;q.stage.move=null;q.stage.nav=null;q.stage.ready=0}});planPickupReach(sc,scenes[index+1]);planGroundInteractions(sc);settleReachActions(sc,held);planPaperContacts(sc);settleHandoverPlans(sc,held);planToolResponses(sc);planGuitarRuns(sc);planPhoneRuns(sc);planPersonalResponses(sc);rememberStoragePose(sc);rememberComputerScreen(sc);finalizeAssetPower(sc,world);rememberLoweredPhones(sc,held);rememberPersonalResponses(sc,held);rememberToolUsage(sc,held);rememberWorkProps(sc,held);finishHandSwaps(sc,held);rememberHoldingHands(sc,held);
-  sc.cs.forEach(function(q){bindExpressionEvents(sc,q)});
+  linkHeldText(sc,prev);
+  sc.cs.forEach(function(q){bindExpressionEvents(sc,q);bodyHistory.set(q.id,rememberBody(sc,q))});
  });
  scenes.forEach(planTableMoisture);
  planGaitChanges(scenes);
@@ -23887,6 +24020,7 @@ function actorCore(sc,q,t,globalTime){
  transitionPosture(q,P,dialogue,emotionFlow,characterStyle);
  performanceBeat(sc,q,P,t,dialogue,characterStyle);
  storyPosture(q,P,storyCue(sc,q,t));
+ linkedPosture(q,t,P);
  dramaticActing(sc,q,t,P);
  var imageBeat=visualBeat(sc,t);
  if(imageBeat){
@@ -27114,7 +27248,7 @@ function cameraObjectBounds(sc,target,t){
  var o=sc.ob[target.index];if(!o||o.assetHidden)return null;
  if(target.type==='animal'){var a=AnimalActors.bounds(sc,o,t);return {left:a[0]-6,top:a[1]-6,right:a[2]+6,bottom:a[3]+6}}
  var asset=sc.assets.find(function(a){return a.source==='object'&&a.objectIndex===target.index&&!a.legacy});if(asset)return cameraAssetBounds(sc,asset,t);
- var d=OD[o.n],b=fullObjectBounds(o.n),clock=t+(sc.segmentOffset||0),kk=o.cameraFocusReveal?1:ex(Math.max(0,clock),.4),z=Math.max(.001,o.s*kk*(1+.08*Math.sin(kk*Math.PI))),floating=d.fy>0,up=o.up||!o.px&&floating,by=floating?Math.sin((sc.s+t)*2+target.index)*3:0,x=up?180:!o.px&&!floating?290:o.x,y=up?BG[sc.bg].g-290+by:BG[sc.bg].g-d.fy+by;
+ var d=OD[o.n],b=fullObjectBounds(o.n),clock=t+(sc.segmentOffset||0),kk=o.cameraFocusReveal||sc.continuity?.inheritedSet?1:ex(Math.max(0,clock),.4),z=Math.max(.001,o.s*kk*(1+.08*Math.sin(kk*Math.PI))),floating=d.fy>0,up=o.up||!o.px&&floating,by=floating?Math.sin((sc.s+t)*2+target.index)*3:0,x=up?180:!o.px&&!floating?290:o.x,y=up?BG[sc.bg].g-290+by:BG[sc.bg].g-d.fy+by;
  if(!o.solidId&&screenSizedObject(o.n))z/=Math.pow(camS(sc,t),up?1.2:.6);if(!up&&d.fy===0)y=objectRestY(o.n,BG[sc.bg].g,z);var angle=(d.sw?Math.sin((sc.s+t)*1.6)*d.sw:0)*Math.PI/180;return cameraMappedBox(b,{a:Math.cos(angle)*z,b:Math.sin(angle)*z,c:-Math.sin(angle)*z,d:Math.cos(angle)*z,e:x,f:y},5);
 }
 function cameraSafeBand(sc){
@@ -28843,6 +28977,7 @@ function cameraFor(sc,t){
   }
   lensAngle(sc,t,result);
   rhythmLens(sc,t,result);
+  keepSeatedShot(sc,t,result);
   return cameraTableContact(sc,t,result);
  }
  var bounds=sc.cam==='zoom_wajah'?faceCameraBounds(sc,t):sc.cameraFrame||framingBounds(sc,t),heads=bounds.heads||[],box=sc.cameraFrame||bounds;
@@ -30162,6 +30297,9 @@ var camera=cameraFor(sc,tt),visualZoom=camera.z,insert=objectInsertUnderlay(sc,t
  var portraitDepth=/^(reaksi|sejajar_mata|zoom_wajah)$/.test(sc.cam)&&!sc.cameraSpec.cut?
   smoothUnit((visualZoom-1.42)/1.16)*(camera.reactionDepth||.56):0;
  var rack=directorFocus(Math.max(portraitDepth,camera.rack||0),visualZoom);sc.cs.forEach(function(q,j){var rk2=q.id+(q.v?'F':''),R=RC[rk2]||(RC[rk2]=(q.v?buildF:build)(q.id));R.g.style.display='';R.g.style.filter=actorFilter+(rack&&camera.rack&&actorDefocus(camera,q.id)?' blur('+(.75*camera.rack*actorDefocus(camera,q.id)).toFixed(2)+'px)':'');
+var sceneWet=MATERIAL_WET;
+try{
+ if(!LITE&&STY==='kartun'&&q.stage.damp)MATERIAL_WET=Math.max(sceneWet,q.stage.damp-tt/12);
 var state=actorState(sc,q,tt,T);prepareActorRig(q,R,sc,tt,A,state);var E=expressionFor(sc,q,tt,state);
 renderActor(q,R,state,E,T,j==0);finishReadableHands(R,A,state,visualZoom,false);renderActivityVisual(sc,q,R,state,tt);var headMotion=renderSecondaryMotion(sc,q,R,state,tt,T,A);finishViewProjection(q,R,T);renderTypingHands(sc,q,R,state,tt);finishActorVisuals(q,R,sc,tt,state,visualZoom,headMotion,A);
  [R,RC[q.id+'T'],RC[q.id+'V'],RC[q.id+'VF']].forEach(function(r){
@@ -30170,9 +30308,10 @@ renderActor(q,R,state,E,T,j==0);finishReadableHands(R,A,state,visualZoom,false);
  var obscured=objectInsertObscured(q,state,tt,insert);
  if(obscured){R.g.style.opacity='0';R.g.setAttribute('data-object-insert','foreground');}
  else R.g.removeAttribute('data-object-insert');
+ }finally{MATERIAL_WET=sceneWet}
  });
 var objectScene=sc.sourceIndex===undefined?ix:sc.sourceIndex;if(OBi!==objectScene){OBL.forEach(function(n){n.remove()});OBi=objectScene;OBB.innerHTML='';OBF.innerHTML='';OBL=sc.ob.map(function(o){var g=mk('g',{},o.solidId?$('chars'):o.f?OBF:OBB);g.innerHTML='<g stroke="#101018" stroke-width="3" stroke-linejoin="round">'+OD[o.n].s+'</g>';return g})}
-var gy0=BG[sc.bg].g;sc.ob.forEach(function(o,j){var g=OBL[j],parent=o.solidId?$('chars'):o.f?OBF:OBB;if(g.parentNode!==parent)parent.appendChild(g);var d=OD[o.n],kk=o.cameraFocusReveal?1:ex(Math.max(0,t)+(sc.segmentOffset||0),.4),z=Math.max(.001,o.s*kk*(1+.08*Math.sin(kk*Math.PI))),by=d.fy?Math.sin(T*2+j)*3:0,fl=d.fy>0,up=o.up||(!o.px&&fl),ox=up?xs.reduce(function(a,b){return a+b},0)/xs.length:(!o.px&&!fl?290:o.x),oy=up?gy0-290+by:gy0-d.fy+by;if(!o.solidId&&screenSizedObject(o.n))z*=1/Math.pow(camS(sc,t),up?1.2:.6);if(!up&&d.fy===0)oy=objectRestY(o.n,gy0,z);sa(g,{transform:'translate('+ox+','+oy+') rotate('+(d.sw?Math.sin(T*1.6)*d.sw:0)+') scale('+Math.max(.001,z)+')'})});
+var gy0=BG[sc.bg].g;sc.ob.forEach(function(o,j){var g=OBL[j],parent=o.solidId?$('chars'):o.f?OBF:OBB;if(g.parentNode!==parent)parent.appendChild(g);var d=OD[o.n],kk=o.cameraFocusReveal||sc.continuity?.inheritedSet?1:ex(Math.max(0,t)+(sc.segmentOffset||0),.4),z=Math.max(.001,o.s*kk*(1+.08*Math.sin(kk*Math.PI))),by=d.fy?Math.sin(T*2+j)*3:0,fl=d.fy>0,up=o.up||(!o.px&&fl),ox=up?xs.reduce(function(a,b){return a+b},0)/xs.length:(!o.px&&!fl?290:o.x),oy=up?gy0-290+by:gy0-d.fy+by;if(!o.solidId&&screenSizedObject(o.n))z*=1/Math.pow(camS(sc,t),up?1.2:.6);if(!up&&d.fy===0)oy=objectRestY(o.n,gy0,z);sa(g,{transform:'translate('+ox+','+oy+') rotate('+(d.sw?Math.sin(T*1.6)*d.sw:0)+') scale('+Math.max(.001,z)+')'})});
 renderAssetState(sc,tt);renderRoadEffects(sc,tt,A,wetness);renderTablePlanes(sc,camera);renderRoomFurniture(sc);renderExtendedAssets(sc,tt,A);AnimalActors.render(sc,tt);animateSceneObjects(sc,T,camera);finishSceneVisuals(sc,tt,A);renderSceneReflections(sc,tt,camera,wetness);sortSceneDepth(sc,tt);
 /* kamera */
 var cs=camera.z,cx=camera.x,cy=camera.y;
@@ -30231,7 +30370,11 @@ if(!SC.length)$('exportCaptionStatus').hidden=true;
 if(videoOnly)return;
 T=videoTime;
 if(sc){var pace=sc.pace,rate=pace.speed(T-pace.start),paceText=inTitle?' · Judul':pace.active?' · '+(rate===0?'Jeda':pace.label+' '+Number(rate.toFixed(2))+'×'):'';var ifs=T.toFixed(1)+'|'+paceText+'|'+ix+'|'+editScenes().length+'|'+TOT;if(ifs!==IFS){IFS=ifs;$('info').textContent='Scene '+(authoredIndex+1)+'/'+editScenes().length+' · '+T.toFixed(1)+' / '+TOT.toFixed(1)+' dtk'+paceText;$('js').value=authoredIndex}}
-var placementInfo=$('placementInfo');if(placementInfo){var placementText=sc?(sc.placementNotes||[]).join(' '):'';placementInfo.hidden=!placementText;if(placementInfo.textContent!==placementText)placementInfo.textContent=placementText}var shotInfo=$('shotInfo');if(shotInfo){var shotText=cameraReadout(sc,t,camera);if(play&&previewLite&&LITE&&!document.body.classList.contains('rec'))shotText+=(shotText?' · ':'')+'Pratinjau hemat otomatis';shotInfo.hidden=!shotText;if(shotInfo.textContent!==shotText)shotInfo.textContent=shotText}SpeechTrack.sync(T,play,spd);SoundEffects.sync(T,play,spd);var pt=play?'Jeda':'Putar';if($('pp').textContent!==pt)$('pp').textContent=pt}
+var placementInfo=$('placementInfo');if(placementInfo){var placementText=sc?(sc.placementNotes||[]).join(' '):'';
+if(sc?.continuity?.linked){
+ var link=sc.continuity;
+ placementText=[placementText,link.notes.length?'Dilanjutkan · '+link.notes.join(', '):'',...link.warnings].filter(Boolean).join(' ');
+}placementInfo.hidden=!placementText;if(placementInfo.textContent!==placementText)placementInfo.textContent=placementText}var shotInfo=$('shotInfo');if(shotInfo){var shotText=cameraReadout(sc,t,camera);if(play&&previewLite&&LITE&&!document.body.classList.contains('rec'))shotText+=(shotText?' · ':'')+'Pratinjau hemat otomatis';shotInfo.hidden=!shotText;if(shotInfo.textContent!==shotText)shotInfo.textContent=shotText}SpeechTrack.sync(T,play,spd);SoundEffects.sync(T,play,spd);var pt=play?'Jeda':'Putar';if($('pp').textContent!==pt)$('pp').textContent=pt}
 // A rapid pause/restart reuses the single pending browser callback.
 function queuePreview(){
  if(previewRequest===null)previewRequest=requestAnimationFrame(tick);
@@ -30325,6 +30468,7 @@ function inspectScene(sc,report){
   var key=index+' '+msg;
   if(!report.issues.has(key))report.issues.set(key,{index:index,time:sampledFrame===null?outputAt(sc,sc.s+t):sampledFrame/TIMELINE_FPS,message:msg});
  }
+ if(sc.continuity)sc.continuity.warnings.forEach(message=>flag(0,message));
  if(sc===root&&sc.pace.hold&&sc.cs.some(function(q){return SpeechTrack.isSpeaker(q)})){
   flag(sc.pace.point,'Cek sinkronisasi suara saat gambar berhenti');
  }
@@ -30814,7 +30958,7 @@ $('sceneEditor').addEventListener('toggle',function(){cards()});
 $('cds').onclick=function(e){var b=e.target.closest('button[data-a]');if(b)edl(+b.getAttribute('data-k'),b.getAttribute('data-a'))};
 $('cds').onchange=function(e){var t=e.target;if(t.classList.contains('dd'))edl(+t.getAttribute('data-k'),'du',t.value.replace(',','.'));else if(t.classList.contains('ss'))edl(+t.getAttribute('data-k'),t.getAttribute('data-f'),t.value)};
 kld();kfill();
-$('hp').innerHTML='<p><b>Busana per adegan</b> · Contoh A:senang:diam:busana_denim_laut. Ulangi kode untuk mempertahankan kostum di adegan berikutnya. Daftar ada di panduan AI bagian casting.</p><p><b>Angin</b> · Di kolom suasana pilih angin_sepoi, angin_sedang, angin_kencang atau badai. Arah gerak di layar mengikuti angin_kiri atau angin_kanan. Tambahkan hembusan_angin atau angin_mereda bila perlu.</p><pre>mendung,angin_kencang,angin_kiri,hembusan_angin</pre><p><b>Dynamic Pacing</b> · Durasi pertama adalah waktu dasar. Tambahkan satu kolom setelah narasi dan efek suara, sebelum @isi dan @tema.</p><pre>@tempo: otomatis\n@tempo: normal\n@tempo: lambat\n@tempo: cepat\n@tempo: 1.25x\n@slowmo: 0.5x\n@ramp: 1x&gt;0.5x&gt;2x</pre><p>Gunakan 0,25× sampai 3×. Lambat berarti 0,75× dan cepat 1,5×. Tambahkan | @freeze: 0.5 untuk menahan gambar setengah detik di tengah. Waktu aksi dan SFX mengikuti detik dasar. Audio unggahan tetap berjalan. Tanpa tag, tempo otomatis mempertahankan durasi.</p><p>Satu baris per scene, pisahkan kolom dengan |.</p><pre>durasi | latar | suasana | karakter:ekspresi:gerakan | kamera | objek | narasi</pre><pre>3 | taman | siang | A:senang:melambai | statis | | Halo!</pre><pre>3 | taman | siang | A:senang:melambai | statis | | Halo! | sfx:pop@0:50</pre><p>Tanpa tambahan, akhiri setelah narasi tanpa tanda | penutup. Kolom kosong di ujung tidak perlu ditulis. Jika memakai SFX, tambahkan kolom kedelapan seperti contoh. Untuk tulisan di objek, tambahkan <b>| @isi: A.hp=Sudah sampai?</b> setelah narasi atau SFX. Pilih satu target per scene, maksimal 48 karakter. Gunakan A.hp, A.buku, A.kertas untuk properti karakter atau hp_besar, buku_terbuka, tumpukan_kertas untuk objek di scene. Sesuaikan A dengan ID tokoh. Ketika ada SFX notifikasi atau uang_masuk, teks HP muncul saat efek berbunyi.</p><pre>3 | kafe | siang | A:tenang:membaca_hp | dekati_objek:A.hp:cut | | Pesan masuk. | sfx:notifikasi@0.3:28 | @isi: A.hp=Gue di depan</pre><p>Tambahkan <b>| @tema: Teks tema</b> di akhir baris untuk tulisan pembuka scene. Bacaan yang muncul hanya teks setelah @tema:. Objek yang tidak dipakai tetap kosong sebelum narasi. Untuk interaksi pilih ke_B; untuk memakai benda pilih pakai_ID_OBJEK.</p><p>Kamera: <b>statis</b> untuk obrolan dan interaksi agar kedua karakter terlihat; <b>dialog_sinematik</b> untuk penekanan emosi; <b>zoom_wajah</b> untuk merenung sendiri. Tulis kedua karakter di naskah bila keduanya harus terlihat. Jangan close-up setiap baris.</p><p><b>luas</b> mengenalkan tempat; <b>fokus_objek:kalender</b> menyorot objek; <b>reaksi:A</b> menyorot ekspresi A. <b>cerita_objek:kalender:A</b> menyusun tempat → objek → reaksi. Tambahkan <b>:halus</b> untuk pan halus atau <b>:cut</b> untuk potongan langsung. Objek penting harus ada di kolom objek atau sedang dipegang, bukan sekadar disebut di narasi.</p><p><b>dekati_objek:A.hp</b>: kamera mendekati HP yang dipegang A. Gunakan <b>dekati_objek:A.gelas</b>, <b>dekati_objek:A.buku_baca</b>, atau ID barang yang sedang dibawa. Tanpa target, barang genggam didahulukan. <b>:cut</b> langsung dekat; <b>:halus</b> mendekat lembut. Barang tetap pada ukuran dan titik genggam semula.</p><p><b>establishing_tinggi</b>: pembuka dari area atas ke lokasi (komposisi 2D). <b>sejajar_mata:A:B</b>: dialog A dan B bersama; satu ID untuk portrait. <b>makro_objek:jam_besar:jarum</b>: detail jarum; <b>makro_objek:bunga_besar:bunga</b>: kuntum bunga. Untuk semua benda gunakan <b>makro_objek:ID:utuh</b>. Bagian detail harus terdaftar; kamera tidak membuat sudut 3D atau animasi mekar baru.</p><p>Sudut karakter: <code>depan</code>, <code>tiga_perempat_kiri</code>, <code>tiga_perempat_kanan</code>, <code>belakang</code>, serta <code>menoleh_bahu_kiri</code> dan <code>menoleh_bahu_kanan</code>. Contoh <code>A:netral:berdiri:belakang</code>.</p><p>Ekspresi: <code>senang~halus</code> melembutkan ekspresi, <code>kaget~kuat</code> mempertegasnya, dan <code>senang+cemas</code> memberi nuansa cemas pada wajah senang. Contoh urutan <code>kaget~kuat@1.5&gt;bingung+cemas~halus@3&gt;lega</code>.</p><p>Aturan lengkap, contoh, dan semua nama aset ada di Unduh panduan AI pada menu Simpan, buka &amp; panduan AI.</p>';
+$('hp').innerHTML='<p><b>Busana per adegan</b> · Contoh A:senang:diam:busana_denim_laut. Ulangi kode atau tulis lanjut di kolom suasana untuk meneruskan kostum. Gunakan busana_bawaan untuk kembali ke pakaian tersimpan. Daftar ada di panduan AI bagian casting.</p><p><b>Smart Continuity</b> · Mulai baris kedua, tulis lanjut di kolom suasana. Di lokasi sama, kosongkan objek untuk mempertahankan set atau tulis - untuk mengosongkannya. Gunakan lanjut,pagi saat berpindah ke lokasi baru di pagi hari. Lihat contoh di smartContinuity.</p><p><b>Angin</b> · Di kolom suasana pilih angin_sepoi, angin_sedang, angin_kencang atau badai. Arah gerak di layar mengikuti angin_kiri atau angin_kanan. Tambahkan hembusan_angin atau angin_mereda bila perlu.</p><pre>mendung,angin_kencang,angin_kiri,hembusan_angin</pre><p><b>Dynamic Pacing</b> · Durasi pertama adalah waktu dasar. Tambahkan satu kolom setelah narasi dan efek suara, sebelum @isi dan @tema.</p><pre>@tempo: otomatis\n@tempo: normal\n@tempo: lambat\n@tempo: cepat\n@tempo: 1.25x\n@slowmo: 0.5x\n@ramp: 1x&gt;0.5x&gt;2x</pre><p>Gunakan 0,25× sampai 3×. Lambat berarti 0,75× dan cepat 1,5×. Tambahkan | @freeze: 0.5 untuk menahan gambar setengah detik di tengah. Waktu aksi dan SFX mengikuti detik dasar. Audio unggahan tetap berjalan. Tanpa tag, tempo otomatis mempertahankan durasi.</p><p>Satu baris per scene, pisahkan kolom dengan |.</p><pre>durasi | latar | suasana | karakter:ekspresi:gerakan | kamera | objek | narasi</pre><pre>3 | taman | siang | A:senang:melambai | statis | | Halo!</pre><pre>3 | taman | siang | A:senang:melambai | statis | | Halo! | sfx:pop@0:50</pre><p>Tanpa tambahan, akhiri setelah narasi tanpa tanda | penutup. Kolom kosong di ujung tidak perlu ditulis. Jika memakai SFX, tambahkan kolom kedelapan seperti contoh. Untuk tulisan di objek, tambahkan <b>| @isi: A.hp=Sudah sampai?</b> setelah narasi atau SFX. Pilih satu target per scene, maksimal 48 karakter. Gunakan A.hp, A.buku, A.kertas untuk properti karakter atau hp_besar, buku_terbuka, tumpukan_kertas untuk objek di scene. Sesuaikan A dengan ID tokoh. Ketika ada SFX notifikasi atau uang_masuk, teks HP muncul saat efek berbunyi.</p><pre>3 | kafe | siang | A:tenang:membaca_hp | dekati_objek:A.hp:cut | | Pesan masuk. | sfx:notifikasi@0.3:28 | @isi: A.hp=Gue di depan</pre><p>Tambahkan <b>| @tema: Teks tema</b> di akhir baris untuk tulisan pembuka scene. Bacaan yang muncul hanya teks setelah @tema:. Objek yang tidak dipakai tetap kosong sebelum narasi. Untuk interaksi pilih ke_B; untuk memakai benda pilih pakai_ID_OBJEK.</p><p>Kamera: <b>statis</b> untuk obrolan dan interaksi agar kedua karakter terlihat; <b>dialog_sinematik</b> untuk penekanan emosi; <b>zoom_wajah</b> untuk merenung sendiri. Tulis kedua karakter di naskah bila keduanya harus terlihat. Jangan close-up setiap baris.</p><p><b>luas</b> mengenalkan tempat; <b>fokus_objek:kalender</b> menyorot objek; <b>reaksi:A</b> menyorot ekspresi A. <b>cerita_objek:kalender:A</b> menyusun tempat → objek → reaksi. Tambahkan <b>:halus</b> untuk pan halus atau <b>:cut</b> untuk potongan langsung. Objek penting harus ada di kolom objek atau sedang dipegang, bukan sekadar disebut di narasi.</p><p><b>dekati_objek:A.hp</b>: kamera mendekati HP yang dipegang A. Gunakan <b>dekati_objek:A.gelas</b>, <b>dekati_objek:A.buku_baca</b>, atau ID barang yang sedang dibawa. Tanpa target, barang genggam didahulukan. <b>:cut</b> langsung dekat; <b>:halus</b> mendekat lembut. Barang tetap pada ukuran dan titik genggam semula.</p><p><b>establishing_tinggi</b>: pembuka dari area atas ke lokasi (komposisi 2D). <b>sejajar_mata:A:B</b>: dialog A dan B bersama; satu ID untuk portrait. <b>makro_objek:jam_besar:jarum</b>: detail jarum; <b>makro_objek:bunga_besar:bunga</b>: kuntum bunga. Untuk semua benda gunakan <b>makro_objek:ID:utuh</b>. Bagian detail harus terdaftar; kamera tidak membuat sudut 3D atau animasi mekar baru.</p><p>Sudut karakter: <code>depan</code>, <code>tiga_perempat_kiri</code>, <code>tiga_perempat_kanan</code>, <code>belakang</code>, serta <code>menoleh_bahu_kiri</code> dan <code>menoleh_bahu_kanan</code>. Contoh <code>A:netral:berdiri:belakang</code>.</p><p>Ekspresi: <code>senang~halus</code> melembutkan ekspresi, <code>kaget~kuat</code> mempertegasnya, dan <code>senang+cemas</code> memberi nuansa cemas pada wajah senang. Contoh urutan <code>kaget~kuat@1.5&gt;bingung+cemas~halus@3&gt;lega</code>.</p><p>Aturan lengkap, contoh, dan semua nama aset ada di Unduh panduan AI pada menu Simpan, buka &amp; panduan AI.</p>';
 /* Drafts and export-interruption markers stay in this browser; no project is uploaded. */
 (function(){
 var embeddedNode=$('stickman-embedded-project'),embeddedProject=null,documentId=embeddedNode&&embeddedNode.getAttribute('data-document-id')||'',suffix=(/^[a-z0-9_-]{1,100}$/i.test(documentId)?':'+documentId:'')+(STICKMAN_SAFE_MODE?':safe':'');
@@ -30998,7 +31142,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:685,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:686,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -31080,6 +31224,22 @@ function scriptGuide(characters){
     '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
     '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
+  smartContinuity:{version:1624,column:3,
+   rules:[
+    'Gunakan lanjut di kolom suasana mulai baris kedua untuk menyambung adegan. Di lokasi sama, kosongkan kolom objek untuk mempertahankan set statis atau tulis - untuk membersihkannya. Daftar baru mengganti seluruh set. Hewan, kendaraan dan gerak fisika perlu ditulis ulang.',
+    'Suasana lanjut,pagi mengganti seluruh suasana. Saat pindah lokasi tulis suasana baru. Busana mengikuti ID sampai busana_bawaan atau kostum baru. Arah depan ikut saat diam atau minum jika cocok. Arah eksplisit tetap diutamakan. Tanpa lanjut, aturan naskah lama berlaku.',
+    'Isi HP ikut pemilik, termasuk setelah serah terima berhasil. Pesan atau notifikasi baru menggantikannya. Kamera kosong mewarisi sutradara, statis atau luas di lokasi sama. Ulangi kamera bertarget sendiri. Kursi yang sama dapat dipakai saat diam, minum atau menoleh. Tulis berdiri sebelum berpindah untuk menaruh cangkir.',
+    'Gunakan tanpa_properti untuk melepas properti pribadi. Gunakan meletakkan untuk mengembalikan benda fisik. Periksa catatan posisi dan audit saat mengubah furnitur.'],
+   examples:[
+    "3 | kafe | malam,lampu_hangat | A:tenang:jalan:masuk_kiri:busana_denim_laut | sutradara | meja_kopi:tengah:sedang, kopi_besar:tengah:kecil, kursi_makan:kiri:sedang",
+    "4 | kafe | lanjut | A:tenang:mengambil:pakai_kopi_besar",
+    "4 | kafe | lanjut | A:tenang:duduk:pakai_kursi_makan",
+    "3 | kafe | lanjut | A:tenang:diam:bicara | sutradara | | Akhirnya bisa istirahat.",
+    "4 | kafe | lanjut | A:tenang:minum",
+    "2 | kafe | lanjut | A:lega:berdiri",
+    "4 | kafe | lanjut | A:lega:meletakkan:pakai_kopi_besar",
+    "4 | kafe | lanjut | A:lega:jalan:keluar_kanan"
+]},
   animationOptimizer:{version:1623,automatic:true,
    rules:['Gunakan naskah yang sama. Pratinjau otomatis dapat membatasi laju gambar lalu mengurangi detail saat perangkat lambat.',
     'Jeda untuk memeriksa detail penuh jika mode ringan manual tidak dipilih. Penyesuaian otomatis tidak diterapkan pada ekspor.']},
@@ -31791,7 +31951,7 @@ function scriptGuide(characters){
   soundEffects:{template:'sfx:ID@detik[:volume]',source:'sintesis bawaan',volumeGuide:{"range":[0,100],"parserDefaultWhenOmitted":70,"aiMustWriteExplicitVolume":true,"defaultWorkflow":"tanpa_voice_over","defaultVolumeProfile":"withoutSpeech","speechTokenPolicy":"bicara, monolog, dalam_hati dan narasi teks tidak memicu penurunan volume. Gunakan profil rendah hanya jika ada audio unggahan aktif.","whenUploadedVoiceExists":{"music":[12,20],"ambience":[8,15],"softActions":[15,30],"normalAccents":[30,45],"dramaticAccents":[45,60]},"withoutSpeech":{"music":[22,35],"ambience":[15,25],"softActions":[25,40],"normalAccents":[40,55],"dramaticAccents":[50,65]},"overlap":"Untuk 3+ suara bersamaan, turunkan latar 20–30% dari angka yang dipilih; utamakan satu musik. Persen bersifat relatif, bukan penjumlahan/dB.","selection":"Tentukan dari kebutuhan adegan: suara jauh lebih pelan; kejadian dekat lebih jelas; aksen besar tetap singkat. Utamakan campuran musik/ambience/SFX untuk video tanpa voice-over.","uiSuggestions":"Panel menyarankan volume berdasarkan jenis suara, lapisan latar dan audio unggahan yang benar-benar aktif; token ucapan saja tidak memengaruhi volume. Nilai manual dan volume di naskah tetap dihormati.","automation":"Belum ada ducking otomatis mengikuti loudness voice. Angka adalah gain cue konstan; perubahan per scene ditulis ulang."},catalog:SoundEffects.catalog.map(function(c){var entry={id:c.id,name:c.name,category:c.category,loop:c.loop};if(c.music){entry.music=true;entry.tempo=c.tempo}return entry}),musicMoodGuide:[{"mood":"Takut","useWhen":"Ketakutan pribadi, ragu bergerak, merasa diikuti."},{"mood":"Cemas","useWhen":"Menunggu kabar, pikiran berputar, khawatir tanpa ancaman nyata."},{"mood":"Ancaman","useWhen":"Bahaya mendekat, antagonis hadir, tekanan tersembunyi."},{"mood":"Pengejaran","useWhen":"Lari, kabur, memburu atau berusaha mencapai tempat aman."},{"mood":"Genting","useWhen":"Batas waktu, keadaan darurat, pertolongan yang harus segera datang."},{"mood":"Investigasi","useWhen":"Mencari petunjuk, menyusun dugaan, membaca tanda yang aneh."},{"mood":"Duka","useWhen":"Kehilangan, penyesalan, perpisahan berat; musik renggang."},{"mood":"Kesepian","useWhen":"Sendiri, terasing, malam sepi, merenung tanpa ucapan."},{"mood":"Konflik","useWhen":"Perdebatan, kemarahan tertahan, pengkhianatan, ketegangan antartokoh."},{"mood":"Terungkap","useWhen":"Rahasia terbuka atau fakta mengejutkan; latar penemuan, bukan dentuman jumpscare."},{"mood":"Harapan","useWhen":"Muncul jalan keluar, dukungan datang, sembuh atau damai setelah masalah."},{"mood":"Kemenangan","useWhen":"Berhasil, selamat, kerja keras terbayar; akhir cerita yang tuntas."},{"mood":"Petualangan","useWhen":"Perjalanan, tempat baru, menjelajah, bertemu hal di luar kebiasaan."},{"mood":"Fantasi","useWhen":"Keajaiban, mimpi, tempat magis; lembut dan berkilau."},{"mood":"Hangat","useWhen":"Keluarga, persahabatan, perhatian sehari-hari dan kebersamaan."},{"mood":"Nostalgia","useWhen":"Kenangan masa kecil, kampung halaman, benda atau cerita dari masa lalu."},{"mood":"Damai","useWhen":"Jeda cerita, suasana aman, istirahat, tidur dan lega sesudah ketegangan."},{"mood":"Jenaka","useWhen":"Kelakuan lucu, salah tingkah, rencana iseng dan kesalahpahaman ringan."},{"mood":"Rindu","useWhen":"Rindu seseorang, sayang yang belum disampaikan, dekat atau menunggu pertemuan."},{"mood":"Takjub","useWhen":"Melihat sesuatu yang besar, indah, luar biasa atau akhirnya memahami dunia baru."}],rules:["Pilih SFX sesuai lokasi, cuaca, aksi, dan emosi tiap scene; boleh tanpa SFX bila tidak perlu.","Utamakan 1 latar dan 1–2 aksen; jangan menumpuk semua efek atau mengulang aksen tanpa kejadian.","ID musik_* adalah musik latar cerita. Pilih satu menurut emosi tokoh dan momen: takut/cemas/ancaman/pengejaran/genting berbeda kebutuhan; lihat musicMoodGuide dan category. Alur utama tanpa voice-over: musik 22–35 dan ambience 15–25 sebagai awal. Dialog teks serta token bicara/monolog/dalam_hati tidak menurunkan musik; sesuaikan suasana dan lapisan suara, hindari dua musik sekaligus. Jangan memilih musik happy ketika tokoh takut hanya karena lokasi cerah.","Kolom 8 setelah narasi; kolom sebelumnya tetap ditulis meski kosong. Pisahkan beberapa efek dengan koma.","Waktu sejak awal scene, >=0 dan <durasi. Latar mulai @0; aksen tepat saat aksi/kejadian, bukan selalu @0.","Tulis volume eksplisit pada setiap cue: sfx:ID@detik:volume. Parser tetap default 70 bila volume dihilangkan; jangan mengandalkan default itu untuk musik/ambience. Gunakan volumeGuide menurut dialog, jenis suara dan kebutuhan momen; angka bukan dB atau target loudness.","loop:true otomatis berulang sampai akhir scene asal, tanpa token loop. Untuk meneruskan latar, tulis ulang cue di scene berikutnya.","Efek lain sekali putar, boleh melintasi scene berikutnya, dipotong di akhir proyek. Ulang benturan/petir hanya saat kejadian berulang.","Pilih ambience sesuai lokasi: hutan_pagi, kantor_sibuk, dalam_bus, dll. Hujan di kamar: hujan_jendela pelan. Tag visual tidak otomatis bersuara.","Saat 3 suara atau lebih bertumpuk, turunkan musik/ambience sekitar 20–30% dari pilihan awal. Musik menegangkan tidak harus keras; pertahankan dialog jelas. Aksen pendek boleh lebih kuat bila sesuai kejadian, hindari semuanya maksimum.","Jaga musik tetap sesuai suasana ketika ada dialog teks atau gerak mulut; jangan membuat pola turun-naik karena token ucapan pada video tanpa voice-over. Perubahan volume antarscene memakai cue eksplisit. Profil rendah whenUploadedVoiceExists hanya bila benar-benar memakai audio unggahan.","Maksimal 16 efek per scene, 256 per proyek. Efek emosi fade otomatis; jangan menambah token fade.","Sintetis/offline; bercampur audio saat putar/ekspor, tidak memicu lipsync. Keramaian berupa gumaman tanpa kata."]},
   casting:{version:712,rules:[
  'Pilih ID yang sudah ada di characterCatalog berdasarkan profesi, usia, ciri dan pembawaan. Periksa deskripsi sebelum memilih. Pakai ID yang sama sampai akhir.',
- 'Untuk ganti kostum satu adegan tambahkan :busana_NAMA di kolom tokoh. Ulang di setiap adegan yang memakai kostum ini. Tanpa token, pakaian tersimpan kembali. Kostum menyembunyikan seragam profesi sementara.',
+ 'Untuk ganti kostum satu adegan tambahkan :busana_NAMA di kolom tokoh. Ulang kode atau gunakan lanjut di kolom suasana. Tanpa keduanya, pakaian tersimpan kembali. Kostum menyembunyikan seragam profesi sementara.',
  'Jangan ubah ciri fisik atau memasukkan profesi, aksesori dan kebiasaan sebagai token. Hindari dua tokoh dengan siluet dan warna sama dalam satu adegan.'
  ],outfits:clone(OUTFITS),example:'4 | kafe | siang | A:senang:diam:depan:busana_denim_laut | statis'},
   characterCustomization:{details:clone(FEATURES),accessories:ACS.slice(),temperament:{values:Object.keys(TEMPERAMENTS),note:'Pilih Pembawaan di pengaturan karakter lalu simpan. Jangan masukkan nilainya sebagai token naskah.'},professions:{presets:Object.keys(PROFESSION_PRESETS),note:'Karakter > Variasi siap pakai > Profesi > Tambah/ganti ID. Unduh panduan setelah mengubah karakter; bukan token naskah.'},styles:['kartun','stick','chibi'],styleNote:'Karakter > Gaya karakter: chibi berkepala besar, badan pendek. Gaya global tersimpan di proyek/HTML/SVG; bukan token naskah.',faceShapes:FACE_SHAPES.slice(),faceNote:'Karakter: wajah/mata/rahang/usia; ciri mengikuti ekspresi/menoleh.',hairStyles:HAIR_STYLES.slice(),clothingMotifs:CLOTHING_MOTIFS.slice(),rules:['Karakter > Ubah nama & penampilan > rambut/motif/warna/garis > Simpan karakter.','Rambut mengikuti kepala; hijab menutupnya. Peci/topi/botak tersedia.','Pakaian: kerah/kantong/kancing/resleting, motif batik/garis/sport.','Tampilan di panel Karakter, disimpan di proyek/HTML/database. Naskah memakai nama/ID.']},

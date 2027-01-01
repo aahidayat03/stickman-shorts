@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1624 — Production Mastery, fase 27, Smart Continuity
+
+- Tambahkan `lanjut` di kolom suasana untuk meneruskan set statis, busana, suasana dan kamera umum. Simpan arahan asli ketika naskah diedit.
+- Pertahankan posisi duduk dan bingkai kepala saat minum. Teruskan teks HP ke penerima dan pulihkan posisi saat kembali dari sisipan singkat jika aman.
+- Tambahkan sisa napas, postur sedih, efek basah, peringatan kursi, pengujian 124 detik serta contoh kafe pada Panduan AI 686 dan database aset.
+
 ## V1623 — Production Mastery, fase 26, Animation Optimizer
 
 - Batasi laju pratinjau sebelum menurunkan detail. Pertahankan tampilan pesan HP saat kualitas otomatis berkurang dan pulihkan kualitas secara bertahap.

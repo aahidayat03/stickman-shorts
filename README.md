@@ -387,7 +387,35 @@ Hasil satu pengujian di Chromium, 360 frame per adegan per versi. Waktu dalam mi
 
 Sembilan gambar sampel identik. Zoom HP membaik dalam pengujian ini. Median kafe dan hujan tetap sama, sedangkan P95 hujan meningkat 1,2 ms. Periksa kembali adegan hujan di perangkat fisik sebelum menarik kesimpulan tentang kelancaran pemutaran.
 
-Panduan AI 685 dan database aset memuat `scriptGuide.animationOptimizer`. Berikutnya **27 — Smart Continuity**.
+Panduan AI 685 dan database aset memuat `scriptGuide.animationOptimizer`.
+
+### Fase 27 — Smart Continuity (V1624)
+
+Tulis `lanjut` pada kolom suasana mulai baris kedua untuk menyambung keadaan antaradegan. Tanpa penanda ini, naskah memakai perilaku sebelumnya. Contoh kafe 28 detik di bawah tersedia pada `scriptGuide.smartContinuity.examples` di Panduan AI 686 dan database aset.
+
+```text
+3 | kafe | malam,lampu_hangat | A:tenang:jalan:masuk_kiri:busana_denim_laut | sutradara | meja_kopi:tengah:sedang, kopi_besar:tengah:kecil, kursi_makan:kiri:sedang
+4 | kafe | lanjut | A:tenang:mengambil:pakai_kopi_besar
+4 | kafe | lanjut | A:tenang:duduk:pakai_kursi_makan
+3 | kafe | lanjut | A:tenang:diam:bicara | sutradara | | Akhirnya bisa istirahat.
+4 | kafe | lanjut | A:tenang:minum
+2 | kafe | lanjut | A:lega:berdiri
+4 | kafe | lanjut | A:lega:meletakkan:pakai_kopi_besar
+4 | kafe | lanjut | A:lega:jalan:keluar_kanan
+```
+
+| Yang diatur | Cara menggunakannya |
+|---|---|
+| Suasana | Di lokasi yang sama, `lanjut` memakai suasana sebelumnya. `lanjut,pagi` mengganti seluruh suasana. Di lokasi baru, selalu sertakan suasana baru. |
+| Objek panggung | Kosongkan kolom keenam untuk mempertahankan objek statis di lokasi yang sama. Daftar baru mengganti seluruh set. Tulis `-` untuk mengosongkan daftar. Ulangi kendaraan, hewan dan gerak fisika bila diperlukan. |
+| Kopi dan kursi | Pertahankan kursi selama `diam`, `minum` atau `menoleh` dengan tampak tubuh yang sama. Sisipkan `berdiri` sebelum mendekati meja. Gunakan `meletakkan` untuk mengembalikan kopi. |
+| Busana dan tampak | Busana mengikuti ID karakter. Gunakan `busana_bawaan` untuk kembali ke pakaian tersimpan. Tampak depan dapat diteruskan untuk pose yang cocok. |
+| HP dan genggaman | Teks mengikuti HP yang sama saat berganti tangan atau setelah diterima karakter lain. Tulis `@isi` baru untuk menggantinya. Notifikasi baru mengakhiri teks lama. `tanpa_properti` melepas properti pribadi. |
+| Kamera | Di lokasi yang sama, kolom kosong dapat mengikuti `sutradara`, `statis`, atau `luas`. Tulis ulang kamera dengan target khusus. |
+
+Saat tokoh kembali setelah sisipan singkat di lokasi sama, mesin mencoba memakai posisi sebelumnya jika ruangnya cukup. Sisa napas setelah lari, postur setelah sedih dan efek basah mereda seiring waktu. Baris dengan arahan eksplisit tetap didahulukan. Periksa catatan di bawah video dan hasil audit jika kursi dihapus, dipindahkan atau dipakai orang lain.
+
+Jalankan `node tests/smart-continuity.cjs` dengan Playwright dan Chromium. Berikutnya **28 — Audio Intelligence 2.0**.
 
 ### Roadmap 3.0
 
