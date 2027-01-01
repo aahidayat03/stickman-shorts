@@ -1182,9 +1182,42 @@ self.onmessage=async function(event){
 <pattern id="pf" width="120" height="900" patternUnits="userSpaceOnUse"></pattern>
 <filter id="ol" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="2" result="d"></feMorphology><feFlood flood-color="#101018"></feFlood><feComposite in2="d" operator="in" result="o"></feComposite><feMerge><feMergeNode in="o"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter>
 </defs>
-<g id="cam"><rect x="-2000" y="-2000" width="4000" height="5000" fill="url(#sk-world)"></rect><rect id="bg-world-wall" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-mid" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-ground" x="-2000" width="4000" height="3000" fill="none" style="display:none"></rect><g id="bg-world-paths"></g><g id="mid"></g><g id="far-plane"><rect x="-120" y="0" width="720" height="620" fill="url(#pf)"></rect></g><g id="near"></g><rect id="room-subject-veil" fill="url(#room-subject-gradient)" opacity="0" pointer-events="none"></rect><g id="studio-paper" opacity="0" pointer-events="none"></g><g id="floor-reflections" pointer-events="none"></g><g id="emotion-art" pointer-events="none" aria-hidden="true"></g><g id="chars"></g><g id="room-front" pointer-events="none"></g></g>
+<g id="cam"><rect x="-2000" y="-2000" width="4000" height="5000" fill="url(#sk-world)"></rect><rect id="bg-world-wall" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-mid" x="-2000" width="4000" fill="none" style="display:none"></rect><rect id="bg-world-ground" x="-2000" width="4000" height="3000" fill="none" style="display:none"></rect><g id="bg-world-paths"></g><g id="mid"></g><g id="far-plane"><rect x="-120" y="0" width="720" height="620" fill="url(#pf)"></rect></g><g id="near"></g><rect id="room-subject-veil" fill="url(#room-subject-gradient)" opacity="0" pointer-events="none"></rect><g id="studio-paper" opacity="0" pointer-events="none"></g><g id="floor-reflections" pointer-events="none"></g><g id="emotion-art" pointer-events="none" aria-hidden="true"></g><g id="chars"></g><g id="room-front" pointer-events="none"></g><g id="visual-desk" display="none" pointer-events="none">
+ <ellipse cy="-2" rx="61" ry="8" fill="#241729" opacity=".28"/>
+ <path d="M-45 -90H45V-3H37L33 -64H-33L-37 -3H-45Z" fill="#694536" stroke="#412e32" stroke-width="2"/>
+ <rect x="-43" y="-85" width="86" height="20" rx="2" fill="#ad7147"/>
+ <path d="M-52 -92L-42 -106H42L52 -92V-85H-52Z" fill="#d49762" stroke="#553735" stroke-width="2"/>
+ <path d="M-51 -91H51M-6 -75H6" stroke="#ffe0a2" stroke-width="3" stroke-linecap="round"/>
+ <ellipse id="visual-pool" cy="-100" rx="46" ry="7" fill="#ffda8d"/>
+ <g data-topic="kerja">
+  <path d="M-37 -98L-33 -142H-8L-2 -135H33L37 -98Z" fill="#cc823d" stroke="#8d532c" stroke-width="2"/>
+  <g transform="rotate(-7 0 -116)">
+   <rect x="-24" y="-156" width="46" height="58" rx="2" fill="#fff4db" stroke="#976741"/>
+   <text x="-18" y="-139" font-size="14" font-family="sans-serif" font-weight="bold" fill="#32485a">CV</text>
+   <path d="M6 -150H17V-137H6Z" fill="#7bb3bf"/><circle cx="11.5" cy="-146" r="3" fill="#fff"/>
+   <path d="M-17 -132H16M-17 -126H8M-17 -120H14" stroke="#85989a" stroke-width="2"/>
+  </g>
+  <path d="M-37 -98L-40 -115H40L37 -98Z" fill="#eab051" stroke="#a06138" stroke-width="1.5"/>
+  <path d="M-26 -106H-7" stroke="#fff1cc" stroke-width="5"/>
+ </g>
+ <g data-topic="ujian">
+  <path d="M-34 -106H32M-29 -120H36M-37 -134H22" stroke="#33677a" stroke-width="14" stroke-linecap="round"/>
+  <path d="M-30 -106H33M-25 -120H37M-33 -134H23" stroke="#fff1cc" stroke-width="9"/>
+  <path d="M-20 -139V-119L-16 -123L-12 -119V-139" fill="#d55739"/>
+  <path d="M-12 -144L27 -148" stroke="#ffc644" stroke-width="4"/>
+ </g>
+ <g data-topic="tagihan">
+  <path d="M-36 -98V-130H15V-98Z" fill="#ffdfae" stroke="#956642"/>
+  <path d="M-36 -130L-11 -110L15 -130" fill="none" stroke="#a9774c" stroke-width="2"/>
+  <path d="M-3 -98V-153H31V-98L22 -102L14 -98L6 -102Z" fill="#fff6e4" stroke="#a87e69"/>
+  <text x="3" y="-136" font-size="14" font-family="sans-serif" font-weight="bold" fill="#973c38">Rp</text>
+  <path d="M3 -130H25M3 -123H18M3 -116H24" stroke="#916454" stroke-width="2"/>
+ </g>
+</g>
+</g>
 <rect id="ov" width="360" height="640" fill="#000" opacity="0"></rect>
 <rect id="depth-focus-wash" width="360" height="640" fill="url(#depth-focus-gradient)" opacity="0" pointer-events="none"></rect>
+<rect id="visual-tint" width="360" height="640" opacity="0" pointer-events="none"/>
 <rect id="emotion-wash" width="360" height="640" opacity="0" pointer-events="none"/>
 <g id="source-bloom" pointer-events="none"></g>
 <rect id="mood-grade" width="360" height="640" fill="url(#mood-falloff)" opacity="0" pointer-events="none"></rect>
@@ -1216,7 +1249,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1620</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1621</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -4446,6 +4479,81 @@ function storyReading(text){
  });
  return {event:event,intentIndex:intentIndex,intent:intent,address:address,ref:ref,
   twist:/\b(ternyata|rupanya|padahal)\b/.test(plain),strong:/!|\b(banget|sangat|benar-benar)\b/.test(plain)};
+}
+// One visual motif per contiguous beat. No edits to authored props or source rows.
+var visualPlans=new WeakMap();
+function visualTopic(text){
+ var topics=[];
+ if(/\b(lamaran kerja|lamaran pekerjaan|lowongan|rekrutmen|wawancara kerja)\b/i.test(text))topics.push('kerja');
+ if(/\b(ujian|rapor|beasiswa|tes masuk)\b/i.test(text))topics.push('ujian');
+ if(/\b(tagihan|cicilan|tunggakan|angsuran)\b/i.test(text))topics.push('tagihan');
+ return topics.length===1?topics[0]:null;
+}
+function planVisualStory(scenes){
+ function available(s){
+  if(!s||!freeDirector(s)||s.bg!=='kamar'||s.ob.length||s.cs.length!==1||s.theme||
+     s.cameraFrame.fixed||s.segmentIndex||s.d<(s.sourceDuration||s.d)-.001)return false;
+  var q=s.cs[0];
+  return q.v&&!q.b&&!q.inner&&!q.monologue&&!q.target&&!q.gesture&&!q.use&&!q.carriedAsset&&
+    !q.a&&!q.stage.move&&!q.stage.viewTurn&&!q.stage.turn&&q.response!=='pasif'&&!q.e.some(n=>/^melirik/.test(n));
+ }
+ scenes.forEach(s=>visualPlans.delete(s));
+ scenes.forEach(function(s,i){
+  if(!s.itemText||!available(s))return;
+  var q=s.cs[0],topic=visualTopic(s.itemText.text),tone=emotionFamily(q.e[1]);
+  if(!topic||s.itemText.target!==q.id+'.hp'||q.m!=='membaca_hp'||q.e.length!==2||
+     !/^(warm|low|alarm|anger)$/.test(tone)||q.e[0]===q.e[1])return;
+  var sound=(s.sfx||[]).find(c=>/^(notifikasi|uang_masuk)$/.test(c.id));
+  var at=q.tb[0],notice=sound?sound.at:0;
+  if(at<Math.max(1.18,notice)+clamp(.6+s.itemText.text.length*.033,1,2.24)+1.95||s.d-at<1.65)return;
+  var sign=tone==='warm'?1:-1;
+  visualPlans.set(s,{topic,sign,at,notice,role:'pesan'});
+  for(var step of [-1,1]){
+   var side=scenes[i+step];
+   if(!available(side)||side.itemText||side.d<2||visualPlans.has(side))continue;
+   var actor=side.cs[0],family=emotionFamily(actor.e[0]);
+   if(actor.id!==q.id||actor.p||actor.e.length!==1||! /^(diam|berdiri)$/.test(actor.m)||
+      side.nar&&visualTopic(side.nar)&&visualTopic(side.nar)!==topic)continue;
+   if(step<0?!/^(rest|warm)$/.test(family):family!==tone&&family!=='rest')continue;
+   visualPlans.set(side,{topic,sign,at:0,notice:0,role:step<0?'petunjuk':'gema'});
+  }
+ });
+}
+function visualPlan(sc){
+ var p=visualPlans.get(sc);return p&&STY==="kartun"&&!SpeechTrack.has()?p:null;
+}
+function visualBeat(sc,t){
+ var p=visualPlan(sc);
+ if(!p||RM||LITE)return null;
+ var setup=p.role==='petunjuk',message=p.role==='pesan',age=t-p.at;
+ var settle=setup?0:smoothUnit((age-(message?.24:.08))/.94);
+ var glance=message?smoothUnit((age-1.18)/.65):smoothUnit((t-.32)/.42);
+ var release=smoothUnit((sc.d-t)/(setup?sc.d*.57:.5));
+ var alert=message&&p.notice?motionEasePulse((t-p.notice)/.48):0;
+ return {look:glance*release,weight:settle*p.sign,alert:alert};
+}
+function visualTableau(sc,t,wide,p){
+ // Keep the prop and the eyes in the same frame. A slow retreat follows loss.
+ var setup=p.role==='petunjuk',u=cameraEase((t-.32)/(sc.d-.48));
+ var close={x:135,y:401,z:1.46};
+ var view=screenTravel(wide,close,setup?u:p.sign>0?u*.85:1-u);
+ return Object.assign(view,{shot:setup?'Petunjuk visual':'Reaksi dan benda',cinema:true});
+}
+function renderVisualStory(sc,t){
+ var g=$('visual-desk'),p=sc&&visualPlan(sc),wash=$('visual-tint');
+ if(!p){
+  if(g.getAttribute('display')!=='none')sa(g,{display:'none'});
+  if(wash.getAttribute('opacity')!=='0')sa(wash,{opacity:0});
+  return;
+ }
+ if(g.dataset.topic!==p.topic){
+  g.dataset.topic=p.topic;
+  for(var child of g.children)if(child.dataset.topic)sa(child,{display:child.dataset.topic===p.topic?'inline':'none'});
+ }
+ var beat=visualBeat(sc,t),amount=beat?beat.weight:0;
+ sa(g,{display:'inline',transform:'translate(68 '+(BG[sc.bg].g+25)+')','data-role':p.role});
+ sa($('visual-pool'),{opacity:(.12+(beat?.look||0)*.24).toFixed(3)});
+ sa(wash,{fill:amount>0?'#ffc058':'#223d73',opacity:(Math.abs(amount)*.095).toFixed(3)});
 }
 function planStoryContext(scenes){
  var memories=new Map(),relations=new Map(),row=-1,plan;
@@ -19993,6 +20101,7 @@ function planScenes(scenes){
  planStoryContext(scenes);
  planCameraFrames(scenes);
  planCoverage(scenes);
+ planVisualStory(scenes);
 }
 // Distance-driven steps and smooth velocity profiles share the same clock as SVG rendering and export.
 function smoothUnit(u){u=clamp(u,0,1);return u*u*(3-2*u)}
@@ -23610,6 +23719,16 @@ function actorCore(sc,q,t,globalTime){
  transitionPosture(q,P,dialogue,emotionFlow,characterStyle);
  performanceBeat(sc,q,P,t,dialogue,characterStyle);
  storyPosture(q,P,storyCue(sc,q,t));
+ var imageBeat=visualBeat(sc,t);
+ if(imageBeat){
+  P.shrug=(P.shrug||0)+2.6*imageBeat.weight+2*imageBeat.alert;
+  P.ht+=3*imageBeat.look-2.2*imageBeat.weight-2*imageBeat.alert;
+  if(!q.p){
+   // Keep idle flourishes below the line of sight during the silent cutaway.
+   P.s1=16*Math.tanh(P.s1/16);P.s2=16*Math.tanh(P.s2/16);
+   P.e1=23*Math.tanh(P.e1/23);P.e2=23*Math.tanh(P.e2/23);
+  }
+ }
  if(!RM&&!q.inner&&!q.gesture&&!q.p&&!q.stage.activity&&!q.stage.partner&&q.response!=='pasif'&&/^(diam|berdiri|duduk)$/.test(q.m)&&SpeechTrack.isSpeaker(q)){
   var stress=SpeechTrack.activity(q,outputAt(sc,sc.s+t)).accent;
   P.ht+=2.8*stress;P.shrug=(P.shrug||0)+1.65*stress;
@@ -24782,6 +24901,12 @@ function expressionFor(sc,q,t,state,baseOnly){
  deliveryFace(state.delivery,e);
  stillFace(sc,q,t,state,e);
  blockingLook(sc,q,t,state,e);
+ var imageBeat=visualBeat(sc,t);
+ if(imageBeat){
+  e.lk=mixNumber(e.lk,-.91,imageBeat.look);
+  e.lookY=mixNumber(e.lookY,.79,imageBeat.look);
+  e.op+=.13*imageBeat.alert;
+ }
  var windLoad=weatherLoad(sc,q,t,state.dir);
  if(windLoad)e.sq=clamp((e.sq||0)+windLoad.squint*(1-e.blink),0,1);
  e.worldGaze=true;return e;
@@ -28142,6 +28267,8 @@ function approachCamera(from,to,w){
 }
 function directedCamera(sc,t){
  var spec=sc.cameraSpec,wide=cameraEstablish(sc);if(sc.cam==='sutradara'){
+  var motif=visualPlan(sc);
+  if(motif&&motif.role!=='pesan'&&!RM&&!LITE)return visualTableau(sc,t,wide,motif);
   var shot=directorShot(sc,t,wide);return Object.assign(shot.camera,{shot:shot.kind,insert:shot.insert,focus:shot.focus,shift:shot.shift,rack:shot.amount,cover:shot.cover,reactionFocus:shot.reactionFocus,reactionMix:shot.reactionMix,pairShot:shot.pairShot,cardAlpha:shot.cardAlpha,cinema:shot.cinema});
  }if(sc.cam==='establishing_tinggi')return cameraHighEstablish(sc,t);if(sc.cam==='sejajar_mata')return cameraEyeLevel(sc,t,spec);if(sc.cam==='luas')return wide;if(sc.cam==='reaksi')return cameraReaction(sc,t,spec.actor);
  var box=cameraObjectFraming(sc,sc.cameraTarget,t);if(!box)return wide;var focus=steadyInsert(sc,box)||cameraRoomCrop(sc,cameraFitTarget(box,10,sc),box);
@@ -29763,6 +29890,7 @@ if(sc&&T>=0)T=sourceAt(sc,T);
 var t=sc?T-sc.s:0,tt=Math.max(0,t);
 if(!sc){renderRoadEffects(null);streetLife(null);roadRipples(null);horizonLayers(null);stageOptics(null);scenicPlanes(null,null,null);renderSceneReflections(null);paintFocusDepth(null,0,null,null);animateSceneObjects(null,T);OBL.forEach(function(n){n.remove()});OBL=[];OBi=-1;clearContactLayers();var shadows=$('ground-shadows');if(shadows)shadows.replaceChildren();setBG('jalan_kota');sa($('room-subject-veil'),{opacity:0,'data-room-separation':0});directorFocus(0,1);stageParallax({x:180,y:365},'jalan_kota',0);A=mkA(['siang'])}else{setBG(sc.bg);A=Object.assign({},sceneAtmosphere(sc,ix,t),stageWind(sc,t))}
 BG_WINDOW_LIGHTS.forEach(function(n){n.setAttribute('opacity',A.daylight.toFixed(4))});sa($('s0'),{'stop-color':rgb(A.s0)});sa($('s0-world'),{'stop-color':rgb(A.s0)});skyfx(T,(sc?!!BG[sc.bg].sk:true)&&!LITE);sa($('spot'),{opacity:A.sp});fxu(A,T);sa($('s1'),{'stop-color':rgb(A.s1)});sa($('s1-world'),{'stop-color':rgb(A.s1)});
+renderVisualStory(sc,tt);
 updateStagePalette(A);
 A.reservoir=sc?surfaceWater(atmosphereEntry(ix),tt+(sc.segmentOffset||0)):0;
 A.fall=sc?rainDistance(atmosphereEntry(ix),tt+(sc.segmentOffset||0))*(RM?.25:1):0;
@@ -30626,7 +30754,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:682,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:683,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -30708,6 +30836,17 @@ function scriptGuide(characters){
     '3 | kamar | siang | A:kaget@1.2>lega:diam:depan:bicara | zoom_wajah | | Ini tulisan Ibu.',
     '3 | kamar | siang | A:senang:diam:depan:bicara | reaksi:A:halus | | Ibu masih ingat.'
    ]},
+  visualStorytelling:{version:1621,automatic:true,style:'kartun',
+   rules:[
+    'Ceritakan satu kejadian dalam tiga baris di kamar dengan sutradara, satu tokoh depan yang sama, tanpa objek panggung, dialog atau judul.',
+    'Awali dengan tenang:diam:depan selama 3–5 detik. Beri pesan @isi pada membaca_hp:hp:depan dengan satu perubahan emosi sesudah waktu baca. Sisakan minimal 2 detik untuk reaksi. Ikuti dengan diam:depan:tanpa_properti sesuai emosi akhir.',
+    'Pilih satu konteks eksplisit dalam pesan, misalnya lamaran kerja (map CV), ujian (buku) atau tagihan (rekening). Arah reaksi mengikuti emosi yang ditulis. Jangan bocorkan hasil di awal.',
+    'Gunakan statis atau kamera bertarget untuk menata sendiri. Mode ringan dan pengurangan gerak membatasi efek. Rekaman suara eksternal menonaktifkan rangkaian ini.'],
+   examples:[
+    "4 | kamar | malam,lampu_hangat | A:tenang:diam:depan | sutradara",
+    "12 | kamar | malam,lampu_hangat | A:senang~halus@6.4>sedih:membaca_hp:hp:depan | sutradara | | | sfx:notifikasi@1.6:27 | @isi: A.hp=Maaf, lamaran kerja kamu belum lolos seleksi.",
+    "4 | kamar | malam,lampu_hangat | A:sedih:diam:depan:tanpa_properti | sutradara"
+]},
   advancedCamera:{version:1620,automatic:true,style:'kartun',
    rules:['Gunakan sutradara tanpa target untuk kamera otomatis. Untuk memperlihatkan pesan lalu kembali ke wajah, gunakan satu tokoh membaca_hp:hp:depan, @isi: A.hp=teks dan perubahan emosi.',
     'Sediakan 10–15 detik. Beri jeda sekitar lima detik dari notifikasi ke perubahan emosi, lalu minimal tiga detik untuk reaksi. Untuk pesan panjang tambahkan waktu baca.',

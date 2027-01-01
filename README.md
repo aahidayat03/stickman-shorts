@@ -314,7 +314,23 @@ Kamera membuka dengan suasana kamar, mendekati layar, menahan bingkai selama pes
 
 **Demo 30 detik** tersedia di `scriptGuide.advancedCamera.examples` dalam Panduan AI 682 dan database aset. Periksa adegan HP pada detik 0–12, tracking pada detik 12–16, dialog pada detik 16–24 dan reaksi Adi pada detik 24–30.
 
-Jalankan `node tests/advanced-camera.cjs` dengan Playwright dan Chromium. Fase berikutnya adalah **24 — Visual Storytelling**.
+Jalankan `node tests/advanced-camera.cjs` dengan Playwright dan Chromium.
+
+### Fase 24 — Visual Storytelling (V1621)
+
+Demo 20 detik ini memakai gambar dan pesan HP tanpa narasi. Pilih **Kartun** dan tempel tiga baris berikut.
+
+```text
+4 | kamar | malam,lampu_hangat | A:tenang:diam:depan | sutradara
+12 | kamar | malam,lampu_hangat | A:senang~halus@6.4>sedih:membaca_hp:hp:depan | sutradara | | | sfx:notifikasi@1.6:27 | @isi: A.hp=Maaf, lamaran kerja kamu belum lolos seleksi.
+4 | kamar | malam,lampu_hangat | A:sedih:diam:depan:tanpa_properti | sutradara
+```
+
+Di kamar, Adi melirik map CV sebelum notifikasi. Kamera memperlihatkan isi pesan, lalu wajahnya. Saat Adi kecewa, warna menjadi lebih dingin dan kamera mundur hingga map terlihat lagi. Coba ganti pesan dengan `Selamat, kamu lulus ujian.` dan kedua `sedih` dengan `lega` untuk melihat buku, warna hangat dan kamera yang mendekat.
+
+Mesin mencocokkan kata kunci di `@isi` dengan satu tema (lamaran kerja, ujian atau tagihan). Emosi ditentukan penulis. Meja adalah dekorasi otomatis yang tidak bisa dipegang. Petunjuk dan reaksi memakai maksimal satu baris diam yang cocok di masing-masing sisi pesan. Pakai satu tokoh depan, kamera `sutradara` tanpa target dan kolom objek kosong. Hindari judul, dialog dan rekaman suara eksternal pada rangkaian ini. Mode ringan dan pengurangan gerak mempertahankan dekorasi tanpa tambahan gerak dan warna.
+
+Contoh ada di `scriptGuide.visualStorytelling.examples` pada Panduan AI 683 dan database aset. Jalankan `node tests/visual-storytelling.cjs` dengan Playwright dan Chromium. Fase berikutnya adalah **25 — Dramatic Rhythm**.
 
 ### Roadmap 3.0
 

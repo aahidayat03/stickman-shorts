@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1621 — Cinematic Storytelling, fase 24, Visual Storytelling
+
+- Kenali satu tema pesan HP di kamar dan pertahankan map CV, buku atau tagihan pada adegan diam yang bersebelahan.
+- Sesuaikan lirikan, bahu, warna dan gerak kamera dengan urutan notifikasi, pembacaan pesan dan perubahan emosi tertulis.
+- Tambahkan demo tiga baris di Panduan AI 683 dan database aset serta uji kontinuitas, batas otomatisasi dan 40 karakter.
+
 ## V1620 — Cinematic Storytelling, fase 23, Advanced Camera
 
 - Rencanakan perpindahan dari pembaca ke layar, ke wajah dan kembali ke bingkai lebar berdasarkan notifikasi, panjang pesan dan waktu perubahan emosi. Pertahankan fokus saat HP turun.
