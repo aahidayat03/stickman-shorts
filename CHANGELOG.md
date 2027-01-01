@@ -1,5 +1,12 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1626 — Production Mastery, fase 29, Rendering 3.0
+
+- Opsi penghalusan sampai 1080p, estimasi memori kanvas dan blur selektif di tepi saat gerak cepat.
+- Zoom HP mengikuti tempo, penempatan subtitle mengikuti piksel keluaran, dan SVG ekspor memakai interpolasi sRGB.
+- Alokasi bitrate MP4 bertahap mempertimbangkan teks dan kendaraan. Info ekspor memeriksa tabel waktu MP4 serta kontras sampel.
+- Panduan AI 688 dan database aset memuat contoh uji pesan dan gerak cepat.
+
 ## V1625 — Production Mastery, fase 28, Audio Intelligence 2.0
 
 - Analisis lokal suara memperhalus artikulasi dan tekanan gestur. Audit memberi peringatan untuk rekaman pelan atau berisiko distorsi.

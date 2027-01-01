@@ -426,7 +426,19 @@ Gunakan contoh `audioIntelligence2.examples` di Panduan AI 687. Tempel tiga bari
 - Gerakan kendaraan mengikuti posisi panggung kiri dan kanan. Dengarkan taksi dengan headphone. Posisi ini tidak menghitung zoom kamera. Latar sejenis dengan volume sama menyambung. Satu `sfx` eksplisit tetap mengambil alih baris tersebut.
 - Ekspor WebCodecs mencoba stereo lalu mono per codec. Campuran PCM membatasi puncak tinggi secara bertahap. Audit menandai rekaman yang sangat pelan atau sering mendekati batas amplitudo. Selalu dengarkan hasil di perangkat tujuan.
 
-Jalankan `node tests/audio-intelligence.cjs`, `node tests/audio-intelligence-2.cjs` dan `node tests/production-audit.cjs` dengan Playwright dan Chromium. Berikutnya **29 — Rendering 3.0**.
+Jalankan `node tests/audio-intelligence.cjs`, `node tests/audio-intelligence-2.cjs` dan `node tests/production-audit.cjs` dengan Playwright dan Chromium.
+
+### Fase 29 — Rendering 3.0 (V1626)
+
+Buka **Ekspor video → Resolusi & format**. Untuk produksi coba 1080p / 30 fps. Gunakan dua baris contoh dari `rendering3.examples` di Panduan AI 688 untuk memeriksa zoom pesan dan gerak cepat. Format naskah tetap sama.
+
+- **Perhalus garis dan gerak cepat** bersifat opsional. MP4 per frame dan bertahap menggambar 360p dari 720p, 720p dari 1080p, dan 1080p dari 1440p atau 1170p pada perangkat dengan memori terbatas dan iOS. Estimasi memori kanvas belum mencakup encoder, video akhir atau memori browser. Nonaktifkan opsi ini jika ekspor terasa berat.
+- Zoom HP dan buku mengikuti waktu pemutaran. Saat kamera bergerak cepat secara horizontal, opsi penghalusan memberi sedikit blur pada tepi gambar dari raster yang sama. Bagian tengah, pita subtitle, judul dan adegan dengan isi pesan terlindungi. Mode pengurangan gerak menonaktifkan blur.
+- SVG ekspor memakai interpolasi sRGB. Posisi teks menyesuaikan piksel keluaran. MP4 bertahap mempertajam tepi di posisi subtitle aktual dan membagi bitrate menurut isi tiap potongan termasuk teks, cuaca dan kendaraan.
+- **Info ekspor** pada MP4 per frame dan bertahap membaca jumlah frame dan durasi trek dari tabel waktu MP4. Selisih di atas 80 ms memicu catatan. Sampel kontras tiap detik membantu menemukan gambar nyaris polos. Pemeriksaan ini tidak dapat menilai kecocokan ucapan atau ketajaman setiap detail.
+- 1440p dan 4K memerlukan encoder browser yang mendukung di mode MP4 per frame. Cek resolusi aktual setelah ekspor. Mode bertahap dibatasi 1080p.
+
+Uji dengan `node tests/rendering-3.cjs`, `node tests/professional-rendering.cjs` dan `node tests/phone.cjs` pada Playwright dengan Chromium. Berikutnya **30 — Master Audit**.
 
 ### Roadmap 3.0
 

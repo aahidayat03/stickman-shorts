@@ -1249,7 +1249,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1625</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1626</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -1270,7 +1270,7 @@ self.onmessage=async function(event){
 <h3>Ekspor video</h3>
 <p id="exportDeviceNote" class="mut" role="status" hidden=""></p>
 <details id="exportFileOptions"><summary>Resolusi &amp; format</summary><a id="exportDesktopLink" href="#downloadProject" class="mut" hidden="">Ekspor 1080p di komputer: unduh proyek</a><div class="row"><select id="exportSize" aria-label="Resolusi video"><option value="360">360 × 640 (ringan)</option><option value="720" selected="">720 × 1280 (HD)</option><option value="1080">1080 × 1920 (Full HD)</option><option value="1440">1440 × 2560 (QHD)</option><option value="2160">2160 × 3840 (4K eksperimental)</option></select><select id="exportFormat" aria-label="Format video"></select><select id="exportFps" aria-label="Frame rate video"><option value="30">30 fps (lebih stabil)</option><option value="60">60 fps (lebih berat)</option><option value="24">24 fps</option></select></div>
-<label><input type="checkbox" id="exportSmooth"> Perhalus garis 360p / 720p (render lebih lama)</label>
+<label><input type="checkbox" id="exportSmooth"> Perhalus garis dan gerak cepat sampai 1080p (render lebih lama)</label>
 <p class="mut" id="renderEstimate" aria-live="polite"></p>
 </details>
 <p id="exportCaptionStatus" class="mut" role="status" hidden=""><span id="exportCaptionMessage"></span> <a id="exportCaptionSettings" href="#settingsPanel" hidden="">Pengaturan subtitle</a></p>
@@ -28736,7 +28736,11 @@ function approachProgress(sc,clock,duration){
  if(RM||sc.cameraSpec.cut)return 1;
  var u=clamp(clock/Math.min(2.2,duration*.62),0,1);
  if(!sc.cameraTarget||! /^(hp|buku)/.test(sc.cameraTarget.id))return cameraEase(u);
- var ramp=.25,v=Math.min(u,1-u),x=v/ramp;
+ // Use playback time for the ease, but preserve the authored landing frame.
+ // Both the rack focus and camera use this same clock, including reverse seeks.
+ var end=lensClock(sc,Math.min(2.2,duration*.62));
+ if(end>0)u=clamp(lensClock(sc,clock)/end,0,1);
+ var ramp=.21,v=Math.min(u,1-u),x=v/ramp;
  var d=(v<ramp?ramp*x*x*x*(1-.5*x):v-ramp*.5)/(1-ramp);
  return u>.5?1-d:d;
 }
@@ -30385,6 +30389,7 @@ function updateFrameCounter(T){
   slider.setAttribute('aria-valuetext',label+' · '+TIMELINE_FPS+' fps');
  }
 }
+var currentRenderView=null;
 function drawSceneFrame(T,videoOnly,automatic){
  var parent=frameWork;
  frameWork={automatic:automatic,lenses:new Map(),poses:new Map(),preview:!videoOnly&&play&&!document.body.classList.contains('rec')};
@@ -30453,7 +30458,7 @@ renderAssetState(sc,tt);renderRoadEffects(sc,tt,A,wetness);renderTablePlanes(sc,
 var cs=camera.z,cx=camera.x,cy=camera.y;
 var roll=camera.roll?'rotate('+camera.roll.toFixed(4)+') ':'';
 sa($('cam'),{transform:'translate(180 320) '+roll+'scale('+cs+') translate('+(-cx)+' '+(-cy)+')'});
-var leader=sc.cs[0],scroll=leader&&leader.stage.move&&leader.stage.move.virtual?motionSample(leader,tt).distance:sc.sp*tt;var off=sc.off+scroll;renderPersonalMaterials(sc,tt);roomAir(sc,T,A,camera);streetLife(sc,A,T,camera);stageOptics(sc,camera,A,T);horizonLayers(sc,camera,A,off);scenicPlanes(sc,camera,A);stageParallax(camera,sc.bg,off,paintFocusDepth(sc,tt,camera,A),A);paintRoomSeparation(sc,tt,camera,A);renderRoomForeground(sc,tt,camera);paintFixtureMaterials(A);paintFixtureSupports(A);paintOpticalDetails(camera)}
+var leader=sc.cs[0],scroll=leader&&leader.stage.move&&leader.stage.move.virtual?motionSample(leader,tt).distance:sc.sp*tt;var off=sc.off+scroll;currentRenderView={time:videoTime,sc:sc,x:cx,z:cs,scroll:scroll};renderPersonalMaterials(sc,tt);roomAir(sc,T,A,camera);streetLife(sc,A,T,camera);stageOptics(sc,camera,A,T);horizonLayers(sc,camera,A,off);scenicPlanes(sc,camera,A);stageParallax(camera,sc.bg,off,paintFocusDepth(sc,tt,camera,A),A);paintRoomSeparation(sc,tt,camera,A);renderRoomForeground(sc,tt,camera);paintFixtureMaterials(A);paintFixtureSupports(A);paintOpticalDetails(camera)}
 /* hujan/angin/debu/kabut/kilat */
 RAIN_SHELTERS=sc&&!indoor&&Math.max(A.rain,wetness)>.01?rainShelters(sc):[];
 paintWeatherField(sc,A,camera,T,wetness);
@@ -31121,7 +31126,7 @@ function normalize(){
   var nativeMP4=mode==='offline-mp4';
   Array.from(size.options).forEach(function(o){if(+o.value>1080)o.disabled=!nativeMP4});
   if(!nativeMP4&&+size.value>1080)size.value='1080';
-  $('exportSmooth').disabled=+size.value>720||!/^(offline|software)-mp4$/.test(mode);
+  $('exportSmooth').disabled=+size.value>1080||!/^(offline|software)-mp4$/.test(mode);
  }
  if(appleTouch){
   var fullHD=/^(offline|software)-mp4$/.test($('exportFormat').value);
@@ -31280,7 +31285,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:687,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:688,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -32125,9 +32130,17 @@ function scriptGuide(characters){
    '3 | jalan_kota | senja,gerimis | A:panik:lari:kanan | sutradara:A:halus | | Bus terakhir sudah pergi.',
    '4 | kafe | malam | A:lega:diam:depan:bicara | reaksi:A:halus | | Bu, aku sudah sampai.'
   ]},
+  rendering3:{version:1626,rules:[
+   'Coba MP4 1080p 30 fps untuk produksi. Aktifkan Perhalus garis dan gerak cepat sampai 1080p bila memori cukup. Efek gerak tepi tidak dipakai untuk pesan dan judul.',
+   'Sisakan waktu membaca setelah zoom HP. Periksa Info ekspor untuk jumlah frame, durasi trek dan peringatan. 1440p dan 4K perlu encoder browser yang mendukung.',
+   'Mode bertahap membagi bitrate menurut gerak, teks, kendaraan dan cuaca. Tidak perlu token baru.'
+  ],examples:[
+   '4 | kamar | malam | A:curiga:membaca_hp:hp:depan | dekati_objek:A.hp:halus | | Pesan dari Ibu. | sfx:notifikasi@0.4:22 | @isi: A.hp=Ibu sudah di depan.',
+   '3 | jalan_kota | senja,gerimis | A:senang:lari:kanan | sutradara:A:halus | | Gue langsung **lari**.'
+  ]},
   professionalRendering:{version:1491,rules:[
    'Resolusi dan laju frame dipilih di Ekspor video, bukan di kolom naskah. Gunakan MP4 per frame atau bertahap untuk 24 atau 30 fps. Pilihan 60 fps mengikuti perangkat.',
-   'Untuk garis halus di 360p atau 720p aktifkan Perhalus garis. Ini menambah beban render. Mode ringan otomatis saat pemutaran tidak mengubah kualitas ekspor.',
+   'Untuk garis halus sampai 1080p aktifkan Perhalus garis dan gerak cepat. Ini menambah beban render. Mode ringan otomatis saat pemutaran tidak mengubah kualitas ekspor.',
    '1440p dan 4K eksperimental memerlukan MP4 halus dan encoder yang mendukung. Periksa resolusi serta fps aktual setelah selesai. Jaga layar tetap terbuka.'
   ],examples:['2 | taman | sore,angin_sepoi | A:tenang:diam:depan | reaksi:A:halus | | Hari ini kita mulai.']},
   autoDirector:{version:1471,automatic:true,rules:[
@@ -32547,7 +32560,10 @@ function renderOptions(width,fps){
  return list;
 }
 function rasterWidth(w){
- return $('exportSmooth').checked&&w<=720?w===360?720:1080:w;
+ if(!$('exportSmooth').checked)return w;
+ // Cap the combined surfaces on memory-constrained devices.
+ var small=StickmanRecovery.appleTouch||navigator.deviceMemory<=4;
+ return w===360?720:w===720?1080:w===1080?(small?1170:1440):w;
 }
 var probeSerial=0;
 async function renderEstimate(){
@@ -32555,8 +32571,10 @@ async function renderEstimate(){
  if(!$('exportFileOptions').open||running)return;
  var width=+$('exportSize').value,offline=select.value==='offline-mp4',software=select.value==='software-mp4';
  var fps=offline||software?+$('exportFps').value:30,audio=SpeechTrack.has()||SoundEffects.has();
- var bitrate=videoBitrate(width,fps,audio),size=(bitrate+(audio?80000:0))*TOT/8388608;
+ var bitrate=videoBitrate(width,fps,audio),size=(bitrate+(audio?96000:0))*TOT/8388608;
  var note=TOT>0?projectFrameCount(fps)+' frame · sekitar '+size.toFixed(1)+' MB pada '+(bitrate/1e6).toFixed(1)+' Mbps. ':'Muat naskah untuk estimasi ukuran. ';
+ if((offline||software)&&rasterWidth(width)>width)
+  note+='Perhalus dari '+rasterWidth(width)+'p · kanvas sekitar '+Math.ceil((width**2+rasterWidth(width)**2)*16/9*4/1048576)+' MB di luar encoder. ';
  var limited=bitrate<videoRateCeiling(width,fps)*.36;
  var safe=StickmanRecovery.appleTouch||navigator.deviceMemory<=4?720:1080;
  var advice=limited?'Bitrate dibatasi durasi. Coba resolusi lebih rendah atau bagi naskah. ':
@@ -32630,7 +32648,7 @@ function videoRateCeiling(width,fps){
 }
 function videoBitrate(width,fps,audio){
  var desired=videoRateCeiling(width,fps);
- var budget=StickmanRecovery.byteBudget*8*.78/Math.max(1,TOT+.15)-(audio?80000:0);
+ var budget=StickmanRecovery.byteBudget*8*.78/Math.max(1,TOT+.15)-(audio?96000:0);
  return Math.max(32000,Math.min(desired,Math.floor(budget)));
 }
 // Allocate by scene cost without reading ahead or buffering rendered frames.
@@ -32641,8 +32659,11 @@ function segmentCost(first,end,fps){
   var moving=sc.cs.some(function(q){var st=q.stage;return st.move||st.turn||st.handover||st.activity||st.ride||isFloorAction(q)});
   var travel=/^(sutradara|dekati_objek|zoom|ikuti|guncang|pan)/.test(sc.cam);
   var detail=sc.itemText||/^(reaksi|makro_objek|zoom_wajah|fokus_objek)$/.test(sc.cam);
+  var fine=sc.itemText?.24:sc.cam==='makro_objek'?.17:0;
+  if(sc.assets.some(function(a){return a.physicsPlan&&isVehicleMotion(a.physicsPlan.mode)}))fine+=.17;
+  if(sc.nar&&captionEnabled(sc))fine+=Math.min(.13,sc.nar.length/Math.max(sc.d,1)*.006);
   var atmosphere=clamp((sc.A.rain||0)*.19+(sc.A.wind||0)*.06,0,.25);
-  units+=span*(1+(moving?.31:0)+(travel?.34:0)+(detail?.13:0)+(sc.nar?.07:0)+atmosphere+.055*(sc.cs.length-1));
+  units+=span*(1+fine+(moving?.31:0)+(travel?.34:0)+(detail?.13:0)+(sc.nar?.07:0)+atmosphere+.055*(sc.cs.length-1));
  }
  return Math.max(end-first,units*fps);
 }
@@ -32651,7 +32672,9 @@ function segmentRate(entry,remaining,first,end,units,left){
  var frames=end-first,rate=remaining*8*.87*entry.fps*units/(Math.max(left,units)*frames);
  // Long Full HD projects spend less on repeated keyframes and reserve extra space for fast cuts.
  if(entry.width>=1080&&entry.bitrate<=3500000)rate*=.91;
- var limit=Math.min(videoRateCeiling(entry.width,entry.fps),entry.bitrate*1.75);
+ // Spend less on static holds, leaving the full ceiling available for dense cuts.
+ var density=clamp(units/frames,1,2);
+ var limit=Math.min(videoRateCeiling(entry.width,entry.fps)*(.76+.24*(density-1)),entry.bitrate*1.75);
  return Math.max(64000,Math.floor(Math.min(limit,rate)));
 }
 // Put a fresh keyframe on a cut. Bound segment size even when there are no cuts.
@@ -32661,9 +32684,12 @@ function segmentLimit(first,maxFrames,nextCut){
 }
 // A bounded luma correction keeps ink legible through chroma subsampling.
 // Only two scan lines are copied. Never allocate a second full-size frame.
+function captionCenter(){
+ return CAi>=0&&CAPTION_PLAN&&Number.isFinite(CAPTION_PLAN.y)?CAPTION_PLAN.y:captionAnchor($('cpp').value,captionStyle());
+}
 function finishVideoInk(pixels,width,height,rows){
  var stride=width*4,prev=rows[0],row=rows[1];
- var center=captionAnchor($('cpp').value,captionStyle())*height/640;
+ var center=captionCenter()*height/640;
  var capTop=center-height*.11,capBottom=center+height*.11;
  prev.set(pixels.subarray(0,stride));
  for(var y=1;y<height-1;y++){
@@ -32677,7 +32703,9 @@ function finishVideoInk(pixels,width,height,rows){
    var edge=(54*red+183*green+19*blue)/256;
    // Reject low-contrast texture. Limit halos on dark outlines and white captions.
    if(edge>-43&&edge<43)continue;
-   var gain=caption?.087:.074,cap=caption?11:9;
+   var gain=caption?.093:.074,cap=caption?11:9;
+   // Suppress ringing on already hard black/white boundaries.
+   if(Math.abs(edge)>390)gain*=.55;
    var delta=Math.max(-cap,Math.min(cap,Math.round(edge*gain)));
    // Apply equal headroom-limited increments to avoid shifting saturated colors.
    delta=clamp(delta,-Math.min(row[x],row[x+1],row[x+2]),255-Math.max(row[x],row[x+1],row[x+2]));
@@ -32685,6 +32713,53 @@ function finishVideoInk(pixels,width,height,rows){
   }
   var tmp=prev;prev=row;row=tmp;
  }
+}
+// Inspect the finished MP4 sample tables without copying or decoding the media payload.
+function auditMovie(buffer,entry,withAudio){
+ var data=new DataView(buffer);
+ function boxes(start,end,type){
+  var items=[];
+  while(start+8<=end){
+   var length=data.getUint32(start),header=8;
+   if(length===1){length=data.getUint32(start+8)*4294967296+data.getUint32(start+12);header=16}
+   if(length===0)length=end-start;
+   if(length<header||start+length>end)throw failure('Ukuran blok MP4 tidak valid.','encoder');
+   if(data.getUint32(start+4)===type)items.push({a:start+header,b:start+length});
+   start+=length;
+  }
+  return items;
+ }
+ function child(parent,type){
+  var box=boxes(parent.a,parent.b,type)[0];
+  if(!box)throw failure('Struktur trek MP4 belum lengkap.','encoder');
+  return box;
+ }
+ var moov=child({a:0,b:data.byteLength},0x6d6f6f76),tracks={};
+ boxes(moov.a,moov.b,0x7472616b).forEach(function(track){
+  var mdia=child(track,0x6d646961),handler=child(mdia,0x68646c72);
+  var type=data.getUint32(handler.a+8);
+  if(type!==0x76696465&&type!==0x736f756e)return;
+  var mdhd=child(mdia,0x6d646864),scale=data.getUint32(mdhd.a+(data.getUint8(mdhd.a)?20:12));
+  var table=child(child(mdia,0x6d696e66),0x7374626c),timing=child(table,0x73747473);
+  var n=data.getUint32(timing.a+4),samples=0,ticks=0;
+  if(!scale||timing.a+8+n*8>timing.b)throw failure('Waktu trek MP4 tidak valid.','encoder');
+  for(var i=0;i<n;i++){
+   var pos=timing.a+8+i*8,count=data.getUint32(pos);
+   samples+=count;ticks+=count*data.getUint32(pos+4);
+  }
+  tracks[type===0x76696465?'video':'audio']={count:samples,seconds:ticks/scale};
+ });
+ var v=tracks.video,a=tracks.audio;
+ if(!v||v.count!==entry.frames||!v.seconds)throw failure('Jumlah frame file MP4 tidak sesuai.','encoder');
+ if(withAudio&&(!a||!a.count||!a.seconds))throw failure('Trek suara MP4 kosong.','audio');
+ var drift=a?Math.abs(v.seconds-a.seconds):0;
+ entry.audit={frames:v.count,video:v.seconds,audio:a?a.seconds:null,driftMs:Math.round(drift*1000)};
+ var notes=['MP4 '+v.count+' frame','video '+v.seconds.toFixed(3)+' dtk'];
+ if(a)notes.push('audio '+a.seconds.toFixed(3)+' dtk','selisih '+entry.audit.driftMs+' ms');
+ if(drift>.08||Math.abs(v.seconds-TOT)>1/entry.fps+.002)notes.push('Cek durasi dan sinkronisasi');
+ if(entry.samples)notes.push(entry.edgeMax<.3?'Cek gambar, sampel nyaris polos':entry.samples+' sampel kontras tepi');
+ if(entry.motionFrames)notes.push(entry.motionFrames+' frame gerak tepi');
+ entry.audit.label=notes.join(' · ');
 }
 function failure(message,code){var e=Error(message);e.exportCode=code;return e}
 function checkCancel(){if(cancelled)throw failure(cancelReason==='hidden'?'Ekspor dibatalkan karena tab tidak terlihat. Biarkan layar ini tetap terbuka.':'Ekspor dibatalkan.','cancel')}
@@ -32698,14 +32773,17 @@ window.__exportDiagnostics=diagnostics;
 clearVideoResult();compat.hidden=true;$('exportDetails').hidden=true;$('exportLog').textContent='';
 Array.from(document.body.children).forEach(function(el){if(el.id!=='exportPanel'&&el.tagName!=='SCRIPT'){locked.push([el,el.inert]);el.inert=true}});
 $('exportStart').disabled=true;$('exportSize').disabled=true;select.disabled=true;$('exportFps').disabled=true;$('exportCancel').hidden=false;progress.hidden=false;progress.value=0;
-var frozenScene=null,sampleCanvas=null,paint=ctx,heldPixels=null;
+var frozenScene=null,sampleCanvas=null,paint=ctx,heldPixels=null,priorView=null;
+var probe=document.createElement('canvas');
+probe.width=90;probe.height=160;
+var probeContext=probe.getContext('2d',{alpha:false,colorSpace:'srgb',willReadFrequently:true});
 function releaseSample(){
  if(sampleCanvas){sampleCanvas.width=sampleCanvas.height=1;sampleCanvas=null}
  paint=ctx;
 }
 function resize(width,offline){
  releaseSample();
- frozenScene=null;heldPixels=null;
+ frozenScene=null;heldPixels=null;priorView=null;
  canvas.width=width;canvas.height=Math.round(width*16/9);
  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  var raster=offline?rasterWidth(width):width;
@@ -32713,12 +32791,51 @@ function resize(width,offline){
   sampleCanvas=document.createElement('canvas');
   sampleCanvas.width=raster;sampleCanvas.height=raster*16/9;
   paint=sampleCanvas.getContext('2d',{alpha:false,colorSpace:'srgb'});
+  if(paint){
+   paint.imageSmoothingEnabled=true;paint.imageSmoothingQuality='high';
+   if(paint.isContextLost&&paint.isContextLost())paint=null;
+  }
   if(!paint)releaseSample();
  }
 }
-function resolveSample(){
- if(sampleCanvas)ctx.drawImage(sampleCanvas,0,0,canvas.width,canvas.height);
-}
+// A short, directional exposure at the edges of a fast travelling shot.
+ // Sample the current raster only. Never carry pixels across a cut or a freeze.
+ function resolveSample(sc,t,offline){
+  var entry=diagnostics[diagnostics.length-1],w=canvas.width,h=canvas.height;
+  if(sampleCanvas){
+   ctx.drawImage(sampleCanvas,0,0,w,h);
+   var view=currentRenderView,last=priorView;
+   priorView=view;
+   if(!RM&&last&&last.sc===sc&&!sc.itemText&&!sc.theme&&view.z<2&&
+      Math.abs(view.z-last.z)<.025&&Math.abs((t-last.time)*entry.fps-1)<.001){
+    var dx=(view.x-last.x+view.scroll-last.scroll)*view.z;
+    if(Math.abs(dx)>2.4&&Math.abs(dx)<32){
+     var shift=clamp(dx*.21,-2,2)*w/360;
+     var center=captionCenter()*h/640;
+     ctx.save();
+     ctx.beginPath();
+     for(var x of [0,.78*w]){
+      ctx.rect(x,0,.22*w,Math.max(0,center-.12*h));
+      ctx.rect(x,center+.12*h,.22*w,Math.max(0,h*.88-center));
+     }
+     ctx.clip();
+     ctx.globalAlpha=.12;ctx.drawImage(sampleCanvas,shift,0,w,h);
+     ctx.globalAlpha=.08;ctx.drawImage(sampleCanvas,shift*.5,0,w,h);
+     ctx.restore();
+     entry.motionFrames=(entry.motionFrames||0)+1;
+    }
+   }
+  }
+  if(!offline||!entry)return;
+  if(ctx.isContextLost&&ctx.isContextLost())throw failure('Kanvas kehilangan memori.','memory');
+  if(probeContext&&entry.submitted%entry.fps===0){
+   probeContext.drawImage(canvas,0,0,90,160);
+   var data=probeContext.getImageData(0,0,90,160).data,sum=0;
+   for(var i=360;i<data.length;i+=4)sum+=Math.abs(data[i+1]-data[i-359]);
+   entry.samples=(entry.samples||0)+1;
+   entry.edgeMax=Math.max(entry.edgeMax||0,sum/14310);
+  }
+ }
 // Clone only visible actor trees. Preserve the order, definitions and all non-actor layers.
 function captureStage(source){
  var copy=source.cloneNode(false);
@@ -32743,9 +32860,20 @@ frozenScene=frozen?sc:null;
 try{drawSceneFrame(t,true)}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}var svg=captureStage($('sv'));svg.querySelectorAll('[style*="display: none"]').forEach(function(n){n.remove()});svg.setAttribute('xmlns',NS);svg.setAttribute('width',paint.canvas.width);svg.setAttribute('height',paint.canvas.height);
 svg.setAttribute('shape-rendering','geometricPrecision');
 svg.setAttribute('text-rendering','geometricPrecision');
-if(directCanvas){exportFocusGradients(svg);if(!window.StickmanCanvasRenderer)throw failure('Pustaka ekspor HP belum termuat. Muat ulang saat online.','render');try{await StickmanCanvasRenderer.render(paint,svg);resolveSample()}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}checkCancel();return}
+svg.setAttribute('color-interpolation','sRGB');
+svg.setAttribute('color-interpolation-filters','sRGB');
+var ink=svg.querySelector('#caption-group');
+if(ink){
+ ink.setAttribute('stroke-linejoin','round');
+ ink.setAttribute('stroke-linecap','round');
+ // Anchor the subtitle baseline to a physical output pixel after scaling.
+ var baseline=captionCenter()*canvas.height/640;
+ var correction=(Math.round(baseline)-baseline)*640/canvas.height;
+ ink.setAttribute('transform','translate(0 '+correction+') '+(ink.getAttribute('transform')||''));
+}
+if(directCanvas){exportFocusGradients(svg);if(!window.StickmanCanvasRenderer)throw failure('Pustaka ekspor HP belum termuat. Muat ulang saat online.','render');try{await StickmanCanvasRenderer.render(paint,svg);resolveSample(sc,t,offline)}catch(e){e.message+=' (scene '+(atT(t)+1)+', '+t.toFixed(2)+' detik)';throw e}checkCancel();return}
 if(!renderImage)renderImage=new Image();var url=URL.createObjectURL(new Blob([serializer.serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}));
-try{await controlled(new Promise(function(resolve,reject){renderImage.onload=resolve;renderImage.onerror=function(){reject(failure('Gagal menggambar scene ke video.','render'))};renderImage.src=url}),10000,'Browser terlalu lama menggambar frame video.');checkCancel();paint.fillStyle='#000';paint.fillRect(0,0,paint.canvas.width,paint.canvas.height);paint.drawImage(renderImage,0,0,paint.canvas.width,paint.canvas.height);resolveSample()}finally{renderImage.onload=null;renderImage.onerror=null;renderImage.src='';URL.revokeObjectURL(url)}
+try{await controlled(new Promise(function(resolve,reject){renderImage.onload=resolve;renderImage.onerror=function(){reject(failure('Gagal menggambar scene ke video.','render'))};renderImage.src=url}),10000,'Browser terlalu lama menggambar frame video.');checkCancel();paint.fillStyle='#000';paint.fillRect(0,0,paint.canvas.width,paint.canvas.height);paint.drawImage(renderImage,0,0,paint.canvas.width,paint.canvas.height);resolveSample(sc,t,offline)}finally{renderImage.onload=null;renderImage.onerror=null;renderImage.src='';URL.revokeObjectURL(url)}
 }
 async function encodeAttempt(width,fps,number){
 var encoder=null,encoderFailure=null,active=true,produced=0,muxer=null,encodedBytes=0,entry={renderer:directCanvas?'canvas':'svg-image',width:width,height:width*16/9,fps:fps,frames:projectFrameCount(fps),submitted:0,produced:0,flushes:0,maxQueue:0};diagnostics.push(entry);
@@ -32769,7 +32897,7 @@ var key=cuts.has(index)||index-lastKey>=fps*2;if(key)lastKey=index;
 try{encoder.encode(videoFrame,{keyFrame:key});entry.submitted++;entry.maxQueue=Math.max(entry.maxQueue,encoder.encodeQueueSize)}finally{videoFrame.close()}
 assertEncoder();progress.value=(index+1)/count*98;status.textContent='Memproses frame '+(index+1)+' / '+count+' · '+Math.round(progress.value)+'% · '+width+'p / '+fps+' fps'+(number?' (pemulihan)':'')+remainingTime(entry);if(StickmanRecovery.appleTouch)await new Promise(function(resolve){setTimeout(resolve,Math.max(8,1000/30-(performance.now()-frameStarted)))});
 }
-assertEncoder();status.textContent='Menyelesaikan file MP4…';entry.flushes++;await controlled(encoder.flush(),15000,'Encoder tidak menyelesaikan video.');checkCancel();if(encoderFailure)throw encoderFailure;if(produced!==count)throw failure('Encoder menghasilkan frame yang tidak lengkap.','encoder');if(audioConfig){status.textContent='Memasukkan audio ke MP4…';await SpeechTrack.encode(muxer,audioConfig,TOT,checkCancel,controlled,function(n){encodedBytes+=n;if(encodedBytes>StickmanRecovery.byteBudget)throw failure('Buffer audio/video mencapai batas memori.','memory')})}muxer.finalize();var blob=new Blob([muxer.target.buffer],{type:'video/mp4'});if(!blob.size)throw failure('Encoder menghasilkan video kosong.','encoder');entry.success=true;return {blob:blob,mime:'video/mp4',width:width,height:canvas.height,fps:fps,recovered:number>0};
+assertEncoder();status.textContent='Menyelesaikan file MP4…';entry.flushes++;await controlled(encoder.flush(),15000,'Encoder tidak menyelesaikan video.');checkCancel();if(encoderFailure)throw encoderFailure;if(produced!==count)throw failure('Encoder menghasilkan frame yang tidak lengkap.','encoder');if(audioConfig){status.textContent='Memasukkan audio ke MP4…';await SpeechTrack.encode(muxer,audioConfig,TOT,checkCancel,controlled,function(n){encodedBytes+=n;if(encodedBytes>StickmanRecovery.byteBudget)throw failure('Buffer audio/video mencapai batas memori.','memory')})}muxer.finalize();auditMovie(muxer.target.buffer,entry,!!(audioConfig||preparedAudio));var blob=new Blob([muxer.target.buffer],{type:'video/mp4'});if(!blob.size)throw failure('Encoder menghasilkan video kosong.','encoder');entry.success=true;return {blob:blob,mime:'video/mp4',width:width,height:canvas.height,fps:fps,recovered:number>0};
 }catch(e){var error=encoderFailure||e;entry.error={name:error.name||'Error',message:error.message||String(error)};throw error}
 finally{active=false;if(encoder){try{if(encoder.state!=='closed')encoder.close()}catch(e){}}muxer=null}
 }
@@ -32843,7 +32971,7 @@ if(session){session.close();session=null}
 if(entry.produced!==count)throw failure('Frame video belum lengkap.','software');
 if(preparedAudio){status.textContent='Memasukkan suara…';for(var ai=0;ai<preparedAudio.chunks.length;ai++){checkCancel();var a=preparedAudio.chunks[ai];encodedBytes+=a.data.length;if(encodedBytes>StickmanRecovery.byteBudget)throw failure('Buffer audio/video mencapai batas memori.','memory');muxer.addAudioChunkRaw(a.data,'key',a.timestamp,a.duration,ai===0?{decoderConfig:{codec:preparedAudio.codec==='aac'?'mp4a.40.2':'opus',sampleRate:preparedAudio.sampleRate,numberOfChannels:preparedAudio.numberOfChannels,description:preparedAudio.description}}:undefined)}}
 else if(audioConfig){status.textContent='Memasukkan suara…';await SpeechTrack.encode(muxer,audioConfig,TOT,checkCancel,controlled,function(n){encodedBytes+=n;if(encodedBytes>StickmanRecovery.byteBudget)throw failure('Buffer audio/video mencapai batas memori.','memory')})}
-checkCancel();status.textContent='Menyatukan file MP4…';muxer.finalize();var blob=new Blob([muxer.target.buffer],{type:'video/mp4'});if(!blob.size)throw failure('Video kosong.','software');entry.success=true;return {blob:blob,mime:'video/mp4',width:width,height:canvas.height,fps:fps,software:true};
+checkCancel();status.textContent='Menyatukan file MP4…';muxer.finalize();auditMovie(muxer.target.buffer,entry,!!(audioConfig||preparedAudio));var blob=new Blob([muxer.target.buffer],{type:'video/mp4'});if(!blob.size)throw failure('Video kosong.','software');entry.success=true;return {blob:blob,mime:'video/mp4',width:width,height:canvas.height,fps:fps,software:true};
 }catch(e){entry.error={name:e.name||'Error',message:e.message||String(e)};throw e}
 finally{if(session)session.close();muxer=null}
 }
@@ -32912,9 +33040,9 @@ lastFailure=e;
 if(cancelled||e.exportCode==='cancel')status.textContent=cancelReason==='hidden'?'Ekspor dibatalkan karena tab tidak terlihat. Biarkan layar ini tetap terbuka.':'Ekspor dibatalkan.';
 else{status.textContent=StickmanRecovery.appleTouch?'Ekspor browser belum berhasil. Gunakan cadangan Rekam layar di bawah atau pindahkan proyek ke komputer.':'Encoder video belum berhasil menyelesaikan ekspor.'+(recorderFormats.length&&select.value==='offline-mp4'?' Coba mode kompatibel di bawah.':' Coba resolusi 360p di browser terbaru.');if(StickmanRecovery.appleTouch)$('exportScreenHelp').open=true;compat.hidden=!(recorderFormats.length&&select.value==='offline-mp4')}
 }finally{
-var log=diagnostics.map(function(d){return d.width+' × '+d.height+' · '+d.fps+' fps · '+(d.kind==='recorder'?'mode rekam '+d.duration+' detik':(d.kind==='software'?'MP4 bertahap · ':'')+d.produced+'/'+d.frames+' frame'+(d.reused?' · '+d.reused+' frame jeda dipakai ulang':''))+': '+(d.success?'selesai':d.error?d.error.name+': '+d.error.message:'dibatalkan')});if(lastFailure)log.push((lastFailure.name||'Error')+': '+(lastFailure.message||String(lastFailure)));log.unshift(APP_VERSION+' · '+(StickmanRecovery.appleTouch?'iPhone/iPad':'browser')+' · '+TOT+' detik');$('exportLog').textContent=log.join('\n');$('exportDetails').hidden=cancelled||!(diagnostics.length>1||lastFailure);if(lastFailure&&!cancelled)$('exportDetails').open=true;
+var log=diagnostics.map(function(d){return d.width+' × '+d.height+' · '+d.fps+' fps · '+(d.kind==='recorder'?'mode rekam '+d.duration+' detik':(d.kind==='software'?'MP4 bertahap · ':'')+d.produced+'/'+d.frames+' frame'+(d.reused?' · '+d.reused+' frame jeda dipakai ulang':''))+': '+(d.success?'selesai'+(d.audit?'\n'+d.audit.label:''):d.error?d.error.name+': '+d.error.message:'dibatalkan')});if(lastFailure)log.push((lastFailure.name||'Error')+': '+(lastFailure.message||String(lastFailure)));log.unshift(APP_VERSION+' · '+(StickmanRecovery.appleTouch?'iPhone/iPad':'browser')+' · '+TOT+' detik');$('exportLog').textContent=log.join('\n');$('exportDetails').hidden=cancelled||!(diagnostics.length>1||lastFailure||diagnostics.some(function(d){return d.audit}));if(lastFailure&&!cancelled)$('exportDetails').open=true;
 if(renderImage){renderImage.onload=null;renderImage.onerror=null;renderImage.src='';renderImage=null}canvas.width=canvas.height=1;
-releaseSample();canvas.remove();heldPixels=null;preparedAudio=null;if(wake)try{await wake.release()}catch(e){}locked.forEach(function(pair){pair[0].inert=pair[1]});running=false;play=false;$('qualityCheck').disabled=false;T=savedT;syncReviewRate();frame(T);exportLabel();$('exportStart').disabled=false;$('exportSize').disabled=false;select.disabled=false;$('exportFps').disabled=!/^(offline|software)-mp4$/.test(select.value);$('exportCancel').hidden=true;StickmanRecovery.normalize();renderEstimate();StickmanRecovery.finish();
+releaseSample();priorView=null;probe.width=probe.height=1;canvas.remove();heldPixels=null;preparedAudio=null;if(wake)try{await wake.release()}catch(e){}locked.forEach(function(pair){pair[0].inert=pair[1]});running=false;play=false;$('qualityCheck').disabled=false;T=savedT;syncReviewRate();frame(T);exportLabel();$('exportStart').disabled=false;$('exportSize').disabled=false;select.disabled=false;$('exportFps').disabled=!/^(offline|software)-mp4$/.test(select.value);$('exportCancel').hidden=true;StickmanRecovery.normalize();renderEstimate();StickmanRecovery.finish();
 }
 };
 })();
