@@ -438,7 +438,11 @@ Buka **Ekspor video → Resolusi & format**. Untuk produksi coba 1080p / 30 fps.
 - **Info ekspor** pada MP4 per frame dan bertahap membaca jumlah frame dan durasi trek dari tabel waktu MP4. Selisih di atas 80 ms memicu catatan. Sampel kontras tiap detik membantu menemukan gambar nyaris polos. Pemeriksaan ini tidak dapat menilai kecocokan ucapan atau ketajaman setiap detail.
 - 1440p dan 4K memerlukan encoder browser yang mendukung di mode MP4 per frame. Cek resolusi aktual setelah ekspor. Mode bertahap dibatasi 1080p.
 
-Uji dengan `node tests/rendering-3.cjs`, `node tests/professional-rendering.cjs` dan `node tests/phone.cjs` pada Playwright dengan Chromium. Berikutnya **30 — Master Audit**.
+Uji dengan `node tests/rendering-3.cjs`, `node tests/professional-rendering.cjs` dan `node tests/phone.cjs` pada Playwright dengan Chromium.
+
+### Fase 30 — Master Audit, tahap 1 (V1627)
+
+[Laporan audit karakter dan gerakan](docs/master-audit-1.md) mencakup anatomi, wajah dan rambut, gerak, interaksi serta akting. Waktu putar balik dengan properti bergagang kini menyesuaikan beban dan waktu yang tersedia. Coba tiga baris `masterAudit1.examples` di Panduan AI 689. Lanjut ke tahap 2 untuk visual dan sinematografi.
 
 ### Roadmap 3.0
 

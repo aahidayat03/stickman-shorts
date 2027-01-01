@@ -1,5 +1,11 @@
 # Riwayat perubahan Stickman Shorts
 
+## V1627 — Master Audit, tahap 1 dari 3
+
+- Perhalus putar balik dengan properti bergagang sambil mempertahankan durasi adegan dan waktu untuk mulai melangkah.
+- Perluas pengujian koper, kaki tumpu dan genggaman ke 40 karakter. Tambahkan pemeriksaan gabungan sepatu, rambut, kontak gelas, dialog dan putar mundur.
+- Panduan AI 689 dan database menyertakan contoh uji Q8. Lihat [laporan tahap 1](docs/master-audit-1.md).
+
 ## V1626 — Production Mastery, fase 29, Rendering 3.0
 
 - Opsi penghalusan sampai 1080p, estimasi memori kanvas dan blur selektif di tepi saat gerak cepat.

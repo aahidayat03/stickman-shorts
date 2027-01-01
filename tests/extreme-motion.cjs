@@ -22,7 +22,7 @@ const path = require('node:path');
       check(info.version===1607,'guide');
       play(info.examples);
       let turns=0,loads=0,anchors=0,grips=0,seams=0,frames=0,maxSlide=0,maxSpeed=0,maxGap=0;
-      const ids=['A','D','J','N','O','Q7'];
+      const ids=Object.keys(CH);
       for(const id of ids){
         const line=m=>'3 | taman | siang | '+id+':tenang:'+m+' | statis';
         const [a,b]=play(['lari:koper_kecil:kanan','lari:koper_kecil:kiri','diam:koper_kecil'].map(line));
@@ -34,18 +34,19 @@ const path = require('node:path');
           check(Math.hypot(feet[i][0]-ref.x,feet[i][1]-ref.y)<1e-6,'pivot '+id);
           check(s.footLoad&&s.footLoad[i]>=.4999,'support '+id);turns++;
         }
-        if(id==='A'){
+        {
           // Use the visible rig. The raw side rig changes orientation during the pivot.
           let last;
-          for(let j=-2;j<=40;j++){
-            frame(3+j/60);
+          const begin=outputAt(SC[1],SC[1].s),end=outputAt(SC[1],SC[1].s+turn.duration);
+          for(let j=-2;j<=Math.ceil((end-begin)*60)+2;j++){
+            frame(begin+j/60);
             const r=Object.values(RC).find(r=>r.g.parentNode&&r.g.style.display!=='none'&&Number(r.g.style.opacity||1)>.5&&r.renderSpec?.id===id);
             const v=viewSnapshot(r),p=viewPoint(v.prop,r.po);
             check(p.every(Number.isFinite),'prop position');
             if(last)maxSpeed=Math.max(maxSpeed,Math.hypot(p[0]-last[0],p[1]-last[1]));
             last=p;frames++;
           }
-          check(maxSpeed<8.5,'suitcase speed '+maxSpeed);
+          check(maxSpeed<8.5,'suitcase speed '+id+' '+maxSpeed);
         }
         for(const angle of ['',':depan']){
           play(Array(3).fill(line('diam:koper_kecil'+angle)));
@@ -70,11 +71,20 @@ const path = require('node:path');
           const foot=routeFootPoint(s,plan.support),a=plan.feet[plan.support];
           maxSlide=Math.max(maxSlide,Math.hypot(foot.x-a.x,foot.y-a.y));anchors++;
         }
-        const box=play(['mengambil:pakai_kotak_pendingin','diam','jalan','diam','meletakkan:pakai_kotak_pendingin']
-         .map(m=>line(m+':depan')+' | kotak_pendingin:kanan:sedang:lantai'));
+        // Slower walking profiles can legitimately decline a three-second pickup.
+        // Verify the refusal does not create a phantom prop before allowing more time.
+        const pickup=['mengambil:pakai_kotak_pendingin','diam','jalan','diam','meletakkan:pakai_kotak_pendingin']
+         .map(m=>line(m+':depan')+' | kotak_pendingin:kanan:sedang:lantai');
+        let box=play(pickup);
+        if(!box[0].carriedAsset){
+          check(SC[0].placementNotes.length&&box.every(q=>!q.carriedAsset),'phantom '+id);
+          pickup[0]=pickup[0].replace(/^3/,'5');
+          box=play(pickup);
+        }
+        check(box.every(q=>q.carriedAsset?.id==='kotak_pendingin'),'pickup '+id);
         let held=0;
         box.forEach((q,i)=>{
-          for(let j=0;j<90;j++){
+          for(let j=0;j<SC[i].d*30;j++){
             const s=probe(i,j/30);
             if(!s.carrySupport||s.carrySupport.weight<.999)continue;
             const w=otherWristPoint(q,s),goal=pairedGripPoint(q,j/30,wristPoint(q,s));
@@ -131,7 +141,7 @@ const path = require('node:path');
         for(let j=t.length-1;j>=0;j--)check(JSON.stringify(windSnap(t[j]))===JSON.stringify(a[j]),'crowd '+lite);
       }
       LITE=oldLite;
-      return {turns,loads,anchors,grips,seams,frames,maxSlide,maxGap,maxSpeed};
+      return {characters:ids.length,turns,loads,anchors,grips,seams,frames,maxSlide,maxGap,maxSpeed};
     },guide);
     console.log(result);assert.deepEqual(errors,[]);
   }finally{await b.close()}

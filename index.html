@@ -1249,7 +1249,7 @@ self.onmessage=async function(event){
 <rect id="fd" width="360" height="640" fill="#000" opacity="0"></rect>
 </svg></div>
 <button id="ex" aria-label="Keluar">×</button>
-<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1626</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
+<div id="playbackMeta"><span id="appVersion" class="app-version" aria-label="Versi aplikasi" title="Versi aplikasi yang sedang terbuka">V1627</span><div id="info">Belum ada scene</div></div><p id="shotInfo" class="mut" style="text-align:center;margin:4px 0" hidden=""></p><p id="placementInfo" class="mut" style="margin:4px 0" hidden=""></p>
 <div id="frameNav" role="group" aria-label="Periksa frame">
 <button id="frameBack" aria-label="Mundur satu frame" disabled>−1f</button>
 <label for="sl"><span id="frameCount">30 fps</span><input id="sl" type="range" min="0" max="0" value="0" aria-label="Geser timeline"></label>
@@ -21267,8 +21267,15 @@ function planTravelReversal(sc,q){
     st.support||st.activity||st.partner||st.ride||st.handover||st.selfTransfer)return;
  var dir=q.a==='kanan'?1:-1,from=old.stage.dir;
  if(dir===from)return;
- var running=q.m==='lari'||old.m==='lari',duration=Math.max(running?.46:.40,Math.min(.58,sc.d*.34)),
-  departure=duration+.045,room=sc.d-departure,turnFits=sc.d>=duration,
+ var running=q.m==='lari'||old.m==='lari',duration=Math.max(running?.46:.40,Math.min(.58,sc.d*.34));
+ // Give a loaded wrist time to clear the hips. Reserve the original minimum
+ // stride so a short reversal never loses its departure or changes scene length.
+ var load=PROP_LOADS[q.p];
+ if(load&&load[0]==='handle'&&old.p===q.p&&!q.use&&!q.carriedAsset&&!q.transferVisual){
+  var spare=Math.max(0,sc.d-duration-.045-(q.m==='lari'?.31:.25)-.001);
+  duration+=Math.min(spare,.22*load[1]);
+ }
+ var departure=duration+.045,room=sc.d-departure,turnFits=sc.d>=duration,
   moveFits=room>=(q.m==='lari'?.31:.25);
  st.reversal={departure:departure,moveFits:moveFits};
  st.turn=turnFits?{from:from,duration:duration,reversal:true}:null;
@@ -31285,7 +31292,7 @@ function scriptGuide(characters){
   var story=entry[1];if(ids.length>=story.cast)sample(entry[0],story.title,finishedStoryScript(story,ids),story.note);
  });
  return {
-  guideVersion:688,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
+  guideVersion:689,appVersion:APP_VERSION,language:'id-ID',purpose:'Panduan naskah.',
   wind:{version:688,column:3,levels:['angin_sepoi','angin_sedang','angin_kencang','badai'],
    directions:['angin_kiri','angin_kanan'],modifiers:['hembusan_angin','angin_mereda'],
    rules:[
@@ -32129,6 +32136,14 @@ function scriptGuide(characters){
   ],examples:[
    '3 | jalan_kota | senja,gerimis | A:panik:lari:kanan | sutradara:A:halus | | Bus terakhir sudah pergi.',
    '4 | kafe | malam | A:lega:diam:depan:bicara | reaksi:A:halus | | Bu, aku sudah sampai.'
+  ]},
+  masterAudit1:{version:1627,rules:[
+   'Untuk putar balik sambil membawa koper, pertahankan properti dan lokasi di kedua baris. Gunakan arah berlawanan. Mesin menyesuaikan waktu putaran dengan beban dan waktu langkah yang tersedia.',
+   'Gunakan langkah per frame untuk meninjau pegangan dan pijakan. Durasi naskah tetap.'
+  ],examples:[
+   '3 | taman | siang | Q8:tenang:lari:koper_kecil:kanan | statis',
+   '3 | taman | siang | Q8:tenang:lari:koper_kecil:kiri | statis',
+   '3 | taman | siang | Q8:tenang:diam:koper_kecil | statis'
   ]},
   rendering3:{version:1626,rules:[
    'Coba MP4 1080p 30 fps untuk produksi. Aktifkan Perhalus garis dan gerak cepat sampai 1080p bila memori cukup. Efek gerak tepi tidak dipakai untuk pesan dan judul.',
